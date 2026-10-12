@@ -93,7 +93,24 @@ Implement minimally, matching neighbouring screens, and note what you built here
 | 2026-10-12 | 0 | DESIGN_TOKENS light accent | Added token **`accentText`**: same as `accent` in dark; **`#4D6B00`** in light (5.3:1 on `raised`, 5.6:1 on `bg`, 6.1:1 on `surface`). The lime accent is 1.2:1 as text on light backgrounds. Used for stat values and accent-coloured text; the fill stays lime. All text tokens are checked for 4.5:1 in a unit test. |
 | 2026-10-12 | 0 | Release config | Placeholder application id `com.example.workoutlog` (Q1), label "Workout Log", portrait locked in the manifest and in `main.dart`, version `0.1.0+1`. Release APK verified: no `INTERNET` permission. |
 | 2026-10-12 | 0 | Navigation | All routes are nested under `/`, so going to a drawer screen builds [Home, Screen] and Android back returns to Home. Detail screens are pushed. Edit session lives at `/entries/:id/edit`. |
-| 2026-10-12 | 0 | Theme toggle | Settings already has the real Theme control; the choice is held in memory until the settings store lands (Phase 1/2). |
+| 2026-10-12 | 0 | Theme toggle | Settings already has the real Theme control; the choice is held in memory until the settings store lands (Phase 1/2). *(Persisted since Phase 1.)* |
+| 2026-10-12 | 1 | PRODUCT_SPEC UNIT-2 | **Spec change proposal (owner decision D18):** UNIT-2 should read "Default is `kg`." instead of deriving it from the device region. Implemented as kg; the spec text still needs updating by the owner. |
+| 2026-10-12 | 1 | Q8–Q11 | No answer yet; implemented/planned per the proposals in section 4 and still listed there. Q8 and Q9 land in Phase 3; Q10 and Q11 in Phase 7. |
+| 2026-10-12 | 1 | UNIT-4 / TIME-7 | Weight display uses the **device locale's decimal separator** (`112,5` in Hungarian, `112.5` in English); there's no grouping inside a set weight. Totals use locale grouping. Input accepts both `.` and `,` (UNIT-5). |
+| 2026-10-12 | 1 | UNIT-4 rounding | "Half up" means half away from zero; values are snapped to 6 decimals first so float noise (`1.005`) rounds as typed. Every typed value 0–9999 with up to 2 decimals round-trips in kg and lb (tested). |
+| 2026-10-12 | 1 | UNIT-5 | Inputs like `88.` and `.5` are accepted; a leading `-` reports "negative"; `1e3` and thousands separators are invalid. As a last line of defence, the repository rejects stored weights above 9999 kg (the 9999 limit itself is checked in the display unit when the user types). |
+| 2026-10-12 | 1 | FMT-2 | Singular "1 rep" (spec only shows plurals). |
+| 2026-10-12 | 1 | FMT-1 | Months are whole calendar months (Nov 21 → Oct 12 = 10 months). 30+ days that span less than one calendar month show "1 month ago". Future dates show "today". |
+| 2026-10-12 | 1 | DRAFT-4/7 | Retention days are fixed 24-hour spans from `createdAt` (not calendar days), so DST does not shift expiry. Purge deletes drafts with `createdAt <= now − N days`. The editable `performedAt` does not affect expiry. |
+| 2026-10-12 | 1 | EX-3 | Besides the repository having no way to change the type, a SQLite trigger (`exercises_type_immutable`, created in schema v1) aborts any `UPDATE` of `exercises.type`. |
+| 2026-10-12 | 1 | EX-8 | Equal `performedAt` ties are broken by entry id; never-logged exercises sort case-insensitively by name. |
+| 2026-10-12 | 1 | HOME-1 / DATA_MODEL | Latest-workout query starts with a 48 h window and doubles it while the earliest loaded entry is within 4 h of an older one (tested with a 5-day chain). |
+| 2026-10-12 | 1 | BODY-2/3 (validation) | Body weight must be > 0; body fat and percent extras 0–100; length/custom values 0–9999; a custom measurement needs a name (1–40 chars). Notes are trimmed; empty means none (same for entry notes). |
+| 2026-10-12 | 1 | TIME-5 | Not enforced in the repository; the date/time pickers block future values (Phase 3). |
+| 2026-10-12 | 1 | Settings | Theme is now persisted (supersedes the Phase 0 in-memory note). `main.dart` reads settings once before the first frame so a saved Light theme doesn't flash dark at launch. Invalid stored values fall back to defaults; rest seconds snap to the 15 s grid. |
+| 2026-10-12 | 1 | Seed tool | `lib/data/dev/seed.dart` (`seedDemoData`) writes 100 exercises, 8 categories, 3,000 finished entries (~12,000 sets) and one draft, using generic names; it throws in release builds. A debug-only trigger in Settings follows in Phase 2. Host timings at that size: every main query ≤ 60 ms. |
+| 2026-10-12 | 1 | Layering | `core/strings.dart` imports a few pure-Dart domain enums (name/number errors, draft expiry) to build messages. Both layers are Flutter-free, so the CLAUDE.md rule holds. |
+| 2026-10-12 | 1 | Stack | `sqlite3` added as a **dev** dependency only (tests catch `SqliteException`); the app gets SQLite through `drift_flutter`. build_runner 2.15 dropped `--delete-conflicting-outputs`; the command is now `dart run build_runner build`. Generated `*.g.dart` files are committed. |
 
 ## 6. Feature requests parked for later
 

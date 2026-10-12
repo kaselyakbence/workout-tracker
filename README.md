@@ -10,7 +10,7 @@ A local-first workout tracker for Android, built with Flutter. Data stays on the
 
 ```bash
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs   # drift codegen
+dart run build_runner build      # drift codegen (commit *.g.dart)
 dart format .
 flutter analyze
 flutter test

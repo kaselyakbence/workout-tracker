@@ -51,7 +51,7 @@ Check pub.dev for current versions and API changes before using any package. If 
 
 ```bash
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs   # drift (and any other codegen)
+dart run build_runner build                                 # drift codegen (commit the *.g.dart output)
 dart format .
 flutter analyze
 flutter test
@@ -77,6 +77,13 @@ aapt2 dump permissions build/app/outputs/flutter-apk/app-release.apk   # must no
 - **Tests:** `test/helpers/pump_app.dart` pumps the whole app with a `FakeClock`. In tests, `containsSemantics` is deprecated; use `isSemantics`.
 - **Fonts:** Manrope weights are static instances. If you need another weight, instance it from the variable font (see README) and declare it in `pubspec.yaml`.
 - The wireframe PDF's page order is not the `SCREENS.md` numbering; match screens by title.
+- **Data layer:** repository interfaces are in `lib/domain/repositories.dart`, drift implementations in `lib/data/repositories/`, and Riverpod providers in `lib/data/providers.dart`. Read settings with `currentSettingsProvider`.
+- **Streams over several tables:** use `AppDatabase.watchTables(tables, loader)`. It re-runs the loader after any committed write to those tables, coalescing bursts.
+- **Time:** store and pass `ZonedInstant` (UTC ms plus offset). `ZonedInstant.wallClock` is a UTC-flagged `DateTime` whose *fields* are the local wall clock: format its fields, never treat it as UTC. Picked wall-clock times go through `TimeZoneRules` (`timeZoneRulesProvider`).
+- **Numbers:** display through `NumberFormatter` (`lib/core/formatters.dart`) and parse input with `NumberInput` (`lib/domain/validation/number_input.dart`). Never `toString()` a weight.
+- **Schema:** v1 creates the `exercises_type_immutable` trigger in `onCreate`. Never edit v1 once shipped; add a migration step instead.
+- **DB tests:** `test/helpers/test_db.dart` (`TestRepos`, `at(...)`) runs on in-memory SQLite. `pumpApp` overrides `appDatabaseProvider` with an in-memory database.
+- **Seed data (debug):** `seedDemoData` in `lib/data/dev/seed.dart`.
 
 ## Architecture
 
