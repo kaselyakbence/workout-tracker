@@ -12,6 +12,8 @@ import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/features/history/exercise_history_tab.dart';
+import 'package:workoutlog/features/home/draft_banner_card.dart';
+import 'package:workoutlog/features/home/home_screen.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_card.dart';
 import 'package:workoutlog/shared/widgets/bottom_action_bar.dart';
@@ -250,5 +252,42 @@ void main() {
     // Centred in 118..844 above a 60 dp bottom padding.
     _at(tester, find.text(Strings.historyEmptyTitle), top: 429.5);
     _at(tester, _material(Strings.logASet), top: 536.5, height: 56);
+  });
+
+  // ---- Phase 5 ----
+
+  testWidgets('Home (1)', (tester) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.home);
+    _at(tester, find.byType(DraftBannerCard), top: 70, height: 63);
+    _at(tester, find.text(Strings.youLastWorkedOut), top: 151);
+    _at(tester, find.text('Today'), top: 171.4, height: 46.4);
+    final tile = find.ancestor(
+      of: find.text('15'),
+      matching: find.byType(Container),
+    );
+    _at(tester, tile.first, top: 231.8, height: 71.4);
+    _at(tester, find.text(Strings.details), top: 325.3);
+    _at(tester, find.byType(HomeEntryCard).first, top: 351.7, height: 218.2);
+    _at(tester, find.byType(FloatingActionButton), top: 756, height: 60);
+  });
+
+  testWidgets('Home first run (15)', (tester) async {
+    await _open(tester, SampleProfile.empty, (_) async => Routes.home);
+    _at(tester, find.text(Strings.homeEmptyTitle), top: 180, height: 34.5);
+    _at(tester, _material(Strings.addFirstExercise), top: 293.5, height: 56);
+    _at(tester, _material(Strings.importBackup), top: 359.5, height: 52);
+    _at(tester, find.text(Strings.howItWorks), top: 443.5);
+    final card = find.ancestor(
+      of: find.text(Strings.howItWorksSteps.first.title),
+      matching: find.byType(Container),
+    );
+    _at(tester, card.last, top: 469.9, height: 192);
+  });
+
+  testWidgets('Unfinished sheet (14)', (tester) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.home);
+    await tester.tap(find.byType(DraftBannerCard));
+    await tester.pumpAndSettle();
+    _at(tester, find.byType(AppBottomSheet), top: 844 - 507.5, height: 507.5);
   });
 }

@@ -169,6 +169,57 @@ abstract final class Strings {
   static String dateChip(String date) => 'Date, $date';
   static String timeChip(String time) => 'Time, $time';
 
+  // Home (1, 15) and the Unfinished sheet (14)
+  static const shareSummary = 'Share summary';
+  static const logAnExercise = 'Log an exercise';
+  static const youLastWorkedOut = 'YOU LAST WORKED OUT';
+  static const details = 'DETAILS';
+  static String tileExercises(int n) => n == 1 ? 'exercise' : 'exercises';
+  static String tileSets(int n) => n == 1 ? 'set' : 'sets';
+  static String tileReps(int n) => n == 1 ? 'rep' : 'reps';
+  static String lifted(WeightUnit unit) => '${unitLabel(unit)} lifted';
+  static String statExercises(int n, String value) =>
+      '$value ${tileExercises(n)}';
+  static String statSets(int n, String value) => '$value ${tileSets(n)}';
+  static String statReps(int n, String value) => '$value ${tileReps(n)}';
+  static String shareTitle(String date) => 'Workout · $date';
+  static const homeEmptyTitle = 'No workouts yet';
+  static const homeEmptyBody =
+      'Log your first exercise and your latest workout will show up here.';
+  static const addFirstExercise = 'Add your first exercise';
+  static const importBackup = 'Import a backup';
+  static const howItWorks = 'HOW IT WORKS';
+  static const howItWorksSteps = [
+    (
+      title: 'Create an exercise',
+      text: 'Name it and pick a type. A category is optional.',
+    ),
+    (
+      title: 'Log your sets',
+      text: 'Add reps and weight, then tap Finish exercise.',
+    ),
+    (
+      title: 'Review your progress',
+      text: 'History, calendar and graphs fill in as you go.',
+    ),
+  ];
+  static String draftBannerTitle(String exercise) => 'Unfinished: $exercise';
+  static String draftBannerBody(int sets, DraftExpiry expiry, int others) =>
+      '${setCount(sets)} · expires in ${expiresIn(expiry)}'
+      '${others > 0 ? ' · +$others more' : ''}';
+  static const unfinishedExercise = 'UNFINISHED EXERCISE';
+  static String startedAt(String date, String time) => 'Started $date · $time';
+  static String draftNote(int days, String date) =>
+      'Unfinished exercises are removed automatically after '
+      '${days == 1 ? '1 day' : '$days days'}. This one goes on $date. '
+      'Saving keeps its original date and time.';
+  static const resume = 'Resume';
+  static const saveAsFinished = 'Save as finished';
+  static const discardDraftTitle = 'Discard this unfinished exercise?';
+  static String discardDraftBody(String exercise, int sets) =>
+      'This deletes $exercise and its ${setCount(sets)}. '
+      "This can't be undone.";
+
   // Exercise history (8, 19) and Edit session (25)
   static const historyEmptyTitle = 'No history yet';
   static const historyEmptyBody =

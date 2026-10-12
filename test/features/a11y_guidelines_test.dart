@@ -73,6 +73,12 @@ void main() {
             Strings.tabGraph,
           ),
           ('Edit session', (ids) => Routes.editEntry(ids['entry']!), null),
+          ('Home', (ids) => Routes.home, null),
+          (
+            'Unfinished sheet',
+            (ids) => Routes.home,
+            Strings.draftBannerTitle('Bench Press'),
+          ),
         ]) {
       testWidgets('$name meets tap-target, label and contrast guidelines '
           '(${theme.name})', (tester) async {
@@ -98,5 +104,23 @@ void main() {
         handle.dispose();
       });
     }
+  }
+
+  for (final theme in [ThemePreference.dark, ThemePreference.light]) {
+    testWidgets('Home first run meets tap-target, label and contrast '
+        'guidelines (${theme.name})', (tester) async {
+      final handle = tester.ensureSemantics();
+      useTallView(tester);
+      final clock = FakeClock(DateTime(2026, 10, 12, 17));
+      final r = TestRepos.over(openTestDb(), clock);
+      await tester.runAsync(() => r.settings.setTheme(theme));
+      await pumpApp(tester, db: r.db, clock: clock, location: Routes.home);
+      await settle(tester);
+      expect(find.text(Strings.homeEmptyTitle), findsOneWidget);
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      handle.dispose();
+    });
   }
 }

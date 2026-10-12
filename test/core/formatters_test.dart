@@ -103,6 +103,9 @@ void main() {
       expect(DateFormatter('en_US').entryDate(d), 'Fri, Nov 21, 2025');
       expect(DateFormatter('en_GB').dayMonth(LocalDate(2026, 7, 20)), '20/07');
       expect(DateFormatter('en_US').dayMonth(LocalDate(2026, 7, 20)), '7/20');
+      final sun = LocalDate(2026, 10, 11);
+      expect(DateFormatter('en_GB').weekdayDayMonth(sun), 'Sun 11 Oct');
+      expect(DateFormatter('en_US').weekdayDayMonth(sun), 'Sun, Oct 11');
     });
 
     test('follows the locale', () {

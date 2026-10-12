@@ -5,11 +5,13 @@ import 'package:workoutlog/app/app.dart';
 import 'package:workoutlog/app/providers.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/services/alert_sound.dart';
+import 'package:workoutlog/app/services/share_service.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/data/providers.dart';
 
 import 'fake_alert_sound.dart';
 import 'fake_clock.dart';
+import 'fake_share.dart';
 import 'test_db.dart';
 
 /// Pumps the full app over an in-memory database and a fake clock, and
@@ -20,6 +22,7 @@ Future<ProviderContainer> pumpApp(
   AppDatabase? db,
   String? location,
   FakeAlertSound? sound,
+  FakeShareService? share,
 }) async {
   // Phone-sized viewport (the wireframe's 390 x 844) unless the test set
   // its own size; the framework default is 800 x 600.
@@ -37,6 +40,7 @@ Future<ProviderContainer> pumpApp(
       appDatabaseProvider.overrideWithValue(database),
       appLocaleProvider.overrideWithValue('en_GB'),
       alertSoundProvider.overrideWithValue(sound ?? FakeAlertSound()),
+      shareServiceProvider.overrideWithValue(share ?? FakeShareService()),
       if (location != null) initialLocationProvider.overrideWithValue(location),
     ],
   );

@@ -13,6 +13,8 @@ Future<T?> showAppBottomSheet<T>({
   required String title,
   required WidgetBuilder builder,
   double titleGap = 20,
+  String? eyebrow,
+  bool largeTitle = false,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -21,6 +23,8 @@ Future<T?> showAppBottomSheet<T>({
     builder: (context) => AppBottomSheet(
       title: title,
       titleGap: titleGap,
+      eyebrow: eyebrow,
+      largeTitle: largeTitle,
       child: builder(context),
     ),
   );
@@ -32,11 +36,20 @@ class AppBottomSheet extends StatelessWidget {
     required this.title,
     required this.child,
     this.titleGap = 20,
+    this.eyebrow,
+    this.largeTitle = false,
   });
 
   final String title;
   final Widget child;
   final double titleGap;
+
+  /// Optional uppercase label above the title, 6 above it (wireframe 14
+  /// "UNFINISHED EXERCISE").
+  final String? eyebrow;
+
+  /// 24/w700 title (wireframe 14) instead of 22.
+  final bool largeTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -74,11 +87,17 @@ class AppBottomSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
+              if (eyebrow != null) ...[
+                Text(eyebrow!, style: context.text.sectionLabel),
+                const SizedBox(height: 6),
+              ],
               Semantics(
                 header: true,
                 child: Text(
                   title,
-                  style: context.text.detailTitle.copyWith(letterSpacing: 0),
+                  style: largeTitle
+                      ? context.text.sheetTitleLarge
+                      : context.text.detailTitle.copyWith(letterSpacing: 0),
                 ),
               ),
               SizedBox(height: titleGap),

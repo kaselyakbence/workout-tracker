@@ -86,7 +86,8 @@ final class DateFormatter {
       _time = DateFormat.jm(locale),
       _time24 = DateFormat.Hm(locale),
       _entry = DateFormat.yMMMEd(locale),
-      _dayMonth = DateFormat.Md(locale);
+      _dayMonth = DateFormat.Md(locale),
+      _weekdayDayMonth = DateFormat.MMMEd(locale);
 
   final DateFormat _medium;
   final DateFormat _short;
@@ -94,6 +95,12 @@ final class DateFormatter {
   final DateFormat _time24;
   final DateFormat _entry;
   final DateFormat _dayMonth;
+  final DateFormat _weekdayDayMonth;
+
+  /// Short date with weekday (Unfinished sheet): `Sun 11 Oct` (en_GB),
+  /// `Sun, Oct 11` (en_US).
+  String weekdayDayMonth(LocalDate date) =>
+      _weekdayDayMonth.format(date.toDateTime());
 
   /// Entry header (FMT-3): `Fri, 21 Nov 2025` (en_GB),
   /// `Fri, Nov 21, 2025` (en_US).

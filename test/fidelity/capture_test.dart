@@ -251,6 +251,22 @@ void main() {
       await _shot(tester, '20-graph-empty-$th');
     });
 
+    testWidgets('home, unfinished sheet, discard ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(tester, SampleProfile.base, theme, (_) async => Routes.home);
+      await _shot(tester, '01-home-$th');
+      await tester.tap(find.text(Strings.draftBannerTitle('Bench Press')));
+      await _shot(tester, '14-unfinished-$th');
+      await tester.tap(find.text(Strings.discard));
+      await _shot(tester, '14b-discard-$th');
+    });
+
+    testWidgets('home first run ($th)', skip: skip != null, (tester) async {
+      await _open(tester, SampleProfile.empty, theme, (_) async => Routes.home);
+      await _shot(tester, '15-home-empty-$th');
+    });
+
     testWidgets('log empty ($th)', skip: skip != null, (tester) async {
       await _open(
         tester,

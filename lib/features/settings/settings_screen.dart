@@ -13,13 +13,12 @@ import '../../data/providers.dart';
 import '../../domain/draft_policy.dart';
 import '../../domain/settings/app_settings.dart';
 import '../../domain/settings/theme_preference.dart';
-import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_icon.dart';
-import '../../shared/widgets/confirm_dialog.dart';
 import '../../shared/widgets/icon_square_button.dart';
 import '../../shared/widgets/section_label.dart';
 import '../../shared/widgets/segmented_tabs.dart';
+import '../tools/import_export/show_import_export.dart';
 
 /// Settings (wireframe 13, PRODUCT_SPEC section 13). Every control writes
 /// through the settings repository and applies immediately.
@@ -148,7 +147,7 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 _LinkRow(
                   label: Strings.importExport,
-                  onTap: () => _showImportExportPending(context),
+                  onTap: () => showImportExport(context),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
@@ -169,27 +168,6 @@ class SettingsScreen extends ConsumerWidget {
   /// A stepper callback for [next], or `null` (disabled) at a limit.
   static VoidCallback? _onStep(int? next, Future<void> Function(int) save) =>
       next == null ? null : () => save(next);
-
-  /// Phase 7 replaces this with the Import / Export modal (SET-6).
-  void _showImportExportPending(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AppDialog(
-        title: Strings.importExport,
-        body: const Padding(
-          padding: EdgeInsets.only(top: AppSpace.xs),
-          child: DialogMessage(Strings.importExportPending),
-        ),
-        actions: [
-          AppButton.secondary(
-            label: Strings.ok,
-            compact: true,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// A settings card with a title, a muted hint and a control below.

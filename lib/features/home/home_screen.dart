@@ -1,15 +1,501 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/app_scaffold.dart';
+import '../../app/providers.dart';
+import '../../app/routes.dart';
+import '../../app/services/draft_expiry.dart';
+import '../../app/services/share_service.dart';
+import '../../app/theme/app_theme.dart';
+import '../../app/theme/app_tokens.dart';
+import '../../core/relative_time.dart';
 import '../../core/strings.dart';
-import '../../shared/widgets/placeholder_body.dart';
+import '../../data/providers.dart';
+import '../../domain/home_summary.dart';
+import '../../domain/models/models.dart';
+import '../../shared/entry_time_pickers.dart';
+import '../../shared/widgets/app_button.dart';
+import '../../shared/widgets/app_fab.dart';
+import '../../shared/widgets/app_icon.dart';
+import '../../shared/widgets/confirm_dialog.dart';
+import '../../shared/widgets/icon_square_button.dart';
+import '../../shared/widgets/set_row.dart';
+import '../exercises/new_exercise_sheet.dart';
+import '../tools/import_export/show_import_export.dart';
+import 'draft_banner_card.dart';
+import 'home_providers.dart';
+import 'unfinished_sheet.dart';
 
-/// Placeholder until its phase in MVP_PLAN.md is built.
-class HomeScreen extends StatelessWidget {
+/// Home (wireframes 1 and 15, PRODUCT_SPEC HOME-1 to HOME-9): the draft
+/// banner, the latest workout with its stats and details, share and the
+/// "+" button; or the first-run variant when nothing is finished yet.
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // DRAFT-4: expired drafts go whenever Home loads.
+    purgeExpiredDrafts(ref);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const AppScaffold(title: Strings.navHome, body: PlaceholderBody());
+    final latest = ref.watch(latestWorkoutProvider);
+    final drafts = ref.watch(draftsProvider);
+    final hasExercises = ref.watch(hasExercisesProvider);
+    final settings = ref.watch(currentSettingsProvider);
+    final now = zonedNow(ref);
+
+    final loaded = latest.hasValue && drafts.hasValue && hasExercises.hasValue;
+    final summary = loaded
+        ? HomeSummary.from(latest.value!, now.localDate)
+        : null;
+    final banner = loaded
+        ? DraftBanner.from(
+            drafts.value!,
+            nowMillis: now.utcMillis,
+            retentionDays: settings.draftRetentionDays,
+          )
+        : null;
+
+    return AppScaffold(
+      title: Strings.navHome,
+      actions: [
+        if (summary != null)
+          IconSquareButton(
+            icon: AppIcons.share,
+            semanticLabel: Strings.shareSummary,
+            onPressed: () => _share(summary),
+          ),
+      ],
+      floatingActionButton: loaded && summary != null
+          ? AppFab(
+              semanticLabel: Strings.logAnExercise,
+              onPressed: () => context.go(Routes.exercises),
+            )
+          : null,
+      body: !loaded
+          ? const SizedBox.shrink()
+          : summary == null
+          ? _FirstRun(
+              banner: banner,
+              hasExercises: hasExercises.value!,
+              onBanner: _openDraft,
+            )
+          : _Summary(summary: summary, banner: banner, onBanner: _openDraft),
+    );
+  }
+
+  Future<void> _share(HomeSummary summary) {
+    final text = homeShareText(
+      summary,
+      numbers: ref.read(numberFormatterProvider),
+      dates: ref.read(dateFormatterProvider),
+      unit: ref.read(currentSettingsProvider).weightUnit,
+      force24h: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return ref.read(shareServiceProvider).shareText(text);
+  }
+
+  /// The Unfinished sheet and its actions (DRAFT-6).
+  Future<void> _openDraft(DraftBanner banner) async {
+    final action = await showUnfinishedSheet(context, banner);
+    if (action == null || !mounted) return;
+    final draft = banner.draft;
+    final entries = ref.read(entryRepositoryProvider);
+    switch (action) {
+      case UnfinishedAction.resume:
+        await context.push(Routes.exercise(draft.exercise.id));
+      case UnfinishedAction.saveAsFinished:
+        await entries.finishDraft(draft.entry.id);
+      case UnfinishedAction.discard:
+        final ok = await showConfirmDialog(
+          context: context,
+          title: Strings.discardDraftTitle,
+          message: Strings.discardDraftBody(
+            draft.exercise.name,
+            draft.sets.length,
+          ),
+          cancelLabel: Strings.cancel,
+          confirmLabel: Strings.discard,
+          confirmKind: AppButtonKind.dangerConfirm,
+        );
+        if (ok) await entries.discardDraft(draft.entry.id);
+    }
+  }
+}
+
+/// The latest workout (wireframe 1).
+class _Summary extends ConsumerWidget {
+  const _Summary({
+    required this.summary,
+    required this.banner,
+    required this.onBanner,
+  });
+
+  final HomeSummary summary;
+  final DraftBanner? banner;
+  final ValueChanged<DraftBanner> onBanner;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = context.text;
+    final dates = ref.watch(dateFormatterProvider);
+    final numbers = ref.watch(numberFormatterProvider);
+    final unit = ref.watch(currentSettingsProvider).weightUnit;
+    final totals = summary.totals;
+    final entries = summary.entries;
+
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.screen,
+            6,
+            AppSpace.screen,
+            0,
+          ),
+          sliver: SliverList.list(
+            children: [
+              if (banner != null) ...[
+                DraftBannerCard(
+                  banner: banner!,
+                  onTap: () => onBanner(banner!),
+                ),
+                const SizedBox(height: 18),
+              ],
+              Text(Strings.youLastWorkedOut, style: text.sectionLabel),
+              const SizedBox(height: AppSpace.xxs),
+              MergeSemantics(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  spacing: AppSpace.sm,
+                  children: [
+                    Text(
+                      formatRelativeAge(summary.age, capitalize: true),
+                      style: text.display,
+                    ),
+                    Padding(
+                      // Baseline alignment of 34 and 14 dp text.
+                      padding: const EdgeInsets.only(bottom: 7),
+                      child: Text(
+                        dates.entryDate(summary.date),
+                        style: text.inlineMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _StatTile(
+                    value: numbers.integer(totals.exercises),
+                    label: Strings.tileExercises(totals.exercises),
+                  ),
+                  _StatTile(
+                    value: numbers.integer(totals.sets),
+                    label: Strings.tileSets(totals.sets),
+                  ),
+                  _StatTile(
+                    value: numbers.integer(totals.reps),
+                    label: Strings.tileReps(totals.reps),
+                  ),
+                  _StatTile(
+                    value: numbers.total(totals.volumeKg, unit),
+                    label: Strings.lifted(unit),
+                    flex: 13,
+                    last: true,
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 22, bottom: AppSpace.sm),
+                child: Text(Strings.details, style: text.sectionLabel),
+              ),
+            ],
+          ),
+        ),
+        SliverPadding(
+          // Room below the last card so the FAB never covers it.
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.screen,
+            0,
+            AppSpace.screen,
+            AppSize.fab + 28 + AppSpace.lg,
+          ),
+          sliver: SliverList.separated(
+            itemCount: entries.length,
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpace.sm),
+            itemBuilder: (_, i) => HomeEntryCard(entry: entries[i]),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A Home stat tile (wireframe 1): mono 20 accent value over an 11 muted
+/// label; `surface`, radius 16, padding 12/10. Tiles are 8 apart; the
+/// "lifted" tile is 1.3× as wide.
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    required this.value,
+    required this.label,
+    this.flex = 10,
+    this.last = false,
+  });
+
+  final String value;
+  final String label;
+  final int flex;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = context.text;
+    return Expanded(
+      flex: flex,
+      child: Padding(
+        padding: EdgeInsets.only(right: last ? 0 : AppSpace.xs),
+        child: MergeSemantics(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+            decoration: BoxDecoration(
+              color: t.surface,
+              borderRadius: BorderRadius.circular(AppRadius.statTile),
+              border: Border.all(color: t.line),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value, maxLines: 1, style: text.statValue),
+                ),
+                const SizedBox(height: AppSpace.xxs),
+                Text(label, style: text.caption),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One finished entry on Home (wireframe 1): name and time, sets stacked.
+class HomeEntryCard extends ConsumerWidget {
+  const HomeEntryCard({super.key, required this.entry});
+
+  final EntryDetail entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final text = context.text;
+    final unit = ref.watch(currentSettingsProvider).weightUnit;
+    final numbers = ref.watch(numberFormatterProvider);
+    final dates = ref.watch(dateFormatterProvider);
+    final sets = entry.setData;
+    return MergeSemantics(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        decoration: BoxDecoration(
+          color: t.surface,
+          borderRadius: BorderRadius.circular(AppRadius.tile),
+          border: Border.all(color: t.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(
+                  child: Text(entry.exercise.name, style: text.entryTitle),
+                ),
+                const SizedBox(width: AppSpace.xs),
+                Text(
+                  dates.time(
+                    entry.entry.performedAt,
+                    force24h: MediaQuery.alwaysUse24HourFormatOf(context),
+                  ),
+                  style: text.monoSmall,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            for (var i = 0; i < sets.length; i++)
+              StackedSetRow(
+                number: i + 1,
+                text: numbers.set(sets[i].reps, sets[i].weightKg, unit),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The first-run variant (wireframe 15, HOME-7).
+class _FirstRun extends StatelessWidget {
+  const _FirstRun({
+    required this.banner,
+    required this.hasExercises,
+    required this.onBanner,
+  });
+
+  final DraftBanner? banner;
+  final bool hasExercises;
+  final ValueChanged<DraftBanner> onBanner;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = context.text;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.screen,
+        AppSpace.xxl,
+        AppSpace.screen,
+        AppSpace.screen,
+      ),
+      children: [
+        if (banner != null) ...[
+          DraftBannerCard(banner: banner!, onTap: () => onBanner(banner!)),
+          const SizedBox(height: 18),
+        ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: t.accent,
+              borderRadius: BorderRadius.circular(AppRadius.sheet),
+            ),
+            alignment: Alignment.center,
+            child: AppIcon(
+              AppIcons.barbell,
+              size: 38,
+              strokeWidth: 2.2,
+              color: t.onAccent,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpace.xl),
+        Semantics(
+          header: true,
+          child: Text(Strings.homeEmptyTitle, style: text.heroTitle),
+        ),
+        const SizedBox(height: AppSpace.sm),
+        Text(Strings.homeEmptyBody, style: text.bodyMuted),
+        const SizedBox(height: AppSpace.xxl),
+        AppButton.primary(
+          label: hasExercises
+              ? Strings.logAnExercise
+              : Strings.addFirstExercise,
+          height: AppSize.emptyButtonHeight,
+          expand: true,
+          onPressed: () => hasExercises
+              ? context.go(Routes.exercises)
+              : showNewExerciseSheet(context),
+        ),
+        const SizedBox(height: AppSpace.sm),
+        AppButton.secondary(
+          label: Strings.importBackup,
+          compact: true,
+          expand: true,
+          onPressed: () => showImportExport(context),
+        ),
+        const SizedBox(height: 32),
+        Text(Strings.howItWorks, style: text.sectionLabel),
+        const SizedBox(height: AppSpace.sm),
+        Container(
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpace.xxs,
+            horizontal: AppSpace.lg,
+          ),
+          decoration: BoxDecoration(
+            color: t.surface,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: t.line),
+          ),
+          child: Column(
+            children: [
+              for (var i = 0; i < Strings.howItWorksSteps.length; i++)
+                _Step(
+                  number: i + 1,
+                  title: Strings.howItWorksSteps[i].title,
+                  body: Strings.howItWorksSteps[i].text,
+                  divider: i > 0,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Step extends StatelessWidget {
+  const _Step({
+    required this.number,
+    required this.title,
+    required this.body,
+    required this.divider,
+  });
+
+  final int number;
+  final String title;
+  final String body;
+  final bool divider;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = context.text;
+    return MergeSemantics(
+      child: Container(
+        // Content-box min-height 60 plus the hairline (rows 2 and 3).
+        constraints: BoxConstraints(
+          minHeight: 60 + (divider ? AppSize.border : 0),
+        ),
+        decoration: divider
+            ? BoxDecoration(
+                border: Border(top: BorderSide(color: t.hairline)),
+              )
+            : null,
+        child: Row(
+          children: [
+            SetNumberBadge.large(number: number),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(title, style: text.bodyStrong),
+                  const SizedBox(height: 2),
+                  Text(body, style: text.secondary),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

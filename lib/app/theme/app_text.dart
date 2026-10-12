@@ -56,6 +56,11 @@ class AppText extends ThemeExtension<AppText> {
     required this.monoAxis,
     required this.statLarge,
     required this.inlineMuted,
+    required this.sheetTitleLarge,
+    required this.entryTitle,
+    required this.heroTitle,
+    required this.badgeLarge,
+    required this.bannerTitle,
   });
 
   factory AppText.from(AppTokens t) {
@@ -127,6 +132,11 @@ class AppText extends ThemeExtension<AppText> {
       monoAxis: mono(11, t.muted),
       statLarge: mono(22, t.text),
       inlineMuted: ui(14, regular, t.muted),
+      sheetTitleLarge: ui(24, bold, t.text),
+      entryTitle: ui(17, bold, t.text),
+      heroTitle: ui(30, bold, t.text, ls: -0.02, height: 1.15),
+      badgeLarge: ui(13, bold, t.text),
+      bannerTitle: ui(14, bold, t.text),
     );
   }
 
@@ -235,6 +245,21 @@ class AppText extends ThemeExtension<AppText> {
   /// Inline muted text (14): the "to" between range chips.
   final TextStyle inlineMuted;
 
+  /// Large sheet title (24/w700): the Unfinished sheet.
+  final TextStyle sheetTitleLarge;
+
+  /// Home detail card title (17/w700).
+  final TextStyle entryTitle;
+
+  /// First-run headline (30/w700, line height 1.15).
+  final TextStyle heroTitle;
+
+  /// Large step badge (13/w700): "How it works".
+  final TextStyle badgeLarge;
+
+  /// Draft banner title (14/w700).
+  final TextStyle bannerTitle;
+
   @override
   AppText copyWith() => this;
 
@@ -280,6 +305,11 @@ class AppText extends ThemeExtension<AppText> {
       monoAxis: l(monoAxis, other.monoAxis),
       statLarge: l(statLarge, other.statLarge),
       inlineMuted: l(inlineMuted, other.inlineMuted),
+      sheetTitleLarge: l(sheetTitleLarge, other.sheetTitleLarge),
+      entryTitle: l(entryTitle, other.entryTitle),
+      heroTitle: l(heroTitle, other.heroTitle),
+      badgeLarge: l(badgeLarge, other.badgeLarge),
+      bannerTitle: l(bannerTitle, other.bannerTitle),
     );
   }
 }

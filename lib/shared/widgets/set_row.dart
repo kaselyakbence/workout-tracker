@@ -105,9 +105,12 @@ class StackedSetRow extends StatelessWidget {
   }
 }
 
-/// The round set number (24 dp, `raised`, 12/w700).
+/// The round set number (24 dp, `raised`, 12/w700); 28 dp with 13/w700
+/// for the first-run steps.
 class SetNumberBadge extends StatelessWidget {
   const SetNumberBadge({super.key, required this.number, this.size = 24});
+
+  const SetNumberBadge.large({super.key, required this.number}) : size = 28;
 
   final int number;
   final double size;
@@ -122,7 +125,10 @@ class SetNumberBadge extends StatelessWidget {
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,
-      child: Text('$number', style: context.text.badge),
+      child: Text(
+        '$number',
+        style: size >= 28 ? context.text.badgeLarge : context.text.badge,
+      ),
     );
   }
 }
