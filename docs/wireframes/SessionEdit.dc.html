@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit session</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0}
+a{color:#ECEDEF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #0E0F11; color: #ECEDEF; font-family: 'Manrope', system-ui, sans-serif">
+
+<div style="flex: none; height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px">
+<a href="ExerciseHistory.dc.html" aria-label="Close without saving" style="width: 44px; height: 44px; border-radius: 12px; background: #17191C; display: flex; align-items: center; justify-content: center; text-decoration: none">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+</a>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700; flex: 1; letter-spacing: -0.01em">Edit session</h1>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow: hidden; padding: 0 20px">
+
+<div style="font-size: 18px; font-weight: 700">Bench Press</div>
+
+<div style="display: flex; gap: 8px; margin-top: 12px">
+<button style="flex: 1; min-height: 44px; border: 1px solid #2A2F36; border-radius: 12px; background: #17191C; color: #ECEDEF; font-family: 'JetBrains Mono', monospace; font-size: 14px">21/11/2025</button>
+<button style="flex: none; width: 96px; min-height: 44px; border: 1px solid #2A2F36; border-radius: 12px; background: #17191C; color: #ECEDEF; font-family: 'JetBrains Mono', monospace; font-size: 14px">11:56</button>
+</div>
+
+<div style="display: flex; align-items: center; gap: 10px; margin: 18px 0 6px 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #9BA1AA">
+<div style="width: 24px"></div>
+<div style="flex: 1">REPS</div>
+<div style="flex: 1">WEIGHT (LB)</div>
+<div style="width: 44px"></div>
+</div>
+
+<sc-for list="{{sets}}" as="s" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 60px; border-top: 1px solid #1F2328">
+<div style="width: 24px; height: 24px; border-radius: 12px; background: #222629; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex: none">{{s.n}}</div>
+<input aria-label="Reps for set {{s.n}}" type="text" inputmode="numeric" value="{{s.reps}}" style="flex: 1; min-width: 0; box-sizing: border-box; height: 46px; border: 1px solid #3A4048; border-radius: 12px; background: #17191C; color: #ECEDEF; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 17px">
+<input aria-label="Weight for set {{s.n}}" type="text" inputmode="decimal" value="{{s.weight}}" style="flex: 1; min-width: 0; box-sizing: border-box; height: 46px; border: 1px solid #3A4048; border-radius: 12px; background: #17191C; color: #ECEDEF; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 17px">
+<button aria-label="Delete set {{s.n}}" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0; flex: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9BA1AA" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+</sc-for>
+
+<button style="margin-top: 10px; width: 100%; height: 52px; border: 1.5px dashed #5A626C; border-radius: 14px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 15px; font-weight: 600">+ Add set</button>
+
+</div>
+
+<div style="flex: none; box-sizing: border-box; padding: 14px 20px 22px 20px; background: #14161A; border-top: 1px solid #2A2F36; border-radius: 22px 22px 0 0">
+<a href="ExerciseHistory.dc.html" style="height: 54px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 16px; font-weight: 700">Save changes</a>
+<button onClick="{{askDelete}}" style="margin-top: 10px; width: 100%; height: 52px; border: 1px solid #5A3B3B; border-radius: 16px; background: transparent; color: #FF9A8F; font-family: inherit; font-size: 15px; font-weight: 600">Delete session</button>
+</div>
+
+<sc-if value="{{confirming}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: rgba(0,0,0,0.7); z-index: 10"></div>
+<div role="alertdialog" aria-label="Delete session" style="position: absolute; left: 20px; right: 20px; top: 280px; z-index: 11; box-sizing: border-box; padding: 20px; background: #17191C; border: 1px solid #2A2F36; border-radius: 24px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">Delete this session?</h2>
+<p style="margin: 8px 0 0 0; font-size: 14px; line-height: 1.5; color: #9BA1AA">This permanently removes Bench Press from Fri, 21 Nov 2025, including its 5 sets. This can't be undone.</p>
+<div style="display: flex; gap: 10px; margin-top: 18px">
+<button onClick="{{cancelDelete}}" style="flex: 1; height: 52px; border: 1px solid #3A4048; border-radius: 16px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 15px; font-weight: 600">Cancel</button>
+<a href="ExerciseHistory.dc.html" style="flex: 1; box-sizing: border-box; height: 52px; display: flex; align-items: center; justify-content: center; border: 1px solid #5A3B3B; border-radius: 16px; color: #FF9A8F; text-decoration: none; font-size: 15px; font-weight: 700">Delete</a>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const confirming = !!(this.state && this.state.confirming);
+    return {
+      accent: this.props.accent ?? '#C8F25C',
+      confirming,
+      askDelete: () => this.setState({ confirming: true }),
+      cancelDelete: () => this.setState({ confirming: false }),
+      sets: [
+        { n: 1, reps: '8', weight: '88' },
+        { n: 2, reps: '8', weight: '88' },
+        { n: 3, reps: '6', weight: '88' },
+        { n: 4, reps: '6', weight: '88' },
+        { n: 5, reps: '6', weight: '88' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

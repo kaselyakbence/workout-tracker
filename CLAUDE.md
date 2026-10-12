@@ -14,6 +14,7 @@ This file tells you how to work in this repo. The product itself is defined in `
 6. `docs/MVP_PLAN.md`: the phased build plan you will follow.
 7. `docs/DECISIONS.md`: decisions, assumptions, gaps. Keep it updated.
 8. `docs/OLD_APP_MIGRATION.md`: context only. **Not part of the MVP.**
+9. `docs/wireframes/` (the wireframe sources; start with its `README.md`) and `docs/WIREFRAME_SAMPLE_DATA.md` (the data the debug seeder must reproduce).
 
 Precedence when sources disagree: behaviour comes from `PRODUCT_SPEC.md`; visuals come from the wireframes and `DESIGN_TOKENS.md`. Never silently resolve a conflict. Record it in `docs/DECISIONS.md` and continue with the precedence above.
 
@@ -51,7 +52,7 @@ Check pub.dev for current versions and API changes before using any package. If 
 
 ```bash
 flutter pub get
-dart run build_runner build                                 # drift codegen (commit the *.g.dart output)
+dart run build_runner build                                 # drift codegen; commit the *.g.dart output (this build_runner no longer accepts --delete-conflicting-outputs)
 dart format .
 flutter analyze
 flutter test
@@ -83,7 +84,7 @@ aapt2 dump permissions build/app/outputs/flutter-apk/app-release.apk   # must no
 - **Numbers:** display through `NumberFormatter` (`lib/core/formatters.dart`) and parse input with `NumberInput` (`lib/domain/validation/number_input.dart`). Never `toString()` a weight.
 - **Schema:** v1 creates the `exercises_type_immutable` trigger in `onCreate`. Never edit v1 once shipped; add a migration step instead.
 - **DB tests:** `test/helpers/test_db.dart` (`TestRepos`, `at(...)`) runs on in-memory SQLite. `pumpApp` overrides `appDatabaseProvider` with an in-memory database.
-- **Seed data (debug):** `seedDemoData` in `lib/data/dev/seed.dart`.
+- **Seed data (debug):** the seeder and its profiles live in `lib/debug/` (see Visual fidelity) and are reachable only in debug builds.
 
 ## Architecture
 
@@ -122,6 +123,17 @@ Rules:
 - Strings: user-facing text lives in one place (a `strings.dart` or ARB), not scattered through widgets.
 - Accessibility: 44x44 minimum touch targets, semantic labels on icon-only buttons, text must survive a 1.3x font scale without clipping, contrast per `DESIGN_TOKENS.md`.
 - Commits: small and conventional (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`). One phase of `MVP_PLAN.md` may span several commits.
+
+## Visual fidelity (mandatory for any UI work)
+
+The wireframes in `docs/wireframes/` are the visual source of truth. The app must look like them, not resemble them.
+
+- Take exact values (hex, sizes, radii, spacing, font sizes, copy) from the matching `docs/wireframes/*.dc.html` file (map in `docs/wireframes/README.md`) and from `docs/DESIGN_TOKENS.md`. Do not estimate from images when the markup gives the number.
+- Build from shared components and tokens. No default Material 3 look may leak through: app bars, switches, drawer, dialogs, bottom sheets, snackbars, chips, text fields, date/time pickers are all themed.
+- Verify on an emulator window of **390 x 844 dp** with the fixed Clock (Mon 12 Oct 2026, 17:00), using the debug seeder profiles in `docs/WIREFRAME_SAMPLE_DATA.md`. Screenshot every screen state, compare element by element against the wireframe, fix every difference, repeat.
+- Also check 360 dp and 412 dp widths, font scale 1.3, and light mode (no light wireframe exists, so judge against the tokens).
+- If you think the design is wrong, say so in the report and keep the wireframe version until the owner decides.
+- The debug seeder lives in `lib/debug/` and must not be reachable from release builds.
 
 ## Testing requirements
 

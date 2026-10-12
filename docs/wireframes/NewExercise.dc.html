@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New exercise</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0}
+a{color:#ECEDEF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #0E0F11; color: #ECEDEF; font-family: 'Manrope', system-ui, sans-serif">
+
+<div style="height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px">
+<div style="width: 44px; height: 44px; border-radius: 12px; background: #17191C"></div>
+<div style="font-size: 24px; font-weight: 700">Exercises</div>
+</div>
+<div style="padding: 8px 20px; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 72px; border-radius: 16px; background: #17191C; border: 1px solid #2A2F36"></div>
+<div style="height: 72px; border-radius: 16px; background: #17191C; border: 1px solid #2A2F36"></div>
+<div style="height: 72px; border-radius: 16px; background: #17191C; border: 1px solid #2A2F36"></div>
+</div>
+
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: rgba(0,0,0,0.66)"></div>
+
+<div style="position: absolute; left: 0; bottom: 0; width: 390px; box-sizing: border-box; padding: 14px 20px 28px 20px; background: #17191C; border-top: 1px solid #2A2F36; border-radius: 24px 24px 0 0">
+<div style="width: 40px; height: 4px; border-radius: 2px; background: #3A4048; margin: 0 auto 18px auto"></div>
+<h2 style="margin: 0 0 20px 0; font-size: 22px; font-weight: 700">New exercise</h2>
+
+<label for="name" style="display: block; font-size: 12px; font-weight: 600; color: #9BA1AA; margin-bottom: 6px">Name</label>
+<input id="name" type="text" placeholder="e.g. Incline Dumbbell Press" style="width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border: 1px solid #3A4048; border-radius: 14px; background: #0E0F11; color: #ECEDEF; font-family: inherit; font-size: 16px">
+
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 18px 0 6px 0">Type</div>
+<div style="display: flex; padding: 4px; gap: 4px; border-radius: 14px; background: #0E0F11; border: 1px solid #2A2F36">
+<button style="flex: 1; height: 44px; border: 0; border-radius: 10px; background: {{accent}}; color: #0E0F11; font-family: inherit; font-size: 14px; font-weight: 700">Reps &amp; weight</button>
+<button style="flex: 1; height: 44px; border: 0; border-radius: 10px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px; font-weight: 500">Reps only</button>
+</div>
+<div style="font-size: 12px; color: #9BA1AA; margin-top: 6px">Time and distance types can come later.</div>
+
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 18px 0 6px 0">Category (optional)</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button style="min-height: 44px; padding: 0 16px; border: 1px solid {{accent}}; border-radius: 22px; background: transparent; color: {{accent}}; font-family: inherit; font-size: 14px; font-weight: 700">Chest</button>
+<button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Abs</button>
+<button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Back</button>
+<button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Legs</button>
+<button style="min-height: 44px; padding: 0 16px; border: 1px dashed #5A626C; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">+ New</button>
+</div>
+
+<div style="display: flex; gap: 12px; margin-top: 28px">
+<a href="Exercises.dc.html" style="flex: 1; box-sizing: border-box; height: 54px; display: flex; align-items: center; justify-content: center; border: 1px solid #3A4048; border-radius: 16px; text-decoration: none; font-size: 16px; font-weight: 600">Cancel</a>
+<a href="Exercises.dc.html" style="flex: 1; box-sizing: border-box; height: 54px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 16px; font-weight: 700">Save</a>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#C8F25C' };
+  }
+}
+</script>
+</body>
+</html>

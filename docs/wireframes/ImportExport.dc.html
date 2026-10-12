@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Import / Export</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0}
+a{color:#ECEDEF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #0E0F11; color: #ECEDEF; font-family: 'Manrope', system-ui, sans-serif">
+
+<div style="height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px">
+<div style="width: 44px; height: 44px; border-radius: 12px; background: #17191C"></div>
+<div style="font-size: 24px; font-weight: 700">Tools</div>
+</div>
+<div style="padding: 8px 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="height: 150px; border-radius: 20px; background: #17191C; border: 1px solid #2A2F36"></div>
+<div style="height: 150px; border-radius: 20px; background: #17191C; border: 1px solid #2A2F36"></div>
+<div style="height: 150px; border-radius: 20px; background: #17191C; border: 1px solid #2A2F36"></div>
+<div style="height: 150px; border-radius: 20px; background: #17191C; border: 1px solid #2A2F36"></div>
+</div>
+
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: rgba(0,0,0,0.7)"></div>
+
+<div role="dialog" aria-label="Import or export" style="position: absolute; left: 20px; right: 20px; top: 150px; box-sizing: border-box; padding: 20px; background: #17191C; border: 1px solid #2A2F36; border-radius: 24px">
+
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h2 style="margin: 0; font-size: 22px; font-weight: 700">{{heading}}</h2>
+<a href="Tools.dc.html" aria-label="Close" style="width: 44px; height: 44px; margin: -8px -8px -8px 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+</a>
+</div>
+
+<sc-if value="{{isIdle}}" hint-placeholder-val="{{ true }}">
+<div>
+<div style="margin-top: 16px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #9BA1AA">EXPORT</div>
+<p style="margin: 6px 0 0 0; font-size: 14px; line-height: 1.5; color: #9BA1AA">Save all your data as one file. There is no cloud copy, so keep this file somewhere safe.</p>
+<button style="margin-top: 12px; width: 100%; height: 52px; border: 0; border-radius: 16px; background: {{accent}}; color: #0E0F11; font-family: inherit; font-size: 15px; font-weight: 700">Export backup</button>
+
+<div style="height: 1px; background: #2A2F36; margin: 22px 0 0 0"></div>
+
+<div style="margin-top: 20px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #9BA1AA">IMPORT</div>
+<p style="margin: 6px 0 0 0; font-size: 14px; line-height: 1.5; color: #9BA1AA">Add data from a backup file. You will see a summary before anything is changed.</p>
+<button onClick="{{choose}}" style="margin-top: 12px; width: 100%; height: 52px; border: 1px solid #3A4048; border-radius: 16px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 15px; font-weight: 600">Choose file…</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isPreview}}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="margin-top: 14px; font-size: 13px; color: #9BA1AA">Backup file found. This is what it contains:</div>
+<div style="margin-top: 12px; border: 1px solid #2A2F36; border-radius: 16px; padding: 4px 16px; background: #0E0F11">
+<sc-for list="{{counts}}" as="c" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; border-top: {{c.border}}">
+<div style="font-size: 14px; color: #9BA1AA">{{c.label}}</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 15px">{{c.value}}</div>
+</div>
+</sc-for>
+</div>
+<p style="margin: 12px 0 0 0; font-size: 13px; line-height: 1.5; color: #9BA1AA">Items you already have are skipped, so importing the same file twice is safe.</p>
+<div style="display: flex; gap: 10px; margin-top: 16px">
+<button onClick="{{back}}" style="flex: 1; height: 52px; border: 1px solid #3A4048; border-radius: 16px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 15px; font-weight: 600">Back</button>
+<a href="Tools.dc.html" style="flex: 1; box-sizing: border-box; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 15px; font-weight: 700">Import</a>
+</div>
+</div>
+</sc-if>
+
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const preview = !!(this.state && this.state.preview);
+    return {
+      accent: this.props.accent ?? '#C8F25C',
+      isIdle: !preview,
+      isPreview: preview,
+      heading: preview ? 'Import backup' : 'Import / Export',
+      choose: () => this.setState({ preview: true }),
+      back: () => this.setState({ preview: false }),
+      counts: [
+        { label: 'Exercises', value: '104', border: '0' },
+        { label: 'Categories', value: '8', border: '1px solid #1F2328' },
+        { label: 'Logged exercises', value: '2,545', border: '1px solid #1F2328' },
+        { label: 'Sets', value: '11,294', border: '1px solid #1F2328' },
+        { label: 'Body measurements', value: '3', border: '1px solid #1F2328' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

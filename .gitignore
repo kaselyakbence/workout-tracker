@@ -53,3 +53,6 @@ app.*.map.json
 
 # Kotlin build cache
 /android/.kotlin/
+
+# Handoff archives (contents are unpacked into docs/)
+docs/*.zip

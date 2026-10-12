@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit exercise</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0}
+a{color:#ECEDEF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #0E0F11; color: #ECEDEF; font-family: 'Manrope', system-ui, sans-serif">
+
+<div style="flex: none; height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px">
+<a href="ExerciseLog.dc.html" aria-label="Close without saving" style="width: 44px; height: 44px; border-radius: 12px; background: #17191C; display: flex; align-items: center; justify-content: center; text-decoration: none">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+</a>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700; flex: 1; letter-spacing: -0.01em">Edit exercise</h1>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow: hidden; padding: 8px 20px 0 20px">
+
+<label for="name" style="display: block; font-size: 12px; font-weight: 600; color: #9BA1AA; margin-bottom: 6px">Name</label>
+<input id="name" type="text" value="Bench Press" style="width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border: 1px solid #3A4048; border-radius: 14px; background: #17191C; color: #ECEDEF; font-family: inherit; font-size: 16px">
+<div style="font-size: 12px; color: #9BA1AA; margin-top: 6px">Renaming also updates it everywhere in your history.</div>
+
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 20px 0 6px 0">Type</div>
+<div style="display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; height: 52px; padding: 0 14px; border: 1px solid #2A2F36; border-radius: 14px; background: #14161A; color: #9BA1AA">
+<div style="font-size: 16px">Reps &amp; weight</div>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9BA1AA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Locked"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+</div>
+<div style="font-size: 12px; color: #9BA1AA; margin-top: 6px">The type can't change once an exercise exists, because its logged sets depend on it.</div>
+
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 20px 0 6px 0">Category (optional)</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">None</button>
+<button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Abs</button>
+<button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Back</button>
+<button style="min-height: 44px; padding: 0 16px; border: 1px solid {{accent}}; border-radius: 22px; background: transparent; color: {{accent}}; font-family: inherit; font-size: 14px; font-weight: 700">Chest</button>
+<button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Legs</button>
+<button style="min-height: 44px; padding: 0 16px; border: 1px dashed #5A626C; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">+ New</button>
+</div>
+
+</div>
+
+<div style="flex: none; box-sizing: border-box; padding: 14px 20px 22px 20px; background: #14161A; border-top: 1px solid #2A2F36; border-radius: 22px 22px 0 0">
+<a href="ExerciseLog.dc.html" style="height: 54px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 16px; font-weight: 700">Save changes</a>
+<button onClick="{{askHide}}" style="margin-top: 10px; width: 100%; height: 52px; border: 1px solid #3A4048; border-radius: 16px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 15px; font-weight: 600">Hide exercise</button>
+</div>
+
+<sc-if value="{{confirming}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: rgba(0,0,0,0.7); z-index: 10"></div>
+<div role="alertdialog" aria-label="Hide exercise" style="position: absolute; left: 20px; right: 20px; top: 270px; z-index: 11; box-sizing: border-box; padding: 20px; background: #17191C; border: 1px solid #2A2F36; border-radius: 24px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">Hide Bench Press?</h2>
+<p style="margin: 8px 0 0 0; font-size: 14px; line-height: 1.5; color: #9BA1AA">It disappears from your exercise list and pickers. Its history stays in History, Calendar and Home. You can bring it back in Settings under Hidden items.</p>
+<div style="display: flex; gap: 10px; margin-top: 18px">
+<button onClick="{{cancelHide}}" style="flex: 1; height: 52px; border: 1px solid #3A4048; border-radius: 16px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 15px; font-weight: 600">Cancel</button>
+<a href="Exercises.dc.html" style="flex: 1; box-sizing: border-box; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 15px; font-weight: 700">Hide</a>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#C8F25C',
+      confirming: !!(this.state && this.state.confirming),
+      askHide: () => this.setState({ confirming: true }),
+      cancelHide: () => this.setState({ confirming: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

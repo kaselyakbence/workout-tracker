@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bench Press – graph</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0}
+a{color:#ECEDEF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #0E0F11; color: #ECEDEF; font-family: 'Manrope', system-ui, sans-serif">
+
+<div style="flex: none; height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px">
+<a href="Exercises.dc.html" aria-label="Back to exercises" style="width: 44px; height: 44px; border-radius: 12px; background: #17191C; display: flex; align-items: center; justify-content: center; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+</a>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700; flex: 1; letter-spacing: -0.01em">Bench Press</h1>
+</div>
+
+<div style="flex: none; margin: 0 20px; padding: 4px; display: flex; gap: 4px; border-radius: 16px; background: #17191C; border: 1px solid #2A2F36">
+<a href="ExerciseLog.dc.html" style="flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; text-decoration: none; font-size: 14px; font-weight: 500">Log</a>
+<a href="ExerciseHistory.dc.html" style="flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; text-decoration: none; font-size: 14px; font-weight: 500">History</a>
+<a href="ExerciseGraph.dc.html" style="flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 14px; font-weight: 700">Graph</a>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow: hidden; padding: 14px 20px 0 20px">
+
+<div style="display: flex; gap: 8px">
+<button style="flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: {{accent}}; color: #0E0F11; font-family: inherit; font-size: 14px; font-weight: 700">Max weight</button>
+<button style="flex: none; min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Volume</button>
+<button style="flex: none; min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Max reps</button>
+</div>
+
+<div style="display: flex; gap: 8px; margin-top: 12px">
+<button style="flex: 1; min-height: 44px; border: 1px solid #2A2F36; border-radius: 12px; background: #17191C; color: #ECEDEF; font-family: 'JetBrains Mono', monospace; font-size: 14px">14/07/2026</button>
+<div style="flex: none; align-self: center; color: #9BA1AA; font-size: 14px">to</div>
+<button style="flex: 1; min-height: 44px; border: 1px solid #2A2F36; border-radius: 12px; background: #17191C; color: #ECEDEF; font-family: 'JetBrains Mono', monospace; font-size: 14px">12/10/2026</button>
+</div>
+
+<div style="margin-top: 16px; box-sizing: border-box; padding: 16px 16px 12px 12px; background: #17191C; border: 1px solid #2A2F36; border-radius: 18px">
+<div style="position: relative; height: 250px">
+<div style="position: absolute; left: 0; top: 0; width: 28px; height: 226px; display: flex; flex-direction: column; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9BA1AA">
+<div style="transform: translateY(-6px)">100</div>
+<div>95</div>
+<div>90</div>
+<div>85</div>
+<div style="transform: translateY(6px)">80</div>
+</div>
+<div style="position: absolute; left: 36px; right: 0; top: 0; height: 226px">
+<div style="position: absolute; left: 0; right: 0; top: 0; border-top: 1px dashed #2A2F36"></div>
+<div style="position: absolute; left: 0; right: 0; top: 25%; border-top: 1px dashed #2A2F36"></div>
+<div style="position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #2A2F36"></div>
+<div style="position: absolute; left: 0; right: 0; top: 75%; border-top: 1px dashed #2A2F36"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px solid #3A4048"></div>
+<div style="position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; justify-content: space-around; align-items: flex-end">
+<sc-for list="{{points}}" as="p" hint-placeholder-count="5">
+<div style="width: 14px; height: {{p.h}}; display: flex; flex-direction: column; align-items: center">
+<div style="width: 14px; height: 14px; border-radius: 7px; background: {{accent}}; flex: none"></div>
+<div style="width: 2px; flex: 1; background: {{accent}}; opacity: 0.55"></div>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="position: absolute; left: 36px; right: 0; bottom: 0; height: 20px; display: flex; justify-content: space-around; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9BA1AA">
+<sc-for list="{{points}}" as="p" hint-placeholder-count="5">
+<div style="width: 40px; text-align: center">{{p.label}}</div>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div style="display: flex; gap: 12px; margin-top: 12px">
+<div style="flex: 1; box-sizing: border-box; padding: 14px; background: #17191C; border: 1px solid #2A2F36; border-radius: 16px">
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA">Best</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 22px; margin-top: 4px">99 lb</div>
+</div>
+<div style="flex: 1; box-sizing: border-box; padding: 14px; background: #17191C; border: 1px solid #2A2F36; border-radius: 16px">
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA">Sessions</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 22px; margin-top: 4px">5</div>
+</div>
+</div>
+
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#C8F25C',
+      points: [
+        { label: '20/07', h: '40%' },
+        { label: '03/08', h: '95%' },
+        { label: '24/08', h: '95%' },
+        { label: '14/09', h: '40%' },
+        { label: '05/10', h: '95%' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
