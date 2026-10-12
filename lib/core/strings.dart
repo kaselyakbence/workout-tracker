@@ -139,6 +139,43 @@ abstract final class Strings {
       'Its exercises keep working and show as “No category”. You '
       'can restore it in Settings under Hidden items.';
 
+  // Exercise detail and Log (7, 18)
+  static const tabLog = 'Log';
+  static const tabHistory = 'History';
+  static const tabGraph = 'Graph';
+  static const editExercise = 'Edit exercise';
+  static const backToExercises = 'Back to exercises';
+  static const fieldReps = 'Reps';
+  static String fieldWeight(WeightUnit unit) => 'Weight (${unitLabel(unit)})';
+  static const decreaseReps = 'Decrease reps';
+  static const increaseReps = 'Increase reps';
+  static const decreaseWeight = 'Decrease weight';
+  static const increaseWeight = 'Increase weight';
+  static String typeValue(String field) => '$field. Tap to type a value.';
+  static const addSet = 'Add set';
+  static const thisSession = 'This session';
+  static String setCount(int n) => n == 1 ? '1 set' : '$n sets';
+  static String deleteSet(int n) => 'Delete set $n';
+  static const notes = 'Notes';
+  static const notesPlaceholder = 'Add a note (optional)';
+  static const noSetsTitle = 'No sets yet';
+  static const noSetsBody =
+      'Enter reps and weight, then tap Add set. Sets are saved when you tap '
+      'Finish exercise.';
+  static const finishExercise = 'Finish exercise';
+  static const needOneRep = 'Enter at least 1 rep.';
+  static const noFutureTimes = "Future times can't be chosen.";
+  static String dateChip(String date) => 'Date, $date';
+  static String timeChip(String time) => 'Time, $time';
+
+  // Rest timer (TIMER-2)
+  static const resetRestTimer = 'Reset rest timer';
+  static const decreaseRestTime = 'Decrease rest time';
+  static const increaseRestTime = 'Increase rest time';
+  static const startRestTimer = 'Start rest timer';
+  static const pauseRestTimer = 'Pause rest timer';
+  static String restRemaining(String time) => 'Rest timer, $time';
+
   // Hidden items (28)
   static const hiddenIntro =
       "Hidden items don't show up in lists or pickers. Their history is "

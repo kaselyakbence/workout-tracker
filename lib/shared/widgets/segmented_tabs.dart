@@ -13,6 +13,10 @@ enum SegmentedTrack {
 
   /// Inside a sheet: `bg` track with a 1 px `line` border.
   sunken,
+
+  /// Screen tabs (Log | History | Graph): `surface` track with a 1 px
+  /// `line` border, radius 16, segments radius 12.
+  tabs,
 }
 
 /// Pill track with an accent-filled selected segment (wireframes: theme,
@@ -51,6 +55,9 @@ class SegmentedTabs<T> extends StatelessWidget {
         onTap: onChanged == null ? null : () => onChanged!(s.value),
         width: segmentWidth,
         height: segmentHeight,
+        radius: track == SegmentedTrack.tabs
+            ? AppRadius.iconButton
+            : AppRadius.segment,
       );
       if (i > 0) children.add(const SizedBox(width: AppSpace.xxs));
       children.add(expand ? Expanded(child: button) : button);
@@ -58,11 +65,19 @@ class SegmentedTabs<T> extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.xxs),
       decoration: BoxDecoration(
-        color: track == SegmentedTrack.raised ? t.raised : t.bg,
-        borderRadius: BorderRadius.circular(AppRadius.segmentTrack),
-        border: track == SegmentedTrack.sunken
-            ? Border.all(color: t.line)
-            : null,
+        color: switch (track) {
+          SegmentedTrack.raised => t.raised,
+          SegmentedTrack.sunken => t.bg,
+          SegmentedTrack.tabs => t.surface,
+        },
+        borderRadius: BorderRadius.circular(
+          track == SegmentedTrack.tabs
+              ? AppRadius.button
+              : AppRadius.segmentTrack,
+        ),
+        border: track == SegmentedTrack.raised
+            ? null
+            : Border.all(color: t.line),
       ),
       child: Row(
         mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
@@ -79,6 +94,7 @@ class _SegmentButton extends StatelessWidget {
     required this.onTap,
     required this.width,
     required this.height,
+    required this.radius,
   });
 
   final String label;
@@ -86,11 +102,12 @@ class _SegmentButton extends StatelessWidget {
   final VoidCallback? onTap;
   final double? width;
   final double height;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final radius = BorderRadius.circular(AppRadius.segment);
+    final radius = BorderRadius.circular(this.radius);
     return Semantics(
       button: true,
       selected: selected,

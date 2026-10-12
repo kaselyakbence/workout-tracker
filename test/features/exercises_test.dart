@@ -125,7 +125,7 @@ void main() {
 
     container.read(routerProvider).go(Routes.exercise(x.id));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel(Strings.a11yEdit));
+    await tester.tap(find.bySemanticsLabel(Strings.editExercise));
     await tester.pumpAndSettle();
     expect(find.text(Strings.typeLockedHint), findsOneWidget);
     expect(find.text(Strings.none), findsOneWidget);
@@ -135,7 +135,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Flat Bench'), findsOneWidget); // detail title
 
-    await tester.tap(find.bySemanticsLabel(Strings.a11yEdit));
+    await tester.tap(find.bySemanticsLabel(Strings.editExercise));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.hideExercise));
     await tester.pumpAndSettle();

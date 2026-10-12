@@ -28,6 +28,7 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  audioplayers: ^6.8.1
   drift: ^2.35.2
   drift_flutter: ^0.3.1
   flutter:
@@ -59,6 +60,8 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
   uses-material-design: true
+  assets:
+    - assets/sounds/rest_done.wav
   fonts:
     - family: Manrope
       fonts:

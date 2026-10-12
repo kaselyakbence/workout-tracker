@@ -11,7 +11,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.surface,
     required this.surfaceDeep,
     required this.raised,
+    required this.barControl,
     required this.line,
+    required this.hairline,
     required this.lineStrong,
     required this.lineDashed,
     required this.text,
@@ -29,7 +31,15 @@ class AppTokens extends ThemeExtension<AppTokens> {
   final Color surface;
   final Color surfaceDeep;
   final Color raised;
+
+  /// Fill of round controls on `surfaceDeep` bars (timer play button).
+  /// Dark: `raised` as drawn. Light: `raised` equals `surfaceDeep`, so it
+  /// uses `surface` to stay visible (derived).
+  final Color barControl;
   final Color line;
+
+  /// Divider between set rows (wireframe `#1F2328`), softer than [line].
+  final Color hairline;
   final Color lineStrong;
   final Color lineDashed;
   final Color text;
@@ -60,7 +70,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
     surface: Color(0xFF17191C),
     surfaceDeep: Color(0xFF14161A),
     raised: Color(0xFF222629),
+    barControl: Color(0xFF222629),
     line: Color(0xFF2A2F36),
+    hairline: Color(0xFF1F2328),
     lineStrong: Color(0xFF3A4048),
     lineDashed: Color(0xFF5A626C),
     text: Color(0xFFECEDEF),
@@ -79,7 +91,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
     surface: Color(0xFFFFFFFF),
     surfaceDeep: Color(0xFFECEEE9),
     raised: Color(0xFFECEEE9),
+    barControl: Color(0xFFFFFFFF),
     line: Color(0xFFD9DCD6),
+    hairline: Color(0xFFE4E6E1),
     lineStrong: Color(0xFFC4C8C1),
     lineDashed: Color(0xFF9AA09A),
     text: Color(0xFF16181A),
@@ -99,7 +113,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? surface,
     Color? surfaceDeep,
     Color? raised,
+    Color? barControl,
     Color? line,
+    Color? hairline,
     Color? lineStrong,
     Color? lineDashed,
     Color? text,
@@ -117,7 +133,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
       surface: surface ?? this.surface,
       surfaceDeep: surfaceDeep ?? this.surfaceDeep,
       raised: raised ?? this.raised,
+      barControl: barControl ?? this.barControl,
       line: line ?? this.line,
+      hairline: hairline ?? this.hairline,
       lineStrong: lineStrong ?? this.lineStrong,
       lineDashed: lineDashed ?? this.lineDashed,
       text: text ?? this.text,
@@ -141,7 +159,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
       surface: l(surface, other.surface),
       surfaceDeep: l(surfaceDeep, other.surfaceDeep),
       raised: l(raised, other.raised),
+      barControl: l(barControl, other.barControl),
       line: l(line, other.line),
+      hairline: l(hairline, other.hairline),
       lineStrong: l(lineStrong, other.lineStrong),
       lineDashed: l(lineDashed, other.lineDashed),
       text: l(text, other.text),

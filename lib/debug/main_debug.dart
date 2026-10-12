@@ -45,6 +45,7 @@ Future<void> main() async {
   final db = AppDatabase(NativeDatabase.memory());
   await seedSampleProfile(db, profile);
   final settingsRepo = DriftSettingsRepository(db);
+  final start = await _resolveNamedExercise(db, launch.path);
   await settingsRepo.setTheme(ThemePreference.values.byName(themeName));
 
   runApp(
@@ -55,10 +56,25 @@ Future<void> main() async {
         appLocaleProvider.overrideWithValue('en_GB'),
         initialSettingsProvider.overrideWithValue(await settingsRepo.load()),
         initialLocationProvider.overrideWithValue(
-          launch.path.isEmpty ? Routes.home : launch.path,
+          start.isEmpty ? Routes.home : start,
         ),
       ],
       child: const WorkoutLogApp(),
     ),
   );
+}
+
+/// `/exercises/@Bench Press/...` → `/exercises/<id>/...`, so screenshots can
+/// open an exercise by name (ids are random UUIDs).
+Future<String> _resolveNamedExercise(AppDatabase db, String path) async {
+  final match = RegExp(r'^/exercises/@([^/]+)(.*)$').firstMatch(path);
+  if (match == null) return path;
+  final name = Uri.decodeComponent(match.group(1)!);
+  final row =
+      await (db.select(db.exercises)
+            ..where((x) => x.nameKey.equals(name.trim().toLowerCase())))
+          .getSingleOrNull();
+  return row == null
+      ? Routes.exercises
+      : '/exercises/${row.id}${match.group(2)}';
 }

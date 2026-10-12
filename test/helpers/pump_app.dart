@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/app.dart';
 import 'package:workoutlog/app/providers.dart';
 import 'package:workoutlog/app/router.dart';
+import 'package:workoutlog/app/services/alert_sound.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/data/providers.dart';
 
+import 'fake_alert_sound.dart';
 import 'fake_clock.dart';
 import 'test_db.dart';
 
@@ -17,6 +19,7 @@ Future<ProviderContainer> pumpApp(
   FakeClock? clock,
   AppDatabase? db,
   String? location,
+  FakeAlertSound? sound,
 }) async {
   // Phone-sized viewport (the wireframe's 390 x 844) unless the test set
   // its own size; the framework default is 800 x 600.
@@ -33,6 +36,7 @@ Future<ProviderContainer> pumpApp(
       ),
       appDatabaseProvider.overrideWithValue(database),
       appLocaleProvider.overrideWithValue('en_GB'),
+      alertSoundProvider.overrideWithValue(sound ?? FakeAlertSound()),
       if (location != null) initialLocationProvider.overrideWithValue(location),
     ],
   );

@@ -1,0 +1,6 @@
+rest_done.wav
+
+Generated for this project (three sine-wave beeps, synthesized with the
+Python standard library). No third-party material. Released under CC0 1.0
+Universal (public domain dedication):
+https://creativecommons.org/publicdomain/zero/1.0/

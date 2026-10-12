@@ -88,6 +88,13 @@ abstract final class AppIcons {
   ]);
   static const reset = AppIconData(['M4 12a8 8 0 1 0 3-6.2M4 4v4h4']);
   static const play = AppIconData(['M8 5l11 7-11 7z'], filled: true);
+
+  /// Not drawn in the wireframes: two filled bars sized to match [play].
+  static const pause = AppIconData(
+    [],
+    rects: [(6.5, 5, 4, 14, 1.2), (13.5, 5, 4, 14, 1.2)],
+    filled: true,
+  );
   static const search = AppIconData(['M16 16l4 4'], circles: [(11, 11, 6.5)]);
   static const share = AppIconData(
     ['M8.3 10.8l7.4-3.6M8.3 13.2l7.4 3.6'],

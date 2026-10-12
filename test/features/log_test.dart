@@ -1,0 +1,252 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/router.dart';
+import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/core/time.dart';
+import 'package:workoutlog/core/units.dart';
+import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/domain/validation/number_input.dart';
+import 'package:workoutlog/features/logging/rest_timer_controller.dart';
+import 'package:workoutlog/shared/widgets/icon_square_button.dart';
+
+import '../helpers/fake_alert_sound.dart';
+import '../helpers/fake_clock.dart';
+import '../helpers/pump_app.dart';
+import '../helpers/test_db.dart';
+
+/// Opens [exercise]'s Log tab over a fresh database prepared by [setUp].
+Future<
+  ({
+    TestRepos r,
+    FakeClock clock,
+    FakeAlertSound sound,
+    ProviderContainer container,
+  })
+>
+openLog(
+  WidgetTester tester, {
+  required Future<Exercise> Function(TestRepos r) setUp,
+}) async {
+  useTallView(tester); // every row on screen, so semantics finders work
+  final clock = FakeClock(DateTime(2026, 10, 12, 17));
+  final r = TestRepos.over(openTestDb(), clock);
+  final sound = FakeAlertSound();
+  final exercise = (await tester.runAsync(() async {
+    await r.settings.setWeightUnit(WeightUnit.lb);
+    return setUp(r);
+  }))!;
+  final container = await pumpApp(
+    tester,
+    db: r.db,
+    clock: clock,
+    sound: sound,
+    location: Routes.exercise(exercise.id),
+  );
+  await settle(tester);
+  return (r: r, clock: clock, sound: sound, container: container);
+}
+
+void main() {
+  testWidgets('empty variant (18): zeros, "No sets yet", Finish disabled', (
+    tester,
+  ) async {
+    await openLog(
+      tester,
+      setUp: (r) => r.exercises.create(name: 'Incline Dumbbell Press'),
+    );
+    expect(find.text('Incline Dumbbell Press'), findsOneWidget);
+    expect(find.text('0'), findsNWidgets(2));
+    expect(find.text(Strings.noSetsTitle), findsOneWidget);
+    expect(find.text(Strings.noSetsBody), findsOneWidget);
+    expect(find.text('12/10/2026'), findsOneWidget);
+    expect(find.text('17:00'), findsOneWidget);
+    expect(find.text('01:45'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text(Strings.finishExercise)),
+      isSemantics(isEnabled: false),
+    );
+  });
+
+  testWidgets('Add set needs reps >= 1 (LOG-4)', (tester) async {
+    final env = await openLog(
+      tester,
+      setUp: (r) => r.exercises.create(name: 'Squat'),
+    );
+    await tester.tap(find.text(Strings.addSet));
+    await settle(tester);
+    expect(find.text(Strings.needOneRep), findsOneWidget);
+    expect(await db(tester, () => env.r.entries.watchDrafts().first), isEmpty);
+  });
+
+  testWidgets('add sets, values stay, timer starts, finish goes Home', (
+    tester,
+  ) async {
+    final env = await openLog(
+      tester,
+      setUp: (r) => r.exercises.create(name: 'Bench Press'),
+    );
+    final bench = (await db(
+      tester,
+      () => env.r.exercises.watchSummaries().first,
+    )).single.exercise;
+
+    // 8 reps x 88 lb via steppers and typed input.
+    for (var i = 0; i < 8; i++) {
+      await tester.tap(find.bySemanticsLabel(Strings.increaseReps));
+    }
+    await tester.tap(find.bySemanticsLabel(RegExp('^Weight')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '88');
+    await tester.tap(find.text(Strings.save));
+    await tester.pumpAndSettle();
+    expect(find.text('8'), findsOneWidget);
+    expect(find.text('88'), findsOneWidget);
+
+    await tester.tap(find.text(Strings.addSet));
+    await settle(tester);
+    await tester.tap(find.text(Strings.addSet));
+    await settle(tester);
+
+    // Persisted immediately as a draft (LOG-9, DRAFT-2); values stayed.
+    final draft = (await db(tester, () => env.r.entries.draftFor(bench.id)))!;
+    expect(draft.entry.status, EntryStatus.draft);
+    expect(draft.sets, hasLength(2));
+    expect(
+      UnitConverter.kgToDisplay(draft.sets.first.weightKg!, WeightUnit.lb),
+      closeTo(88, 1e-9),
+    );
+    expect(find.text('8 reps × 88 lb'), findsNWidgets(2));
+    expect(find.text('2 sets'), findsOneWidget);
+
+    // The timer started automatically (TIMER-1).
+    expect(find.bySemanticsLabel(Strings.pauseRestTimer), findsOneWidget);
+
+    // Remove set 1; the other renumbers (LOG-5).
+    // TalkBack gets a separate "Delete set 1" action on each row.
+    expect(find.bySemanticsLabel(Strings.deleteSet(1)), findsOneWidget);
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is IconSquareButton && w.semanticLabel == Strings.deleteSet(1),
+      ),
+    );
+    await settle(tester);
+    expect(find.text('1 set'), findsOneWidget);
+
+    await tester.tap(find.text(Strings.finishExercise));
+    await settle(tester);
+    final finished = await db(
+      tester,
+      () => env.r.entries.watchFinishedForExercise(bench.id).first,
+    );
+    expect(finished.single.sets, hasLength(1));
+    expect(
+      finished.single.entry.performedAt.localDate,
+      LocalDate(2026, 10, 12),
+    );
+    expect(find.text(Strings.navHome), findsOneWidget); // landed on Home
+    stopTimer(env.container);
+  });
+
+  testWidgets(
+    'reopening loads the draft and starts from its last set (LOG-8)',
+    (tester) async {
+      await openLog(
+        tester,
+        setUp: (r) async {
+          final x = await r.exercises.create(name: 'Bench Press');
+          final at = ZonedInstant.fromDateTime(DateTime(2026, 10, 11, 17));
+          for (final reps in [8, 8, 6]) {
+            await r.entries.addDraftSet(
+              exerciseId: x.id,
+              set: SetData(
+                reps: reps,
+                weightKg: UnitConverter.displayToKg(88, WeightUnit.lb),
+              ),
+              performedAt: at,
+              notes: 'heavy',
+            );
+          }
+          return x;
+        },
+      );
+      expect(find.text('3 sets'), findsOneWidget);
+      expect(find.text('6'), findsOneWidget); // Q8: the draft's last set
+      expect(find.text('88'), findsOneWidget);
+      expect(find.text('11/10/2026'), findsOneWidget);
+      expect(find.text('heavy'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.text(Strings.finishExercise)),
+        isSemantics(isEnabled: true),
+      );
+    },
+  );
+
+  testWidgets('reps-only exercise shows only the Reps card', (tester) async {
+    final env = await openLog(
+      tester,
+      setUp: (r) =>
+          r.exercises.create(name: 'Pull-up', type: ExerciseType.repsOnly),
+    );
+    expect(find.text(Strings.fieldReps), findsOneWidget);
+    expect(find.text(Strings.fieldWeight(WeightUnit.lb)), findsNothing);
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.bySemanticsLabel(Strings.increaseReps));
+    }
+    await tester.tap(find.text(Strings.addSet));
+    await settle(tester);
+    expect(find.text('5 reps'), findsOneWidget);
+    stopTimer(env.container);
+  });
+
+  testWidgets('typed weight rejects bad input inline (UNIT-5)', (tester) async {
+    await openLog(tester, setUp: (r) => r.exercises.create(name: 'Bench'));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Weight')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '12.345');
+    await tester.tap(find.text(Strings.save));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(Strings.numberError(NumberInputError.tooManyDecimals)),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byType(TextField), '62,5');
+    await tester.tap(find.text(Strings.save));
+    await tester.pumpAndSettle();
+    expect(find.text('62.5'), findsOneWidget);
+  });
+
+  testWidgets('rest timer: sound at zero, survives leaving the screen', (
+    tester,
+  ) async {
+    final env = await openLog(
+      tester,
+      setUp: (r) => r.exercises.create(name: 'Bench'),
+    );
+    await tester.tap(find.bySemanticsLabel(Strings.startRestTimer));
+    await tester.pump();
+
+    // Leave the Log screen; the timer is app-global (TIMER-5).
+    final container = env.container;
+    container.read(routerProvider).go(Routes.settings);
+    await tester.pumpAndSettle();
+
+    env.clock.advance(const Duration(seconds: 104));
+    await tester.pump(const Duration(seconds: 104));
+    expect(env.sound.plays, 0);
+    env.clock.advance(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(env.sound.plays, 1);
+
+    final state = container.read(restTimerProvider);
+    final now = env.clock.now().millisecondsSinceEpoch;
+    expect(state.isDone(now), isTrue);
+    expect(state.displaySeconds(now), 0);
+  });
+}
+
+/// Stops the app-global rest timer so no completion Timer is left pending
+/// when the test ends.
+void stopTimer(ProviderContainer container) =>
+    container.read(restTimerProvider.notifier).reset();

@@ -12,7 +12,8 @@ abstract final class AppFonts {
 /// mode. Read via `context.text`.
 ///
 /// Line height is left to the font's own metrics (CSS `normal`, as in the
-/// wireframes) except where the markup sets one.
+/// wireframes) except where the markup sets one, and for mono text (see
+/// `mono` below).
 @immutable
 class AppText extends ThemeExtension<AppText> {
   const AppText({
@@ -55,11 +56,15 @@ class AppText extends ThemeExtension<AppText> {
       letterSpacing: ls * size,
       height: height,
     );
+    // JetBrains Mono's Windows metrics (1.565 em) are taller than its
+    // hhea/typo metrics (1.32 em, CSS `normal`, what the wireframes use);
+    // pin the CSS value so mono text is as tall as drawn.
     TextStyle mono(double size, Color c) => TextStyle(
       fontFamily: AppFonts.mono,
       fontSize: size,
       fontWeight: FontWeight.w500,
       color: c,
+      height: 1.32,
     );
     const regular = FontWeight.w400;
     const semi = FontWeight.w600;

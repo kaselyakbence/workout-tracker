@@ -80,9 +80,24 @@ String formatMinutesSeconds(int totalSeconds) {
 /// `initializeDateFormatting()` once at startup before using a non-English
 /// locale.
 final class DateFormatter {
-  DateFormatter(String locale) : _medium = DateFormat.yMMMd(locale);
+  DateFormatter(String locale)
+    : _medium = DateFormat.yMMMd(locale),
+      _short = DateFormat.yMd(locale),
+      _time = DateFormat.jm(locale),
+      _time24 = DateFormat.Hm(locale);
 
   final DateFormat _medium;
+  final DateFormat _short;
+  final DateFormat _time;
+  final DateFormat _time24;
+
+  /// Numeric date for chips: `12/10/2026` (en_GB), `10/12/2026` (en_US).
+  String shortDate(LocalDate date) => _short.format(date.toDateTime());
+
+  /// Wall-clock time of [instant] in its stored offset (TIME-2): the
+  /// locale's style, or 24-hour when the device asks for it.
+  String time(ZonedInstant instant, {bool force24h = false}) =>
+      (force24h ? _time24 : _time).format(instant.wallClock);
 
   /// `14 Mar 2023` (en_GB), `Mar 14, 2023` (en_US).
   String mediumDate(LocalDate date) => _medium.format(date.toDateTime());

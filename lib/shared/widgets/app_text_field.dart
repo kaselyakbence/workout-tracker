@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
@@ -22,6 +23,8 @@ class AppTextField extends StatelessWidget {
     this.onChanged,
     this.onSubmitted,
     this.textInputAction = TextInputAction.done,
+    this.keyboardType,
+    this.inputFormatters,
   });
 
   final String label;
@@ -35,6 +38,8 @@ class AppTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final TextInputAction textInputAction;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +58,11 @@ class AppTextField extends StatelessWidget {
           onChanged: onChanged,
           onSubmitted: onSubmitted,
           textInputAction: textInputAction,
-          textCapitalization: TextCapitalization.sentences,
+          keyboardType: keyboardType,
+          inputFormatters: inputFormatters,
+          textCapitalization: keyboardType == null
+              ? TextCapitalization.sentences
+              : TextCapitalization.none,
           style: text.input,
           decoration: InputDecoration(
             hintText: placeholder,

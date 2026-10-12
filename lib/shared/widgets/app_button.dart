@@ -4,7 +4,15 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import 'app_icon.dart';
 
-enum AppButtonKind { primary, secondary, danger }
+enum AppButtonKind {
+  primary,
+  secondary,
+  danger,
+
+  /// Accent outline and accent text ("Finish exercise"); `line` outline and
+  /// `mutedDim` text when disabled.
+  accentOutline,
+}
 
 /// Wireframe buttons: primary (accent fill, 16/w700), secondary
 /// (`lineStrong` outline, 16/w600) and danger (red-tinted outline).
@@ -81,6 +89,12 @@ class AppButton extends StatelessWidget {
         enabled ? t.text : t.mutedDim,
         t.lineStrong,
         compact ? text.buttonCompact : text.buttonSecondary,
+      ),
+      AppButtonKind.accentOutline => (
+        Colors.transparent,
+        enabled ? t.accentText : t.mutedDim,
+        enabled ? t.accent : t.line,
+        text.button,
       ),
       AppButtonKind.danger => (
         Colors.transparent,

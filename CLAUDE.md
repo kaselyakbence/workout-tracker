@@ -88,7 +88,12 @@ aapt2 dump permissions build/app/outputs/flutter-apk/app-release.apk   # must no
 - **Screenshots (fidelity protocol):** build once with `flutter build apk --debug -t lib/debug/main_debug.dart`, install it, then launch any state with `adb shell am start -n com.example.workouttracker/.MainActivity --es route "'/settings?profile=base&theme=light'"`. Profiles: `base`, `log`, `graph`, `empty`, `perf`. AVD `WorkoutTracker_390x844` (1080×2340 at 443 dpi = 390 dp). Seeding takes about 30 s in a debug build. Phase notes: `docs/fidelity/`.
 - **Icons:** use `AppIcon(AppIcons.x, size:, strokeWidth:)` with the wireframe's size and stroke. `AppIcons` copies the path data from `docs/wireframes`. Do not add an icon package.
 - **Repository streams:** never use drift's `.watch()`; use `AppDatabase.watchTables` (drift's stream cache leaves a timer that breaks widget tests).
-- **Widget tests:** `pumpApp(tester, location:, db:)` uses a 390×844 viewport. Wrap direct repository calls in `db(tester, () => ...)` (that is `runAsync`; drift futures don't complete in fake async), and use `settle(tester)` after taps that load data. `test/flutter_test_config.dart` loads intl date data for every test.
+- **Screenshots, more:** open an exercise by name with `/exercises/@Bench%20Press?profile=log`. Profile `logEmpty` gives screen 18. Debug builds are slow to open a route the first time (JIT); wait about 8 s after a tap.
+- **Rest timer:** the state is `RestTimerState` in `lib/domain/rest_timer.dart` (pure, endsAt-based); the app-global controller is `restTimerProvider`. Never count time down with a ticker. Tests that start the timer must reset it before ending (`stopTimer` in `test/features/log_test.dart`), or a pending `Timer` fails the test.
+- **Stateful handlers:** compute from the *current* state inside `setState` (see `_update` in `log_tab.dart`), never from values captured in `build`; fast taps otherwise get lost.
+- **Mono text:** keep `height: 1.32` on mono styles (JetBrains Mono's Windows metrics are taller than CSS `normal`).
+- **Android build:** `kotlin.incremental=false` in `android/gradle.properties` is required on this machine (project and pub cache on different drives).
+- **Widget tests:** `pumpApp(tester, location:, db:, sound:)` uses a 390×844 viewport and a fake alert sound; `useTallView(tester)` for long screens (semantics finders only see on-screen widgets). Wrap direct repository calls in `db(tester, () => ...)` (that is `runAsync`; drift futures don't complete in fake async), and use `settle(tester)` after taps that load data. `test/flutter_test_config.dart` loads intl date data for every test.
 
 ## Architecture
 

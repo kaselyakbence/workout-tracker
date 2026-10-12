@@ -14,8 +14,10 @@ import '../domain/settings/theme_preference.dart';
 import 'debug_clock.dart';
 import 'perf_seed.dart';
 
-/// Seeder profiles from docs/WIREFRAME_SAMPLE_DATA.md, plus `perf`.
-enum SampleProfile { base, log, graph, empty, perf }
+/// Seeder profiles from docs/WIREFRAME_SAMPLE_DATA.md, plus `logEmpty`
+/// (`empty` with the "Incline Dumbbell Press" exercise that screen 18 asks
+/// to create in the app) and `perf`.
+enum SampleProfile { base, log, graph, empty, logEmpty, perf }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
 final sampleNow = DateTime(2026, 10, 12, 17);
@@ -66,6 +68,12 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
 
   switch (profile) {
     case SampleProfile.empty:
+      return;
+    case SampleProfile.logEmpty:
+      await DriftExerciseRepository(
+        db,
+        SettableClock(sampleNow),
+      ).create(name: 'Incline Dumbbell Press');
       return;
     case SampleProfile.perf:
       await settings.setWeightUnit(WeightUnit.kg);

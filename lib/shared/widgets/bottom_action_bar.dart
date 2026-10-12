@@ -8,9 +8,18 @@ import '../../app/theme/app_tokens.dart';
 /// 14 20 22 20 (plus the system inset, so the bar reaches the screen edge).
 /// Pass it as `AppScaffold.bottomBar`.
 class BottomActionBar extends StatelessWidget {
-  const BottomActionBar({super.key, required this.children});
+  const BottomActionBar({
+    super.key,
+    required this.children,
+    this.top = 14,
+    this.bottom = 22,
+  });
 
   final List<Widget> children;
+
+  /// Vertical padding: 14/22 on edit screens, 12/20 on the Log screen.
+  final double top;
+  final double bottom;
 
   @override
   Widget build(BuildContext context) {
@@ -27,9 +36,9 @@ class BottomActionBar extends StatelessWidget {
         // The bar runs to the screen edge; the system inset goes inside.
         padding: EdgeInsets.fromLTRB(
           AppSpace.screen,
-          14,
+          top,
           AppSpace.screen,
-          22 + MediaQuery.viewPaddingOf(context).bottom,
+          bottom + MediaQuery.viewPaddingOf(context).bottom,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

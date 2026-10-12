@@ -177,6 +177,81 @@ ThemeData buildAppTheme(Brightness brightness) {
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: t.accent),
+    // Platform pickers are not wireframed; themed to the tokens.
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: t.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.dialog),
+        side: BorderSide(color: t.line),
+      ),
+      headerBackgroundColor: t.surface,
+      headerForegroundColor: t.text,
+      headerHeadlineStyle: text.detailTitle,
+      headerHelpStyle: text.fieldLabel,
+      dividerColor: t.line,
+      weekdayStyle: text.caption,
+      dayStyle: text.body,
+      dayForegroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.disabled)
+            ? t.mutedDim
+            : s.contains(WidgetState.selected)
+            ? t.onAccent
+            : t.text,
+      ),
+      dayBackgroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? t.accent : null,
+      ),
+      todayForegroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? t.onAccent : t.accentText,
+      ),
+      todayBackgroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? t.accent : null,
+      ),
+      todayBorder: BorderSide(color: t.accent),
+      yearForegroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? t.onAccent : t.text,
+      ),
+      yearBackgroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? t.accent : null,
+      ),
+      cancelButtonStyle: TextButton.styleFrom(foregroundColor: t.text),
+      confirmButtonStyle: TextButton.styleFrom(foregroundColor: t.accentText),
+    ),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: t.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.dialog),
+        side: BorderSide(color: t.line),
+      ),
+      dialBackgroundColor: t.raised,
+      dialHandColor: t.accent,
+      dialTextColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? t.onAccent : t.text,
+      ),
+      hourMinuteColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? t.accent : t.raised,
+      ),
+      hourMinuteTextColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? t.onAccent : t.text,
+      ),
+      hourMinuteShape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.iconButton),
+      ),
+      dayPeriodColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? t.accent : Colors.transparent,
+      ),
+      dayPeriodTextColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? t.onAccent : t.text,
+      ),
+      dayPeriodBorderSide: BorderSide(color: t.lineStrong),
+      entryModeIconColor: t.muted,
+      helpTextStyle: text.fieldLabel,
+      cancelButtonStyle: TextButton.styleFrom(foregroundColor: t.text),
+      confirmButtonStyle: TextButton.styleFrom(foregroundColor: t.accentText),
+    ),
     scrollbarTheme: ScrollbarThemeData(
       thumbColor: WidgetStatePropertyAll(t.lineStrong),
     ),

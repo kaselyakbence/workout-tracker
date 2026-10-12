@@ -89,7 +89,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(titleText(Strings.titleExercise), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel(Strings.a11yBack));
+    await tester.tap(find.bySemanticsLabel(Strings.backToExercises));
     await tester.pumpAndSettle();
     expect(titleText(Strings.navExercises), findsOneWidget);
   });

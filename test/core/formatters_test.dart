@@ -103,4 +103,23 @@ void main() {
       expect(DateFormatter('en_US').mediumDate(d), 'Mar 14, 2023');
     });
   });
+
+  group('chips date and time (TIME-2, TIME-7)', () {
+    // 17:00 at +02:00 = 15:00 UTC.
+    final i = ZonedInstant(
+      DateTime.utc(2026, 10, 12, 15).millisecondsSinceEpoch,
+      120,
+    );
+
+    test('short date follows the locale', () {
+      expect(DateFormatter('en_GB').shortDate(i.localDate), '12/10/2026');
+      expect(DateFormatter('en_US').shortDate(i.localDate), '10/12/2026');
+    });
+
+    test('time uses the stored offset and the locale style', () {
+      expect(DateFormatter('en_GB').time(i), '17:00');
+      expect(DateFormatter('en_US').time(i), '5:00 PM');
+      expect(DateFormatter('en_US').time(i, force24h: true), '17:00');
+    });
+  });
 }

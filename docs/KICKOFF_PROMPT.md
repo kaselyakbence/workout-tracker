@@ -74,6 +74,7 @@ Report findings first, then fix, then re-run format, analyze and tests.
 ```
 
 ## 4. Tips for whoever runs the sessions
+
 - Keep one phase per session, or two small phases at most. Phases 3, 4 and 8 are the riskiest (logging flow, graph, background timer); give them their own sessions.
 - Make sure `docs/wireframes/` is committed in the repo so every session can read it. The `.dc.html` files are readable markup, but an agent cannot render them. For real visual comparison, open the wireframe canvas, screenshot each artboard and save the images as `docs/wireframes/screenshots/NN-title.png` (for example `01-home.png`, `07-log-sets.png`, with the numbers from `docs/wireframes/README.md`) and tell the agent to use them. If the wireframes change later, re-copy the files into the repo.
 - After each UI phase, run the app yourself and flip between the emulator and the wireframe before saying "continue". Fidelity problems are much cheaper to fix at the end of each phase than at the end of the project.
@@ -82,17 +83,17 @@ Report findings first, then fix, then re-run format, analyze and tests.
 
 What to check by hand before approving a phase:
 
-| Phase | Check by hand |
-|---|---|
-| 0 | Drawer opens and closes, every item navigates, theme toggle flips dark and light |
-| 1 | Test names cover the rules (conversion, grouping gaps, drafts, offsets); the seeder loads the `base` profile |
-| 2 | Create, rename, hide and restore an exercise and a category; restart the app and confirm persistence; check duplicate-name errors |
-| 3 | Add sets, force-stop the app, reopen: sets still there. Finish is disabled with zero sets. Type `88.25` and `88,25` |
-| 4 | Edit and delete a session; the graph updates; an empty range shows "No data" |
-| 5 | Home totals match the sample (3 exercises, 15 sets, 140 reps, 9,304 lb); the draft banner shows; Save as finished keeps the original time |
-| 6 | Calendar markers match History; switching week start reorders the grid; weight deltas have the right sign |
-| 7 | Export, wipe the app data, import: everything is back; importing the same file twice changes nothing |
-| 8 | Start the timer, lock the screen, wait: do you get the alert? Also with notifications denied |
-| 9 | Side by side with the wireframes in dark and light; large font size; TalkBack |
+| Phase | Check by hand                                                                                                                             |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | Drawer opens and closes, every item navigates, theme toggle flips dark and light                                                          |
+| 1     | Test names cover the rules (conversion, grouping gaps, drafts, offsets); the seeder loads the `base` profile                              |
+| 2     | Create, rename, hide and restore an exercise and a category; restart the app and confirm persistence; check duplicate-name errors         |
+| 3     | Add sets, force-stop the app, reopen: sets still there. Finish is disabled with zero sets. Type `88.25` and `88,25`                       |
+| 4     | Edit and delete a session; the graph updates; an empty range shows "No data"                                                              |
+| 5     | Home totals match the sample (3 exercises, 15 sets, 140 reps, 9,304 lb); the draft banner shows; Save as finished keeps the original time |
+| 6     | Calendar markers match History; switching week start reorders the grid; weight deltas have the right sign                                 |
+| 7     | Export, wipe the app data, import: everything is back; importing the same file twice changes nothing                                      |
+| 8     | Start the timer, lock the screen, wait: do you get the alert? Also with notifications denied                                              |
+| 9     | Side by side with the wireframes in dark and light; large font size; TalkBack                                                             |
 
 When the agent's report lists "decisions and deviations", read that part first. That is where spec drift starts.
