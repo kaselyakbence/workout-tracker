@@ -50,3 +50,6 @@ app.*.map.json
 *.keystore
 /android/key.properties
 .env
+
+# Kotlin build cache
+/android/.kotlin/
