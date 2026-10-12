@@ -1,0 +1,124 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/core/formatters.dart';
+import 'package:workoutlog/core/relative_time.dart';
+import 'package:workoutlog/core/time.dart';
+import 'package:workoutlog/core/units.dart';
+import 'package:workoutlog/debug/sample_data.dart';
+import 'package:workoutlog/domain/metrics.dart';
+
+import '../helpers/fake_clock.dart';
+import '../helpers/test_db.dart';
+
+/// The seeder must reproduce docs/WIREFRAME_SAMPLE_DATA.md, or screenshots
+/// compare against the wrong data.
+void main() {
+  late TestRepos r;
+
+  Future<void> seed(SampleProfile p) async {
+    r = TestRepos.over(openTestDb(), FakeClock(sampleNow));
+    await seedSampleProfile(r.db, p);
+  }
+
+  test('base: today is 3 exercises, 15 sets, 140 reps, 9,304 lb', () async {
+    await seed(SampleProfile.base);
+    final workout = await r.entries.watchLatestWorkout().first;
+    final totals = workoutTotals(workout);
+    expect(totals.exercises, 3);
+    expect(totals.sets, 15);
+    expect(totals.reps, 140);
+    expect(
+      NumberFormatter('en').total(totals.volumeKg, WeightUnit.lb),
+      '9,304',
+    );
+    expect(
+      [for (final e in workout) e.exercise.name],
+      ['Landmine 180', 'Kettlebell Halo', 'Ab Machine'],
+    );
+  });
+
+  test('base: Exercises list order, meta and top sets (wireframe 3)', () async {
+    await seed(SampleProfile.base);
+    final list = await r.exercises.watchSummaries().first;
+    final today = LocalDate(2026, 10, 12);
+    final f = NumberFormatter('en');
+    final rows = [
+      for (final s in list.take(6))
+        (
+          s.exercise.name,
+          '${s.category!.name} · '
+              '${formatRelativeAge(relativeAge(s.lastCompleted!.localDate, today))}',
+          f.topSet(s.topSet!.reps, s.topSet!.weightKg, WeightUnit.lb),
+        ),
+    ];
+    expect(rows, [
+      ('Landmine 180', 'Abs · today', '8 × 11 lb'),
+      ('Kettlebell Halo', 'Shoulders · today', '8 × 18 lb'),
+      ('Ab Machine', 'Abs · today', '12 × 125 lb'),
+      ('Biceps Cable Curl', 'Biceps · 1 month ago', '10 × 40 lb'),
+      ('Bench Press', 'Chest · 10 months ago', '8 × 88 lb'),
+      ('Batwing Row', 'Back · 3 years ago', '10 × 60 lb'),
+    ]);
+  });
+
+  test('base: category counts, hidden items and the draft', () async {
+    await seed(SampleProfile.base);
+    final counts = {
+      for (final c in await r.categories.watchVisibleWithCounts().first)
+        c.category.name: c.exerciseCount,
+    };
+    expect(counts, {
+      'Abs': 4,
+      'Back': 6,
+      'Biceps': 3,
+      'Chest': 5,
+      'Legs': 4,
+      'Shoulders': 3,
+      'Triceps': 2,
+    });
+    final hiddenCats = await r.categories.watchHiddenWithCounts().first;
+    expect(hiddenCats.single.category.name, 'Forearm');
+    expect(hiddenCats.single.exerciseCount, 2);
+    final hiddenEx = await r.exercises.watchHiddenSummaries().first;
+    expect(
+      [for (final s in hiddenEx) s.exercise.name],
+      ['Decline Pushup', 'Triceps Arm Extension'],
+    );
+    expect(hiddenEx.first.lastCompleted!.localDate, LocalDate(2023, 3, 14));
+
+    final draft = (await r.entries.watchDrafts().first).single;
+    expect(draft.exercise.name, 'Bench Press');
+    expect(draft.sets, hasLength(3));
+    expect(draft.entry.performedAt.localDate, LocalDate(2026, 10, 11));
+  });
+
+  test('graph profile adds five Bench Press entries in range', () async {
+    await seed(SampleProfile.graph);
+    final bench = (await r.exercises.watchSummaries().first).firstWhere(
+      (s) => s.exercise.name == 'Bench Press',
+    );
+    final entries = await r.entries
+        .watchFinishedForExercise(
+          bench.exercise.id,
+          from: LocalDate(2026, 7, 14),
+          to: LocalDate(2026, 10, 12),
+        )
+        .first;
+    expect(entries, hasLength(5));
+  });
+
+  test('empty profile has settings only', () async {
+    await seed(SampleProfile.empty);
+    expect(await r.exercises.watchSummaries().first, isEmpty);
+    expect((await r.settings.load()).weightUnit, WeightUnit.lb);
+  });
+
+  test('Berlin zone uses CET in winter and CEST in summer', () {
+    const zone = BerlinZone();
+    expect(zone.fromWallClock(DateTime(2026, 2, 24, 19, 6)).offsetMinutes, 60);
+    expect(
+      zone.fromWallClock(DateTime(2026, 10, 12, 9, 56)).offsetMinutes,
+      120,
+    );
+    expect(zone.fromWallClock(DateTime(2026, 10, 26, 9)).offsetMinutes, 60);
+  });
+}

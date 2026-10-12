@@ -1,0 +1,137 @@
+import 'package:flutter/material.dart';
+
+import '../../app/theme/app_theme.dart';
+import '../../app/theme/app_tokens.dart';
+import 'app_icon.dart';
+
+enum AppButtonKind { primary, secondary, danger }
+
+/// Wireframe buttons: primary (accent fill, 16/w700), secondary
+/// (`lineStrong` outline, 16/w600) and danger (red-tinted outline).
+/// [compact] is the 52-high, 15/w600 variant (Hide, dialog buttons).
+class AppButton extends StatelessWidget {
+  const AppButton({
+    super.key,
+    required this.kind,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.compact = false,
+    this.height,
+    this.expand = false,
+  });
+
+  const AppButton.primary({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.compact = false,
+    this.height,
+    this.expand = false,
+  }) : kind = AppButtonKind.primary;
+
+  const AppButton.secondary({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.compact = false,
+    this.height,
+    this.expand = false,
+  }) : kind = AppButtonKind.secondary;
+
+  final AppButtonKind kind;
+  final String label;
+  final VoidCallback? onPressed;
+  final AppIconData? icon;
+  final bool compact;
+
+  /// Overrides the standard height (54, or 52 when [compact]).
+  final double? height;
+
+  /// Fill the available width.
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = context.text;
+    final h =
+        height ??
+        (compact ? AppSize.compactButtonHeight : AppSize.primaryButtonHeight);
+    final enabled = onPressed != null;
+
+    final (
+      Color fill,
+      Color fg,
+      Color? border,
+      TextStyle style,
+    ) = switch (kind) {
+      AppButtonKind.primary => (
+        enabled ? t.accent : t.raised,
+        enabled ? t.onAccent : t.mutedDim,
+        null,
+        compact
+            ? text.buttonCompact.copyWith(fontWeight: FontWeight.w700)
+            : text.button,
+      ),
+      AppButtonKind.secondary => (
+        Colors.transparent,
+        enabled ? t.text : t.mutedDim,
+        t.lineStrong,
+        compact ? text.buttonCompact : text.buttonSecondary,
+      ),
+      AppButtonKind.danger => (
+        Colors.transparent,
+        enabled ? t.dangerText : t.mutedDim,
+        t.dangerLine,
+        compact ? text.buttonCompact : text.buttonSecondary,
+      ),
+    };
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadius.button),
+      side: border == null ? BorderSide.none : BorderSide(color: border),
+    );
+
+    Widget content = Text(
+      label,
+      textAlign: TextAlign.center,
+      style: style.copyWith(color: fg),
+    );
+    if (icon != null) {
+      content = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppIcon(icon!, size: 20, strokeWidth: 2.4, color: fg),
+          const SizedBox(width: AppSpace.xs),
+          Flexible(child: content),
+        ],
+      );
+    }
+
+    final button = Semantics(
+      button: true,
+      enabled: enabled,
+      child: Material(
+        color: fill,
+        shape: shape,
+        child: InkWell(
+          customBorder: shape,
+          onTap: onPressed,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: h,
+              minWidth: AppSize.minTouch,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+              child: Center(widthFactor: 1, child: content),
+            ),
+          ),
+        ),
+      ),
+    );
+    return expand ? SizedBox(width: double.infinity, child: button) : button;
+  }
+}

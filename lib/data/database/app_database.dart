@@ -56,6 +56,10 @@ class AppDatabase extends _$AppDatabase {
   /// of [tables]. Reloads are coalesced: if writes arrive while a load runs,
   /// one more load follows. (Like a React Query `useQuery` that
   /// auto-invalidates on table changes.)
+  ///
+  /// All repository streams use this instead of drift's `.watch()`, which
+  /// leaves a timer behind on cancel; that breaks widget tests whenever a
+  /// screen's auto-disposed provider unsubscribes.
   Stream<T> watchTables<T>(
     Iterable<ResultSetImplementation<dynamic, dynamic>> tables,
     Future<T> Function() load,

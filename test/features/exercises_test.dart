@@ -1,0 +1,155 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/router.dart';
+import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/core/time.dart';
+import 'package:workoutlog/core/units.dart';
+import 'package:workoutlog/data/providers.dart';
+import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/domain/validation/names.dart';
+
+import '../helpers/fake_clock.dart';
+import '../helpers/pump_app.dart';
+import '../helpers/test_db.dart';
+
+void main() {
+  testWidgets('empty state (16) opens the New exercise sheet', (tester) async {
+    await pumpApp(tester, location: Routes.exercises);
+    expect(find.text(Strings.exercisesEmptyTitle), findsOneWidget);
+    await tester.tap(find.text(Strings.addExercise));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.newExercise), findsOneWidget);
+    expect(find.text(Strings.typeHint), findsOneWidget);
+  });
+
+  testWidgets('create validates the name and saves type and category', (
+    tester,
+  ) async {
+    final container = await pumpApp(tester, location: Routes.exercises);
+    final exercises = container.read(exerciseRepositoryProvider);
+    final chest = await db(tester, () async {
+      final chest = await container
+          .read(categoryRepositoryProvider)
+          .create('Chest');
+      final dips = await exercises.create(name: 'Dips');
+      await exercises.setHidden(dips.id, hidden: true);
+      return chest;
+    });
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(Strings.addExercise));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(Strings.save));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        Strings.nameError(NameError.empty, NameRules.exerciseMaxLength),
+      ),
+      findsOneWidget,
+    );
+
+    // A clash with a hidden exercise points to Hidden items (EX-2).
+    await tester.enterText(find.byType(TextField), 'dips');
+    await tester.tap(find.text(Strings.save));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.duplicateName(hidden: true)), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Pushups');
+    await tester.tap(find.text(Strings.typeRepsOnly));
+    await tester.tap(find.text('Chest').last);
+    await tester.tap(find.text(Strings.save));
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.newExercise), findsNothing);
+    expect(find.text('Pushups'), findsOneWidget);
+    final created = (await db(
+      tester,
+      () => exercises.watchSummaries().first,
+    )).single.exercise;
+    expect(created.name, 'Pushups');
+    expect(created.type, ExerciseType.repsOnly);
+    expect(created.categoryId, chest.id);
+  });
+
+  testWidgets('rows show meta and top set; search and chips filter', (
+    tester,
+  ) async {
+    final database = openTestDb();
+    final r = TestRepos.over(database, FakeClock(DateTime(2026, 10, 12, 17)));
+    await tester.runAsync(() async {
+      await r.settings.setWeightUnit(WeightUnit.lb);
+      final abs = await r.categories.create('Abs');
+      final back = await r.categories.create('Back');
+      final machine = await r.exercises.create(
+        name: 'Ab Machine',
+        categoryId: abs.id,
+      );
+      await r.exercises.create(name: 'Batwing Row', categoryId: back.id);
+      final d = await r.entries.addDraftSet(
+        exerciseId: machine.id,
+        set: SetData(
+          reps: 12,
+          weightKg: UnitConverter.displayToKg(125, WeightUnit.lb),
+        ),
+        performedAt: ZonedInstant.fromDateTime(DateTime(2026, 10, 12, 9, 56)),
+      );
+      await r.entries.finishDraft(d.entry.id);
+    });
+
+    await pumpApp(tester, db: database, location: Routes.exercises);
+    expect(find.text('Abs · today'), findsOneWidget);
+    expect(find.text('12 × 125 lb'), findsOneWidget);
+    expect(find.text(Strings.topSet), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'row');
+    await tester.pumpAndSettle();
+    expect(find.text('Ab Machine'), findsNothing);
+    expect(find.text('Batwing Row'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '');
+    await tester.tap(find.text('Abs').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Ab Machine'), findsOneWidget);
+    expect(find.text('Batwing Row'), findsNothing);
+  });
+
+  testWidgets('edit exercise renames, keeps type locked, hides with confirm', (
+    tester,
+  ) async {
+    final container = await pumpApp(tester, location: Routes.exercises);
+    final exercises = container.read(exerciseRepositoryProvider);
+    final x = await db(tester, () => exercises.create(name: 'Bench Press'));
+    await tester.pumpAndSettle();
+
+    container.read(routerProvider).go(Routes.exercise(x.id));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel(Strings.a11yEdit));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.typeLockedHint), findsOneWidget);
+    expect(find.text(Strings.none), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Flat Bench');
+    await tester.tap(find.text(Strings.saveChanges));
+    await tester.pumpAndSettle();
+    expect(find.text('Flat Bench'), findsOneWidget); // detail title
+
+    await tester.tap(find.bySemanticsLabel(Strings.a11yEdit));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.hideExercise));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.hideExerciseTitle('Flat Bench')), findsOneWidget);
+    await tester.tap(find.text(Strings.cancel));
+    await tester.pumpAndSettle();
+    expect((await db(tester, () => exercises.byId(x.id)))!.hidden, isFalse);
+
+    await tester.tap(find.text(Strings.hideExercise));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.hide));
+    await tester.pumpAndSettle();
+    // Back on the Exercises list, now empty (EX-5).
+    expect(find.text(Strings.exercisesEmptyTitle), findsOneWidget);
+    expect((await db(tester, () => exercises.byId(x.id)))!.hidden, isTrue);
+  });
+}

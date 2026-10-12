@@ -22,8 +22,11 @@ AppDatabase openTestDb() {
 /// All repositories over one in-memory database and a shared fake clock.
 class TestRepos {
   TestRepos({DateTime? now})
-    : db = openTestDb(),
-      clock = FakeClock(now ?? DateTime.utc(2026, 10, 12, 17)) {
+    : this.over(openTestDb(), FakeClock(now ?? DateTime.utc(2026, 10, 12, 17)));
+
+  /// Repositories over an existing database (e.g. one shared with a
+  /// widget test's app).
+  TestRepos.over(this.db, this.clock) {
     categories = DriftCategoryRepository(db, clock);
     exercises = DriftExerciseRepository(db, clock);
     entries = DriftEntryRepository(db, clock);

@@ -2,49 +2,73 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
+import 'app_icon.dart';
 
-/// A 44x44 icon button: hamburger, back, close, share, pencil.
+/// Visual style of an [IconSquareButton].
+enum IconSquareStyle {
+  /// Rounded `surface` square (app-bar leading button).
+  filled,
+
+  /// No background (trailing app-bar actions, card actions).
+  plain,
+
+  /// Transparent with a 1 px `line` border (settings steppers).
+  outlined,
+}
+
+/// A 44×44 icon button: menu, back, close, share, pencil, steppers.
 ///
-/// [filled] draws the rounded `surface` square used for the leading app-bar
-/// button; trailing actions are usually unfilled. [semanticLabel] is
-/// required because the button has no visible text.
+/// [semanticLabel] is required because the button has no visible text.
 class IconSquareButton extends StatelessWidget {
   const IconSquareButton({
     super.key,
     required this.icon,
     required this.semanticLabel,
     required this.onPressed,
-    this.filled = false,
+    this.style = IconSquareStyle.plain,
+    this.iconSize = AppSize.icon,
+    this.strokeWidth,
     this.color,
   });
 
-  final IconData icon;
+  final AppIconData icon;
   final String semanticLabel;
   final VoidCallback? onPressed;
-  final bool filled;
+  final IconSquareStyle style;
+  final double iconSize;
+  final double? strokeWidth;
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final radius = BorderRadius.circular(AppRadius.iconButton);
+    final enabled = onPressed != null;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadius.iconButton),
+      side: style == IconSquareStyle.outlined
+          ? BorderSide(color: t.line)
+          : BorderSide.none,
+    );
     return Semantics(
       button: true,
-      enabled: onPressed != null,
+      enabled: enabled,
       label: semanticLabel,
       excludeSemantics: true,
       child: Material(
-        color: filled ? t.surface : Colors.transparent,
-        borderRadius: radius,
+        color: style == IconSquareStyle.filled ? t.surface : Colors.transparent,
+        shape: shape,
         child: InkWell(
-          borderRadius: radius,
+          customBorder: shape,
           onTap: onPressed,
           child: SizedBox.square(
             dimension: AppSize.iconButton,
-            child: Icon(
-              icon,
-              size: AppSize.icon,
-              color: onPressed == null ? t.mutedDim : (color ?? t.text),
+            child: Center(
+              child: AppIcon(
+                icon,
+                size: iconSize,
+                strokeWidth: strokeWidth,
+                color: enabled ? (color ?? t.text) : t.mutedDim,
+              ),
             ),
           ),
         ),

@@ -1,0 +1,315 @@
+import 'package:flutter/foundation.dart';
+
+import '../core/time.dart';
+import '../core/units.dart';
+import '../data/database/app_database.dart';
+import '../data/repositories/drift_body_measurement_repository.dart';
+import '../data/repositories/drift_category_repository.dart';
+import '../data/repositories/drift_entry_repository.dart';
+import '../data/repositories/drift_exercise_repository.dart';
+import '../data/repositories/drift_settings_repository.dart';
+import '../domain/models/models.dart';
+import '../domain/settings/app_settings.dart';
+import '../domain/settings/theme_preference.dart';
+import 'debug_clock.dart';
+import 'perf_seed.dart';
+
+/// Seeder profiles from docs/WIREFRAME_SAMPLE_DATA.md, plus `perf`.
+enum SampleProfile { base, log, graph, empty, perf }
+
+/// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
+final sampleNow = DateTime(2026, 10, 12, 17);
+
+/// Europe/Berlin rules (CET/CEST), so sample instants carry the offsets the
+/// wireframe data implies regardless of the host machine's zone.
+final class BerlinZone implements TimeZoneRules {
+  const BerlinZone();
+
+  /// Last Sunday of [month] at 01:00 UTC (EU switch time).
+  static int _switchUtc(int year, int month) {
+    var d = DateTime.utc(year, month + 1, 0, 1);
+    while (d.weekday != DateTime.sunday) {
+      d = d.subtract(const Duration(days: 1));
+    }
+    return d.millisecondsSinceEpoch;
+  }
+
+  @override
+  ZonedInstant fromWallClock(DateTime w) {
+    final wall = DateTime.utc(
+      w.year,
+      w.month,
+      w.day,
+      w.hour,
+      w.minute,
+    ).millisecondsSinceEpoch;
+    final summerStart = _switchUtc(w.year, 3);
+    final summerEnd = _switchUtc(w.year, 10);
+    final asSummer = wall - 120 * 60000;
+    if (asSummer >= summerStart && asSummer < summerEnd) {
+      return ZonedInstant(asSummer, 120);
+    }
+    return ZonedInstant(wall - 60 * 60000, 60);
+  }
+}
+
+/// **Debug only.** Fills [db] with a sample profile. Refuses to run in
+/// release builds; production code never imports this file.
+Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
+  if (!kDebugMode) throw StateError('Sample data is debug-only.');
+  final settings = DriftSettingsRepository(db);
+  await settings.setTheme(ThemePreference.dark);
+  await settings.setWeightUnit(WeightUnit.lb);
+  await settings.setRestSeconds(105);
+  await settings.setDraftRetentionDays(3);
+  await settings.setWeekStart(WeekStart.mon);
+
+  switch (profile) {
+    case SampleProfile.empty:
+      return;
+    case SampleProfile.perf:
+      await settings.setWeightUnit(WeightUnit.kg);
+      await seedDemoData(db, now: sampleNow);
+      return;
+    case SampleProfile.base || SampleProfile.log || SampleProfile.graph:
+      await _Seeder(db).run(profile);
+  }
+}
+
+class _Seeder {
+  _Seeder(this.db)
+    : clock = SettableClock(sampleNow),
+      zone = const BerlinZone() {
+    categories = DriftCategoryRepository(db, clock);
+    exercises = DriftExerciseRepository(db, clock);
+    entries = DriftEntryRepository(db, clock);
+    body = DriftBodyMeasurementRepository(db);
+  }
+
+  final AppDatabase db;
+  final SettableClock clock;
+  final BerlinZone zone;
+  late final DriftCategoryRepository categories;
+  late final DriftExerciseRepository exercises;
+  late final DriftEntryRepository entries;
+  late final DriftBodyMeasurementRepository body;
+
+  final _ids = <String, String>{};
+
+  static double lb(num v) =>
+      UnitConverter.displayToKg(v.toDouble(), WeightUnit.lb);
+
+  /// Sets as `[reps, lb]` pairs.
+  static List<SetData> sets(List<List<num>> raw) => [
+    for (final s in raw) SetData(reps: s[0].toInt(), weightKg: lb(s[1])),
+  ];
+
+  static List<SetData> repeat(int n, int reps, num pounds) =>
+      List.filled(n, SetData(reps: reps, weightKg: lb(pounds)));
+
+  ZonedInstant _at(int y, int m, int d, int h, int min) =>
+      zone.fromWallClock(DateTime(y, m, d, h, min));
+
+  Future<void> _entry(
+    String exercise,
+    ZonedInstant at,
+    List<SetData> setList, {
+    bool finish = true,
+  }) async {
+    clock.set(DateTime.fromMillisecondsSinceEpoch(at.utcMillis));
+    String? entryId;
+    for (final s in setList) {
+      final d = await entries.addDraftSet(
+        exerciseId: _ids[exercise]!,
+        set: s,
+        performedAt: at,
+      );
+      entryId = d.entry.id;
+    }
+    if (finish) await entries.finishDraft(entryId!);
+  }
+
+  Future<void> run(SampleProfile profile) async {
+    const catalogue = {
+      'Abs': ['Ab Machine', 'Landmine 180', 'Crunch', 'Plank'],
+      'Back': [
+        'Batwing Row',
+        'Lat Pulldown',
+        'Seated Row',
+        'Face Pull',
+        'Deadlift',
+        'Pull-up',
+      ],
+      'Biceps': ['Biceps Cable Curl', 'Hammer Curl', 'Preacher Curl'],
+      'Chest': [
+        'Bench Press',
+        'Incline Press',
+        'Cable Fly',
+        'Pec Deck',
+        'Dips',
+      ],
+      'Legs': ['Squat', 'Leg Press', 'Leg Curl', 'Calf Raise'],
+      'Shoulders': ['Kettlebell Halo', 'Shoulder Press', 'Lateral Raise'],
+      'Triceps': ['Rope Pushdown', 'Skull Crusher'],
+      'Forearm': ['Wrist Curl', 'Reverse Curl'],
+    };
+    for (final MapEntry(key: cat, value: names) in catalogue.entries) {
+      final c = await categories.create(cat);
+      _ids[cat] = c.id;
+      for (final n in names) {
+        _ids[n] = (await exercises.create(name: n, categoryId: c.id)).id;
+      }
+    }
+    _ids['Decline Pushup'] = (await exercises.create(
+      name: 'Decline Pushup',
+      categoryId: _ids['Chest'],
+    )).id;
+    _ids['Triceps Arm Extension'] = (await exercises.create(
+      name: 'Triceps Arm Extension',
+      categoryId: _ids['Triceps'],
+    )).id;
+
+    // Today: 3 exercises, 15 sets, 140 reps, 9,304 lb.
+    await _entry(
+      'Ab Machine',
+      _at(2026, 10, 12, 9, 56),
+      sets([
+        [12, 115],
+        [12, 115],
+        [12, 115],
+        [12, 125],
+        [12, 125],
+        [12, 125],
+      ]),
+    );
+    await _entry(
+      'Kettlebell Halo',
+      _at(2026, 10, 12, 10, 12),
+      repeat(4, 8, 18),
+    );
+    await _entry(
+      'Landmine 180',
+      _at(2026, 10, 12, 10, 22),
+      sets([
+        [6, 0],
+        [6, 0],
+        [8, 0],
+        [8, 0],
+        [8, 11],
+      ]),
+    );
+
+    // Bench Press history.
+    await _entry(
+      'Bench Press',
+      _at(2025, 11, 21, 11, 56),
+      sets([
+        [8, 88],
+        [8, 88],
+        [6, 88],
+        [6, 88],
+        [6, 88],
+      ]),
+    );
+    await _entry(
+      'Bench Press',
+      _at(2025, 6, 30, 19, 26),
+      sets([
+        [10, 99],
+        [10, 99],
+        [8, 99],
+        [8, 99],
+        [10, 88],
+        [10, 88],
+      ]),
+    );
+    await _entry(
+      'Bench Press',
+      _at(2025, 5, 28, 15, 14),
+      sets([
+        [10, 99],
+        [10, 99],
+        [10, 99],
+        [8, 99],
+        [10, 88],
+        [10, 88],
+      ]),
+    );
+
+    await _entry(
+      'Biceps Cable Curl',
+      _at(2026, 9, 8, 18, 10),
+      repeat(3, 10, 40),
+    );
+    await _entry('Batwing Row', _at(2023, 10, 2, 17, 30), repeat(3, 10, 60));
+
+    // Calendar marker days.
+    for (final (m, d) in const [
+      (9, 28),
+      (9, 29),
+      (9, 30),
+      (10, 2),
+      (10, 3),
+      (10, 5),
+      (10, 6),
+      (10, 7),
+      (10, 10),
+      (10, 11),
+    ]) {
+      await _entry('Ab Machine', _at(2026, m, d, 18, 0), repeat(3, 12, 115));
+    }
+
+    // Hidden exercises with one old entry each.
+    await _entry('Decline Pushup', _at(2023, 3, 14, 18, 0), repeat(3, 12, 0));
+    await _entry(
+      'Triceps Arm Extension',
+      _at(2022, 2, 2, 18, 0),
+      repeat(3, 10, 30),
+    );
+    await exercises.setHidden(_ids['Decline Pushup']!, hidden: true);
+    await exercises.setHidden(_ids['Triceps Arm Extension']!, hidden: true);
+    await categories.setHidden(_ids['Forearm']!, hidden: true);
+
+    if (profile == SampleProfile.graph) {
+      for (final (m, d, w) in const [
+        (7, 20, 88),
+        (8, 3, 99),
+        (8, 24, 99),
+        (9, 14, 88),
+        (10, 5, 99),
+      ]) {
+        await _entry('Bench Press', _at(2026, m, d, 18, 0), repeat(3, 10, w));
+      }
+    }
+
+    // The Bench Press draft (created "yesterday", or now for `log`).
+    final draftAt = profile == SampleProfile.log
+        ? _at(2026, 10, 12, 17, 0)
+        : _at(2026, 10, 11, 17, 0);
+    await _entry(
+      'Bench Press',
+      draftAt,
+      sets([
+        [8, 88],
+        [8, 88],
+        [6, 88],
+      ]),
+      finish: false,
+    );
+
+    // Body measurements (entered in lb).
+    for (final (m, d, h, min, w, fat) in const [
+      (2, 24, 19, 6, 65.5, 12.0),
+      (3, 11, 12, 27, 64.2, 13.0),
+      (3, 25, 16, 45, 63.5, 11.0),
+    ]) {
+      await body.add(
+        BodyMeasurementInput(
+          measuredAt: _at(2026, m, d, h, min),
+          weightKg: lb(w),
+          bodyFatPercent: fat,
+        ),
+      );
+    }
+  }
+}

@@ -43,11 +43,8 @@ final class DriftSettingsRepository implements SettingsRepository {
   }
 
   @override
-  Stream<AppSettings> watch() => _db
-      .select(_db.settings)
-      .watch()
-      .map((rows) => _parse({for (final r in rows) r.key: r.value}))
-      .distinct();
+  Stream<AppSettings> watch() =>
+      _db.watchTables([_db.settings], load).distinct();
 
   @override
   Future<AppSettings> load() async {

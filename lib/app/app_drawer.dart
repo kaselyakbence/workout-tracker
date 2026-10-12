@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/strings.dart';
-import '../shared/widgets/section_label.dart';
+import '../shared/widgets/app_icon.dart';
 import 'routes.dart';
 import 'theme/app_theme.dart';
 import 'theme/app_tokens.dart';
 
-/// The navigation drawer (wireframe "Menu (open)", PRODUCT_SPEC SET-8).
+/// The navigation drawer (wireframe 2, PRODUCT_SPEC SET-8).
 ///
 /// Home, Exercises, Categories, Tools; a "Later" group with the disabled
 /// Routines item; Settings pinned at the bottom below a divider.
@@ -30,13 +29,14 @@ class AppDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final active = sectionFor(GoRouterState.of(context).uri.path);
     void goTo(String route) {
       Navigator.of(context).pop(); // close the drawer
       if (route != active) context.go(route);
     }
 
-    Widget item(String route, IconData icon, String label) => _DrawerItem(
+    Widget item(String route, AppIconData icon, String label) => _DrawerItem(
       icon: icon,
       label: label,
       selected: active == route,
@@ -44,47 +44,43 @@ class AppDrawer extends StatelessWidget {
     );
 
     return Drawer(
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.md,
-            vertical: AppSpace.lg,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const _DrawerHeader(),
-              const SizedBox(height: AppSpace.xxl),
-              item(Routes.home, LucideIcons.house, Strings.navHome),
-              item(
-                Routes.exercises,
-                LucideIcons.dumbbell,
-                Strings.navExercises,
-              ),
-              item(
-                Routes.categories,
-                LucideIcons.layoutGrid,
-                Strings.navCategories,
-              ),
-              item(Routes.tools, LucideIcons.wrench, Strings.navTools),
-              const SizedBox(height: AppSpace.lg),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: AppSpace.lg),
-                child: SectionLabel(Strings.navLater),
-              ),
-              const SizedBox(height: AppSpace.xs),
-              const _DrawerItem(
-                icon: LucideIcons.notebookText,
-                label: Strings.navRoutines,
-                selected: false,
-                onTap: null,
-                trailing: _SoonTag(),
-              ),
-              const Spacer(),
-              Divider(color: context.tokens.line),
-              const SizedBox(height: AppSpace.xs),
-              item(Routes.settings, LucideIcons.settings, Strings.navSettings),
-            ],
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(right: BorderSide(color: t.line)),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 28, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _DrawerHeader(),
+                item(Routes.home, AppIcons.home, Strings.navHome),
+                const SizedBox(height: AppSpace.xxs),
+                item(Routes.exercises, AppIcons.barbell, Strings.navExercises),
+                const SizedBox(height: AppSpace.xxs),
+                item(Routes.categories, AppIcons.grid, Strings.navCategories),
+                const SizedBox(height: AppSpace.xxs),
+                item(Routes.tools, AppIcons.tools, Strings.navTools),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 20, 14, 8),
+                  child: Text(
+                    Strings.navLater.toUpperCase(),
+                    style: context.text.sectionLabel.copyWith(
+                      fontSize: 11,
+                      letterSpacing: 0.88,
+                    ),
+                  ),
+                ),
+                const _RoutinesItem(),
+                const Spacer(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                  child: Divider(color: t.line, height: 1),
+                ),
+                item(Routes.settings, AppIcons.settings, Strings.navSettings),
+              ],
+            ),
           ),
         ),
       ),
@@ -100,7 +96,7 @@ class _DrawerHeader extends StatelessWidget {
     final t = context.tokens;
     final text = context.text;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
       child: Row(
         children: [
           Container(
@@ -108,17 +104,24 @@ class _DrawerHeader extends StatelessWidget {
             height: 44,
             decoration: BoxDecoration(
               color: t.accent,
-              borderRadius: BorderRadius.circular(AppRadius.iconButton),
+              borderRadius: BorderRadius.circular(AppRadius.logo),
             ),
-            child: Icon(LucideIcons.dumbbell, color: t.onAccent),
+            alignment: Alignment.center,
+            child: AppIcon(
+              AppIcons.barbell,
+              size: 26,
+              strokeWidth: 2.2,
+              color: t.onAccent,
+            ),
           ),
           const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(Strings.appName, style: text.cardTitle),
-                Text(Strings.appTagline, style: text.secondary),
+                Text(Strings.appName, style: text.tileTitle),
+                const SizedBox(height: 2),
+                Text(Strings.appTagline, style: text.hint),
               ],
             ),
           ),
@@ -134,25 +137,20 @@ class _DrawerItem extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.trailing,
   });
 
-  final IconData icon;
+  final AppIconData icon;
   final String label;
   final bool selected;
-  final VoidCallback? onTap;
-  final Widget? trailing;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final enabled = onTap != null;
-    final color = enabled ? t.text : t.mutedDim;
-    final radius = BorderRadius.circular(AppRadius.button);
+    final radius = BorderRadius.circular(AppRadius.drawerItem);
     return Semantics(
       button: true,
       selected: selected,
-      enabled: enabled,
       child: Material(
         color: selected ? t.raised : Colors.transparent,
         borderRadius: radius,
@@ -160,26 +158,23 @@ class _DrawerItem extends StatelessWidget {
           borderRadius: radius,
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
+            constraints: const BoxConstraints(minHeight: 52),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(
                 children: [
-                  Icon(icon, color: color),
-                  const SizedBox(width: AppSpace.lg),
+                  AppIcon(icon, size: 22, strokeWidth: 1.9, color: t.text),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Text(
                       label,
-                      style: context.text.bodyStrong.copyWith(
-                        color: color,
+                      style: context.text.input.copyWith(
                         fontWeight: selected
                             ? FontWeight.w700
                             : FontWeight.w500,
-                        fontSize: 17,
                       ),
                     ),
                   ),
-                  ?trailing,
                 ],
               ),
             ),
@@ -190,19 +185,46 @@ class _DrawerItem extends StatelessWidget {
   }
 }
 
-class _SoonTag extends StatelessWidget {
-  const _SoonTag();
+class _RoutinesItem extends StatelessWidget {
+  const _RoutinesItem();
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs, vertical: 3),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.input),
-        border: Border.all(color: t.lineStrong),
+    return Semantics(
+      button: true,
+      enabled: false,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              AppIcon(
+                AppIcons.routines,
+                size: 22,
+                strokeWidth: 1.9,
+                color: t.muted,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  Strings.navRoutines,
+                  style: context.text.body.copyWith(color: t.muted),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.soonTag),
+                  border: Border.all(color: t.line),
+                ),
+                child: Text(Strings.navSoon, style: context.text.caption),
+              ),
+            ],
+          ),
+        ),
       ),
-      child: Text(Strings.navSoon, style: context.text.caption),
     );
   }
 }

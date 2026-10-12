@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/core/formatters.dart';
+import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 
 void main() {
@@ -70,6 +71,36 @@ void main() {
     test('compact form', () {
       expect(en.setCompact(8, 40, WeightUnit.kg), '8 × 40');
       expect(en.setCompact(12, null, WeightUnit.kg), '12');
+    });
+  });
+
+  group('top set (wireframe 3)', () {
+    test('with unit, or reps only', () {
+      expect(
+        en.topSet(8, 11 * UnitConverter.kgPerLb, WeightUnit.lb),
+        '8 × 11 lb',
+      );
+      expect(en.topSet(12, null, WeightUnit.lb), '12 reps');
+    });
+  });
+
+  group('formatMinutesSeconds (SET-3)', () {
+    for (final (s, text) in [
+      (105, '01:45'),
+      (15, '00:15'),
+      (600, '10:00'),
+      (0, '00:00'),
+      (-5, '00:00'),
+    ]) {
+      test('$s s = $text', () => expect(formatMinutesSeconds(s), text));
+    }
+  });
+
+  group('DateFormatter (TIME-7)', () {
+    test('follows the locale', () {
+      final d = LocalDate(2023, 3, 14);
+      expect(DateFormatter('en_GB').mediumDate(d), '14 Mar 2023');
+      expect(DateFormatter('en_US').mediumDate(d), 'Mar 14, 2023');
     });
   });
 }

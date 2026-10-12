@@ -3,9 +3,9 @@ import 'dart:math';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../core/ids.dart';
-import '../../domain/models/models.dart';
-import '../database/app_database.dart';
+import '../core/ids.dart';
+import '../data/database/app_database.dart';
+import '../domain/models/models.dart';
 
 /// Counts written by [seedDemoData].
 typedef SeedResult = ({

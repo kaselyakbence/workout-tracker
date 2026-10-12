@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/strings.dart';
+import '../shared/widgets/app_fab.dart';
+import '../shared/widgets/app_icon.dart';
 import '../shared/widgets/icon_square_button.dart';
 import 'app_drawer.dart';
 import 'routes.dart';
@@ -23,8 +24,8 @@ enum AppBarLeading {
 
 /// The one scaffold every screen is built in.
 ///
-/// It owns safe-area padding, the 64 px app bar, the drawer, and the bottom
-/// area: an optional per-screen [bottomBar] (timer, Save buttons) above a
+/// It owns safe-area padding, the 64 dp app bar, the drawer, the FAB
+/// position and the bottom area: an optional per-screen [bottomBar] above a
 /// reserved banner slot that is empty in the MVP but keeps room for a future
 /// ad banner without touching every screen.
 class AppScaffold extends StatelessWidget {
@@ -34,6 +35,7 @@ class AppScaffold extends StatelessWidget {
     required this.body,
     this.leading = AppBarLeading.menu,
     this.onLeadingPressed,
+    this.leadingSemanticLabel,
     this.actions = const [],
     this.floatingActionButton,
     this.bottomBar,
@@ -47,30 +49,31 @@ class AppScaffold extends StatelessWidget {
   /// Overrides the default back/close behaviour (e.g. to confirm unsaved
   /// changes). Ignored for [AppBarLeading.menu].
   final VoidCallback? onLeadingPressed;
+
+  /// Overrides the default "Back" / "Close" label.
+  final String? leadingSemanticLabel;
   final List<Widget> actions;
   final Widget? floatingActionButton;
   final Widget? bottomBar;
 
-  /// Uses the slightly smaller detail-screen title style.
+  /// Uses the 22 dp detail-screen title.
   final bool detailTitle;
 
   @override
   Widget build(BuildContext context) {
-    final bottom = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [?bottomBar, const _BannerSlot()],
-    );
     return Scaffold(
       drawer: leading == AppBarLeading.menu ? const AppDrawer() : null,
       floatingActionButton: floatingActionButton,
+      floatingActionButtonLocation: const WireframeFabLocation(),
       body: SafeArea(
-        bottom: false,
+        bottom: bottomBar == null,
         child: Column(
           children: [
             _TopBar(
               title: title,
               leading: leading,
               onLeadingPressed: onLeadingPressed,
+              leadingSemanticLabel: leadingSemanticLabel,
               actions: actions,
               detailTitle: detailTitle,
             ),
@@ -78,7 +81,16 @@ class AppScaffold extends StatelessWidget {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(top: false, child: bottom),
+      bottomNavigationBar: bottomBar == null
+          ? const _BannerSlot()
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // The bar handles the bottom system inset itself.
+                bottomBar!,
+                const _BannerSlot(),
+              ],
+            ),
     );
   }
 }
@@ -96,6 +108,7 @@ class _TopBar extends StatelessWidget {
     required this.title,
     required this.leading,
     required this.onLeadingPressed,
+    required this.leadingSemanticLabel,
     required this.actions,
     required this.detailTitle,
   });
@@ -103,6 +116,7 @@ class _TopBar extends StatelessWidget {
   final String title;
   final AppBarLeading leading;
   final VoidCallback? onLeadingPressed;
+  final String? leadingSemanticLabel;
   final List<Widget> actions;
   final bool detailTitle;
 
@@ -117,20 +131,32 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = context.text;
-    final (IconData icon, String label, VoidCallback onTap) = switch (leading) {
+    final (
+      AppIconData icon,
+      double size,
+      double stroke,
+      String label,
+      VoidCallback onTap,
+    ) = switch (leading) {
       AppBarLeading.menu => (
-        LucideIcons.menu,
+        AppIcons.menu,
+        22.0,
+        2.0,
         Strings.a11yOpenMenu,
         () => Scaffold.of(context).openDrawer(),
       ),
       AppBarLeading.back => (
-        LucideIcons.chevronLeft,
-        Strings.a11yBack,
+        AppIcons.back,
+        22.0,
+        2.0,
+        leadingSemanticLabel ?? Strings.a11yBack,
         onLeadingPressed ?? () => _pop(context),
       ),
       AppBarLeading.close => (
-        LucideIcons.x,
-        Strings.a11yClose,
+        AppIcons.close,
+        20.0,
+        2.2,
+        leadingSemanticLabel ?? Strings.a11yClose,
         onLeadingPressed ?? () => _pop(context),
       ),
     };
@@ -142,11 +168,13 @@ class _TopBar extends StatelessWidget {
           children: [
             IconSquareButton(
               icon: icon,
+              iconSize: size,
+              strokeWidth: stroke,
               semanticLabel: label,
               onPressed: onTap,
-              filled: true,
+              style: IconSquareStyle.filled,
             ),
-            const SizedBox(width: AppSpace.md),
+            const SizedBox(width: AppSpace.xs),
             Expanded(
               child: Semantics(
                 header: true,

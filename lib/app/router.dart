@@ -23,10 +23,19 @@ import 'routes.dart';
 /// with `context.push`. (React analogy: nested `<Route>`s, where the
 /// URL path decides the page stack.)
 final routerProvider = Provider<GoRouter>((ref) {
-  final router = GoRouter(routes: appRoutes);
+  final router = GoRouter(
+    routes: appRoutes,
+    initialLocation: ref.watch(initialLocationProvider),
+    // Always start where the app says, never at an OS-supplied deep link.
+    overridePlatformDefaultLocation: true,
+  );
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// Where the app opens. Home in production; the debug entry point
+/// overrides it to jump straight to a screen for screenshots.
+final initialLocationProvider = Provider<String>((ref) => Routes.home);
 
 final appRoutes = <RouteBase>[
   GoRoute(

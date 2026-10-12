@@ -48,6 +48,13 @@ class AppTokens extends ThemeExtension<AppTokens> {
   final Color dangerLine;
   final Color scrim;
 
+  bool get isDark => bg.computeLuminance() < 0.5;
+
+  /// Scrim with the wireframe's dark opacity for this overlay kind
+  /// ([AppScrim]); light mode always uses the lighter [scrim].
+  Color scrimAt(double darkOpacity) =>
+      isDark ? Color.fromRGBO(0, 0, 0, darkOpacity) : scrim;
+
   static const dark = AppTokens(
     bg: Color(0xFF0E0F11),
     surface: Color(0xFF17191C),
@@ -164,22 +171,29 @@ abstract final class AppSpace {
   static const double screen = 20;
 }
 
-/// Corner radii. Theme-independent.
+/// Corner radii from the wireframe markup. Theme-independent.
 abstract final class AppRadius {
+  static const double soonTag = 8;
+  static const double segment = 10;
   static const double iconButton = 12;
-  static const double input = 12;
-  static const double segmentInner = 12;
+  static const double input = 14;
+  static const double segmentTrack = 14;
+  static const double drawerItem = 14;
+  static const double logo = 14;
   static const double button = 16;
   static const double card = 16;
   static const double statTile = 16;
+  static const double settingsCard = 18;
   static const double tile = 18;
   static const double fab = 20;
   static const double chip = 22;
+  static const double bottomBar = 22;
   static const double sheet = 24;
   static const double dialog = 24;
+  static const double emptyIcon = 30;
 }
 
-/// Fixed sizes. Theme-independent.
+/// Fixed sizes from the wireframe markup. Theme-independent.
 abstract final class AppSize {
   static const double minTouch = 44;
   static const double appBarHeight = 64;
@@ -187,8 +201,24 @@ abstract final class AppSize {
   static const double icon = 22;
   static const double iconSmall = 18;
   static const double primaryButtonHeight = 54;
+  static const double compactButtonHeight = 52;
+  static const double emptyButtonHeight = 56;
+  static const double inputHeight = 52;
+  static const double searchHeight = 48;
+  static const double rowMinHeight = 72;
+  static const double tileHeight = 112;
   static const double drawerWidth = 304;
   static const double fab = 60;
-  static const double chipHeight = 36;
+  static const double chipHeight = 44;
   static const double emptyIcon = 96;
+}
+
+/// Scrim opacities from the wireframes (DESIGN_TOKENS: 0.62..0.70 dark).
+abstract final class AppScrim {
+  static const double drawer = 0.62;
+  static const double sheet = 0.66;
+  static const double dialog = 0.70;
+
+  /// Light mode uses one lighter scrim (DESIGN_TOKENS, derived).
+  static const double light = 0.40;
 }

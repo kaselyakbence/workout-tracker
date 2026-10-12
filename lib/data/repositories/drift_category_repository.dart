@@ -21,7 +21,9 @@ final class DriftCategoryRepository implements CategoryRepository {
     final q = _db.select(_t)
       ..where((c) => c.hidden.equals(hidden))
       ..orderBy([(c) => OrderingTerm.asc(c.nameKey)]);
-    return q.watch().map((rows) => [for (final r in rows) r.toModel()]);
+    return _db.watchTables([
+      _t,
+    ], () async => [for (final r in await q.get()) r.toModel()]);
   }
 
   @override
@@ -31,7 +33,15 @@ final class DriftCategoryRepository implements CategoryRepository {
   Stream<List<Category>> watchHidden() => _watchByHidden(hidden: true);
 
   @override
-  Stream<List<CategoryWithCount>> watchVisibleWithCounts() {
+  Stream<List<CategoryWithCount>> watchVisibleWithCounts() =>
+      _watchWithCounts(hidden: false);
+
+  @override
+  Stream<List<CategoryWithCount>> watchHiddenWithCounts() =>
+      _watchWithCounts(hidden: true);
+
+  /// Categories with their count of visible exercises (EX-13).
+  Stream<List<CategoryWithCount>> _watchWithCounts({required bool hidden}) {
     final count = _db.exercises.id.count(
       filter: _db.exercises.hidden.equals(false),
     );
@@ -44,18 +54,18 @@ final class DriftCategoryRepository implements CategoryRepository {
             ),
           ])
           ..addColumns([count])
-          ..where(_t.hidden.equals(false))
+          ..where(_t.hidden.equals(hidden))
           ..groupBy([_t.id])
           ..orderBy([OrderingTerm.asc(_t.nameKey)]);
-    return q.watch().map(
-      (rows) => [
-        for (final r in rows)
+    return _db.watchTables([_t, _db.exercises], () async {
+      return [
+        for (final r in await q.get())
           (
             category: r.readTable(_t).toModel(),
             exerciseCount: r.read(count) ?? 0,
           ),
-      ],
-    );
+      ];
+    });
   }
 
   @override

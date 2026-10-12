@@ -1,7 +1,9 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/app.dart';
 import 'package:workoutlog/app/providers.dart';
+import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/data/providers.dart';
 
@@ -14,7 +16,15 @@ Future<ProviderContainer> pumpApp(
   WidgetTester tester, {
   FakeClock? clock,
   AppDatabase? db,
+  String? location,
 }) async {
+  // Phone-sized viewport (the wireframe's 390 x 844) unless the test set
+  // its own size; the framework default is 800 x 600.
+  if (tester.view.physicalSize == const Size(2400, 1800)) {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+  }
   final database = db ?? openTestDb();
   final container = ProviderContainer(
     overrides: [
@@ -22,6 +32,8 @@ Future<ProviderContainer> pumpApp(
         clock ?? FakeClock(DateTime(2026, 10, 12, 17)),
       ),
       appDatabaseProvider.overrideWithValue(database),
+      appLocaleProvider.overrideWithValue('en_GB'),
+      if (location != null) initialLocationProvider.overrideWithValue(location),
     ],
   );
   addTearDown(container.dispose);
@@ -33,4 +45,27 @@ Future<ProviderContainer> pumpApp(
   );
   await tester.pumpAndSettle();
   return container;
+}
+
+/// Runs real async work (database setup or reads) from a widget test.
+///
+/// Widget tests run in a fake-async zone where drift futures that need the
+/// event loop never complete; `runAsync` escapes it.
+Future<T> db<T>(WidgetTester tester, Future<T> Function() body) async =>
+    (await tester.runAsync(body)) as T;
+
+/// Lets in-app database work finish, then settles the UI. Use after a tap
+/// or navigation that loads or writes data.
+Future<void> settle(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 20)),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// A tall phone viewport so long screens build every row without scrolling.
+void useTallView(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1170, 4500);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
 }

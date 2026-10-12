@@ -5,8 +5,9 @@ import 'app_tokens.dart';
 
 /// Builds the Material [ThemeData] for one mode from the tokens.
 ///
-/// Material widgets (buttons, inputs, dialogs, sheets) pick their look up
-/// from here, so feature code rarely needs to style them by hand.
+/// Every Material component the app uses is themed here so no default
+/// Material 3 look leaks through; shared widgets in `shared/widgets` then
+/// add the wireframe-specific shapes.
 ThemeData buildAppTheme(Brightness brightness) {
   final t = brightness == Brightness.dark ? AppTokens.dark : AppTokens.light;
   final text = AppText.from(t);
@@ -29,6 +30,7 @@ ThemeData buildAppTheme(Brightness brightness) {
     surfaceContainer: t.surface,
     surfaceContainerHigh: t.surface,
     surfaceContainerHighest: t.raised,
+    surfaceTint: Colors.transparent,
     scrim: t.scrim,
   );
 
@@ -51,19 +53,22 @@ ThemeData buildAppTheme(Brightness brightness) {
     canvasColor: t.bg,
     dividerColor: t.line,
     dividerTheme: DividerThemeData(color: t.line, thickness: 1, space: 1),
-    splashFactory: InkSparkle.splashFactory,
+    splashFactory: InkRipple.splashFactory,
+    highlightColor: t.text.withValues(alpha: 0.04),
+    splashColor: t.text.withValues(alpha: 0.08),
     materialTapTargetSize: MaterialTapTargetSize.padded,
+    visualDensity: VisualDensity.standard,
     extensions: [t, text],
     textTheme: TextTheme(
       displaySmall: text.display,
       headlineSmall: text.screenTitle,
       titleLarge: text.detailTitle,
-      titleMedium: text.cardTitle,
-      bodyLarge: text.body,
+      titleMedium: text.rowTitle,
+      bodyLarge: text.input,
       bodyMedium: text.body,
       bodySmall: text.secondary,
-      labelLarge: text.button,
-      labelMedium: text.caption,
+      labelLarge: text.buttonSecondary,
+      labelMedium: text.fieldLabel,
       labelSmall: text.caption,
     ),
     iconTheme: IconThemeData(color: t.text, size: AppSize.icon),
@@ -76,6 +81,7 @@ ThemeData buildAppTheme(Brightness brightness) {
         minimumSize: buttonSize,
         shape: buttonShape,
         textStyle: text.button,
+        elevation: 0,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -84,26 +90,22 @@ ThemeData buildAppTheme(Brightness brightness) {
         minimumSize: buttonSize,
         shape: buttonShape,
         side: BorderSide(color: t.lineStrong),
-        textStyle: text.button,
+        textStyle: text.buttonSecondary,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: t.text,
         minimumSize: const Size(AppSize.minTouch, AppSize.minTouch),
-        textStyle: text.button,
+        textStyle: text.buttonSecondary,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: t.surface,
-      hintStyle: text.body.copyWith(color: t.mutedDim),
-      labelStyle: text.secondary,
-      errorStyle: text.caption.copyWith(color: t.dangerText),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.lg,
-        vertical: 14,
-      ),
+      hintStyle: text.input.copyWith(color: t.mutedDim),
+      errorStyle: text.hint.copyWith(color: t.dangerText),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       border: inputBorder,
       enabledBorder: inputBorder,
       focusedBorder: inputBorder.copyWith(
@@ -123,29 +125,29 @@ ThemeData buildAppTheme(Brightness brightness) {
     ),
     drawerTheme: DrawerThemeData(
       backgroundColor: t.surfaceDeep,
-      scrimColor: t.scrim,
+      scrimColor: t.scrimAt(AppScrim.drawer),
       width: AppSize.drawerWidth,
+      elevation: 0,
       shape: const RoundedRectangleBorder(),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: t.surface,
-      modalBarrierColor: t.scrim,
-      showDragHandle: true,
-      dragHandleColor: t.lineDashed,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppRadius.sheet),
-        ),
-      ),
+      backgroundColor: Colors.transparent,
+      modalBackgroundColor: Colors.transparent,
+      modalBarrierColor: t.scrimAt(AppScrim.sheet),
+      elevation: 0,
+      modalElevation: 0,
+      showDragHandle: false,
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: t.surface,
-      barrierColor: t.scrim,
+      barrierColor: t.scrimAt(AppScrim.dialog),
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: AppSpace.xl),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.dialog),
         side: BorderSide(color: t.line),
       ),
-      titleTextStyle: text.cardTitle,
+      titleTextStyle: text.dialogTitle,
       contentTextStyle: text.body.copyWith(color: t.muted),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -153,8 +155,10 @@ ThemeData buildAppTheme(Brightness brightness) {
       backgroundColor: t.raised,
       contentTextStyle: text.body,
       actionTextColor: t.accentText,
+      elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.input),
+        side: BorderSide(color: t.line),
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -173,6 +177,9 @@ ThemeData buildAppTheme(Brightness brightness) {
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: t.accent),
+    scrollbarTheme: ScrollbarThemeData(
+      thumbColor: WidgetStatePropertyAll(t.lineStrong),
+    ),
   );
 }
 

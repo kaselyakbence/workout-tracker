@@ -225,6 +225,63 @@ void main() {
       expect(list[3].topSet, isNull);
     });
 
+    test(
+      'hidden summaries: only hidden, alphabetical, with last entry',
+      () async {
+        final chest = await r.categories.create('Chest');
+        final zz = await r.exercises.create(
+          name: 'Zz Hidden',
+          categoryId: chest.id,
+        );
+        final aa = await r.exercises.create(name: 'aa hidden');
+        await r.exercises.create(name: 'Visible');
+        final when = at(2023, 3, 14, 18);
+        await r.entries.addDraftSet(
+          exerciseId: zz.id,
+          set: const SetData(reps: 12, weightKg: 0),
+          performedAt: when,
+        );
+        await r.entries.finishDraft(
+          (await r.entries.draftFor(zz.id))!.entry.id,
+        );
+        await r.exercises.setHidden(zz.id, hidden: true);
+        await r.exercises.setHidden(aa.id, hidden: true);
+
+        final hidden = await r.exercises.watchHiddenSummaries().first;
+        expect(
+          [for (final s in hidden) s.exercise.name],
+          ['aa hidden', 'Zz Hidden'],
+        );
+        expect(hidden[1].category?.name, 'Chest');
+        expect(hidden[1].lastCompleted, when);
+        expect(hidden[0].lastCompleted, isNull);
+        // The visible list is unaffected.
+        expect(
+          [
+            for (final s in await r.exercises.watchSummaries().first)
+              s.exercise.name,
+          ],
+          ['Visible'],
+        );
+      },
+    );
+
+    test('hidden categories with counts of visible exercises', () async {
+      final forearm = await r.categories.create('Forearm');
+      await r.exercises.create(name: 'Wrist Curl', categoryId: forearm.id);
+      await r.exercises.create(name: 'Reverse Curl', categoryId: forearm.id);
+      final gone = await r.exercises.create(
+        name: 'Gone',
+        categoryId: forearm.id,
+      );
+      await r.exercises.setHidden(gone.id, hidden: true);
+      await r.categories.setHidden(forearm.id, hidden: true);
+      final hidden = await r.categories.watchHiddenWithCounts().first;
+      expect(hidden.single.category.name, 'Forearm');
+      expect(hidden.single.exerciseCount, 2);
+      expect(await r.categories.watchVisibleWithCounts().first, isEmpty);
+    });
+
     test('summaries stream re-emits after a change', () async {
       final stream = r.exercises.watchSummaries();
       final names = stream.map((l) => [for (final s in l) s.exercise.name]);

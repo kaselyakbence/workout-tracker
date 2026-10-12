@@ -19,6 +19,10 @@ abstract interface class CategoryRepository {
   /// Hidden categories, alphabetical (SET-7).
   Stream<List<Category>> watchHidden();
 
+  /// Hidden categories with the number of (visible) exercises that still
+  /// reference them (Hidden items: "2 exercises").
+  Stream<List<CategoryWithCount>> watchHiddenWithCounts();
+
   Future<Category?> byId(String id);
 
   /// Creates a category (EX-10). Throws [InvalidNameException] or
@@ -37,6 +41,10 @@ abstract interface class ExerciseRepository {
 
   /// Hidden exercises, alphabetical (SET-7).
   Stream<List<Exercise>> watchHidden();
+
+  /// Hidden exercises with category and last finished entry, alphabetical
+  /// (Hidden items: "Chest · last logged 14 Mar 2023").
+  Stream<List<ExerciseSummary>> watchHiddenSummaries();
 
   Stream<Exercise?> watchById(String id);
 

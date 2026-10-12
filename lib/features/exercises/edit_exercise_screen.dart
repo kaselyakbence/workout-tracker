@@ -1,22 +1,192 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/app_scaffold.dart';
+import '../../app/routes.dart';
+import '../../app/theme/app_theme.dart';
+import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
-import '../../shared/widgets/placeholder_body.dart';
+import '../../data/providers.dart';
+import '../../domain/models/models.dart';
+import '../../domain/validation/names.dart';
+import '../../shared/domain_messages.dart';
+import '../../shared/widgets/app_button.dart';
+import '../../shared/widgets/app_icon.dart';
+import '../../shared/widgets/app_text_field.dart';
+import '../../shared/widgets/bottom_action_bar.dart';
+import '../../shared/widgets/confirm_dialog.dart';
+import 'category_picker.dart';
 
-/// Placeholder until its phase in MVP_PLAN.md is built.
-class EditExerciseScreen extends StatelessWidget {
+final _exerciseProvider = FutureProvider.autoDispose.family<Exercise?, String>(
+  (ref, id) => ref.watch(exerciseRepositoryProvider).byId(id),
+);
+
+/// Edit exercise (wireframe 26, PRODUCT_SPEC EX-3..EX-5): rename,
+/// re-categorise, hide with confirmation. The type is shown locked.
+class EditExerciseScreen extends ConsumerWidget {
   const EditExerciseScreen({super.key, required this.exerciseId});
 
   final String exerciseId;
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final exercise = ref.watch(_exerciseProvider(exerciseId));
+    return switch (exercise) {
+      AsyncData(value: final Exercise x) => _EditExerciseForm(exercise: x),
+      _ => const AppScaffold(
+        title: Strings.titleEditExercise,
+        leading: AppBarLeading.close,
+        detailTitle: true,
+        body: SizedBox.shrink(),
+      ),
+    };
+  }
+}
+
+class _EditExerciseForm extends ConsumerStatefulWidget {
+  const _EditExerciseForm({required this.exercise});
+
+  final Exercise exercise;
+
+  @override
+  ConsumerState<_EditExerciseForm> createState() => _EditExerciseFormState();
+}
+
+class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
+  late final _name = TextEditingController(text: widget.exercise.name);
+  late String? _categoryId = widget.exercise.categoryId;
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(exerciseRepositoryProvider)
+          .update(
+            widget.exercise.id,
+            name: _name.text,
+            categoryId: _categoryId,
+          );
+      if (mounted) context.pop();
+    } catch (e) {
+      final message = nameErrorMessage(
+        e,
+        maxLength: NameRules.exerciseMaxLength,
+      );
+      if (message == null) rethrow;
+      if (mounted) setState(() => _error = message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _hide() async {
+    final confirmed = await showConfirmDialog(
+      context: context,
+      title: Strings.hideExerciseTitle(widget.exercise.name),
+      message: Strings.hideExerciseBody,
+      cancelLabel: Strings.cancel,
+      confirmLabel: Strings.hide,
+    );
+    if (!confirmed || !mounted) return;
+    await ref
+        .read(exerciseRepositoryProvider)
+        .setHidden(widget.exercise.id, hidden: true);
+    if (mounted) context.go(Routes.exercises);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const AppScaffold(
+    final t = context.tokens;
+    final text = context.text;
+    return AppScaffold(
       title: Strings.titleEditExercise,
       leading: AppBarLeading.close,
+      leadingSemanticLabel: Strings.closeWithoutSaving,
       detailTitle: true,
-      body: PlaceholderBody(),
+      bottomBar: BottomActionBar(
+        children: [
+          AppButton.primary(
+            label: Strings.saveChanges,
+            onPressed: _busy ? null : _save,
+          ),
+          const SizedBox(height: AppSpace.sm),
+          AppButton.secondary(
+            label: Strings.hideExercise,
+            compact: true,
+            onPressed: _busy ? null : _hide,
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.screen,
+          AppSpace.xs,
+          AppSpace.screen,
+          AppSpace.xxl,
+        ),
+        children: [
+          AppTextField(
+            label: Strings.fieldName,
+            controller: _name,
+            maxLength: NameRules.exerciseMaxLength,
+            hint: Strings.renameHint,
+            error: _error,
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+          ),
+          const SizedBox(height: AppSpace.xl),
+          Text(Strings.fieldType, style: text.fieldLabel),
+          const SizedBox(height: 6),
+          Semantics(
+            label: Strings.typeLocked,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: AppSize.inputHeight),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: t.surfaceDeep,
+                borderRadius: BorderRadius.circular(AppRadius.input),
+                border: Border.all(color: t.line),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(switch (widget.exercise.type) {
+                      ExerciseType.repsWeight => Strings.typeRepsWeight,
+                      ExerciseType.repsOnly => Strings.typeRepsOnly,
+                    }, style: text.input.copyWith(color: t.muted)),
+                  ),
+                  AppIcon(
+                    AppIcons.lock,
+                    size: AppSize.iconSmall,
+                    color: t.muted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(Strings.typeLockedHint, style: text.hint),
+          const SizedBox(height: AppSpace.xl),
+          Text(Strings.fieldCategoryOptional, style: text.fieldLabel),
+          const SizedBox(height: 6),
+          CategoryPicker(
+            selectedId: _categoryId,
+            showNone: true,
+            onChanged: (id) => setState(() => _categoryId = id),
+          ),
+        ],
+      ),
     );
   }
 }

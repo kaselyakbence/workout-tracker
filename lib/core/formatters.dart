@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import 'strings.dart';
+import 'time.dart';
 import 'units.dart';
 
 /// Locale-aware number formatting for weights, totals and sets
@@ -52,9 +53,37 @@ final class NumberFormatter {
         '${Strings.unitLabel(unit)}';
   }
 
+  /// Top set on the Exercises list: `8 × 11 lb`, or `12 reps` without a
+  /// weight (wireframe 3).
+  String topSet(int reps, double? weightKg, WeightUnit unit) {
+    if (weightKg == null) return Strings.reps(reps);
+    return '$reps ${Strings.times} ${weight(weightKg, unit)} '
+        '${Strings.unitLabel(unit)}';
+  }
+
   /// Compact set `8 × 88` (FMT-2), or `12` without a weight.
   String setCompact(int reps, double? weightKg, WeightUnit unit) {
     if (weightKg == null) return '$reps';
     return '$reps ${Strings.times} ${weight(weightKg, unit)}';
   }
+}
+
+/// `MM:SS` for a duration in whole seconds (rest timer, SET-3).
+String formatMinutesSeconds(int totalSeconds) {
+  final s = totalSeconds < 0 ? 0 : totalSeconds;
+  final mm = (s ~/ 60).toString().padLeft(2, '0');
+  final ss = (s % 60).toString().padLeft(2, '0');
+  return '$mm:$ss';
+}
+
+/// Locale-aware date formatting (TIME-7). Call
+/// `initializeDateFormatting()` once at startup before using a non-English
+/// locale.
+final class DateFormatter {
+  DateFormatter(String locale) : _medium = DateFormat.yMMMd(locale);
+
+  final DateFormat _medium;
+
+  /// `14 Mar 2023` (en_GB), `Mar 14, 2023` (en_US).
+  String mediumDate(LocalDate date) => _medium.format(date.toDateTime());
 }

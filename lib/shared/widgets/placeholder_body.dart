@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/strings.dart';
+import 'app_icon.dart';
 import 'empty_state.dart';
 
 /// Temporary body for screens that a later phase builds. Delete once every
@@ -12,7 +12,7 @@ class PlaceholderBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const EmptyState(
-      icon: LucideIcons.hammer,
+      icon: AppIcons.tools,
       title: Strings.placeholderTitle,
       message: Strings.placeholderBody,
     );

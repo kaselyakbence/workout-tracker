@@ -39,13 +39,116 @@ abstract final class Strings {
   static const a11yShare = 'Share';
   static const a11yEdit = 'Edit';
 
-  // Settings
+  // Common actions
+  static const cancel = 'Cancel';
+  static const save = 'Save';
+  static const saveChanges = 'Save changes';
+  static const restore = 'Restore';
+  static const restored = 'Restored';
+  static const newChip = '+ New';
+  static const none = 'None';
+  static const ok = 'OK';
+
+  // Settings (13)
   static const settingsAppearance = 'Appearance';
   static const settingsTheme = 'Theme';
-  static const settingsThemeHint = 'Dark is the default.';
+  static const settingsThemeHintDefault = 'Dark is the default.';
+  static const settingsThemeHintSystem = 'Follows your phone setting.';
   static const themeDark = 'Dark';
   static const themeLight = 'Light';
   static const themeSystem = 'System';
+  static const settingsUnits = 'Units';
+  static const settingsWeight = 'Weight';
+  static const settingsWeightHint =
+      'Used for lifts and body weight. Saved entries keep their values; '
+      'only the display changes.';
+  static const unitPounds = 'Pounds (lb)';
+  static const unitKilograms = 'Kilograms (kg)';
+  static const settingsTraining = 'Training';
+  static const settingsRestTimer = 'Rest timer';
+  static const settingsRestTimerHint = 'Default length';
+  static const settingsRestDecrease = 'Decrease default rest time';
+  static const settingsRestIncrease = 'Increase default rest time';
+  static const settingsUnfinished = 'Unfinished sets';
+  static const settingsUnfinishedHint = 'Auto-removed after';
+  static const settingsFewerDays = 'Fewer days';
+  static const settingsMoreDays = 'More days';
+  static String days(int n) => n == 1 ? '1 day' : '$n days';
+  static const settingsWeekStart = 'Week starts on';
+  static const settingsWeekStartHint = 'Calendar layout';
+  static const weekMon = 'Mon';
+  static const weekSun = 'Sun';
+  static const settingsData = 'Data';
+  static const importExport = 'Import / Export';
+  static const importExportPending =
+      'Import and export arrive in a later build.';
+
+  // Exercises (3, 16) and New exercise (4)
+  static const searchExercises = 'Search exercises';
+  static const filterExercises = 'Filter exercises';
+  static const filterAll = 'All';
+  static const topSet = 'top set';
+  static const addExercise = 'Add exercise';
+  static const exercisesEmptyTitle = 'No exercises yet';
+  static const exercisesEmptyBody =
+      'Create the exercises you do, then log your sets against them.';
+  static const exercisesNoMatch = 'No exercises match.';
+  static const newExercise = 'New exercise';
+  static const fieldName = 'Name';
+  static const exerciseNamePlaceholder = 'e.g. Incline Dumbbell Press';
+  static const fieldType = 'Type';
+  static const typeRepsWeight = 'Reps & weight';
+  static const typeRepsOnly = 'Reps only';
+  static const typeHint = 'Time and distance types can come later.';
+  static const fieldCategoryOptional = 'Category (optional)';
+  static const metaSeparator = ' · ';
+
+  // Edit exercise (26)
+  static const closeWithoutSaving = 'Close without saving';
+  static const renameHint =
+      'Renaming also updates it everywhere in your history.';
+  static const typeLocked = 'Locked';
+  static const typeLockedHint =
+      "The type can't change once an exercise exists, because its logged "
+      'sets depend on it.';
+  static const hideExercise = 'Hide exercise';
+  static String hideExerciseTitle(String name) => 'Hide $name?';
+  static const hideExerciseBody =
+      'It disappears from your exercise list and pickers. Its history stays '
+      'in History, Calendar and Home. You can bring it back in Settings '
+      'under Hidden items.';
+  static const hide = 'Hide';
+
+  // Categories (5, 17), New category dialog, Edit category (27)
+  static String exerciseCount(int n) => n == 1 ? '1 exercise' : '$n exercises';
+  static String editCategoryLabel(String name) => 'Edit $name';
+  static const newCategory = 'New category';
+  static const categoriesFootnote =
+      'Hiding a category keeps its exercises; they show as “No '
+      'category”. Restore it in Settings under Hidden items.';
+  static const categoriesEmptyTitle = 'No categories yet';
+  static const categoriesEmptyBody =
+      'Categories are optional. They let you filter your exercises, for '
+      'example by muscle group.';
+  static const editCategory = 'Edit category';
+  static String categoryUsage(int n) => n == 1
+      ? '1 exercise uses this category.'
+      : '$n exercises use this category.';
+  static const hideCategory = 'Hide category';
+  static const hideCategoryNote =
+      'Its exercises keep working and show as “No category”. You '
+      'can restore it in Settings under Hidden items.';
+
+  // Hidden items (28)
+  static const hiddenIntro =
+      "Hidden items don't show up in lists or pickers. Their history is "
+      'kept.';
+  static const hiddenExercises = 'Exercises';
+  static const hiddenCategories = 'Categories';
+  static const hiddenNoExercises = 'No hidden exercises.';
+  static const hiddenNoCategories = 'No hidden categories.';
+  static String lastLogged(String date) => 'last logged $date';
+  static const backToSettings = 'Back to settings';
 
   // Units and sets (FMT-2)
   static const times = '×';

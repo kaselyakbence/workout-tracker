@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/core/time.dart';
-import 'package:workoutlog/data/dev/seed.dart';
+import 'package:workoutlog/debug/perf_seed.dart';
 
 import '../helpers/test_db.dart';
 

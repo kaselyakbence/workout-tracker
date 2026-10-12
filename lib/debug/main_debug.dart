@@ -1,0 +1,64 @@
+import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+import '../app/app.dart';
+import '../app/providers.dart';
+import '../app/router.dart';
+import '../app/routes.dart';
+import '../data/database/app_database.dart';
+import '../data/providers.dart';
+import '../data/repositories/drift_settings_repository.dart';
+import '../domain/settings/theme_preference.dart';
+import 'debug_clock.dart';
+import 'sample_data.dart';
+
+/// **Debug-only entry point** for the visual fidelity protocol (CLAUDE.md):
+///
+/// ```
+/// flutter run -t lib/debug/main_debug.dart \
+///   --dart-define=SEED_PROFILE=base --dart-define=THEME=dark
+/// ```
+///
+/// Fixed clock (Mon 12 Oct 2026, 17:00), en_GB formatting, and a fresh
+/// in-memory database seeded with the profile from
+/// docs/WIREFRAME_SAMPLE_DATA.md. The production `main.dart` never imports
+/// this file, so none of it ships in a release build.
+Future<void> main() async {
+  if (!kDebugMode) throw StateError('main_debug.dart is debug-only.');
+  WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await initializeDateFormatting();
+
+  final launch = Uri.parse(PlatformDispatcher.instance.defaultRouteName);
+  final profile = SampleProfile.values.byName(
+    launch.queryParameters['profile'] ??
+        const String.fromEnvironment('SEED_PROFILE', defaultValue: 'base'),
+  );
+  final themeName =
+      launch.queryParameters['theme'] ??
+      const String.fromEnvironment('THEME', defaultValue: 'dark');
+
+  final db = AppDatabase(NativeDatabase.memory());
+  await seedSampleProfile(db, profile);
+  final settingsRepo = DriftSettingsRepository(db);
+  await settingsRepo.setTheme(ThemePreference.values.byName(themeName));
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        clockProvider.overrideWithValue(DebugClock(sampleNow)),
+        appLocaleProvider.overrideWithValue('en_GB'),
+        initialSettingsProvider.overrideWithValue(await settingsRepo.load()),
+        initialLocationProvider.overrideWithValue(
+          launch.path.isEmpty ? Routes.home : launch.path,
+        ),
+      ],
+      child: const WorkoutLogApp(),
+    ),
+  );
+}

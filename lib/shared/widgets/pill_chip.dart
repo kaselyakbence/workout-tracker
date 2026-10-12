@@ -5,97 +5,113 @@ import '../../app/theme/app_tokens.dart';
 import 'dashed_border.dart';
 
 enum PillChipVariant {
-  /// Outlined; accent fill with `onAccent` text when selected.
-  filled,
+  /// Filter chips (Exercises): `line` outline; selected = accent fill.
+  filter,
 
-  /// Outlined; accent outline and accent text when selected (edit sheets).
-  outlined,
+  /// Picker chips in sheets/forms: `lineStrong` outline; selected = accent
+  /// outline and accent text.
+  picker,
 
-  /// Dashed outline, used for "+ New" and "add measurement" chips.
+  /// Dashed "+ New" chip.
   dashed,
 }
 
-/// A pill-shaped chip (radius 22). The visual pill is 36 high, but the hit
-/// area is at least 44 high to meet the touch-target rule.
+/// A 44-high pill chip (radius 22) from the wireframes.
 class PillChip extends StatelessWidget {
   const PillChip({
     super.key,
     required this.label,
     required this.onPressed,
     this.selected = false,
-    this.variant = PillChipVariant.filled,
-    this.icon,
+    this.variant = PillChipVariant.filter,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool selected;
   final PillChipVariant variant;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final text = context.text;
     final radius = BorderRadius.circular(AppRadius.chip);
 
-    final (Color fill, Color fg, Color border) = switch ((variant, selected)) {
-      (PillChipVariant.filled, true) => (t.accent, t.onAccent, t.accent),
-      (PillChipVariant.outlined, true) => (t.surface, t.accentText, t.accent),
+    final (Color fill, Color fg, Color? border, FontWeight weight) = switch ((
+      variant,
+      selected,
+    )) {
+      (PillChipVariant.filter, true) => (
+        t.accent,
+        t.onAccent,
+        null,
+        FontWeight.w700,
+      ),
+      (PillChipVariant.filter, false) => (
+        Colors.transparent,
+        t.text,
+        t.line,
+        FontWeight.w500,
+      ),
+      (PillChipVariant.picker, true) => (
+        Colors.transparent,
+        t.accentText,
+        t.accent,
+        FontWeight.w700,
+      ),
+      (PillChipVariant.picker, false) => (
+        Colors.transparent,
+        t.text,
+        t.lineStrong,
+        FontWeight.w400,
+      ),
       (PillChipVariant.dashed, _) => (
         Colors.transparent,
-        t.muted,
-        t.lineDashed,
+        t.text,
+        null,
+        FontWeight.w400,
       ),
-      (_, false) => (t.surface, t.text, t.lineStrong),
     };
+    final horizontal = variant == PillChipVariant.filter ? 18.0 : 16.0;
 
-    Widget pill = Container(
-      constraints: const BoxConstraints(minHeight: AppSize.chipHeight),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-      decoration: BoxDecoration(
-        color: fill,
+    Widget pill = Material(
+      color: fill,
+      shape: RoundedRectangleBorder(
         borderRadius: radius,
-        border: variant == PillChipVariant.dashed
-            ? null
-            : Border.all(color: border),
+        side: border == null ? BorderSide.none : BorderSide(color: border),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: AppSize.iconSmall, color: fg),
-            const SizedBox(width: AppSpace.xxs + 2),
-          ],
-          Text(
-            label,
-            style: text.body.copyWith(
-              color: fg,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-    if (variant == PillChipVariant.dashed) {
-      pill = DashedBorder(radius: AppRadius.chip, child: pill);
-    }
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: onPressed != null,
       child: InkWell(
         onTap: onPressed,
         borderRadius: radius,
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            minHeight: AppSize.minTouch,
+            minHeight: AppSize.chipHeight,
             minWidth: AppSize.minTouch,
           ),
-          child: Center(widthFactor: 1, child: pill),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: horizontal),
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: context.text.chip.copyWith(
+                  color: fg,
+                  fontWeight: weight,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
+    );
+    if (variant == PillChipVariant.dashed) {
+      pill = DashedBorder(radius: AppRadius.chip, strokeWidth: 1, child: pill);
+    }
+    return Semantics(
+      button: true,
+      selected: variant == PillChipVariant.dashed ? null : selected,
+      enabled: onPressed != null,
+      child: pill,
     );
   }
 }

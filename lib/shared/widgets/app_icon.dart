@@ -1,0 +1,218 @@
+import 'package:flutter/material.dart';
+import 'package:path_parsing/path_parsing.dart';
+
+/// One vector icon from the wireframes, as SVG primitives on a square grid
+/// (usually 24). Drawn by [AppIcon]; no SVG library is needed.
+@immutable
+class AppIconData {
+  const AppIconData(
+    this.paths, {
+    this.rects = const [],
+    this.circles = const [],
+    this.grid = 24,
+    this.filled = false,
+    this.strokeWidth = 2,
+  });
+
+  /// SVG path `d` strings.
+  final List<String> paths;
+
+  /// `(x, y, w, h, rx)` rounded rectangles.
+  final List<(double, double, double, double, double)> rects;
+
+  /// `(cx, cy, r)` circles.
+  final List<(double, double, double)> circles;
+  final double grid;
+
+  /// Filled shapes (dots, play) instead of round-capped strokes.
+  final bool filled;
+
+  /// Default stroke width in grid units; [AppIcon] can override it.
+  final double strokeWidth;
+}
+
+/// Every icon used in the wireframes, with the exact path data
+/// (docs/wireframes/*.dc.html). Stroke widths vary per use, so callers pass
+/// the wireframe's value where it differs from the default.
+abstract final class AppIcons {
+  static const menu = AppIconData(['M4 7h16M4 12h16M4 17h10']);
+  static const back = AppIconData(['M15 5l-7 7 7 7']);
+  static const close = AppIconData(['M6 6l12 12M18 6L6 18'], strokeWidth: 2.2);
+  static const chevronRight = AppIconData(
+    ['M7 4l6 6-6 6'],
+    grid: 20,
+    strokeWidth: 1.8,
+  );
+  static const plus = AppIconData(['M12 5v14M5 12h14'], strokeWidth: 2.2);
+  static const minus = AppIconData(['M5 12h14'], strokeWidth: 2.2);
+  static const barbell = AppIconData(['M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10']);
+  static const home = AppIconData(['M4 11l8-7 8 7M6 10v10h12V10']);
+  static const grid = AppIconData(
+    [],
+    rects: [
+      (4, 4, 7, 7, 2),
+      (13, 4, 7, 7, 2),
+      (4, 13, 7, 7, 2),
+      (13, 13, 7, 7, 2),
+    ],
+  );
+  static const tools = AppIconData([
+    'M14.5 6.5a4 4 0 0 0 4.8 4.8L20 12l-8 8a2.1 2.1 0 0 1-3-3l8-8z',
+    'M5 5l3 3',
+  ]);
+  static const routines = AppIconData(['M5 5h14v14H5zM9 9h6M9 13h6']);
+  static const settings = AppIconData(
+    [
+      'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1'
+          'M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1',
+    ],
+    circles: [(12, 12, 3)],
+  );
+  static const dotsHorizontal = AppIconData(
+    [],
+    circles: [(5, 12, 1.8), (12, 12, 1.8), (19, 12, 1.8)],
+    filled: true,
+  );
+  static const dotsVertical = AppIconData(
+    [],
+    circles: [(12, 5, 1.8), (12, 12, 1.8), (12, 19, 1.8)],
+    filled: true,
+  );
+  static const lock = AppIconData(
+    ['M8 11V8a4 4 0 0 1 8 0v3'],
+    rects: [(5, 11, 14, 9, 2)],
+  );
+  static const pencil = AppIconData(['M4 20h4L19 9l-4-4L4 16v4z']);
+  static const history = AppIconData([
+    'M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2',
+  ]);
+  static const reset = AppIconData(['M4 12a8 8 0 1 0 3-6.2M4 4v4h4']);
+  static const play = AppIconData(['M8 5l11 7-11 7z'], filled: true);
+  static const search = AppIconData(['M16 16l4 4'], circles: [(11, 11, 6.5)]);
+  static const share = AppIconData(
+    ['M8.3 10.8l7.4-3.6M8.3 13.2l7.4 3.6'],
+    circles: [(6, 12, 2.6), (18, 6, 2.6), (18, 18, 2.6)],
+  );
+  static const calendar = AppIconData(
+    ['M4 10h16M9 3v4M15 3v4'],
+    rects: [(4, 5, 16, 15, 3)],
+  );
+  static const scale = AppIconData(
+    ['M8.5 9.5a4.5 4.5 0 0 1 7 0M12 9.5l1.6-2'],
+    rects: [(4, 4, 16, 16, 4)],
+  );
+  static const importExport = AppIconData([
+    'M8 4v14M4 14l4 4 4-4M16 20V6M12 10l4-4 4 4',
+  ]);
+}
+
+/// Draws an [AppIconData] at [size] in [color] (default: the ambient
+/// `IconTheme` colour). Decorative: wrap the button, not the icon, in
+/// semantics.
+class AppIcon extends StatelessWidget {
+  const AppIcon(
+    this.icon, {
+    super.key,
+    this.size = 22,
+    this.color,
+    this.strokeWidth,
+  });
+
+  final AppIconData icon;
+  final double size;
+  final Color? color;
+
+  /// Stroke width in grid units (as in the wireframe markup).
+  final double? strokeWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(
+          painter: _AppIconPainter(
+            icon,
+            color ?? IconTheme.of(context).color ?? const Color(0xFF000000),
+            strokeWidth ?? icon.strokeWidth,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AppIconPainter extends CustomPainter {
+  _AppIconPainter(this.icon, this.color, this.strokeWidth);
+
+  final AppIconData icon;
+  final Color color;
+  final double strokeWidth;
+
+  static final _cache = Expando<Path>();
+
+  static Path _pathFor(AppIconData icon) {
+    final cached = _cache[icon];
+    if (cached != null) return cached;
+    final path = Path();
+    for (final d in icon.paths) {
+      writeSvgPathDataToPath(d, _PathProxy(path));
+    }
+    for (final (x, y, w, h, rx) in icon.rects) {
+      path.addRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), Radius.circular(rx)),
+      );
+    }
+    for (final (cx, cy, r) in icon.circles) {
+      path.addOval(Rect.fromCircle(center: Offset(cx, cy), radius: r));
+    }
+    return _cache[icon] = path;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / icon.grid;
+    canvas.scale(scale);
+    final paint = Paint()
+      ..color = color
+      ..isAntiAlias = true;
+    if (icon.filled) {
+      paint.style = PaintingStyle.fill;
+    } else {
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+    }
+    canvas.drawPath(_pathFor(icon), paint);
+  }
+
+  @override
+  bool shouldRepaint(_AppIconPainter old) =>
+      old.icon != icon || old.color != color || old.strokeWidth != strokeWidth;
+}
+
+class _PathProxy extends PathProxy {
+  _PathProxy(this.path);
+  final Path path;
+
+  @override
+  void moveTo(double x, double y) => path.moveTo(x, y);
+
+  @override
+  void lineTo(double x, double y) => path.lineTo(x, y);
+
+  @override
+  void cubicTo(
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    double x3,
+    double y3,
+  ) => path.cubicTo(x1, y1, x2, y2, x3, y3);
+
+  @override
+  void close() => path.close();
+}

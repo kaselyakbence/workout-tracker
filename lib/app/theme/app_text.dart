@@ -8,23 +8,32 @@ abstract final class AppFonts {
   static const mono = 'JetBrainsMono';
 }
 
-/// Named text styles from DESIGN_TOKENS "Typography", coloured for one mode.
+/// Named text styles taken from the wireframe markup, coloured for one
+/// mode. Read via `context.text`.
 ///
-/// Read via `context.text`. Sizes are logical pixels and scale with the
-/// system font scale.
+/// Line height is left to the font's own metrics (CSS `normal`, as in the
+/// wireframes) except where the markup sets one.
 @immutable
 class AppText extends ThemeExtension<AppText> {
   const AppText({
     required this.screenTitle,
     required this.detailTitle,
+    required this.dialogTitle,
     required this.display,
     required this.sectionLabel,
-    required this.cardTitle,
+    required this.tileTitle,
+    required this.rowTitle,
     required this.body,
-    required this.bodyStrong,
+    required this.bodyMuted,
+    required this.input,
     required this.secondary,
+    required this.fieldLabel,
+    required this.hint,
     required this.caption,
+    required this.chip,
     required this.button,
+    required this.buttonSecondary,
+    required this.buttonCompact,
     required this.stepperValue,
     required this.statValue,
     required this.timer,
@@ -32,57 +41,113 @@ class AppText extends ThemeExtension<AppText> {
   });
 
   factory AppText.from(AppTokens t) {
-    TextStyle ui(double size, FontWeight w, Color c, {double ls = 0}) =>
-        TextStyle(
-          fontFamily: AppFonts.ui,
-          fontSize: size,
-          fontWeight: w,
-          color: c,
-          letterSpacing: ls * size,
-          height: 1.3,
-        );
+    TextStyle ui(
+      double size,
+      FontWeight w,
+      Color c, {
+      double ls = 0,
+      double? height,
+    }) => TextStyle(
+      fontFamily: AppFonts.ui,
+      fontSize: size,
+      fontWeight: w,
+      color: c,
+      letterSpacing: ls * size,
+      height: height,
+    );
     TextStyle mono(double size, Color c) => TextStyle(
       fontFamily: AppFonts.mono,
       fontSize: size,
       fontWeight: FontWeight.w500,
       color: c,
-      height: 1.2,
     );
+    const regular = FontWeight.w400;
+    const semi = FontWeight.w600;
+    const bold = FontWeight.w700;
     return AppText(
-      screenTitle: ui(24, FontWeight.w700, t.text, ls: -0.01),
-      detailTitle: ui(22, FontWeight.w700, t.text, ls: -0.01),
-      display: ui(34, FontWeight.w700, t.text, ls: -0.02),
-      sectionLabel: ui(12, FontWeight.w700, t.muted, ls: 0.08),
-      cardTitle: ui(17, FontWeight.w600, t.text),
-      body: ui(15, FontWeight.w400, t.text),
-      bodyStrong: ui(16, FontWeight.w600, t.text),
-      secondary: ui(13, FontWeight.w400, t.muted),
-      caption: ui(12, FontWeight.w500, t.muted),
-      button: ui(16, FontWeight.w700, t.text),
+      screenTitle: ui(24, bold, t.text, ls: -0.01),
+      detailTitle: ui(22, bold, t.text, ls: -0.01),
+      dialogTitle: ui(20, bold, t.text),
+      display: ui(34, bold, t.text, ls: -0.02),
+      sectionLabel: ui(12, bold, t.muted, ls: 0.08),
+      tileTitle: ui(18, bold, t.text),
+      rowTitle: ui(16, semi, t.text),
+      body: ui(15, regular, t.text),
+      bodyMuted: ui(15, regular, t.muted, height: 1.5),
+      input: ui(16, regular, t.text),
+      secondary: ui(13, regular, t.muted),
+      fieldLabel: ui(12, semi, t.muted),
+      hint: ui(12, regular, t.muted),
+      caption: ui(11, regular, t.muted),
+      chip: ui(14, FontWeight.w500, t.text),
+      button: ui(16, bold, t.onAccent),
+      buttonSecondary: ui(16, semi, t.text),
+      buttonCompact: ui(15, semi, t.text),
       stepperValue: mono(44, t.text),
       statValue: mono(20, t.accentText),
       timer: mono(30, t.text),
-      mono: mono(15, t.text),
+      mono: mono(14, t.text),
     );
   }
 
+  /// Top-level app bar title (24/w700).
   final TextStyle screenTitle;
+
+  /// Detail screen and sheet title (22/w700).
   final TextStyle detailTitle;
+
+  /// Dialog title (20/w700).
+  final TextStyle dialogTitle;
+
+  /// Home day label (34/w700).
   final TextStyle display;
 
-  /// Uppercase section label ("DETAILS"). Callers upper-case the string.
+  /// Uppercase section label; callers upper-case the string.
   final TextStyle sectionLabel;
-  final TextStyle cardTitle;
+
+  /// Category tile and drawer header (18/w700).
+  final TextStyle tileTitle;
+
+  /// Card and row titles (16/w600).
+  final TextStyle rowTitle;
+
+  /// Body text (15).
   final TextStyle body;
-  final TextStyle bodyStrong;
+
+  /// Muted paragraph (15, line-height 1.5): empty-state text.
+  final TextStyle bodyMuted;
+
+  /// Text field content (16).
+  final TextStyle input;
+
+  /// Meta lines (13, muted).
   final TextStyle secondary;
+
+  /// Field labels (12/w600, muted).
+  final TextStyle fieldLabel;
+
+  /// Hints under fields (12, muted).
+  final TextStyle hint;
+
+  /// Small captions (11, muted): "top set", "Soon".
   final TextStyle caption;
+
+  /// Chip and segmented labels (14/w500; selected w700).
+  final TextStyle chip;
+
+  /// Primary button label (16/w700, onAccent).
   final TextStyle button;
+
+  /// Secondary button label (16/w600).
+  final TextStyle buttonSecondary;
+
+  /// Compact secondary button label (15/w600).
+  final TextStyle buttonCompact;
   final TextStyle stepperValue;
   final TextStyle statValue;
   final TextStyle timer;
 
-  /// Mono body text: set rows, dates in chips, times.
+  /// Mono numbers (14): set text, top set, times.
   final TextStyle mono;
 
   @override
@@ -95,14 +160,22 @@ class AppText extends ThemeExtension<AppText> {
     return AppText(
       screenTitle: l(screenTitle, other.screenTitle),
       detailTitle: l(detailTitle, other.detailTitle),
+      dialogTitle: l(dialogTitle, other.dialogTitle),
       display: l(display, other.display),
       sectionLabel: l(sectionLabel, other.sectionLabel),
-      cardTitle: l(cardTitle, other.cardTitle),
+      tileTitle: l(tileTitle, other.tileTitle),
+      rowTitle: l(rowTitle, other.rowTitle),
       body: l(body, other.body),
-      bodyStrong: l(bodyStrong, other.bodyStrong),
+      bodyMuted: l(bodyMuted, other.bodyMuted),
+      input: l(input, other.input),
       secondary: l(secondary, other.secondary),
+      fieldLabel: l(fieldLabel, other.fieldLabel),
+      hint: l(hint, other.hint),
       caption: l(caption, other.caption),
+      chip: l(chip, other.chip),
       button: l(button, other.button),
+      buttonSecondary: l(buttonSecondary, other.buttonSecondary),
+      buttonCompact: l(buttonCompact, other.buttonCompact),
       stepperValue: l(stepperValue, other.stepperValue),
       statValue: l(statValue, other.statValue),
       timer: l(timer, other.timer),

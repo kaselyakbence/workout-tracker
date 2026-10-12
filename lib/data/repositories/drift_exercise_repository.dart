@@ -26,15 +26,23 @@ final class DriftExerciseRepository implements ExerciseRepository {
     _db.categories,
     _db.entries,
     _db.workoutSets,
-  ], _loadSummaries);
+  ], () => _loadSummaries(hidden: false));
+
+  @override
+  Stream<List<ExerciseSummary>> watchHiddenSummaries() => _db.watchTables([
+    _t,
+    _db.categories,
+    _db.entries,
+    _db.workoutSets,
+  ], () => _loadSummaries(hidden: true));
 
   /// EX-8 in three queries, independent of the number of exercises:
   /// visible exercises with categories, the latest finished entry id per
   /// exercise (an index seek each), and those entries' sets.
-  Future<List<ExerciseSummary>> _loadSummaries() async {
+  Future<List<ExerciseSummary>> _loadSummaries({required bool hidden}) async {
     final rows = await (_db.select(_t).join([
       leftOuterJoin(_db.categories, _db.categories.id.equalsExp(_t.categoryId)),
-    ])..where(_t.hidden.equals(false))).get();
+    ])..where(_t.hidden.equals(hidden))).get();
 
     final latest = await _db
         .customSelect(
@@ -43,8 +51,9 @@ final class DriftExerciseRepository implements ExerciseRepository {
             (SELECT e.id FROM entries e
               WHERE e.exercise_id = x.id AND e.status = 'finished'
               ORDER BY e.performed_at DESC, e.id DESC LIMIT 1) AS entry_id
-          FROM exercises x WHERE x.hidden = 0
+          FROM exercises x WHERE x.hidden = ?
           ''',
+          variables: [Variable.withBool(hidden)],
           readsFrom: {_t, _db.entries},
         )
         .get();
@@ -86,9 +95,13 @@ final class DriftExerciseRepository implements ExerciseRepository {
         ),
       );
     }
-    summaries.sort(_compareSummaries);
+    // Visible list: EX-8 order. Hidden list: alphabetical.
+    summaries.sort(hidden ? _compareByName : _compareSummaries);
     return summaries;
   }
+
+  static int _compareByName(ExerciseSummary a, ExerciseSummary b) =>
+      NameRules.key(a.exercise.name).compareTo(NameRules.key(b.exercise.name));
 
   /// EX-8: most recent first; never-logged last, by name.
   static int _compareSummaries(ExerciseSummary a, ExerciseSummary b) {
@@ -112,14 +125,14 @@ final class DriftExerciseRepository implements ExerciseRepository {
     final q = _db.select(_t)
       ..where((x) => x.hidden.equals(true))
       ..orderBy([(x) => OrderingTerm.asc(x.nameKey)]);
-    return q.watch().map((rows) => [for (final r in rows) r.toModel()]);
+    return _db.watchTables([
+      _t,
+    ], () async => [for (final r in await q.get()) r.toModel()]);
   }
 
   @override
   Stream<Exercise?> watchById(String id) =>
-      (_db.select(_t)..where((x) => x.id.equals(id))).watchSingleOrNull().map(
-        (r) => r?.toModel(),
-      );
+      _db.watchTables([_t], () => byId(id));
 
   @override
   Future<Exercise?> byId(String id) async => (await (_db.select(

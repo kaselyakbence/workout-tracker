@@ -85,6 +85,10 @@ aapt2 dump permissions build/app/outputs/flutter-apk/app-release.apk   # must no
 - **Schema:** v1 creates the `exercises_type_immutable` trigger in `onCreate`. Never edit v1 once shipped; add a migration step instead.
 - **DB tests:** `test/helpers/test_db.dart` (`TestRepos`, `at(...)`) runs on in-memory SQLite. `pumpApp` overrides `appDatabaseProvider` with an in-memory database.
 - **Seed data (debug):** the seeder and its profiles live in `lib/debug/` (see Visual fidelity) and are reachable only in debug builds.
+- **Screenshots (fidelity protocol):** build once with `flutter build apk --debug -t lib/debug/main_debug.dart`, install it, then launch any state with `adb shell am start -n com.example.workouttracker/.MainActivity --es route "'/settings?profile=base&theme=light'"`. Profiles: `base`, `log`, `graph`, `empty`, `perf`. AVD `WorkoutTracker_390x844` (1080×2340 at 443 dpi = 390 dp). Seeding takes about 30 s in a debug build. Phase notes: `docs/fidelity/`.
+- **Icons:** use `AppIcon(AppIcons.x, size:, strokeWidth:)` with the wireframe's size and stroke. `AppIcons` copies the path data from `docs/wireframes`. Do not add an icon package.
+- **Repository streams:** never use drift's `.watch()`; use `AppDatabase.watchTables` (drift's stream cache leaves a timer that breaks widget tests).
+- **Widget tests:** `pumpApp(tester, location:, db:)` uses a 390×844 viewport. Wrap direct repository calls in `db(tester, () => ...)` (that is `runAsync`; drift futures don't complete in fake async), and use `settle(tester)` after taps that load data. `test/flutter_test_config.dart` loads intl date data for every test.
 
 ## Architecture
 
