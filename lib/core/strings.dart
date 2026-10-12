@@ -4,7 +4,7 @@
 /// without hunting through widgets.
 abstract final class Strings {
   // App
-  static const appName = 'Workout Log';
+  static const appName = 'Workout Tracker';
   static const appTagline = 'Stored on this device';
 
   // Navigation

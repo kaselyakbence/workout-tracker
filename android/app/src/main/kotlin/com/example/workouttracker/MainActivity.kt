@@ -1,4 +1,4 @@
-package com.example.workoutlog
+package com.example.workouttracker
 
 import io.flutter.embedding.android.FlutterActivity
 

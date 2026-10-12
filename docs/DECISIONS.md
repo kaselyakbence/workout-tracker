@@ -23,12 +23,15 @@ A living document. The agent MUST update it whenever it deviates from the spec, 
 | D15 | The database starts empty. Preset exercises/categories come after the MVP. |
 | D16 | Ads (bottom banner) plus a paid "remove ads" purchase are planned for **after** the MVP. |
 | D17 | The app will be released publicly. |
+| D18 | *(2026-10-12)* **Default weight unit is kg** for every user; no region detection. Replaces assumption A1. |
+| D19 | *(2026-10-12)* App display name **"Workout Tracker"** for now, application id `com.example.workouttracker`. The backup `format` id stays `workoutlog-backup` and the file name `workoutlog-backup-…` (EXPORT_FORMAT). |
+| D20 | *(2026-10-12)* The wireframe PDF is committed in `docs/`. |
 
 ## 2. Assumptions made by the spec author (please confirm)
 
 | # | Assumption | Spec rule |
 |---|---|---|
-| A1 | Default weight unit follows the device region (US-like regions default to lb, otherwise kg). | UNIT-2 |
+| A1 | ~~Default weight unit follows the device region.~~ **Superseded by D18: default is kg.** | UNIT-2 |
 | A2 | Length measurements follow the weight unit (cm with kg, inches with lb). | UNIT-8 |
 | A3 | Initial stepper values on the Log screen come from the last set of the exercise's last finished entry, else 0. | LOG-3 |
 | A4 | With several drafts, the Home banner shows the one that expires soonest, with "+k more". | DRAFT-5 |
@@ -63,13 +66,13 @@ Implement minimally, matching neighbouring screens, and note what you built here
 
 | # | Question | Needed by |
 |---|---|---|
-| Q1 | App name, application id (package), launch icon. Placeholders `com.example.workoutlog` until decided. | Phase 0 / 9 |
+| Q1 | Final app name, application id (package), launch icon. For now "Workout Tracker" / `com.example.workouttracker` (D19). | Phase 9 |
 | Q2 | Ads: which SDK (later), and whether the remove-ads purchase is a one-off or a subscription. | post-MVP |
 | Q3 | Privacy policy hosting (a public URL is required for the Play Store). | Phase 9 |
 | Q4 | Play Store: confirm current testing requirements for new developer accounts before planning a release date. | before release |
 | Q5 | Is the owner's historic **body weight** in kg or lb? (The old app labelled it lb.) Only matters for the later migration script. | migration |
 | Q6 | Backup reminders ("export every N weeks")? Valuable because there is no cloud copy. | post-MVP |
-| Q7 | UNIT-2: if the unit default is derived from the region on every read, changing the device region silently flips the unit. **Proposed:** detect once on first launch and persist it. | Phase 1 |
+| Q7 | ~~UNIT-2 region-derived default.~~ **Resolved by D18 (kg).** | – |
 | Q8 | LOG-3 + LOG-8: when a draft exists, where do the steppers start? **Proposed:** from the draft's last set; else the last finished entry's last set; else 0. | Phase 3 |
 | Q9 | TIME-5 says "when logging". **Proposed:** also block future date/times in Edit session and in Weight. | Phase 3 |
 | Q10 | IO-6: restoring a backup into a reinstall where the user already re-created "Bench Press" by hand yields "Bench Press (2)" and splits the history. Spec-compliant; confirm, or prefer merging by name? | Phase 7 |
