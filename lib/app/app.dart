@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/strings.dart';
+import '../data/providers.dart';
 import '../domain/settings/theme_preference.dart';
-import 'providers.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
@@ -16,7 +16,9 @@ class WorkoutLogApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final preference = ref.watch(themePreferenceProvider);
+    final preference = ref.watch(
+      currentSettingsProvider.select((s) => s.theme),
+    );
     return MaterialApp.router(
       title: Strings.appName,
       debugShowCheckedModeBanner: false,

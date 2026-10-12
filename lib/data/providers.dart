@@ -1,0 +1,68 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../app/providers.dart';
+import '../domain/repositories.dart';
+import '../domain/settings/app_settings.dart';
+import 'database/app_database.dart';
+import 'repositories/drift_body_measurement_repository.dart';
+import 'repositories/drift_category_repository.dart';
+import 'repositories/drift_entry_repository.dart';
+import 'repositories/drift_exercise_repository.dart';
+import 'repositories/drift_settings_repository.dart';
+
+// Riverpod wiring for the data layer. Widgets read these providers; they
+// never touch drift directly. Tests override [appDatabaseProvider] with an
+// in-memory database. (React analogy: context providers for API clients.)
+
+final appDatabaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase.open();
+  ref.onDispose(db.close);
+  return db;
+});
+
+final categoryRepositoryProvider = Provider<CategoryRepository>(
+  (ref) => DriftCategoryRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(clockProvider),
+  ),
+);
+
+final exerciseRepositoryProvider = Provider<ExerciseRepository>(
+  (ref) => DriftExerciseRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(clockProvider),
+  ),
+);
+
+final entryRepositoryProvider = Provider<EntryRepository>(
+  (ref) => DriftEntryRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(clockProvider),
+  ),
+);
+
+final bodyMeasurementRepositoryProvider = Provider<BodyMeasurementRepository>(
+  (ref) => DriftBodyMeasurementRepository(ref.watch(appDatabaseProvider)),
+);
+
+final settingsRepositoryProvider = Provider<SettingsRepository>(
+  (ref) => DriftSettingsRepository(ref.watch(appDatabaseProvider)),
+);
+
+/// Current settings; emits again whenever one changes.
+final settingsProvider = StreamProvider<AppSettings>(
+  (ref) => ref.watch(settingsRepositoryProvider).watch(),
+);
+
+/// Settings read once before the first frame (main.dart), so the first
+/// frame already uses the saved theme. Defaults when not preloaded.
+final initialSettingsProvider = Provider<AppSettings>(
+  (ref) => AppSettings.defaults,
+);
+
+/// Current settings: the live stream, or the preloaded value until it
+/// emits.
+final currentSettingsProvider = Provider<AppSettings>(
+  (ref) =>
+      ref.watch(settingsProvider).value ?? ref.watch(initialSettingsProvider),
+);

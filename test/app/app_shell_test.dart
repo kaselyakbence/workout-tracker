@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/app_drawer.dart';
-import 'package:workoutlog/app/providers.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/app/theme/app_tokens.dart';
 import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/data/providers.dart';
 import 'package:workoutlog/domain/settings/theme_preference.dart';
 
 import '../helpers/pump_app.dart';
@@ -103,7 +103,10 @@ void main() {
     await tester.tap(find.text(Strings.themeLight));
     await tester.pumpAndSettle();
 
-    expect(container.read(themePreferenceProvider), ThemePreference.light);
+    expect(
+      (await container.read(settingsRepositoryProvider).load()).theme,
+      ThemePreference.light,
+    );
     final context = tester.element(find.byType(Scaffold).first);
     expect(Theme.of(context).brightness, Brightness.light);
     expect(Theme.of(context).scaffoldBackgroundColor, AppTokens.light.bg);

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_scaffold.dart';
-import '../../app/providers.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
+import '../../data/providers.dart';
 import '../../domain/settings/theme_preference.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/section_label.dart';
@@ -13,14 +13,14 @@ import '../../shared/widgets/segmented_tabs.dart';
 
 /// Settings (wireframe 13).
 ///
-/// Phase 0: only the theme control exists (in-memory). Phase 2 adds the
-/// remaining sections and persistence.
+/// Phase 1: only the theme control exists (persisted). Phase 2 adds the
+/// remaining sections.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = ref.watch(themePreferenceProvider);
+    final theme = ref.watch(currentSettingsProvider.select((s) => s.theme));
     final text = context.text;
     return AppScaffold(
       title: Strings.navSettings,
@@ -49,7 +49,7 @@ class SettingsScreen extends ConsumerWidget {
                     (value: ThemePreference.system, label: Strings.themeSystem),
                   ],
                   selected: theme,
-                  onChanged: ref.read(themePreferenceProvider.notifier).select,
+                  onChanged: ref.read(settingsRepositoryProvider).setTheme,
                 ),
               ],
             ),
