@@ -36,7 +36,7 @@ class BottomActionBar extends StatelessWidget {
         // The bar runs to the screen edge; the system inset goes inside.
         padding: EdgeInsets.fromLTRB(
           AppSpace.screen,
-          top,
+          top + AppSize.border, // below the top border
           AppSpace.screen,
           bottom + MediaQuery.viewPaddingOf(context).bottom,
         ),

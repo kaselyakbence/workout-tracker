@@ -1,0 +1,214 @@
+// Screenshot harness for the visual fidelity protocol.
+//
+// Renders the real app (real fonts, seeded WIREFRAME_SAMPLE_DATA profiles)
+// at the wireframe size, 390 x 844 dp, in dark and light, and writes PNGs:
+//
+//   CAPTURE_DIR=/some/dir flutter test test/fidelity/capture_test.dart
+//
+// Skipped unless CAPTURE_DIR is set, so it never runs in the normal suite.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/data/database/app_database.dart';
+import 'package:workoutlog/debug/sample_data.dart';
+import 'package:workoutlog/domain/settings/theme_preference.dart';
+
+import '../helpers/fake_clock.dart';
+import '../helpers/pump_app.dart';
+import '../helpers/test_db.dart';
+
+final _outDir = Platform.environment['CAPTURE_DIR'];
+const _scale = 1080 / 390; // the AVD's px per dp
+
+Future<void> _loadFonts() async {
+  Future<void> family(String name, List<String> files) async {
+    final loader = FontLoader(name);
+    for (final f in files) {
+      loader.addFont(rootBundle.load('assets/fonts/$f'));
+    }
+    await loader.load();
+  }
+
+  await family('Manrope', [
+    'Manrope-Regular.ttf',
+    'Manrope-Medium.ttf',
+    'Manrope-SemiBold.ttf',
+    'Manrope-Bold.ttf',
+  ]);
+  await family('JetBrainsMono', ['JetBrainsMono-Medium.ttf']);
+}
+
+Future<void> _shot(WidgetTester tester, String name) async {
+  await tester.pumpAndSettle();
+  final view = tester.binding.renderViews.first;
+  final layer = view.debugLayer! as OffsetLayer;
+  final size = view.size;
+  await tester.runAsync(() async {
+    // The root layer already scales by the device pixel ratio.
+    final image = await layer.toImage(Offset.zero & (size * _scale));
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$_outDir/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
+/// Seeds [profile], pumps the app at [location] and returns the database.
+Future<AppDatabase> _open(
+  WidgetTester tester,
+  SampleProfile profile,
+  ThemePreference theme,
+  Future<String> Function(AppDatabase db) location,
+) async {
+  tester.view.physicalSize = const Size(1080, 844 * _scale);
+  tester.view.devicePixelRatio = _scale;
+  addTearDown(tester.view.reset);
+  final db = openTestDb();
+  final route = (await tester.runAsync(() async {
+    await seedSampleProfile(db, profile);
+    final r = TestRepos.over(db, FakeClock(sampleNow));
+    await r.settings.setTheme(theme);
+    return location(db);
+  }))!;
+  await pumpApp(tester, db: db, clock: FakeClock(sampleNow), location: route);
+  await settle(tester);
+  return db;
+}
+
+Future<String> _exerciseId(AppDatabase db, String name) async {
+  final row = await (db.select(
+    db.exercises,
+  )..where((x) => x.name.equals(name))).getSingle();
+  return row.id;
+}
+
+void main() {
+  setUpAll(_loadFonts);
+  final skip = _outDir == null ? 'Set CAPTURE_DIR to capture screens' : null;
+
+  for (final theme in ThemePreference.values.where(
+    (t) => t != ThemePreference.system,
+  )) {
+    final th = theme.name;
+
+    testWidgets('exercises, drawer, new exercise ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (_) async => Routes.exercises,
+      );
+      await _shot(tester, '03-exercises-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
+      await _shot(tester, '02-drawer-$th');
+      await tester.tapAt(const Offset(370, 400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(Strings.addExercise));
+      await _shot(tester, '04-newexercise-$th');
+    });
+
+    testWidgets(
+      'categories, edit sheet, new dialog ($th)',
+      skip: skip != null,
+      (tester) async {
+        await _open(
+          tester,
+          SampleProfile.base,
+          theme,
+          (_) async => Routes.categories,
+        );
+        await _shot(tester, '05-categories-$th');
+        await tester.tap(
+          find.bySemanticsLabel(Strings.editCategoryLabel('Abs')),
+        );
+        await _shot(tester, '27-editcategory-$th');
+        await tester.tap(find.text(Strings.cancel));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(Strings.newCategory));
+        await _shot(tester, '05b-newcategory-$th');
+      },
+    );
+
+    testWidgets('settings ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (_) async => Routes.settings,
+      );
+      await _shot(tester, '13-settings-$th');
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+      await _shot(tester, '13b-settings-bottom-$th');
+    });
+
+    testWidgets('hidden items ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (_) async => Routes.settingsHidden,
+      );
+      await _shot(tester, '28-hidden-$th');
+      await tester.tap(find.text(Strings.restore).first);
+      await settle(tester);
+      await _shot(tester, '28b-hidden-restored-$th');
+    });
+
+    testWidgets('edit exercise and hide dialog ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (db) async => Routes.editExercise(await _exerciseId(db, 'Bench Press')),
+      );
+      await _shot(tester, '26-editexercise-$th');
+      await tester.tap(find.text(Strings.hideExercise));
+      await _shot(tester, '26b-hidedialog-$th');
+    });
+
+    testWidgets('empty exercises and categories ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.empty,
+        theme,
+        (_) async => Routes.exercises,
+      );
+      await _shot(tester, '16-exercises-empty-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.navCategories).last);
+      await _shot(tester, '17-categories-empty-$th');
+    });
+
+    testWidgets('log ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.log,
+        theme,
+        (db) async => Routes.exercise(await _exerciseId(db, 'Bench Press')),
+      );
+      await _shot(tester, '07-log-$th');
+    });
+
+    testWidgets('log empty ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.logEmpty,
+        theme,
+        (db) async =>
+            Routes.exercise(await _exerciseId(db, 'Incline Dumbbell Press')),
+      );
+      await _shot(tester, '18-log-empty-$th');
+    });
+  }
+}

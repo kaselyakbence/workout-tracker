@@ -64,7 +64,7 @@ class Entries extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-@DataClassName('SetRow')
+@DataClassName('WorkoutSetRow')
 @TableIndex(name: 'sets_entry', columns: {#entryId})
 class WorkoutSets extends Table {
   @override

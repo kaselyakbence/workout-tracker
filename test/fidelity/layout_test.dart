@@ -1,0 +1,186 @@
+// Layout fidelity guard: positions of key elements at 390 x 844 dp, with
+// the real fonts and sample data, against values computed from the
+// wireframe markup (docs/wireframes/*.dc.html, CSS border-box, line height
+// `normal`). Catches regressions such as inherited line heights or
+// borders that stop taking space.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/app_drawer.dart';
+import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/data/database/app_database.dart';
+import 'package:workoutlog/debug/sample_data.dart';
+import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
+import 'package:workoutlog/shared/widgets/app_card.dart';
+import 'package:workoutlog/shared/widgets/bottom_action_bar.dart';
+import 'package:workoutlog/shared/widgets/date_time_chips.dart';
+import 'package:workoutlog/shared/widgets/set_row.dart';
+import 'package:workoutlog/shared/widgets/stepper_card.dart';
+
+import '../helpers/fake_clock.dart';
+import '../helpers/pump_app.dart';
+import '../helpers/test_db.dart';
+
+Future<void> _loadFonts() async {
+  for (final (family, files) in [
+    (
+      'Manrope',
+      ['Regular', 'Medium', 'SemiBold', 'Bold'].map((w) => 'Manrope-$w.ttf'),
+    ),
+    ('JetBrainsMono', ['JetBrainsMono-Medium.ttf']),
+  ]) {
+    final loader = FontLoader(family);
+    for (final f in files) {
+      loader.addFont(rootBundle.load('assets/fonts/$f'));
+    }
+    await loader.load();
+  }
+}
+
+Future<void> _open(
+  WidgetTester tester,
+  SampleProfile profile,
+  Future<String> Function(AppDatabase db) route, {
+  double heightDp = 844,
+}) async {
+  tester.view.physicalSize = Size(1170, heightDp * 3);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  final db = openTestDb();
+  final location = (await tester.runAsync(() async {
+    await seedSampleProfile(db, profile);
+    return route(db);
+  }))!;
+  await pumpApp(
+    tester,
+    db: db,
+    clock: FakeClock(sampleNow),
+    location: location,
+  );
+  await settle(tester);
+}
+
+Future<String> _exercise(AppDatabase db, String name) async =>
+    (await (db.select(
+      db.exercises,
+    )..where((x) => x.name.equals(name))).getSingle()).id;
+
+/// Expects [finder]'s top (and optionally height) within [tol] dp.
+void _at(
+  WidgetTester tester,
+  Finder finder, {
+  required double top,
+  double? height,
+  double tol = 1.5,
+}) {
+  final r = tester.getRect(finder);
+  expect(r.top, closeTo(top, tol), reason: 'top of $finder');
+  if (height != null) {
+    expect(r.height, closeTo(height, tol), reason: 'height of $finder');
+  }
+}
+
+Finder _material(String text) =>
+    find.ancestor(of: find.text(text), matching: find.byType(Material)).first;
+
+void main() {
+  setUpAll(_loadFonts);
+
+  testWidgets('Settings (13)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.base,
+      (_) async => Routes.settings,
+      heightDp: 1200,
+    );
+    final cards = find.byType(AppCard);
+    _at(tester, find.text('APPEARANCE'), top: 74);
+    _at(tester, cards.at(0), top: 98.4, height: 139.6);
+    _at(tester, find.text('UNITS'), top: 258);
+    _at(tester, cards.at(1), top: 282.4, height: 157.4);
+    _at(tester, find.text('TRAINING'), top: 459.8);
+    _at(tester, cards.at(2), top: 484.2, height: 204);
+    _at(tester, find.text('DATA'), top: 708.2);
+    _at(tester, cards.at(3), top: 732.6, height: 123);
+  });
+
+  testWidgets('Exercises (3)', (tester) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.exercises);
+    _at(tester, _material(Strings.filterAll), top: 130, height: 44);
+    _at(tester, find.byType(AppCard).at(0), top: 186, height: 72);
+    _at(tester, find.byType(AppCard).at(1), top: 268, height: 72);
+    _at(tester, find.byType(FloatingActionButton), top: 756, height: 60);
+  });
+
+  testWidgets('Drawer (2)', (tester) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.exercises);
+    await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(AppDrawer)).width, 304);
+    _at(tester, _material(Strings.navHome), top: 96, height: 52);
+    _at(tester, find.text('LATER'), top: 336);
+    _at(tester, _material(Strings.navSettings), top: 768, height: 52);
+  });
+
+  testWidgets('Categories (5)', (tester) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.categories);
+    Finder tile(String name) => find
+        .ancestor(of: find.text(name), matching: find.byType(Container))
+        .last;
+    _at(tester, tile('Abs'), top: 72, height: 112);
+    _at(tester, tile('Biceps'), top: 196, height: 112);
+  });
+
+  testWidgets('Hidden items (28)', (tester) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.settingsHidden);
+    Finder row(String name) => find
+        .ancestor(of: find.text(name), matching: find.byType(Container))
+        .last;
+    _at(tester, find.text(Strings.hiddenIntro), top: 64, height: 42);
+    _at(tester, find.text('EXERCISES'), top: 130);
+    _at(tester, row('Decline Pushup'), top: 154.4, height: 72);
+    _at(tester, find.text('CATEGORIES'), top: 332);
+    _at(tester, row('Forearm'), top: 356.4, height: 72);
+  });
+
+  testWidgets('Log (7)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.log,
+      (db) async => Routes.exercise(await _exercise(db, 'Bench Press')),
+    );
+    _at(tester, find.byType(DateTimeChips), top: 132, height: 44);
+    _at(tester, find.byType(StepperCard).first, top: 188, height: 172.5);
+    _at(tester, _material(Strings.addSet), top: 372.5, height: 54);
+    _at(tester, find.byType(SetRow).first, top: 466.9, height: 45);
+    _at(tester, find.byType(TextField), top: 613.9, height: 48);
+    _at(tester, _material(Strings.finishExercise), top: 770, height: 54);
+  });
+
+  testWidgets('Edit exercise (26)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.base,
+      (db) async => Routes.editExercise(await _exercise(db, 'Bench Press')),
+    );
+    _at(tester, find.byType(TextField), top: 94.4, height: 52);
+    // Text 15 dp inside the field (padding 14 + border 1).
+    expect(tester.getRect(find.byType(EditableText)).left, closeTo(35, 0.5));
+    _at(tester, _material(Strings.none), top: 344.4, height: 44, tol: 2.5);
+    _at(tester, find.byType(BottomActionBar), top: 691, height: 153);
+  });
+
+  testWidgets('Edit category sheet (27)', (tester) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.categories);
+    await tester.tap(find.bySemanticsLabel(Strings.editCategoryLabel('Chest')));
+    await tester.pumpAndSettle();
+    _at(tester, find.byType(AppBottomSheet), top: 844 - 418.6, height: 418.6);
+  });
+
+  testWidgets('Empty state (16)', (tester) async {
+    await _open(tester, SampleProfile.empty, (_) async => Routes.exercises);
+    _at(tester, find.text(Strings.exercisesEmptyTitle), top: 392.5);
+    _at(tester, _material(Strings.addExercise), top: 499.5, height: 56);
+  });
+}

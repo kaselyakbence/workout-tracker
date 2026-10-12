@@ -200,6 +200,83 @@ void main() {
     stopTimer(env.container);
   });
 
+  testWidgets('changing the unit changes display only (UNIT-6)', (
+    tester,
+  ) async {
+    final env = await openLog(
+      tester,
+      setUp: (r) async {
+        final x = await r.exercises.create(name: 'Bench Press');
+        await r.entries.addDraftSet(
+          exerciseId: x.id,
+          set: SetData(
+            reps: 8,
+            weightKg: UnitConverter.displayToKg(88, WeightUnit.lb),
+          ),
+          performedAt: ZonedInstant.fromDateTime(DateTime(2026, 10, 12, 16)),
+        );
+        return x;
+      },
+    );
+    expect(find.text('8 reps × 88 lb'), findsOneWidget);
+    final before = (await db(
+      tester,
+      () => env.r.entries.watchDrafts().first,
+    )).single.sets.single.weightKg;
+
+    await db(tester, () => env.r.settings.setWeightUnit(WeightUnit.kg));
+    await settle(tester);
+    expect(find.text('8 reps × 39.92 kg'), findsOneWidget);
+    expect(find.text(Strings.fieldWeight(WeightUnit.kg)), findsOneWidget);
+    final after = (await db(
+      tester,
+      () => env.r.entries.watchDrafts().first,
+    )).single.sets.single.weightKg;
+    expect(after, before); // stored kg untouched
+  });
+
+  testWidgets('removing the last set deletes the draft (LOG-10)', (
+    tester,
+  ) async {
+    final env = await openLog(
+      tester,
+      setUp: (r) async {
+        final x = await r.exercises.create(name: 'Bench Press');
+        await r.entries.addDraftSet(
+          exerciseId: x.id,
+          set: const SetData(reps: 5, weightKg: 40),
+          performedAt: ZonedInstant.fromDateTime(DateTime(2026, 10, 12, 16)),
+        );
+        return x;
+      },
+    );
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is IconSquareButton && w.semanticLabel == Strings.deleteSet(1),
+      ),
+    );
+    await settle(tester);
+    expect(find.text(Strings.noSetsTitle), findsOneWidget);
+    expect(await db(tester, () => env.r.entries.watchDrafts().first), isEmpty);
+    expect(
+      tester.getSemantics(find.text(Strings.finishExercise)),
+      isSemantics(isEnabled: false),
+    );
+  });
+
+  testWidgets('the timer starts from the Settings default (TIMER-1, SET-3)', (
+    tester,
+  ) async {
+    await openLog(
+      tester,
+      setUp: (r) async {
+        await r.settings.setRestSeconds(90);
+        return r.exercises.create(name: 'Bench');
+      },
+    );
+    expect(find.text('01:30'), findsOneWidget);
+  });
+
   testWidgets('typed weight rejects bad input inline (UNIT-5)', (tester) async {
     await openLog(tester, setUp: (r) => r.exercises.create(name: 'Bench'));
     await tester.tap(find.bySemanticsLabel(RegExp('^Weight')));

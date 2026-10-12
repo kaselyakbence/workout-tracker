@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:path_parsing/path_parsing.dart';
 
+import '../../app/theme/app_theme.dart';
+
 /// One vector icon from the wireframes, as SVG primitives on a square grid
 /// (usually 24). Drawn by [AppIcon]; no SVG library is needed.
 @immutable
@@ -140,7 +142,7 @@ class AppIcon extends StatelessWidget {
         child: CustomPaint(
           painter: _AppIconPainter(
             icon,
-            color ?? IconTheme.of(context).color ?? const Color(0xFF000000),
+            color ?? IconTheme.of(context).color ?? context.tokens.text,
             strokeWidth ?? icon.strokeWidth,
           ),
         ),

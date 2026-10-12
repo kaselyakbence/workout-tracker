@@ -50,6 +50,13 @@ abstract final class DraftPolicy {
     return DraftExpiry((remaining + _msPerDay - 1) ~/ _msPerDay);
   }
 
+  /// One stepper step (±1 day) for the retention setting, or `null` when it
+  /// would leave 1..14 (the button is disabled).
+  static int? stepRetentionDays(int days, int direction) {
+    final next = days + direction.sign;
+    return next < minRetentionDays || next > maxRetentionDays ? null : next;
+  }
+
   static int clampRetentionDays(int days) =>
       days.clamp(minRetentionDays, maxRetentionDays);
 }

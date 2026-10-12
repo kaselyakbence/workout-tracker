@@ -53,22 +53,10 @@ class SetRow extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
-                      child: Text(
-                        '$number',
-                        style: styles.caption.copyWith(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: t.text,
-                        ),
-                      ),
+                      child: Text('$number', style: styles.badge),
                     ),
                     const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        text,
-                        style: styles.mono.copyWith(fontSize: 15),
-                      ),
-                    ),
+                    Expanded(child: Text(text, style: styles.monoSet)),
                   ],
                 ),
               ),

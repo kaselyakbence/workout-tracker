@@ -206,6 +206,39 @@ void main() {
     });
   });
 
+  group('hide is not delete (EX-5, EX-7, D8)', () {
+    test(
+      "a hidden exercise's entries stay in History, Home and Calendar",
+      () async {
+        final id = await logFinished(bench, at(2026, 10, 12, 10));
+        await r.exercises.setHidden(bench.id, hidden: true);
+        final day = LocalDate(2026, 10, 12);
+        expect(
+          (await r.entries.watchLatestWorkout().first).single.entry.id,
+          id,
+        );
+        expect(
+          (await r.entries.watchFinishedInRange(day, day).first)
+              .single
+              .exercise
+              .name,
+          'Bench',
+        );
+        expect(await r.entries.watchWorkoutDays(day, day).first, {day});
+        expect((await r.entries.byId(id))!.exercise.hidden, isTrue);
+      },
+    );
+
+    test('hiding a category keeps exercises and entries', () async {
+      final chest = await r.categories.create('Chest');
+      await r.exercises.update(bench.id, name: 'Bench', categoryId: chest.id);
+      await logFinished(bench, at(2026, 10, 12, 10));
+      await r.categories.setHidden(chest.id, hidden: true);
+      expect((await r.exercises.byId(bench.id))!.categoryId, chest.id);
+      expect(await r.entries.watchLatestWorkout().first, hasLength(1));
+    });
+  });
+
   group('initial stepper values (LOG-3)', () {
     test('last set of the most recent finished entry', () async {
       expect(await r.entries.lastFinishedSet(bench.id), isNull);

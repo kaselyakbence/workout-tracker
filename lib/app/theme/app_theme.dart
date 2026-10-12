@@ -103,9 +103,12 @@ ThemeData buildAppTheme(Brightness brightness) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: t.surface,
-      hintStyle: text.input.copyWith(color: t.mutedDim),
+      // `muted`, not `mutedDim`: placeholders must reach 4.5:1 (light).
+      hintStyle: text.input.copyWith(color: t.muted),
       errorStyle: text.hint.copyWith(color: t.dangerText),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+      // Text sits 15 dp in (14 + the 1 dp border, which takes space in the
+      // wireframes). Material adds 4 dp inside outlined borders, hence 11.
+      contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 15),
       border: inputBorder,
       enabledBorder: inputBorder,
       focusedBorder: inputBorder.copyWith(
@@ -177,6 +180,14 @@ ThemeData buildAppTheme(Brightness brightness) {
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: t.accent),
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(
+        color: t.raised,
+        borderRadius: BorderRadius.circular(AppRadius.soonTag),
+        border: Border.all(color: t.line),
+      ),
+      textStyle: text.caption.copyWith(color: t.text),
+    ),
     // Platform pickers are not wireframed; themed to the tokens.
     datePickerTheme: DatePickerThemeData(
       backgroundColor: t.surface,

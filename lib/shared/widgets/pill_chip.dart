@@ -71,7 +71,12 @@ class PillChip extends StatelessWidget {
         FontWeight.w400,
       ),
     };
-    final horizontal = variant == PillChipVariant.filter ? 18.0 : 16.0;
+    // Wireframe padding plus the outline (selected filter chips have none).
+    final outline = border == null && variant != PillChipVariant.dashed
+        ? 0.0
+        : AppSize.border;
+    final horizontal =
+        (variant == PillChipVariant.filter ? 18.0 : 16.0) + outline;
 
     Widget pill = Material(
       color: fill,

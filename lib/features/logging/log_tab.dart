@@ -352,13 +352,13 @@ class _LogTabState extends ConsumerState<LogTab> {
                   Text(
                     Strings.noSetsTitle,
                     textAlign: TextAlign.center,
-                    style: text.body.copyWith(fontWeight: FontWeight.w600),
+                    style: text.bodyStrong,
                   ),
                   const SizedBox(height: AppSpace.xxs),
                   Text(
                     Strings.noSetsBody,
                     textAlign: TextAlign.center,
-                    style: text.secondary.copyWith(height: 1.45),
+                    style: text.smallNote,
                   ),
                 ],
               ),
@@ -408,13 +408,15 @@ class _NotesField extends StatelessWidget {
         style: context.text.body,
         decoration: InputDecoration(
           hintText: Strings.notesPlaceholder,
-          hintStyle: context.text.body.copyWith(color: t.mutedDim),
+          hintStyle: context.text.body.copyWith(color: t.muted),
           fillColor: t.surface,
           isDense: true,
           constraints: const BoxConstraints(minHeight: 48),
+          // 13 + one 15 px line + 13 = the drawn 48 dp.
+          // 15 dp text inset minus the 4 dp Material adds (see app_theme).
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 14,
+            horizontal: 11,
+            vertical: 13,
           ),
           border: border,
           enabledBorder: border,

@@ -91,7 +91,9 @@ aapt2 dump permissions build/app/outputs/flutter-apk/app-release.apk   # must no
 - **Screenshots, more:** open an exercise by name with `/exercises/@Bench%20Press?profile=log`. Profile `logEmpty` gives screen 18. Debug builds are slow to open a route the first time (JIT); wait about 8 s after a tap.
 - **Rest timer:** the state is `RestTimerState` in `lib/domain/rest_timer.dart` (pure, endsAt-based); the app-global controller is `restTimerProvider`. Never count time down with a ticker. Tests that start the timer must reset it before ending (`stopTimer` in `test/features/log_test.dart`), or a pending `Timer` fails the test.
 - **Stateful handlers:** compute from the *current* state inside `setState` (see `_update` in `log_tab.dart`), never from values captured in `build`; fast taps otherwise get lost.
-- **Mono text:** keep `height: 1.32` on mono styles (JetBrains Mono's Windows metrics are taller than CSS `normal`).
+- **Line heights:** every `AppText` style pins its height (Manrope 1.366, mono 1.32, CSS `normal`). Never add a style without one: unset heights inherit Material 3's 1.43 from DefaultTextStyle and every line grows.
+- **Borders take space:** the wireframes are CSS border-box. Widgets whose outline is painted over their padding (`Material` shapes, input borders) add `AppSize.border` to their padding; `Container` with a `BoxDecoration` border already does.
+- **Measuring fidelity:** `CAPTURE_DIR=dir flutter test test/fidelity/capture_test.dart` renders every screen at 390×844 (real fonts, sample profiles, both themes) without an emulator.
 - **Android build:** `kotlin.incremental=false` in `android/gradle.properties` is required on this machine (project and pub cache on different drives).
 - **Widget tests:** `pumpApp(tester, location:, db:, sound:)` uses a 390×844 viewport and a fake alert sound; `useTallView(tester)` for long screens (semantics finders only see on-screen widgets). Wrap direct repository calls in `db(tester, () => ...)` (that is `runAsync`; drift futures don't complete in fake async), and use `settle(tester)` after taps that load data. `test/flutter_test_config.dart` loads intl date data for every test.
 

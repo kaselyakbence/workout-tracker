@@ -1359,7 +1359,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
 }
 
 class $WorkoutSetsTable extends WorkoutSets
-    with TableInfo<$WorkoutSetsTable, SetRow> {
+    with TableInfo<$WorkoutSetsTable, WorkoutSetRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -1428,7 +1428,7 @@ class $WorkoutSetsTable extends WorkoutSets
   static const String $name = 'sets';
   @override
   VerificationContext validateIntegrity(
-    Insertable<SetRow> instance, {
+    Insertable<WorkoutSetRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -1478,9 +1478,9 @@ class $WorkoutSetsTable extends WorkoutSets
     {entryId, position},
   ];
   @override
-  SetRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+  WorkoutSetRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return SetRow(
+    return WorkoutSetRow(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -1510,13 +1510,13 @@ class $WorkoutSetsTable extends WorkoutSets
   }
 }
 
-class SetRow extends DataClass implements Insertable<SetRow> {
+class WorkoutSetRow extends DataClass implements Insertable<WorkoutSetRow> {
   final String id;
   final String entryId;
   final int position;
   final int reps;
   final double? weightKg;
-  const SetRow({
+  const WorkoutSetRow({
     required this.id,
     required this.entryId,
     required this.position,
@@ -1548,12 +1548,12 @@ class SetRow extends DataClass implements Insertable<SetRow> {
     );
   }
 
-  factory SetRow.fromJson(
+  factory WorkoutSetRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return SetRow(
+    return WorkoutSetRow(
       id: serializer.fromJson<String>(json['id']),
       entryId: serializer.fromJson<String>(json['entryId']),
       position: serializer.fromJson<int>(json['position']),
@@ -1573,21 +1573,21 @@ class SetRow extends DataClass implements Insertable<SetRow> {
     };
   }
 
-  SetRow copyWith({
+  WorkoutSetRow copyWith({
     String? id,
     String? entryId,
     int? position,
     int? reps,
     Value<double?> weightKg = const Value.absent(),
-  }) => SetRow(
+  }) => WorkoutSetRow(
     id: id ?? this.id,
     entryId: entryId ?? this.entryId,
     position: position ?? this.position,
     reps: reps ?? this.reps,
     weightKg: weightKg.present ? weightKg.value : this.weightKg,
   );
-  SetRow copyWithCompanion(WorkoutSetsCompanion data) {
-    return SetRow(
+  WorkoutSetRow copyWithCompanion(WorkoutSetsCompanion data) {
+    return WorkoutSetRow(
       id: data.id.present ? data.id.value : this.id,
       entryId: data.entryId.present ? data.entryId.value : this.entryId,
       position: data.position.present ? data.position.value : this.position,
@@ -1598,7 +1598,7 @@ class SetRow extends DataClass implements Insertable<SetRow> {
 
   @override
   String toString() {
-    return (StringBuffer('SetRow(')
+    return (StringBuffer('WorkoutSetRow(')
           ..write('id: $id, ')
           ..write('entryId: $entryId, ')
           ..write('position: $position, ')
@@ -1613,7 +1613,7 @@ class SetRow extends DataClass implements Insertable<SetRow> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is SetRow &&
+      (other is WorkoutSetRow &&
           other.id == this.id &&
           other.entryId == this.entryId &&
           other.position == this.position &&
@@ -1621,7 +1621,7 @@ class SetRow extends DataClass implements Insertable<SetRow> {
           other.weightKg == this.weightKg);
 }
 
-class WorkoutSetsCompanion extends UpdateCompanion<SetRow> {
+class WorkoutSetsCompanion extends UpdateCompanion<WorkoutSetRow> {
   final Value<String> id;
   final Value<String> entryId;
   final Value<int> position;
@@ -1647,7 +1647,7 @@ class WorkoutSetsCompanion extends UpdateCompanion<SetRow> {
        entryId = Value(entryId),
        position = Value(position),
        reps = Value(reps);
-  static Insertable<SetRow> custom({
+  static Insertable<WorkoutSetRow> custom({
     Expression<String>? id,
     Expression<String>? entryId,
     Expression<int>? position,
@@ -3649,7 +3649,7 @@ final class $$EntriesTableReferences
     );
   }
 
-  static MultiTypedResultKey<$WorkoutSetsTable, List<SetRow>>
+  static MultiTypedResultKey<$WorkoutSetsTable, List<WorkoutSetRow>>
   _workoutSetsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.workoutSets,
     aliasName: 'entries__id__sets__entry_id',
@@ -4038,7 +4038,7 @@ class $$EntriesTableTableManager
                         await $_getPrefetchedData<
                           EntryRow,
                           $EntriesTable,
-                          SetRow
+                          WorkoutSetRow
                         >(
                           currentTable: table,
                           referencedTable: $$EntriesTableReferences
@@ -4097,7 +4097,7 @@ typedef $$WorkoutSetsTableUpdateCompanionBuilder =
     });
 
 final class $$WorkoutSetsTableReferences
-    extends BaseReferences<_$AppDatabase, $WorkoutSetsTable, SetRow> {
+    extends BaseReferences<_$AppDatabase, $WorkoutSetsTable, WorkoutSetRow> {
   $$WorkoutSetsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $EntriesTable _entryIdTable(_$AppDatabase db) =>
@@ -4274,14 +4274,14 @@ class $$WorkoutSetsTableTableManager
         RootTableManager<
           _$AppDatabase,
           $WorkoutSetsTable,
-          SetRow,
+          WorkoutSetRow,
           $$WorkoutSetsTableFilterComposer,
           $$WorkoutSetsTableOrderingComposer,
           $$WorkoutSetsTableAnnotationComposer,
           $$WorkoutSetsTableCreateCompanionBuilder,
           $$WorkoutSetsTableUpdateCompanionBuilder,
-          (SetRow, $$WorkoutSetsTableReferences),
-          SetRow,
+          (WorkoutSetRow, $$WorkoutSetsTableReferences),
+          WorkoutSetRow,
           PrefetchHooks Function({bool entryId})
         > {
   $$WorkoutSetsTableTableManager(_$AppDatabase db, $WorkoutSetsTable table)
@@ -4330,7 +4330,7 @@ class $$WorkoutSetsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$WorkoutSetsTable, SetRow>(table),
+                  e.readTable<$WorkoutSetsTable, WorkoutSetRow>(table),
                   $$WorkoutSetsTableReferences(db, table, e),
                 ),
               )
@@ -4384,14 +4384,14 @@ typedef $$WorkoutSetsTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
       $WorkoutSetsTable,
-      SetRow,
+      WorkoutSetRow,
       $$WorkoutSetsTableFilterComposer,
       $$WorkoutSetsTableOrderingComposer,
       $$WorkoutSetsTableAnnotationComposer,
       $$WorkoutSetsTableCreateCompanionBuilder,
       $$WorkoutSetsTableUpdateCompanionBuilder,
-      (SetRow, $$WorkoutSetsTableReferences),
-      SetRow,
+      (WorkoutSetRow, $$WorkoutSetsTableReferences),
+      WorkoutSetRow,
       PrefetchHooks Function({bool entryId})
     >;
 typedef $$BodyMeasurementsTableCreateCompanionBuilder =

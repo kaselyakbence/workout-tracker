@@ -66,10 +66,7 @@ class AppDrawer extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(14, 20, 14, 8),
                   child: Text(
                     Strings.navLater.toUpperCase(),
-                    style: context.text.sectionLabel.copyWith(
-                      fontSize: 11,
-                      letterSpacing: 0.88,
-                    ),
+                    style: context.text.drawerSection,
                   ),
                 ),
                 const _RoutinesItem(),

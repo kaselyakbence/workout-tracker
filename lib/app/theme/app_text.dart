@@ -8,12 +8,14 @@ abstract final class AppFonts {
   static const mono = 'JetBrainsMono';
 }
 
+const _manropeNormal = 1.366;
+const _monoNormal = 1.32;
+
 /// Named text styles taken from the wireframe markup, coloured for one
 /// mode. Read via `context.text`.
 ///
-/// Line height is left to the font's own metrics (CSS `normal`, as in the
-/// wireframes) except where the markup sets one, and for mono text (see
-/// `mono` below).
+/// Line heights match CSS `normal` (as in the wireframes) except where the
+/// markup sets one; see `AppText.from`.
 @immutable
 class AppText extends ThemeExtension<AppText> {
   const AppText({
@@ -39,15 +41,30 @@ class AppText extends ThemeExtension<AppText> {
     required this.statValue,
     required this.timer,
     required this.mono,
+    required this.drawerSection,
+    required this.bodyStrong,
+    required this.paragraph,
+    required this.footnote,
+    required this.smallNote,
+    required this.fieldNote,
+    required this.badge,
+    required this.monoSet,
+    required this.monoValue,
   });
 
   factory AppText.from(AppTokens t) {
+    // Every style pins its line height. Left unset, it would inherit
+    // Material 3's default typography (1.43 for body text) through
+    // DefaultTextStyle, and every line would be taller than drawn. The
+    // values are each font's CSS `normal` (ascent + descent): Manrope
+    // 1.366, JetBrains Mono 1.32. The markup's explicit line heights
+    // (1.45, 1.5) override them.
     TextStyle ui(
       double size,
       FontWeight w,
       Color c, {
       double ls = 0,
-      double? height,
+      double height = _manropeNormal,
     }) => TextStyle(
       fontFamily: AppFonts.ui,
       fontSize: size,
@@ -56,15 +73,12 @@ class AppText extends ThemeExtension<AppText> {
       letterSpacing: ls * size,
       height: height,
     );
-    // JetBrains Mono's Windows metrics (1.565 em) are taller than its
-    // hhea/typo metrics (1.32 em, CSS `normal`, what the wireframes use);
-    // pin the CSS value so mono text is as tall as drawn.
     TextStyle mono(double size, Color c) => TextStyle(
       fontFamily: AppFonts.mono,
       fontSize: size,
       fontWeight: FontWeight.w500,
       color: c,
-      height: 1.32,
+      height: _monoNormal,
     );
     const regular = FontWeight.w400;
     const semi = FontWeight.w600;
@@ -92,6 +106,15 @@ class AppText extends ThemeExtension<AppText> {
       statValue: mono(20, t.accentText),
       timer: mono(30, t.text),
       mono: mono(14, t.text),
+      drawerSection: ui(11, bold, t.muted, ls: 0.08),
+      bodyStrong: ui(15, semi, t.text),
+      paragraph: ui(14, regular, t.muted, height: 1.5),
+      footnote: ui(13, regular, t.muted, height: 1.5),
+      smallNote: ui(13, regular, t.muted, height: 1.45),
+      fieldNote: ui(12, regular, t.muted, height: 1.45),
+      badge: ui(12, bold, t.text),
+      monoSet: mono(15, t.text),
+      monoValue: mono(18, t.text),
     );
   }
 
@@ -155,6 +178,33 @@ class AppText extends ThemeExtension<AppText> {
   /// Mono numbers (14): set text, top set, times.
   final TextStyle mono;
 
+  /// Drawer group label (11/w700, 0.08em, muted): "LATER".
+  final TextStyle drawerSection;
+
+  /// Body emphasis (15/w600): "No sets yet", "New category".
+  final TextStyle bodyStrong;
+
+  /// Muted paragraph (14, line-height 1.5): dialog body, intros.
+  final TextStyle paragraph;
+
+  /// Muted footnote (13, line-height 1.5): Categories footnote.
+  final TextStyle footnote;
+
+  /// Muted note (13, line-height 1.45): "No sets yet" text.
+  final TextStyle smallNote;
+
+  /// Field note (12, line-height 1.45, muted): Hide category note.
+  final TextStyle fieldNote;
+
+  /// Set number badge (12/w700).
+  final TextStyle badge;
+
+  /// Mono set text (15): set rows, "3 days".
+  final TextStyle monoSet;
+
+  /// Mono value (18): Settings rest timer.
+  final TextStyle monoValue;
+
   @override
   AppText copyWith() => this;
 
@@ -185,6 +235,15 @@ class AppText extends ThemeExtension<AppText> {
       statValue: l(statValue, other.statValue),
       timer: l(timer, other.timer),
       mono: l(mono, other.mono),
+      drawerSection: l(drawerSection, other.drawerSection),
+      bodyStrong: l(bodyStrong, other.bodyStrong),
+      paragraph: l(paragraph, other.paragraph),
+      footnote: l(footnote, other.footnote),
+      smallNote: l(smallNote, other.smallNote),
+      fieldNote: l(fieldNote, other.fieldNote),
+      badge: l(badge, other.badge),
+      monoSet: l(monoSet, other.monoSet),
+      monoValue: l(monoValue, other.monoValue),
     );
   }
 }

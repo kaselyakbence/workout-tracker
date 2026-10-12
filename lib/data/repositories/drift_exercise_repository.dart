@@ -4,6 +4,7 @@ import '../../core/clock.dart';
 import '../../core/ids.dart';
 import '../../core/time.dart';
 import '../../domain/errors.dart';
+import '../../domain/exercise_order.dart';
 import '../../domain/metrics.dart';
 import '../../domain/models/models.dart';
 import '../../domain/repositories.dart';
@@ -96,28 +97,10 @@ final class DriftExerciseRepository implements ExerciseRepository {
       );
     }
     // Visible list: EX-8 order. Hidden list: alphabetical.
-    summaries.sort(hidden ? _compareByName : _compareSummaries);
+    summaries.sort(
+      hidden ? ExerciseOrder.byName : ExerciseOrder.byLastCompleted,
+    );
     return summaries;
-  }
-
-  static int _compareByName(ExerciseSummary a, ExerciseSummary b) =>
-      NameRules.key(a.exercise.name).compareTo(NameRules.key(b.exercise.name));
-
-  /// EX-8: most recent first; never-logged last, by name.
-  static int _compareSummaries(ExerciseSummary a, ExerciseSummary b) {
-    final la = a.lastCompleted;
-    final lb = b.lastCompleted;
-    if (la != null && lb != null) {
-      final byTime = lb.utcMillis.compareTo(la.utcMillis);
-      if (byTime != 0) return byTime;
-    } else if (la != null) {
-      return -1;
-    } else if (lb != null) {
-      return 1;
-    }
-    return NameRules.key(
-      a.exercise.name,
-    ).compareTo(NameRules.key(b.exercise.name));
   }
 
   @override

@@ -193,6 +193,7 @@ abstract final class AppSpace {
 
 /// Corner radii from the wireframe markup. Theme-independent.
 abstract final class AppRadius {
+  static const double handle = 2;
   static const double soonTag = 8;
   static const double segment = 10;
   static const double iconButton = 12;
@@ -215,6 +216,11 @@ abstract final class AppRadius {
 
 /// Fixed sizes from the wireframe markup. Theme-independent.
 abstract final class AppSize {
+  /// Card, chip and field outlines. In the wireframes (CSS border-box) the
+  /// border takes layout space, so widgets whose outline is painted over
+  /// their padding (Material shapes, input borders) add it to the padding.
+  static const double border = 1;
+
   static const double minTouch = 44;
   static const double appBarHeight = 64;
   static const double iconButton = 44;

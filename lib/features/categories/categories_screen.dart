@@ -50,50 +50,61 @@ class _CategoryGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tiles = <Widget>[
-      for (final c in categories) _CategoryTile(item: c),
-      _NewCategoryTile(onTap: () => showNewCategoryDialog(context)),
-    ];
-    // Rows of two that grow with text scale instead of a fixed-extent grid.
-    final rows = <Widget>[];
-    for (var i = 0; i < tiles.length; i += 2) {
-      rows.add(
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: tiles[i]),
-              const SizedBox(width: AppSpace.md),
-              Expanded(
-                child: i + 1 < tiles.length
-                    ? tiles[i + 1]
-                    : const SizedBox.shrink(),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return ListView(
+    // Tiles: categories, then the dashed "New category" tile.
+    final tileCount = categories.length + 1;
+    final rowCount = (tileCount + 1) ~/ 2;
+    Widget tile(int i) => i < categories.length
+        ? _CategoryTile(item: categories[i])
+        : _NewCategoryTile(onTap: () => showNewCategoryDialog(context));
+
+    // Lazy rows of two that grow with text scale (no fixed-extent grid);
+    // the footnote is the last item.
+    return ListView.builder(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.screen,
         AppSpace.xs,
         AppSpace.screen,
         AppSpace.xxl,
       ),
-      children: [
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpace.md),
-          rows[i],
-        ],
-        const SizedBox(height: AppSpace.xl),
-        Text(
-          Strings.categoriesFootnote,
-          style: context.text.secondary.copyWith(height: 1.5),
-        ),
-      ],
+      itemCount: rowCount + 1,
+      itemBuilder: (context, row) {
+        if (row == rowCount) {
+          return const _Footnote();
+        }
+        final first = row * 2;
+        return Padding(
+          padding: EdgeInsets.only(top: row == 0 ? 0 : AppSpace.md),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: tile(first)),
+                const SizedBox(width: AppSpace.md),
+                Expanded(
+                  child: first + 1 < tileCount
+                      ? tile(first + 1)
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
+}
+
+/// Its own widget so it reads the theme from its own context: the list
+/// builder's context belongs to the list, and an item built with it would
+/// keep stale theme colours after a theme switch.
+class _Footnote extends StatelessWidget {
+  const _Footnote();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpace.xl),
+    child: Text(Strings.categoriesFootnote, style: context.text.footnote),
+  );
 }
 
 class _CategoryTile extends StatelessWidget {
@@ -183,12 +194,7 @@ class _NewCategoryTile extends StatelessWidget {
                     color: t.accentText,
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    Strings.newCategory,
-                    style: context.text.body.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  Text(Strings.newCategory, style: context.text.bodyStrong),
                 ],
               ),
             ),

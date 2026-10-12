@@ -118,7 +118,7 @@ class _EditCategoryBodyState extends ConsumerState<_EditCategoryBody> {
           onPressed: _busy ? null : _hide,
         ),
         const SizedBox(height: AppSpace.xs),
-        Text(Strings.hideCategoryNote, style: text.hint.copyWith(height: 1.45)),
+        Text(Strings.hideCategoryNote, style: text.fieldNote),
       ],
     );
   }

@@ -96,65 +96,73 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
       detailTitle: true,
       body: !loaded
           ? const SizedBox.shrink()
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.screen,
-                0,
-                AppSpace.screen,
-                AppSpace.xxl,
-              ),
-              children: [
-                Text(
-                  Strings.hiddenIntro,
-                  style: text.body.copyWith(
-                    fontSize: 14,
-                    height: 1.5,
-                    color: context.tokens.muted,
+          : CustomScrollView(
+              // Lazy: each section builds only the rows on screen.
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.screen,
+                    0,
+                    AppSpace.screen,
+                    AppSpace.xxl,
                   ),
-                ),
-                const SizedBox(height: AppSpace.xxs),
-                const SectionLabel(Strings.hiddenExercises),
-                ..._section(
-                  _exercises.values,
-                  Strings.hiddenNoExercises,
-                  _restoreExercise,
-                ),
-                const SectionLabel(Strings.hiddenCategories, top: 24),
-                ..._section(
-                  _categories.values,
-                  Strings.hiddenNoCategories,
-                  _restoreCategory,
+                  sliver: SliverMainAxisGroup(
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpace.xxs),
+                          child: Text(
+                            Strings.hiddenIntro,
+                            style: text.paragraph,
+                          ),
+                        ),
+                      ),
+                      const SliverToBoxAdapter(
+                        child: SectionLabel(Strings.hiddenExercises),
+                      ),
+                      _section(
+                        _exercises.values.toList(),
+                        Strings.hiddenNoExercises,
+                        _restoreExercise,
+                      ),
+                      const SliverToBoxAdapter(
+                        child: SectionLabel(Strings.hiddenCategories, top: 24),
+                      ),
+                      _section(
+                        _categories.values.toList(),
+                        Strings.hiddenNoCategories,
+                        _restoreCategory,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
     );
   }
 
-  List<Widget> _section(
-    Iterable<_HiddenRow> rows,
+  Widget _section(
+    List<_HiddenRow> rows,
     String emptyText,
     Future<void> Function(String id) onRestore,
   ) {
     if (rows.isEmpty) {
-      return [
-        Padding(
+      return SliverToBoxAdapter(
+        child: Padding(
           padding: const EdgeInsets.only(left: AppSpace.xxs),
           child: Text(emptyText, style: context.text.secondary),
         ),
-      ];
-    }
-    final out = <Widget>[];
-    for (final r in rows) {
-      if (out.isNotEmpty) out.add(const SizedBox(height: AppSpace.sm));
-      out.add(
-        _HiddenItemCard(
-          row: r,
-          restored: _restored.contains(r.id),
-          onRestore: () => onRestore(r.id),
-        ),
       );
     }
-    return out;
+    return SliverList.separated(
+      itemCount: rows.length,
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpace.sm),
+      itemBuilder: (context, i) => _HiddenItemCard(
+        row: rows[i],
+        restored: _restored.contains(rows[i].id),
+        onRestore: () => onRestore(rows[i].id),
+      ),
+    );
   }
 }
 

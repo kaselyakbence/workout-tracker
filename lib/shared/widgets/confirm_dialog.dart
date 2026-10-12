@@ -22,7 +22,7 @@ class AppDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return Dialog(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpace.xl),
+        padding: const EdgeInsets.all(AppSpace.xl + AppSize.border),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -48,6 +48,17 @@ class AppDialog extends StatelessWidget {
   }
 }
 
+/// Muted dialog body text (14, line-height 1.5).
+class DialogMessage extends StatelessWidget {
+  const DialogMessage(this.message, {super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(message, style: context.text.paragraph);
+}
+
 /// Asks the user to confirm; resolves to `true` only on [confirmLabel].
 Future<bool> showConfirmDialog({
   required BuildContext context,
@@ -63,14 +74,7 @@ Future<bool> showConfirmDialog({
       title: title,
       body: Padding(
         padding: const EdgeInsets.only(top: AppSpace.xs),
-        child: Text(
-          message,
-          style: context.text.body.copyWith(
-            fontSize: 14,
-            height: 1.5,
-            color: context.tokens.muted,
-          ),
-        ),
+        child: DialogMessage(message),
       ),
       actions: [
         AppButton.secondary(

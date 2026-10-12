@@ -17,6 +17,13 @@ abstract final class RestTimerLimits {
   static const stepSeconds = 15;
   static const defaultSeconds = 105;
 
+  /// One stepper step (±15 s) for the Settings default, or `null` when it
+  /// would leave 0:15..10:00 (the button is disabled).
+  static int? step(int seconds, int direction) {
+    final next = normalize(seconds) + direction.sign * stepSeconds;
+    return next < minSeconds || next > maxSeconds ? null : next;
+  }
+
   /// Clamps to the range and snaps to the 15 s grid.
   static int normalize(int seconds) {
     final clamped = seconds.clamp(minSeconds, maxSeconds);

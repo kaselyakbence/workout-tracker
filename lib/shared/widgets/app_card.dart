@@ -30,7 +30,11 @@ class AppCard extends StatelessWidget {
     );
     final content = ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeight),
-      child: Padding(padding: padding, child: child),
+      // + the 1 dp outline, which takes layout space in the wireframes.
+      child: Padding(
+        padding: padding.add(const EdgeInsets.all(AppSize.border)),
+        child: child,
+      ),
     );
     return Material(
       color: t.surface,

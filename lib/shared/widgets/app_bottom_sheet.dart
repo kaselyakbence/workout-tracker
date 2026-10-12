@@ -55,7 +55,7 @@ class AppBottomSheet extends StatelessWidget {
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             AppSpace.screen,
-            14,
+            14 + AppSize.border, // below the top border
             AppSpace.screen,
             28 + media.padding.bottom,
           ),
@@ -69,7 +69,7 @@ class AppBottomSheet extends StatelessWidget {
                   height: 4,
                   decoration: BoxDecoration(
                     color: t.lineStrong,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(AppRadius.handle),
                   ),
                 ),
               ),

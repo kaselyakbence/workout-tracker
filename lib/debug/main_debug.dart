@@ -1,14 +1,18 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../app/app.dart';
 import '../app/providers.dart';
 import '../app/router.dart';
 import '../app/routes.dart';
+import '../app/theme/app_tokens.dart';
 import '../data/database/app_database.dart';
 import '../data/providers.dart';
 import '../data/repositories/drift_settings_repository.dart';
@@ -42,7 +46,15 @@ Future<void> main() async {
       launch.queryParameters['theme'] ??
       const String.fromEnvironment('THEME', defaultValue: 'dark');
 
-  final db = AppDatabase(NativeDatabase.memory());
+  // Keep the main isolate free while seeding: a blank frame now, SQL on a
+  // background isolate (a fresh temp file per launch). Seeding on the main
+  // isolate took long enough for Android to report "not responding".
+  runApp(ColoredBox(color: AppTokens.dark.bg));
+  final file = File(
+    '${(await getTemporaryDirectory()).path}/debug_seed.sqlite',
+  );
+  if (file.existsSync()) file.deleteSync();
+  final db = AppDatabase(NativeDatabase.createInBackground(file));
   await seedSampleProfile(db, profile);
   final settingsRepo = DriftSettingsRepository(db);
   final start = await _resolveNamedExercise(db, launch.path);

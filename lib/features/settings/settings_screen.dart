@@ -89,19 +89,17 @@ class SettingsScreen extends ConsumerWidget {
                   trailing: _Stepper(
                     value: formatMinutesSeconds(s.restSeconds),
                     valueWidth: 64,
-                    valueStyle: text.mono.copyWith(fontSize: 18),
+                    valueStyle: text.monoValue,
                     decreaseLabel: Strings.settingsRestDecrease,
                     increaseLabel: Strings.settingsRestIncrease,
-                    onDecrease: s.restSeconds > RestTimerLimits.minSeconds
-                        ? () => repo.setRestSeconds(
-                            s.restSeconds - RestTimerLimits.stepSeconds,
-                          )
-                        : null,
-                    onIncrease: s.restSeconds < RestTimerLimits.maxSeconds
-                        ? () => repo.setRestSeconds(
-                            s.restSeconds + RestTimerLimits.stepSeconds,
-                          )
-                        : null,
+                    onDecrease: _onStep(
+                      RestTimerLimits.step(s.restSeconds, -1),
+                      repo.setRestSeconds,
+                    ),
+                    onIncrease: _onStep(
+                      RestTimerLimits.step(s.restSeconds, 1),
+                      repo.setRestSeconds,
+                    ),
                   ),
                 ),
                 divider(),
@@ -111,21 +109,17 @@ class SettingsScreen extends ConsumerWidget {
                   trailing: _Stepper(
                     value: Strings.days(s.draftRetentionDays),
                     valueWidth: 72,
-                    valueStyle: text.mono.copyWith(fontSize: 15),
+                    valueStyle: text.monoSet,
                     decreaseLabel: Strings.settingsFewerDays,
                     increaseLabel: Strings.settingsMoreDays,
-                    onDecrease:
-                        s.draftRetentionDays > DraftPolicy.minRetentionDays
-                        ? () => repo.setDraftRetentionDays(
-                            s.draftRetentionDays - 1,
-                          )
-                        : null,
-                    onIncrease:
-                        s.draftRetentionDays < DraftPolicy.maxRetentionDays
-                        ? () => repo.setDraftRetentionDays(
-                            s.draftRetentionDays + 1,
-                          )
-                        : null,
+                    onDecrease: _onStep(
+                      DraftPolicy.stepRetentionDays(s.draftRetentionDays, -1),
+                      repo.setDraftRetentionDays,
+                    ),
+                    onIncrease: _onStep(
+                      DraftPolicy.stepRetentionDays(s.draftRetentionDays, 1),
+                      repo.setDraftRetentionDays,
+                    ),
                   ),
                 ),
                 divider(),
@@ -172,22 +166,19 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
+  /// A stepper callback for [next], or `null` (disabled) at a limit.
+  static VoidCallback? _onStep(int? next, Future<void> Function(int) save) =>
+      next == null ? null : () => save(next);
+
   /// Phase 7 replaces this with the Import / Export modal (SET-6).
   void _showImportExportPending(BuildContext context) {
     showDialog<void>(
       context: context,
       builder: (context) => AppDialog(
         title: Strings.importExport,
-        body: Padding(
-          padding: const EdgeInsets.only(top: AppSpace.xs),
-          child: Text(
-            Strings.importExportPending,
-            style: context.text.body.copyWith(
-              fontSize: 14,
-              height: 1.5,
-              color: context.tokens.muted,
-            ),
-          ),
+        body: const Padding(
+          padding: EdgeInsets.only(top: AppSpace.xs),
+          child: DialogMessage(Strings.importExportPending),
         ),
         actions: [
           AppButton.secondary(

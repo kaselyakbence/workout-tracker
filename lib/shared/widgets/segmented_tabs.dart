@@ -46,6 +46,12 @@ class SegmentedTabs<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final expand = segmentWidth == null;
+    // Segments drawn under 44 (Week starts on: 40) borrow the track's
+    // vertical padding for their hit area, so touch targets stay 44.
+    final extraHit = ((AppSize.minTouch - segmentHeight) / 2).clamp(
+      0.0,
+      AppSpace.xxs,
+    );
     final children = <Widget>[];
     for (var i = 0; i < segments.length; i++) {
       final s = segments[i];
@@ -55,6 +61,7 @@ class SegmentedTabs<T> extends StatelessWidget {
         onTap: onChanged == null ? null : () => onChanged!(s.value),
         width: segmentWidth,
         height: segmentHeight,
+        extraHit: extraHit,
         radius: track == SegmentedTrack.tabs
             ? AppRadius.iconButton
             : AppRadius.segment,
@@ -63,7 +70,10 @@ class SegmentedTabs<T> extends StatelessWidget {
       children.add(expand ? Expanded(child: button) : button);
     }
     return Container(
-      padding: const EdgeInsets.all(AppSpace.xxs),
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpace.xxs,
+        vertical: AppSpace.xxs - extraHit,
+      ),
       decoration: BoxDecoration(
         color: switch (track) {
           SegmentedTrack.raised => t.raised,
@@ -95,6 +105,7 @@ class _SegmentButton extends StatelessWidget {
     required this.width,
     required this.height,
     required this.radius,
+    this.extraHit = 0,
   });
 
   final String label;
@@ -104,37 +115,55 @@ class _SegmentButton extends StatelessWidget {
   final double height;
   final double radius;
 
+  /// Invisible tap area above and below the visible segment.
+  final double extraHit;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final radius = BorderRadius.circular(this.radius);
-    return Semantics(
-      button: true,
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      child: Material(
-        color: selected ? t.accent : Colors.transparent,
-        borderRadius: radius,
-        child: InkWell(
-          borderRadius: radius,
+    // One semantics node per segment: label, selected state and tap.
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
           onTap: onTap,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: height,
-              minWidth: width ?? 0,
-              maxWidth: width ?? double.infinity,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.xxs),
-              child: Center(
-                widthFactor: 1,
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  style: context.text.chip.copyWith(
-                    color: selected ? t.onAccent : t.text,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: extraHit),
+            child: Material(
+              color: selected ? t.accent : Colors.transparent,
+              borderRadius: radius,
+              child: InkWell(
+                borderRadius: radius,
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: height,
+                    minWidth: width ?? 0,
+                    maxWidth: width ?? double.infinity,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.xxs,
+                    ),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        style: context.text.chip.copyWith(
+                          color: selected ? t.onAccent : t.text,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

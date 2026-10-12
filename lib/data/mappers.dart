@@ -32,7 +32,7 @@ extension EntryRowMapper on EntryRow {
   );
 }
 
-extension SetRowMapper on SetRow {
+extension SetRowMapper on WorkoutSetRow {
   WorkoutSet toModel() => WorkoutSet(
     id: id,
     entryId: entryId,
