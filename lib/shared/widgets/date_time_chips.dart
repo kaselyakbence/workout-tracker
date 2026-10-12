@@ -28,7 +28,7 @@ class DateTimeChips extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _Chip(
+          child: DateChip(
             text: date,
             semanticLabel: dateSemanticLabel,
             onTap: onPickDate,
@@ -37,7 +37,7 @@ class DateTimeChips extends StatelessWidget {
         const SizedBox(width: AppSpace.xs),
         ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 96),
-          child: _Chip(
+          child: DateChip(
             text: time,
             semanticLabel: timeSemanticLabel,
             onTap: onPickTime,
@@ -48,8 +48,10 @@ class DateTimeChips extends StatelessWidget {
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({
+/// One mono date or time chip (44 high, radius 12, `surface`).
+class DateChip extends StatelessWidget {
+  const DateChip({
+    super.key,
     required this.text,
     required this.semanticLabel,
     required this.onTap,

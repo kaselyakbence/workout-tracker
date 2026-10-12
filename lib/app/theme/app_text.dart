@@ -50,6 +50,12 @@ class AppText extends ThemeExtension<AppText> {
     required this.badge,
     required this.monoSet,
     required this.monoValue,
+    required this.cardTitle,
+    required this.monoSmall,
+    required this.monoInput,
+    required this.monoAxis,
+    required this.statLarge,
+    required this.inlineMuted,
   });
 
   factory AppText.from(AppTokens t) {
@@ -115,6 +121,12 @@ class AppText extends ThemeExtension<AppText> {
       badge: ui(12, bold, t.text),
       monoSet: mono(15, t.text),
       monoValue: mono(18, t.text),
+      cardTitle: ui(16, bold, t.text),
+      monoSmall: mono(13, t.muted),
+      monoInput: mono(17, t.text),
+      monoAxis: mono(11, t.muted),
+      statLarge: mono(22, t.text),
+      inlineMuted: ui(14, regular, t.muted),
     );
   }
 
@@ -205,6 +217,24 @@ class AppText extends ThemeExtension<AppText> {
   /// Mono value (18): Settings rest timer.
   final TextStyle monoValue;
 
+  /// Card heading (16/w700): History card date.
+  final TextStyle cardTitle;
+
+  /// Small muted mono (13): History card time.
+  final TextStyle monoSmall;
+
+  /// Mono field text (17): Edit session reps and weight.
+  final TextStyle monoInput;
+
+  /// Chart axis labels (mono 11, muted).
+  final TextStyle monoAxis;
+
+  /// Stat tile value (mono 22): Graph Best / Sessions.
+  final TextStyle statLarge;
+
+  /// Inline muted text (14): the "to" between range chips.
+  final TextStyle inlineMuted;
+
   @override
   AppText copyWith() => this;
 
@@ -244,6 +274,12 @@ class AppText extends ThemeExtension<AppText> {
       badge: l(badge, other.badge),
       monoSet: l(monoSet, other.monoSet),
       monoValue: l(monoValue, other.monoValue),
+      cardTitle: l(cardTitle, other.cardTitle),
+      monoSmall: l(monoSmall, other.monoSmall),
+      monoInput: l(monoInput, other.monoInput),
+      monoAxis: l(monoAxis, other.monoAxis),
+      statLarge: l(statLarge, other.statLarge),
+      inlineMuted: l(inlineMuted, other.inlineMuted),
     );
   }
 }

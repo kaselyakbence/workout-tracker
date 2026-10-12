@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/core/time.dart';
+import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/debug/perf_seed.dart';
+import 'package:workoutlog/domain/graph_series.dart';
+import 'package:workoutlog/domain/metrics.dart';
 
 import '../helpers/test_db.dart';
 
@@ -65,6 +68,34 @@ void main() {
     );
     await timed('drafts', () => r.entries.watchDrafts().first);
     await timed('first finished date', r.entries.firstFinishedDate);
+  });
+
+  test('History and Graph for the busiest exercise (Phase 4)', () async {
+    final busiest = await r.db
+        .customSelect(
+          'SELECT exercise_id AS x, COUNT(*) AS n FROM entries '
+          'GROUP BY exercise_id ORDER BY n DESC LIMIT 1',
+        )
+        .getSingle();
+    final entries = await timed(
+      'busiest exercise history (${busiest.read<int>('n')} entries)',
+      () => r.entries.watchFinishedForExercise(busiest.read<String>('x')).first,
+    );
+    final sw = Stopwatch()..start();
+    for (final m in GraphMetric.values) {
+      final g = GraphBuilder.build(
+        entries,
+        m,
+        unit: WeightUnit.lb,
+        from: LocalDate(2000, 1, 1),
+        to: LocalDate(2026, 10, 12),
+      );
+      expect(g.sessions, lessThanOrEqualTo(entries.length));
+    }
+    sw.stop();
+    // ignore: avoid_print
+    print('graph series, 4 metrics: ${sw.elapsedMilliseconds} ms');
+    expect(sw.elapsedMilliseconds, lessThan(200));
   });
 
   test('queries use the indexes', () async {

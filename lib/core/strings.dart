@@ -1,4 +1,5 @@
 import '../domain/draft_policy.dart';
+import '../domain/metrics.dart';
 import '../domain/validation/names.dart';
 import '../domain/validation/number_input.dart';
 import 'relative_time.dart';
@@ -167,6 +168,55 @@ abstract final class Strings {
   static const noFutureTimes = "Future times can't be chosen.";
   static String dateChip(String date) => 'Date, $date';
   static String timeChip(String time) => 'Time, $time';
+
+  // Exercise history (8, 19) and Edit session (25)
+  static const historyEmptyTitle = 'No history yet';
+  static const historyEmptyBody =
+      'Finished sessions for this exercise will appear here, newest first.';
+  static const logASet = 'Log a set';
+  static const editSession = 'Edit session';
+  static String setsAndReps(int sets, int reps) =>
+      '${setCount(sets)} · ${Strings.reps(reps)}';
+  static const columnReps = 'REPS';
+  static String columnWeight(WeightUnit unit) =>
+      'WEIGHT (${unitLabel(unit).toUpperCase()})';
+  static String repsForSet(int n) => 'Reps for set $n';
+  static String weightForSet(int n) => 'Weight for set $n';
+  static const addSetRow = '+ Add set';
+  static const deleteSession = 'Delete session';
+  static const deleteSessionTitle = 'Delete this session?';
+  static String deleteSessionBody(String exercise, String date, int sets) =>
+      'This permanently removes $exercise from $date, including its '
+      "${setCount(sets)}. This can't be undone.";
+  static const delete = 'Delete';
+  static const sessionNeedsSet =
+      'A session needs at least one set. To remove it, use Delete session.';
+  static const fixSetErrors = 'Fix the highlighted values first.';
+  static const discardChangesTitle = 'Discard changes?';
+  static const discardChangesBody =
+      'Your changes to this session will be lost.';
+  static const keepEditing = 'Keep editing';
+  static const discard = 'Discard';
+
+  // Exercise graph (9, 20)
+  static String graphMetric(GraphMetric m) => switch (m) {
+    GraphMetric.maxWeight => 'Max weight',
+    GraphMetric.volume => 'Volume',
+    GraphMetric.maxReps => 'Max reps',
+    GraphMetric.totalReps => 'Total reps',
+  };
+  static const rangeTo = 'to';
+  static String rangeFrom(String date) => 'From date, $date';
+  static String rangeUntil(String date) => 'To date, $date';
+  static const statBest = 'Best';
+  static const statSessions = 'Sessions';
+  static const noValue = '–';
+  static const noData = 'No data';
+  static const noDataBody =
+      'Nothing logged in this date range. Finish this exercise to see your '
+      'progress here.';
+  static String chartLabel(GraphMetric m, int points) =>
+      '${graphMetric(m)} chart, ${points == 1 ? '1 session' : '$points sessions'}';
 
   // Rest timer (TIMER-2)
   static const resetRestTimer = 'Reset rest timer';

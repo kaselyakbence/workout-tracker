@@ -97,6 +97,14 @@ void main() {
   });
 
   group('DateFormatter (TIME-7)', () {
+    test('entry header (FMT-3) and chart day/month labels', () {
+      final d = LocalDate(2025, 11, 21);
+      expect(DateFormatter('en_GB').entryDate(d), 'Fri, 21 Nov 2025');
+      expect(DateFormatter('en_US').entryDate(d), 'Fri, Nov 21, 2025');
+      expect(DateFormatter('en_GB').dayMonth(LocalDate(2026, 7, 20)), '20/07');
+      expect(DateFormatter('en_US').dayMonth(LocalDate(2026, 7, 20)), '7/20');
+    });
+
     test('follows the locale', () {
       final d = LocalDate(2023, 3, 14);
       expect(DateFormatter('en_GB').mediumDate(d), '14 Mar 2023');

@@ -14,6 +14,10 @@ enum PillChipVariant {
 
   /// Dashed "+ New" chip.
   dashed,
+
+  /// Graph metric chips (wireframe 9): `lineStrong` outline, regular
+  /// weight; selected = accent fill.
+  metric,
 }
 
 /// A 44-high pill chip (radius 22) from the wireframes.
@@ -59,6 +63,18 @@ class PillChip extends StatelessWidget {
         FontWeight.w700,
       ),
       (PillChipVariant.picker, false) => (
+        Colors.transparent,
+        t.text,
+        t.lineStrong,
+        FontWeight.w400,
+      ),
+      (PillChipVariant.metric, true) => (
+        t.accent,
+        t.onAccent,
+        null,
+        FontWeight.w700,
+      ),
+      (PillChipVariant.metric, false) => (
         Colors.transparent,
         t.text,
         t.lineStrong,

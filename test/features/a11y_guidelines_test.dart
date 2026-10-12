@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
@@ -30,22 +31,49 @@ void main() {
       ),
       performedAt: ZonedInstant.fromDateTime(DateTime(2026, 10, 12, 16)),
     );
+    final squat = await r.exercises.create(name: 'Squat');
+    final squatDraft = await r.entries.addDraftSet(
+      exerciseId: squat.id,
+      set: const SetData(reps: 5, weightKg: 100),
+      performedAt: ZonedInstant.fromDateTime(DateTime(2026, 10, 1, 8)),
+    );
+    await r.entries.finishDraft(squatDraft.entry.id);
     await r.settings.setWeightUnit(WeightUnit.lb);
-    return {'bench': bench.id, 'draft': draft.entry.id};
+    return {
+      'bench': bench.id,
+      'draft': draft.entry.id,
+      'squat': squat.id,
+      'entry': squatDraft.entry.id,
+    };
   }
 
   for (final theme in [ThemePreference.dark, ThemePreference.light]) {
-    for (final (name, route) in [
-      ('Exercises', (Map<String, String> ids) => Routes.exercises),
-      ('Categories', (Map<String, String> ids) => Routes.categories),
-      ('Settings', (Map<String, String> ids) => Routes.settings),
-      ('Hidden items', (Map<String, String> ids) => Routes.settingsHidden),
-      ('Log', (Map<String, String> ids) => Routes.exercise(ids['bench']!)),
-      (
-        'Edit exercise',
-        (Map<String, String> ids) => Routes.editExercise(ids['bench']!),
-      ),
-    ]) {
+    for (final (name, route, tab)
+        in <(String, String Function(Map<String, String>), String?)>[
+          ('Exercises', (ids) => Routes.exercises, null),
+          ('Categories', (ids) => Routes.categories, null),
+          ('Settings', (ids) => Routes.settings, null),
+          ('Hidden items', (ids) => Routes.settingsHidden, null),
+          ('Log', (ids) => Routes.exercise(ids['bench']!), null),
+          ('Edit exercise', (ids) => Routes.editExercise(ids['bench']!), null),
+          (
+            'History',
+            (ids) => Routes.exercise(ids['squat']!),
+            Strings.tabHistory,
+          ),
+          (
+            'History empty',
+            (ids) => Routes.exercise(ids['bench']!),
+            Strings.tabHistory,
+          ),
+          ('Graph', (ids) => Routes.exercise(ids['squat']!), Strings.tabGraph),
+          (
+            'Graph empty',
+            (ids) => Routes.exercise(ids['bench']!),
+            Strings.tabGraph,
+          ),
+          ('Edit session', (ids) => Routes.editEntry(ids['entry']!), null),
+        ]) {
       testWidgets('$name meets tap-target, label and contrast guidelines '
           '(${theme.name})', (tester) async {
         final handle = tester.ensureSemantics();
@@ -59,6 +87,10 @@ void main() {
         }))!;
         await pumpApp(tester, db: r.db, clock: clock, location: route(ids));
         await settle(tester);
+        if (tab != null) {
+          await tester.tap(find.text(tab));
+          await settle(tester);
+        }
 
         await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));

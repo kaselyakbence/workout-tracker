@@ -45,16 +45,7 @@ class SetRow extends StatelessWidget {
               child: MergeSemantics(
                 child: Row(
                   children: [
-                    Container(
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        color: t.raised,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text('$number', style: styles.badge),
-                    ),
+                    SetNumberBadge(number: number, size: 26),
                     const SizedBox(width: 14),
                     Expanded(child: Text(text, style: styles.monoSet)),
                   ],
@@ -72,6 +63,66 @@ class SetRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A set in a stacked list on a card (wireframes 1, 8, 11, 14): a 24 dp
+/// number badge and mono 14 text, at least [minHeight] high plus a hairline
+/// above.
+class StackedSetRow extends StatelessWidget {
+  const StackedSetRow({
+    super.key,
+    required this.number,
+    required this.text,
+    this.minHeight = 32,
+  });
+
+  final int number;
+  final String text;
+  final double minHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final styles = context.text;
+    return MergeSemantics(
+      child: Container(
+        // CSS content-box: the min-height excludes the 1 dp top border.
+        constraints: BoxConstraints(minHeight: minHeight + AppSize.border),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: t.hairline)),
+        ),
+        child: Row(
+          children: [
+            SetNumberBadge(number: number),
+            const SizedBox(width: 14),
+            Expanded(child: Text(text, style: styles.mono)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The round set number (24 dp, `raised`, 12/w700).
+class SetNumberBadge extends StatelessWidget {
+  const SetNumberBadge({super.key, required this.number, this.size = 24});
+
+  final int number;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: context.tokens.raised,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Text('$number', style: context.text.badge),
     );
   }
 }

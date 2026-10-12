@@ -84,12 +84,23 @@ final class DateFormatter {
     : _medium = DateFormat.yMMMd(locale),
       _short = DateFormat.yMd(locale),
       _time = DateFormat.jm(locale),
-      _time24 = DateFormat.Hm(locale);
+      _time24 = DateFormat.Hm(locale),
+      _entry = DateFormat.yMMMEd(locale),
+      _dayMonth = DateFormat.Md(locale);
 
   final DateFormat _medium;
   final DateFormat _short;
   final DateFormat _time;
   final DateFormat _time24;
+  final DateFormat _entry;
+  final DateFormat _dayMonth;
+
+  /// Entry header (FMT-3): `Fri, 21 Nov 2025` (en_GB),
+  /// `Fri, Nov 21, 2025` (en_US).
+  String entryDate(LocalDate date) => _entry.format(date.toDateTime());
+
+  /// Chart x labels: `20/07` (en_GB), `7/20` (en_US).
+  String dayMonth(LocalDate date) => _dayMonth.format(date.toDateTime());
 
   /// Numeric date for chips: `12/10/2026` (en_GB), `10/12/2026` (en_US).
   String shortDate(LocalDate date) => _short.format(date.toDateTime());

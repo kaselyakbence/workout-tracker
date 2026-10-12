@@ -200,6 +200,57 @@ void main() {
       await _shot(tester, '07-log-$th');
     });
 
+    testWidgets(
+      'history, edit session, delete dialog ($th)',
+      skip: skip != null,
+      (tester) async {
+        await _open(
+          tester,
+          SampleProfile.base,
+          theme,
+          (db) async => Routes.exercise(await _exerciseId(db, 'Bench Press')),
+        );
+        await tester.tap(find.text(Strings.tabHistory));
+        await settle(tester);
+        await _shot(tester, '08-history-$th');
+        await tester.tap(find.bySemanticsLabel(Strings.editSession).first);
+        await settle(tester);
+        await _shot(tester, '25-editsession-$th');
+        await tester.tap(find.text(Strings.deleteSession));
+        await _shot(tester, '25b-deletedialog-$th');
+      },
+    );
+
+    testWidgets('graph ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.graph,
+        theme,
+        (db) async => Routes.exercise(await _exerciseId(db, 'Bench Press')),
+      );
+      await tester.tap(find.text(Strings.tabGraph));
+      await settle(tester);
+      await _shot(tester, '09-graph-$th');
+    });
+
+    testWidgets('history and graph empty ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.logEmpty,
+        theme,
+        (db) async =>
+            Routes.exercise(await _exerciseId(db, 'Incline Dumbbell Press')),
+      );
+      await tester.tap(find.text(Strings.tabHistory));
+      await settle(tester);
+      await _shot(tester, '19-history-empty-$th');
+      await tester.tap(find.text(Strings.tabGraph));
+      await settle(tester);
+      await _shot(tester, '20-graph-empty-$th');
+    });
+
     testWidgets('log empty ($th)', skip: skip != null, (tester) async {
       await _open(
         tester,

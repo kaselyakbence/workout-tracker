@@ -49,7 +49,9 @@ class IconSquareButton extends StatelessWidget {
           ? BorderSide(color: t.line)
           : BorderSide.none,
     );
+    // Its own node, so a label never merges into an enclosing card.
     return Semantics(
+      container: true,
       button: true,
       enabled: enabled,
       label: semanticLabel,

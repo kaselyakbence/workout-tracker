@@ -16,6 +16,8 @@ class EmptyState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.actionIcon = AppIcons.plus,
+    this.bottomPadding = 80,
   });
 
   final AppIconData icon;
@@ -23,6 +25,12 @@ class EmptyState extends StatelessWidget {
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// The button's icon; `null` for a text-only button ("Log a set").
+  final AppIconData? actionIcon;
+
+  /// Space below the content (80 on full screens, 60 inside a tab).
+  final double bottomPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +41,7 @@ class EmptyState extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(36, 0, 36, 80),
+            padding: EdgeInsets.fromLTRB(36, 0, 36, bottomPadding),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -70,7 +78,7 @@ class EmptyState extends StatelessWidget {
                   AppButton.primary(
                     label: actionLabel!,
                     onPressed: onAction,
-                    icon: AppIcons.plus,
+                    icon: actionIcon,
                     height: AppSize.emptyButtonHeight,
                     expand: true,
                   ),

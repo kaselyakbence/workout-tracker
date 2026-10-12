@@ -67,10 +67,16 @@ class _RestTimerBarState extends ConsumerState<RestTimerBar> {
           semanticLabel: Strings.decreaseRestTime,
           onPressed: () => timer.adjust(-1),
         ),
-        Semantics(
-          label: Strings.restRemaining(time),
-          excludeSemantics: true,
-          child: Text(time, style: context.text.timer),
+        // Shrinks rather than overflowing on narrow phones with large text.
+        Flexible(
+          child: Semantics(
+            label: Strings.restRemaining(time),
+            excludeSemantics: true,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(time, maxLines: 1, style: context.text.timer),
+            ),
+          ),
         ),
         IconSquareButton(
           icon: AppIcons.plus,

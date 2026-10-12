@@ -11,11 +11,15 @@ import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/debug/sample_data.dart';
+import 'package:workoutlog/features/history/exercise_history_tab.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_card.dart';
 import 'package:workoutlog/shared/widgets/bottom_action_bar.dart';
+import 'package:workoutlog/shared/widgets/dashed_button.dart';
 import 'package:workoutlog/shared/widgets/date_time_chips.dart';
+import 'package:workoutlog/shared/widgets/lolli_chart.dart';
 import 'package:workoutlog/shared/widgets/set_row.dart';
+import 'package:workoutlog/shared/widgets/stat_tile.dart';
 import 'package:workoutlog/shared/widgets/stepper_card.dart';
 
 import '../helpers/fake_clock.dart';
@@ -182,5 +186,69 @@ void main() {
     await _open(tester, SampleProfile.empty, (_) async => Routes.exercises);
     _at(tester, find.text(Strings.exercisesEmptyTitle), top: 392.5);
     _at(tester, _material(Strings.addExercise), top: 499.5, height: 56);
+  });
+
+  // ---- Phase 4 ----
+
+  Future<void> tab(WidgetTester tester, String label) async {
+    await tester.tap(find.text(label));
+    await settle(tester);
+  }
+
+  testWidgets('History (8)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.base,
+      (db) async => Routes.exercise(await _exercise(db, 'Bench Press')),
+    );
+    await tab(tester, Strings.tabHistory);
+    final cards = find.byType(HistoryEntryCard);
+    // 14 below the tabs; 5 sets of 33 (min-height 32 + hairline).
+    _at(tester, cards.at(0), top: 132, height: 245.8);
+    _at(tester, cards.at(1), top: 389.8);
+    _at(tester, find.text('Fri, 21 Nov 2025'), top: 147 + (28 - 21.9) / 2);
+  });
+
+  testWidgets('Graph (9)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.graph,
+      (db) async => Routes.exercise(await _exercise(db, 'Bench Press')),
+    );
+    await tab(tester, Strings.tabGraph);
+    _at(tester, _material('Max weight'), top: 132, height: 44);
+    _at(tester, find.byType(DateChip).first, top: 188, height: 44);
+    _at(tester, find.byType(LolliChart), top: 248, height: 280);
+    _at(tester, find.byType(StatTile).first, top: 540, height: 79.4);
+  });
+
+  testWidgets('Edit session (25)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.base,
+      (db) async => Routes.exercise(await _exercise(db, 'Bench Press')),
+    );
+    await tab(tester, Strings.tabHistory);
+    await tester.tap(find.bySemanticsLabel(Strings.editSession).first);
+    await settle(tester);
+    _at(tester, find.text('Bench Press'), top: 64);
+    _at(tester, find.byType(DateTimeChips), top: 100.6, height: 44);
+    _at(tester, find.text(Strings.columnReps), top: 162.6);
+    _at(tester, find.byKey(const ValueKey(0)), top: 185, height: 61);
+    _at(tester, find.byType(DashedButton), top: 500, height: 52);
+    _at(tester, find.byType(BottomActionBar), top: 691, height: 153);
+  });
+
+  testWidgets('History empty (19)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.logEmpty,
+      (db) async =>
+          Routes.exercise(await _exercise(db, 'Incline Dumbbell Press')),
+    );
+    await tab(tester, Strings.tabHistory);
+    // Centred in 118..844 above a 60 dp bottom padding.
+    _at(tester, find.text(Strings.historyEmptyTitle), top: 429.5);
+    _at(tester, _material(Strings.logASet), top: 536.5, height: 56);
   });
 }

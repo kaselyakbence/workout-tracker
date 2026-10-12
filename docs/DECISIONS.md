@@ -26,6 +26,10 @@ A living document. The agent MUST update it whenever it deviates from the spec, 
 | D18 | *(2026-10-12)* **Default weight unit is kg** for every user; no region detection. Replaces assumption A1. |
 | D19 | *(2026-10-12)* App display name **"Workout Tracker"** for now, application id `com.example.workouttracker`. The backup `format` id stays `workoutlog-backup` and the file name `workoutlog-backup-…` (EXPORT_FORMAT). |
 | D20 | *(2026-10-12)* The wireframe PDF is committed in `docs/`. |
+| D21 | *(2026-10-12)* Q8 accepted: steppers start from the draft's last set, else the last finished set, else 0. |
+| D22 | *(2026-10-12)* Q9 accepted: future date/times are blocked in Log, Edit session and Weight. |
+| D23 | *(2026-10-12)* Q10: on import, **merge exercises and categories by name** (case-insensitive) when that stays simple, instead of creating "Bench Press (2)". Phase 7. *Spec change proposal: IO-6 wording.* |
+| D24 | *(2026-10-12)* Q11 accepted: export `createdAt` with the device's current offset; imported entries get `created_at = finishedAt`. |
 
 ## 2. Assumptions made by the spec author (please confirm)
 
@@ -73,10 +77,10 @@ Implement minimally, matching neighbouring screens, and note what you built here
 | Q5 | Is the owner's historic **body weight** in kg or lb? (The old app labelled it lb.) Only matters for the later migration script. | migration |
 | Q6 | Backup reminders ("export every N weeks")? Valuable because there is no cloud copy. | post-MVP |
 | Q7 | ~~UNIT-2 region-derived default.~~ **Resolved by D18 (kg).** | – |
-| Q8 | LOG-3 + LOG-8: when a draft exists, where do the steppers start? **Proposed:** from the draft's last set; else the last finished entry's last set; else 0. | Phase 3 |
-| Q9 | TIME-5 says "when logging". **Proposed:** also block future date/times in Edit session and in Weight. | Phase 3 |
-| Q10 | IO-6: restoring a backup into a reinstall where the user already re-created "Bench Press" by hand yields "Bench Press (2)" and splits the history. Spec-compliant; confirm, or prefer merging by name? | Phase 7 |
-| Q11 | EXPORT_FORMAT wants `createdAt` with an offset, but the DB stores `created_at` as UTC ms only. **Proposed:** export with the device's current offset; imported entries get `created_at = finishedAt`. | Phase 7 |
+| Q8 | ~~LOG-3 + LOG-8: when a draft exists, where do the steppers start?~~ **Resolved by D21.** | – |
+| Q9 | ~~TIME-5 says "when logging".~~ **Resolved by D22.** | – |
+| Q10 | ~~IO-6: restoring a backup into a reinstall where the user already re-created "Bench Press" by hand yields "Bench Press (2)" and splits the history.~~ **Resolved by D23.** | – |
+| Q11 | ~~EXPORT_FORMAT wants `createdAt` with an offset, but the DB stores `created_at` as UTC ms only.~~ **Resolved by D24.** | – |
 
 ## 5. Deviations and findings log (agent fills this in)
 
@@ -149,6 +153,20 @@ Implement minimally, matching neighbouring screens, and note what you built here
 | 2026-10-12 | Review 1 | Layering | EX-8 ordering moved from the drift repository to `domain/exercise_order.dart`. Settings stepper limits moved to `RestTimerLimits.step` / `DraftPolicy.stepRetentionDays`. The drift row class `SetRow` was renamed `WorkoutSetRow` (it clashed with the widget). Categories and Hidden items are now lazy. |
 | 2026-10-12 | Review 1 | DRAFT-4 | `purgeExpiredDrafts` is implemented and tested but not called yet; the launch/resume/Home trigger is Phase 5 per MVP_PLAN. Until then, expired drafts stay in the database. |
 | 2026-10-12 | Review 1 | Fidelity tooling | `test/fidelity/layout_test.dart` (in the suite) checks element rects against markup values. `test/fidelity/capture_test.dart` (skipped unless `CAPTURE_DIR` is set) renders dark and light PNGs at 390×844 with the real fonts. The debug entry point seeds on a background isolate; seeding on the UI thread had caused ANRs on the emulator. |
+| 2026-10-12 | 4 | GRAPH-3 | "The last 3 months" is implemented as **90 days ending today** (`GraphBuilder.defaultRangeDays`), which gives the wireframe's and WIREFRAME_SAMPLE_DATA's 14/07/2026 to 12/10/2026; calendar months would give 12/07. The range and metric reset when the user leaves the Graph tab (not persisted). The To date can't pass today; From can't pass To. |
+| 2026-10-12 | 4 | GRAPH-2 axis | Always 5 y ticks (the wireframe's 4 dashed bands) with steps of 1, 2 or 5 × 10ⁿ (minimum 1). Spare steps go below the data first, never below 0, so 88..99 gives 80–100 as drawn. Labels are centred on their gridlines; the wireframe's CSS `space-between` puts 95 and 85 about 3 dp off their lines. The label column widens beyond 28 dp only when labels need it (large volumes). The dot's top edge marks the value, as drawn. |
+| 2026-10-12 | 4 | GRAPH-6 | The chart scrolls when a slot would be narrower than **16 dp** (a 14 dp dot plus a gap): about 17 points at 390 dp, not "about 30", because at 30 points the 14 dp dots would overlap. It opens scrolled to the newest end. One constant (`LolliChart.minSlotWidth`) to change. *Proposal for the owner: confirm, or accept overlapping dots and use 30.* |
+| 2026-10-12 | 4 | GRAPH-4/7 (not wireframed) | Best shows the metric in its unit: `99 lb` (max weight, up to 2 decimals), `2,970 lb` (volume, whole number with separators), `10 reps` (reps metrics). Graph values are computed in the display unit, so switching kg/lb redraws immediately. |
+| 2026-10-12 | 4 | DESIGN_TOKENS (charts) | Chart dots and stems use `accentText`: the lime in dark mode, as drawn; `#4D6B00` in light mode, where the lime on white is about 1.2:1, under the 3:1 that graphical marks need. *Proposal for the owner: note it in DESIGN_TOKENS.* |
+| 2026-10-12 | 4 | Wireframes 8, 9, 19, 20 | They have no pencil (Edit exercise) in the header; SCREENS.md (header for all tabs) and wireframe 7 do. Kept on every tab: it's one shared header, and it matches the Phase 3 decision for 18. |
+| 2026-10-12 | 4 | Not wireframed (Edit session) | **Invalid values:** red field outline and the UNIT-5 message under the row (reps 0 → "Enter at least 1 rep."), plus a snackbar "Fix the highlighted values first."; nothing is saved. **No sets (HIST-3):** snackbar "A session needs at least one set. To remove it, use Delete session." **Unsaved changes (HIST-5):** dialog "Discard changes?" with Keep editing / Discard, for the close button and system Back. **+ Add set** copies the last row's values (like the Log steppers keeping values, LOG-3); empty if there are no rows. **Reps-only:** no weight column. **Notes:** the wireframe has no notes field; existing notes are kept unchanged. |
+| 2026-10-12 | 4 | UNIT-6/7 (Edit session) | A weight field the user didn't touch keeps its stored kg exactly. Re-parsing the rounded display value would change data entered in the other unit (40 kg → 88.18 lb → 39.997 kg). |
+| 2026-10-12 | 4 | HIST-4 | The dialog's date uses the entry header format (`Fri, 21 Nov 2025`, FMT-3), and its set count is the stored session's, not the edited form's. The Delete button is the bold danger variant (wireframe 25). Dialogs stay centred (Phase 2 decision). |
+| 2026-10-12 | 4 | MVP_PLAN Phase 4 task 4 | The Exercises list's top set and "last completed" had already been read from finished entries since Phase 2 (`watchSummaries` watches entries and sets). Phase 4 adds widget tests proving edits and deletes show up there immediately. |
+| 2026-10-12 | 4 | Bug fixed (Phase 3) | The rest timer bar overflowed on narrow phones with large text (found by the new 360 dp / 1.3× tests). The time now scales down instead. |
+| 2026-10-12 | 4 | Accessibility | `IconSquareButton` is now its own semantics node. Inside a list item, its label merged into the item's node: the History card's "Edit session" label covered the whole card. |
+| 2026-10-12 | 4 | Layout (CSS content-box) | Stacked set rows are `min-height: 32px` plus a 1 px top border (content-box), so 33 dp each; `StackedSetRow` adds `AppSize.border` to its min height. |
+| 2026-10-12 | 4 | Tooling | The emulator now runs entirely from D: (owner request): `ANDROID_AVD_HOME=D:\AndroidAVD` (the AVD pointer `.ini` is copied there) and the emulator's temp files go to `D:\AndroidAVD\tmp`. With the emulator using about 4.8 GB, stop the Gradle daemon after building (`android/gradlew --stop`), or the guest's low-memory killer restarts the app. |
 
 ## 6. Feature requests parked for later
 

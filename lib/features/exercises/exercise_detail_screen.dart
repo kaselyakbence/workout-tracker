@@ -10,8 +10,9 @@ import '../../data/providers.dart';
 import '../../domain/models/models.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/icon_square_button.dart';
-import '../../shared/widgets/placeholder_body.dart';
 import '../../shared/widgets/segmented_tabs.dart';
+import '../graph/exercise_graph_tab.dart';
+import '../history/exercise_history_tab.dart';
 import '../logging/log_tab.dart';
 
 final _exerciseProvider = StreamProvider.autoDispose.family<Exercise?, String>(
@@ -21,7 +22,7 @@ final _exerciseProvider = StreamProvider.autoDispose.family<Exercise?, String>(
 enum ExerciseTab { log, history, graph }
 
 /// Exercise detail (wireframes 7 to 9): name, pencil to Edit exercise,
-/// and the Log | History | Graph tabs. History and Graph come in Phase 4.
+/// and the Log | History | Graph tabs.
 class ExerciseDetailScreen extends ConsumerStatefulWidget {
   const ExerciseDetailScreen({super.key, required this.exerciseId});
 
@@ -78,8 +79,11 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                 Expanded(
                   child: switch (_tab) {
                     ExerciseTab.log => LogTab(exercise: exercise),
-                    ExerciseTab.history ||
-                    ExerciseTab.graph => const PlaceholderBody(),
+                    ExerciseTab.history => ExerciseHistoryTab(
+                      exercise: exercise,
+                      onLogSet: () => setState(() => _tab = ExerciseTab.log),
+                    ),
+                    ExerciseTab.graph => ExerciseGraphTab(exercise: exercise),
                   },
                 ),
               ],

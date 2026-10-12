@@ -9,6 +9,10 @@ enum AppButtonKind {
   secondary,
   danger,
 
+  /// Danger outline with a bold label: the confirming button of a
+  /// destructive dialog (wireframe 25 "Delete").
+  dangerConfirm,
+
   /// Accent outline and accent text ("Finish exercise"); `line` outline and
   /// `mutedDim` text when disabled.
   accentOutline,
@@ -96,11 +100,15 @@ class AppButton extends StatelessWidget {
         enabled ? t.accent : t.line,
         text.button,
       ),
-      AppButtonKind.danger => (
+      AppButtonKind.danger || AppButtonKind.dangerConfirm => (
         Colors.transparent,
         enabled ? t.dangerText : t.mutedDim,
         t.dangerLine,
-        compact ? text.buttonCompact : text.buttonSecondary,
+        (compact ? text.buttonCompact : text.buttonSecondary).copyWith(
+          fontWeight: kind == AppButtonKind.dangerConfirm
+              ? FontWeight.w700
+              : null,
+        ),
       ),
     };
     final shape = RoundedRectangleBorder(

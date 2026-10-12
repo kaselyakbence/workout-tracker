@@ -13,6 +13,7 @@ import '../../core/time.dart';
 import '../../data/providers.dart';
 import '../../domain/log_rules.dart';
 import '../../domain/models/models.dart';
+import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/dashed_border.dart';
@@ -78,14 +79,7 @@ class _LogTabState extends ConsumerState<LogTab> {
     });
   }
 
-  ZonedInstant _now() =>
-      ZonedInstant.fromDateTime(ref.read(clockProvider).now());
-
-  void _snack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
+  void _snack(String message) => showAppSnack(context, message);
 
   // ---- date and time (LOG-1, TIME-4, TIME-5) ----
 
@@ -100,43 +94,13 @@ class _LogTabState extends ConsumerState<LogTab> {
   }
 
   Future<void> _pickDate(EntryDetail? draft, ZonedInstant current) async {
-    final now = _now();
-    final today = now.localDate.toDateTime();
-    final w = current.wallClock;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(w.year, w.month, w.day),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(today.year, today.month, today.day),
-    );
-    if (picked == null || !mounted) return;
-    final rules = ref.read(timeZoneRulesProvider);
-    final date = LocalDate.fromDateTime(picked);
-    final wanted = rules.fromWallClock(
-      DateTime(date.year, date.month, date.day, w.hour, w.minute),
-    );
-    if (LogRules.isFuture(wanted, now)) _snack(Strings.noFutureTimes);
-    await _setPerformedAt(draft, LogRules.withDate(current, date, rules, now));
+    final at = await pickEntryDate(context, ref, current);
+    if (at != null && mounted) await _setPerformedAt(draft, at);
   }
 
   Future<void> _pickTime(EntryDetail? draft, ZonedInstant current) async {
-    final w = current.wallClock;
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: w.hour, minute: w.minute),
-    );
-    if (picked == null || !mounted) return;
-    final now = _now();
-    final rules = ref.read(timeZoneRulesProvider);
-    final d = current.localDate;
-    final wanted = rules.fromWallClock(
-      DateTime(d.year, d.month, d.day, picked.hour, picked.minute),
-    );
-    if (LogRules.isFuture(wanted, now)) _snack(Strings.noFutureTimes);
-    await _setPerformedAt(
-      draft,
-      LogRules.withTime(current, picked.hour, picked.minute, rules, now),
-    );
+    final at = await pickEntryTime(context, ref, current);
+    if (at != null && mounted) await _setPerformedAt(draft, at);
   }
 
   // ---- steppers (LOG-2) ----

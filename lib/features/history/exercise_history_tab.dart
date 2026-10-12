@@ -1,0 +1,153 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/providers.dart';
+import '../../app/routes.dart';
+import '../../app/theme/app_theme.dart';
+import '../../app/theme/app_tokens.dart';
+import '../../core/strings.dart';
+import '../../data/providers.dart';
+import '../../domain/metrics.dart';
+import '../../domain/models/models.dart';
+import '../../shared/widgets/app_icon.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/icon_square_button.dart';
+import '../../shared/widgets/set_row.dart';
+
+/// Finished entries of one exercise, newest first (HIST-1), live.
+final exerciseHistoryProvider = StreamProvider.autoDispose
+    .family<List<EntryDetail>, String>(
+      (ref, exerciseId) => ref
+          .watch(entryRepositoryProvider)
+          .watchFinishedForExercise(exerciseId),
+    );
+
+/// The History tab (wireframes 8 and 19): one card per finished entry with
+/// date, time, `N sets · M reps`, the sets stacked and an edit button.
+class ExerciseHistoryTab extends ConsumerWidget {
+  const ExerciseHistoryTab({
+    super.key,
+    required this.exercise,
+    required this.onLogSet,
+  });
+
+  final Exercise exercise;
+
+  /// Switches to the Log tab (the empty state's "Log a set").
+  final VoidCallback onLogSet;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final entries = ref.watch(exerciseHistoryProvider(exercise.id)).value;
+    if (entries == null) return const SizedBox.shrink();
+    if (entries.isEmpty) {
+      return EmptyState(
+        icon: AppIcons.history,
+        title: Strings.historyEmptyTitle,
+        message: Strings.historyEmptyBody,
+        actionLabel: Strings.logASet,
+        actionIcon: null,
+        onAction: onLogSet,
+        bottomPadding: 60,
+      );
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.screen,
+        14,
+        AppSpace.screen,
+        AppSpace.screen,
+      ),
+      itemCount: entries.length,
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpace.md),
+      itemBuilder: (_, i) => HistoryEntryCard(entry: entries[i]),
+    );
+  }
+}
+
+/// One finished entry (wireframe 8 card). Also used by History (all).
+class HistoryEntryCard extends ConsumerWidget {
+  const HistoryEntryCard({super.key, required this.entry});
+
+  final EntryDetail entry;
+
+  // The edit button overlaps the card's padding as drawn (margin -8): a
+  // 44 dp square 6 dp below the top and 8 dp in from the right (inside
+  // the border). The time ends 2 dp left of it.
+  static const _editTop = 6.0;
+  static const _editRight = 8.0;
+  static const _timeRight = AppSize.iconButton + _editRight + 2 - 16;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final text = context.text;
+    final unit = ref.watch(currentSettingsProvider).weightUnit;
+    final numbers = ref.watch(numberFormatterProvider);
+    final dates = ref.watch(dateFormatterProvider);
+    final at = entry.entry.performedAt;
+    final sets = entry.setData;
+    final date = dates.entryDate(at.localDate);
+    final time = dates.time(
+      at,
+      force24h: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return Container(
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+        border: Border.all(color: t.line),
+      ),
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+            child: MergeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // The header row is 28 high (the 44 dp button minus its
+                  // -8 margins); the time ends 2 dp left of the button.
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 28),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text(date, style: text.cardTitle)),
+                        Padding(
+                          padding: const EdgeInsets.only(right: _timeRight),
+                          child: Text(time, style: text.monoSmall),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    Strings.setsAndReps(sets.length, totalReps(sets)),
+                    style: text.secondary,
+                  ),
+                  const SizedBox(height: AppSpace.xs),
+                  for (var i = 0; i < sets.length; i++)
+                    StackedSetRow(
+                      number: i + 1,
+                      text: numbers.set(sets[i].reps, sets[i].weightKg, unit),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            top: _editTop,
+            right: _editRight,
+            child: IconSquareButton(
+              icon: AppIcons.pencil,
+              iconSize: AppSize.iconSmall,
+              semanticLabel: Strings.editSession,
+              onPressed: () => context.push(Routes.editEntry(entry.entry.id)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
