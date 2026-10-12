@@ -1,0 +1,97 @@
+# Decisions, assumptions and open questions
+
+A living document. The agent MUST update it whenever it deviates from the spec, resolves an ambiguity, or finds a gap. Newest entries go at the bottom of each "Log" section with a date and the phase.
+
+## 1. Decided by the owner
+
+| # | Decision |
+|---|---|
+| D1 | Flutter, Android first, iOS maybe later. |
+| D2 | **Local only.** No cloud sync (not even planned for now), no accounts. Backup/restore via a JSON file is the safety net. |
+| D3 | Dark mode first; a light theme must exist and apply everywhere. |
+| D4 | Weights are stored in kg and displayed in the user's chosen unit (lb or kg). |
+| D5 | Timestamps are stored as an instant plus UTC offset. |
+| D6 | **Workout grouping:** consecutive finished entries more than 4 hours apart start a new workout. It only affects Home's "last workout" (Calendar is date-based). |
+| D7 | Sets are saved only on **Finish exercise**; until then they live as a **draft** (persisted immediately so nothing is lost). Drafts expire automatically after N days (default 3, setting 1 to 14), with the user asked what to do with them via the Home banner and sheet. |
+| D8 | **Exercises and categories are hidden, not deleted**; hidden items keep their history and can be restored (Settings > Hidden items). |
+| D9 | Entries (sessions) and sets can be edited and deleted from History, with a confirmation dialog for deleting a session. |
+| D10 | Steppers change by 1; values can be typed; weights accept up to 2 decimals. |
+| D11 | Rest timer starts automatically on "Add set", plays a sound when done, and keeps running in the background. |
+| D12 | The volume of an entry is the sum of reps x weight; the top set is the highest weight (ties: more reps). |
+| D13 | Import/Export is a **modal**, not a screen. |
+| D14 | Own export format (versioned JSON). The old-app migration is a separate one-off script, built later. |
+| D15 | The database starts empty. Preset exercises/categories come after the MVP. |
+| D16 | Ads (bottom banner) plus a paid "remove ads" purchase are planned for **after** the MVP. |
+| D17 | The app will be released publicly. |
+
+## 2. Assumptions made by the spec author (please confirm)
+
+| # | Assumption | Spec rule |
+|---|---|---|
+| A1 | Default weight unit follows the device region (US-like regions default to lb, otherwise kg). | UNIT-2 |
+| A2 | Length measurements follow the weight unit (cm with kg, inches with lb). | UNIT-8 |
+| A3 | Initial stepper values on the Log screen come from the last set of the exercise's last finished entry, else 0. | LOG-3 |
+| A4 | With several drafts, the Home banner shows the one that expires soonest, with "+k more". | DRAFT-5 |
+| A5 | Hiding a category keeps the exercises' category link; restoring the category re-links them. (This replaces an earlier statement in chat that restoring would not re-assign.) | EX-11 |
+| A6 | Exercise and category names are unique case-insensitively across hidden items too. | EX-2, EX-10 |
+| A7 | Exercise types in the MVP are "Reps & weight" and "Reps only" (as in the wireframe). Time/distance/cardio types come later. | EX-1 |
+| A8 | Weight is required for a body measurement; body fat and the extras are optional. Extras: Muscle mass %, Water %, Waist, Chest, Custom (name + unit). | BODY-2, BODY-3 |
+| A9 | The theme default is Dark (not System). | SET-1 |
+| A10 | The calendar offers months from the first entry through the current month + 3. | CAL-1 |
+| A11 | The Home share button shares a plain-text summary. | HOME-5 |
+| A12 | Discarding a draft needs a confirmation dialog (the wireframe sheet has none). | DRAFT-6 |
+| A13 | App is locked to portrait for the MVP. | CLAUDE.md |
+| A14 | Future date/times cannot be chosen when logging. | TIME-5 |
+
+## 3. Not wireframed
+
+Implement minimally, matching neighbouring screens, and note what you built here.
+
+- Date and time pickers (use the platform pickers, themed).
+- File picker and "save as" UI (system UI).
+- Notification permission prompt and the "background alerts are off" hint.
+- Snackbars / toasts after save, import, restore.
+- Inline validation errors for invalid numbers and duplicate names.
+- Unsaved-changes prompt when closing Edit session.
+- Draft Discard confirmation.
+- Editing and deleting a **body measurement** (BODY-6): tap a history card, open the Log form in edit mode with a Delete action behind a confirmation.
+- Routines: drawer item is disabled with a "Soon" tag; no screen. *(Built in Phase 0, under a "LATER" label as drawn.)*
+- App name, launch icon, splash screen.
+- Behaviour when the database fails to open.
+
+## 4. Open questions for the owner
+
+| # | Question | Needed by |
+|---|---|---|
+| Q1 | App name, application id (package), launch icon. Placeholders `com.example.workoutlog` until decided. | Phase 0 / 9 |
+| Q2 | Ads: which SDK (later), and whether the remove-ads purchase is a one-off or a subscription. | post-MVP |
+| Q3 | Privacy policy hosting (a public URL is required for the Play Store). | Phase 9 |
+| Q4 | Play Store: confirm current testing requirements for new developer accounts before planning a release date. | before release |
+| Q5 | Is the owner's historic **body weight** in kg or lb? (The old app labelled it lb.) Only matters for the later migration script. | migration |
+| Q6 | Backup reminders ("export every N weeks")? Valuable because there is no cloud copy. | post-MVP |
+| Q7 | UNIT-2: if the unit default is derived from the region on every read, changing the device region silently flips the unit. **Proposed:** detect once on first launch and persist it. | Phase 1 |
+| Q8 | LOG-3 + LOG-8: when a draft exists, where do the steppers start? **Proposed:** from the draft's last set; else the last finished entry's last set; else 0. | Phase 3 |
+| Q9 | TIME-5 says "when logging". **Proposed:** also block future date/times in Edit session and in Weight. | Phase 3 |
+| Q10 | IO-6: restoring a backup into a reinstall where the user already re-created "Bench Press" by hand yields "Bench Press (2)" and splits the history. Spec-compliant; confirm, or prefer merging by name? | Phase 7 |
+| Q11 | EXPORT_FORMAT wants `createdAt` with an offset, but the DB stores `created_at` as UTC ms only. **Proposed:** export with the device's current offset; imported entries get `created_at = finishedAt`. | Phase 7 |
+
+## 5. Deviations and findings log (agent fills this in)
+
+| Date | Phase | Rule / doc | What changed and why |
+|---|---|---|---|
+| 2026-10-12 | 0 | SCREENS.md numbering | The wireframe PDF (`docs/Workout Log – Dark wireframes v2.pdf`) is ordered differently from the `SCREENS.md` artboard numbers (e.g. PDF page 7 is Settings, #7 in SCREENS is Log). Screens are matched by title, not page number. |
+| 2026-10-12 | 0 | PRODUCT_SPEC TIMER-9 vs MVP_PLAN | TIMER-9 says the timer spike is in "Phase 7"; MVP_PLAN puts it in Phase 8 (Phase 7 is import/export). Following MVP_PLAN. *Proposal for the owner: fix the phase number in TIMER-9.* |
+| 2026-10-12 | 0 | SET-8 vs wireframe | SET-8 lists drawer items flat. The wireframe groups Routines under a "LATER" label and pins Settings at the bottom below a divider. Built per the wireframe (visuals precedence). |
+| 2026-10-12 | 0 | DATA_MODEL "Workout" | The 48-hour query window for Home could truncate a workout whose entries chain every <= 4 h for more than 48 h. Phase 1 will widen the window until a > 4 h gap is found (correct and still cheap). |
+| 2026-10-12 | 0 | Stack: go_router | Pinned to **17.5.x**, not 18.x. go_router 18 depends on `cupertino_ui`, which on Dart 3.12 forces `intl` 0.20.2 and conflicts with `intl` ^0.20.3. 18.0 only migrates to `material_ui` and raises the minimum SDK; no API change we rely on. Revisit when the Flutter SDK is upgraded. |
+| 2026-10-12 | 0 | Stack: icons | `lucide_icons_flutter` 3.x (Lucide 1.x icon set, outline, tree-shaken in release). |
+| 2026-10-12 | 0 | Stack: plugins timing | Only the packages needed now and in Phase 1 were added (riverpod, go_router, drift, drift_flutter, path_provider, intl, uuid, lucide). `file_picker`, `share_plus`, `audioplayers` and `flutter_local_notifications` are added in the phases that use them (3, 5, 7, 8), so no unused native plugins ship in between. `path_provider` is added because drift needs a database directory. |
+| 2026-10-12 | 0 | Fonts | Manrope ships only as a variable font on Google Fonts. Static 400/500/600/700 instances were cut with `fonttools varLib.instancer`, because Flutter does not reliably map `FontWeight` to a variable `wght` axis. JetBrains Mono 500 is the official static file. OFL texts are in `assets/fonts/`. |
+| 2026-10-12 | 0 | DESIGN_TOKENS light accent | Added token **`accentText`**: same as `accent` in dark; **`#4D6B00`** in light (5.3:1 on `raised`, 5.6:1 on `bg`, 6.1:1 on `surface`). The lime accent is 1.2:1 as text on light backgrounds. Used for stat values and accent-coloured text; the fill stays lime. All text tokens are checked for 4.5:1 in a unit test. |
+| 2026-10-12 | 0 | Release config | Placeholder application id `com.example.workoutlog` (Q1), label "Workout Log", portrait locked in the manifest and in `main.dart`, version `0.1.0+1`. Release APK verified: no `INTERNET` permission. |
+| 2026-10-12 | 0 | Navigation | All routes are nested under `/`, so going to a drawer screen builds [Home, Screen] and Android back returns to Home. Detail screens are pushed. Edit session lives at `/entries/:id/edit`. |
+| 2026-10-12 | 0 | Theme toggle | Settings already has the real Theme control; the choice is held in memory until the settings store lands (Phase 1/2). |
+
+## 6. Feature requests parked for later
+
+Routines; cardio/time/distance types; preset exercise library; backup reminders; ads and remove-ads purchase; iOS build; localisation; widgets; cloud sync (explicitly not planned).

@@ -1,0 +1,140 @@
+# Workout Log (working title)
+
+A local-first workout tracker for Android (iOS later), built with Flutter. Users create exercises and categories, log sets (reps and weight), and review history, a calendar, graphs and body measurements. It replaces an old, unmaintained app and is intended for public release.
+
+This file tells you how to work in this repo. The product itself is defined in `docs/`. Read this file fully, then the docs in the order below, before writing code.
+
+## Reading order
+
+1. `docs/PRODUCT_SPEC.md`: behaviour rules. **The source of truth for what the app does.**
+2. `docs/DATA_MODEL.md`: database schema and derived data.
+3. `docs/SCREENS.md`: screen inventory, states, navigation, and the mapping to the wireframes.
+4. `docs/DESIGN_TOKENS.md`: colours, type, spacing, components.
+5. `docs/EXPORT_FORMAT.md`: the backup file format.
+6. `docs/MVP_PLAN.md`: the phased build plan you will follow.
+7. `docs/DECISIONS.md`: decisions, assumptions, gaps. Keep it updated.
+8. `docs/OLD_APP_MIGRATION.md`: context only. **Not part of the MVP.**
+
+Precedence when sources disagree: behaviour comes from `PRODUCT_SPEC.md`; visuals come from the wireframes and `DESIGN_TOKENS.md`. Never silently resolve a conflict. Record it in `docs/DECISIONS.md` and continue with the precedence above.
+
+## Non-negotiables
+
+- **Local only.** No accounts, no cloud sync, no analytics, no crash-reporting SDKs, no network calls. The release manifest must not declare `INTERNET`. (Debug builds add it automatically; that is fine.)
+- **Ads and purchases are out of the MVP.** Do not add ad SDKs or billing. Keep screens free of anything that would block adding a bottom banner later (one shared scaffold, see Architecture).
+- **Dark first.** Dark is the default theme. Light is a full second token set and every screen must follow it.
+- **Weights are stored in kg**, always. The unit setting only changes display and input. See `PRODUCT_SPEC.md` section 2.
+- **Delete rules differ by kind.** Exercises and categories are **hidden, never deleted**. Entries (sessions) and sets are **hard-deleted after a confirmation dialog**.
+- **Sets are saved as a draft immediately and become real only on "Finish exercise".** See `PRODUCT_SPEC.md` sections 5 and 6.
+- **Do not copy the sample data from the wireframes.** Names, numbers and dates there are placeholders (some come from the owner's real history). The app starts empty.
+- **Do not reuse anything from the old app** (name, icon, strings, assets, downloadable exercise library).
+
+## Stack
+
+| Concern | Choice |
+|---|---|
+| Language / framework | Dart, Flutter (latest stable). Portrait only for the MVP. |
+| State management | `flutter_riverpod` |
+| Navigation | `go_router` (drawer shell + pushed routes; modals/sheets via `showModalBottomSheet` / `showDialog`) |
+| Database | `drift` on SQLite (`drift_flutter`, `drift_dev`, `build_runner`) |
+| IDs | `uuid` (v4, stored as text) |
+| Formatting / i18n | `intl` (device locale; strings in English only for the MVP but kept in one place) |
+| Files | `file_picker` (import, and "save as" on export), `share_plus` (Home share, export fallback) |
+| Sound / notifications | `audioplayers` (or `just_audio`) + `flutter_local_notifications` |
+| Charts | Custom `CustomPainter` (the wireframe's "lollipop" chart). Do not add a chart library unless a spike shows it is needed. |
+| Icons | One outline icon set with ~2px strokes. Lucide matches the wireframes best. |
+| Fonts | Manrope (UI) and JetBrains Mono (numbers), **bundled as assets**, not fetched at runtime. |
+| Lints | `flutter_lints` with the stricter options you can sustain; zero analyzer warnings. |
+
+Check pub.dev for current versions and API changes before using any package. If you deviate from this table, record why in `docs/DECISIONS.md`.
+
+## Commands
+
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs   # drift (and any other codegen)
+dart format .
+flutter analyze
+flutter test
+flutter run                                                 # connected Android device/emulator
+```
+
+Before declaring any task done: `dart format .`, `flutter analyze` (clean), `flutter test` (green).
+
+Check the release build has no network permission (aapt2 from the Android SDK build-tools):
+
+```bash
+flutter build apk --release
+aapt2 dump permissions build/app/outputs/flutter-apk/app-release.apk   # must not list INTERNET
+```
+
+## Gotchas (learned while building)
+
+- **go_router is pinned to 17.x**: 18.x conflicts with `intl` on Dart 3.12 (see `DECISIONS.md`). Don't bump it without upgrading Flutter.
+- **Tokens:** read colours with `context.tokens` and text styles with `context.text` (`lib/app/theme/app_theme.dart`). Spacing, radii and sizes are the constants `AppSpace`, `AppRadius` and `AppSize` in `app_tokens.dart`. For accent-coloured *text*, use `accentText`, never `accent`: the lime is unreadable on light backgrounds.
+- **Strings:** all UI text is in `lib/core/strings.dart` (`Strings.*`).
+- **Screens:** build every screen with `AppScaffold` (`lib/app/app_scaffold.dart`). Pick `leading: menu | back | close`; it handles the drawer, safe areas and the reserved bottom banner slot.
+- **Routes:** use `Routes.*` (`lib/app/routes.dart`), never string literals. Use `context.go` for drawer destinations and `context.push` for detail screens.
+- **Tests:** `test/helpers/pump_app.dart` pumps the whole app with a `FakeClock`. In tests, `containsSemantics` is deprecated; use `isSemantics`.
+- **Fonts:** Manrope weights are static instances. If you need another weight, instance it from the variable font (see README) and declare it in `pubspec.yaml`.
+- The wireframe PDF's page order is not the `SCREENS.md` numbering; match screens by title.
+
+## Architecture
+
+Feature-first, with a pure-Dart domain layer.
+
+```
+lib/
+  main.dart
+  app/            app widget, router, theme (tokens, light/dark), drawer shell, AppScaffold
+  core/           Clock, ids, units (UnitConverter), time/offset helpers, formatters (numbers, relative time)
+  data/           drift database, tables, DAOs, repositories, settings store
+  domain/         pure Dart: models, WorkoutGrouper, metrics (volume, top set), DraftPolicy,
+                  export/import (BackupService), validation
+  features/       home, exercises, categories, logging, history, graph,
+                  tools/{history_all,calendar,weight,import_export}, settings
+  shared/widgets/ SegmentedTabs, PillChip, AppCard, SetRow, StepperCard, EmptyState,
+                  AppBottomSheet, ConfirmDialog, StatTile, LolliChart, ...
+test/             mirrors lib/
+```
+
+Rules:
+
+- `domain/` and `core/` import **no Flutter and no drift**. They take and return plain Dart objects, so they are fast to unit test.
+- UI never talks to drift directly. Widgets read Riverpod providers that wrap repositories.
+- All "now" values come from an injected `Clock`. Never call `DateTime.now()` outside `Clock`'s default implementation.
+- All screens are built inside `AppScaffold`, which is the single place that owns safe-area padding and the (future) bottom banner slot.
+- One source of truth for tokens: `app/theme`. No hard-coded colours, radii or text styles in feature code.
+- Keep widgets small. Extract shared pieces into `shared/widgets` the second time you need them.
+
+## Conventions
+
+- Dart: null-safe, `final` by default, prefer immutable models (records or small classes), `const` constructors where possible.
+- Names: the **domain terms** in `PRODUCT_SPEC.md` section 1 are canonical (Exercise, Entry, Set, Workout, Draft). The UI says "session" for an Entry on exercise screens and "workout" for the derived Workout on Home.
+- Database: UUID text primary keys, UTC epoch milliseconds plus a UTC offset for instants, kg for weights. Never edit a shipped migration.
+- Money-path logic (units, grouping, drafts, import) must have unit tests before UI is built on it.
+- Strings: user-facing text lives in one place (a `strings.dart` or ARB), not scattered through widgets.
+- Accessibility: 44x44 minimum touch targets, semantic labels on icon-only buttons, text must survive a 1.3x font scale without clipping, contrast per `DESIGN_TOKENS.md`.
+- Commits: small and conventional (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`). One phase of `MVP_PLAN.md` may span several commits.
+
+## Testing requirements
+
+- **Unit tests** (mandatory): unit conversion and rounding, input parsing, workout grouping, volume / top set / graph metrics, relative-time formatting, draft expiry, export/import round-trip and idempotency, validation.
+- **Database tests**: drift with `NativeDatabase.memory()`; repositories and DAO queries; constraint behaviour (unique names, cascade deletes).
+- **Widget tests**: every empty state, the Log screen flow (add set, finish), the draft banner, the settings controls.
+- **Integration test**: the main happy path from empty state to a finished exercise visible on Home, History and Calendar.
+- Seed tool (debug only): can generate about 3,000 entries and 12,000 sets for performance checks. Lists must be lazy (`ListView.builder`) and queries indexed.
+
+## Workflow
+
+- Follow `docs/MVP_PLAN.md` one phase at a time. At the end of each phase: run the checks, write a short summary (what is done, what deviates, what is next), update `docs/DECISIONS.md`, then stop for review.
+- If something in the spec is ambiguous or missing, list it under "Open questions" in `docs/DECISIONS.md` and pick the simplest option that is easy to change. Do not invent features.
+- Anything not covered by a wireframe is listed in `docs/DECISIONS.md` under "Not wireframed". Implement it minimally and consistently with neighbouring screens.
+- Keep this file current: when you add a command, convention or gotcha that future sessions need, add it here.
+
+## Do not
+
+- Add dependencies that are not needed, or any that phone home.
+- Store or log health data (body weight, body fat) anywhere outside the local database and the user's own export file.
+- Add Firebase, Play Services analytics, ad SDKs, or in-app purchase libraries.
+- Change the export format's meaning without bumping `schemaVersion` (see `docs/EXPORT_FORMAT.md`).
+- Build the old-app migration into the app. A separate script will be written later.
