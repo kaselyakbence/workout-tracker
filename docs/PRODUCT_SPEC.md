@@ -20,7 +20,7 @@ Visuals are defined by the wireframes and `DESIGN_TOKENS.md`. Screens and states
 ## 2. Units
 
 - **UNIT-1** Weights are stored as kilograms (`double`) everywhere, always.
-- **UNIT-2** Setting `weightUnit` is `kg` or `lb`. Default is derived from the device region (imperial regions such as US default to `lb`, otherwise `kg`). **[assumption]**
+- **UNIT-2** Setting `weightUnit` is `kg` or `lb`. Default is `kg` (owner decision D18).
 - **UNIT-3** Conversion uses exactly `1 lb = 0.45359237 kg`.
 - **UNIT-4** Display rounding: round to 2 decimals (half up) and strip trailing zeros, e.g. `88`, `112.5`, `63.55`. Totals (such as "lb lifted") are rounded to a whole number and use locale thousands separators.
 - **UNIT-5** Input: the user can type decimals with `.` or `,`, at most 2 decimal places; reps are integers; negatives are rejected; weight MAY be `0` (bodyweight); sanity maximum 9999. Invalid input shows an inline error and blocks the action.
@@ -111,7 +111,7 @@ The Log screen (tab "Log" of an exercise) is where entries are created.
 - **GRAPH-3** Default range: the last 3 months ending today. Both dates are editable.
 - **GRAPH-4** Stat tiles: **Best** (max of the metric over the range) and **Sessions** (number of points).
 - **GRAPH-5** No points in range: show "No data" inside the empty chart (see wireframe) with the stats showing `–` and `0`.
-- **GRAPH-6** If more than about 30 points, the chart widens and scrolls horizontally.
+- **GRAPH-6** Each point gets a slot of at least 16 dp (the 14 dp dot plus a gap), so dots never overlap. When the points don't fit, the chart widens and scrolls horizontally, opening at the newest end (owner decision D25; about 17 points on a 390 dp phone).
 - **GRAPH-7** Chart values respect the unit setting.
 
 ## 10. Home and workout grouping
@@ -166,7 +166,7 @@ Format details are in `EXPORT_FORMAT.md`.
 - **IO-3** **Import:** "Choose file..." leads to a **preview** (counts of what the file contains and how many are new vs already present). Nothing changes until the user taps Import.
 - **IO-4** Import is **idempotent and non-destructive**: items are matched by `id`; existing ids are skipped, never overwritten. Importing the same file twice changes nothing the second time.
 - **IO-5** Import is **atomic**: one transaction; any validation failure aborts with a clear message and no partial data.
-- **IO-6** Name clashes with a different id (exercise or category with the same name, case-insensitive) are imported with a suffix (` (2)`, ` (3)`...) so uniqueness holds. **[assumption]**
+- **IO-6** Name clashes with a different id (an exercise or category with the same name, case-insensitive) are **merged by name**: the imported item's entries (or exercises) are attached to the existing item and no duplicate is created (owner decision D23). Where a merge cannot be done safely (for example, two exercises of different types), Phase 7 brings the case to the owner before choosing.
 - **IO-7** Files from a newer major `schemaVersion` than the app supports are refused with an explanatory message.
 
 ## 15. Formatting rules

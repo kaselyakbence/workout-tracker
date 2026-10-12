@@ -77,7 +77,7 @@ Expected: deltas -0.7 / -1.3 (weight) and -2 / +1 (body fat); graph latest 63.5 
 
 ## Profile `log` (screen 7, Log sets)
 
-`base`, but Bench Press's draft is created **Mon 12 Oct 2026, 17:00** so the date/time chips read `12/10/2026` and `17:00`. Open Bench Press > Log: sets 8x88, 8x88, 6x88 are in "This session"; stepper values 8 and 88 (from the last set).
+`base`, but Bench Press's draft is created **Mon 12 Oct 2026, 17:00** so the date/time chips read `12/10/2026` and `17:00`. Open Bench Press > Log: sets 8x88, 8x88, 6x88 are in "This session"; stepper values 6 and 88 (from the draft's last set, LOG-3 / D21).
 
 ## Profile `graph` (screen 9, Exercise graph)
 
