@@ -1,0 +1,77 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../features/categories/categories_screen.dart';
+import '../features/exercises/edit_exercise_screen.dart';
+import '../features/exercises/exercise_detail_screen.dart';
+import '../features/exercises/exercises_screen.dart';
+import '../features/history/edit_session_screen.dart';
+import '../features/home/home_screen.dart';
+import '../features/settings/hidden_items_screen.dart';
+import '../features/settings/settings_screen.dart';
+import '../features/tools/calendar/calendar_screen.dart';
+import '../features/tools/history_all/history_all_screen.dart';
+import '../features/tools/tools_screen.dart';
+import '../features/tools/weight/weight_screen.dart';
+import 'routes.dart';
+
+/// The app router.
+///
+/// Every route is nested under Home, so `context.go('/exercises')` builds
+/// the stack [Home, Exercises] and Android back returns to Home, as drawer
+/// apps usually do. Detail screens are nested under their parent and opened
+/// with `context.push`. (React analogy: nested `<Route>`s, where the
+/// URL path decides the page stack.)
+final routerProvider = Provider<GoRouter>((ref) {
+  final router = GoRouter(routes: appRoutes);
+  ref.onDispose(router.dispose);
+  return router;
+});
+
+final appRoutes = <RouteBase>[
+  GoRoute(
+    path: Routes.home,
+    builder: (_, _) => const HomeScreen(),
+    routes: [
+      GoRoute(
+        path: 'exercises',
+        builder: (_, _) => const ExercisesScreen(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (_, s) =>
+                ExerciseDetailScreen(exerciseId: s.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (_, s) =>
+                    EditExerciseScreen(exerciseId: s.pathParameters['id']!),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(path: 'categories', builder: (_, _) => const CategoriesScreen()),
+      GoRoute(
+        path: 'tools',
+        builder: (_, _) => const ToolsScreen(),
+        routes: [
+          GoRoute(path: 'history', builder: (_, _) => const HistoryAllScreen()),
+          GoRoute(path: 'calendar', builder: (_, _) => const CalendarScreen()),
+          GoRoute(path: 'weight', builder: (_, _) => const WeightScreen()),
+        ],
+      ),
+      GoRoute(
+        path: 'settings',
+        builder: (_, _) => const SettingsScreen(),
+        routes: [
+          GoRoute(path: 'hidden', builder: (_, _) => const HiddenItemsScreen()),
+        ],
+      ),
+      GoRoute(
+        path: 'entries/:id/edit',
+        builder: (_, s) => EditSessionScreen(entryId: s.pathParameters['id']!),
+      ),
+    ],
+  ),
+];

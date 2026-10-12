@@ -1,0 +1,194 @@
+import 'package:flutter/material.dart';
+
+/// Colour tokens from DESIGN_TOKENS.md, one instance per theme mode.
+///
+/// Feature code reads these through `context.tokens` and never hard-codes
+/// colours. (React analogy: a typed theme object provided via context.)
+@immutable
+class AppTokens extends ThemeExtension<AppTokens> {
+  const AppTokens({
+    required this.bg,
+    required this.surface,
+    required this.surfaceDeep,
+    required this.raised,
+    required this.line,
+    required this.lineStrong,
+    required this.lineDashed,
+    required this.text,
+    required this.muted,
+    required this.mutedDim,
+    required this.accent,
+    required this.onAccent,
+    required this.accentText,
+    required this.dangerText,
+    required this.dangerLine,
+    required this.scrim,
+  });
+
+  final Color bg;
+  final Color surface;
+  final Color surfaceDeep;
+  final Color raised;
+  final Color line;
+  final Color lineStrong;
+  final Color lineDashed;
+  final Color text;
+  final Color muted;
+  final Color mutedDim;
+
+  /// Fill and outline colour for primary actions, selections and charts.
+  final Color accent;
+  final Color onAccent;
+
+  /// Accent used as a *text* colour (stat values, highlighted numbers).
+  /// Same as [accent] in dark mode; a darker shade in light mode, where the
+  /// lime fails contrast as text (see DECISIONS.md).
+  final Color accentText;
+  final Color dangerText;
+  final Color dangerLine;
+  final Color scrim;
+
+  static const dark = AppTokens(
+    bg: Color(0xFF0E0F11),
+    surface: Color(0xFF17191C),
+    surfaceDeep: Color(0xFF14161A),
+    raised: Color(0xFF222629),
+    line: Color(0xFF2A2F36),
+    lineStrong: Color(0xFF3A4048),
+    lineDashed: Color(0xFF5A626C),
+    text: Color(0xFFECEDEF),
+    muted: Color(0xFF9BA1AA),
+    mutedDim: Color(0xFF7B828C),
+    accent: Color(0xFFC8F25C),
+    onAccent: Color(0xFF0E0F11),
+    accentText: Color(0xFFC8F25C),
+    dangerText: Color(0xFFFF9A8F),
+    dangerLine: Color(0xFF5A3B3B),
+    scrim: Color(0xA8000000), // ~0.66
+  );
+
+  static const light = AppTokens(
+    bg: Color(0xFFF4F5F2),
+    surface: Color(0xFFFFFFFF),
+    surfaceDeep: Color(0xFFECEEE9),
+    raised: Color(0xFFECEEE9),
+    line: Color(0xFFD9DCD6),
+    lineStrong: Color(0xFFC4C8C1),
+    lineDashed: Color(0xFF9AA09A),
+    text: Color(0xFF16181A),
+    muted: Color(0xFF5C636B),
+    mutedDim: Color(0xFF7A8089),
+    accent: Color(0xFFC8F25C),
+    onAccent: Color(0xFF0E0F11),
+    accentText: Color(0xFF4D6B00),
+    dangerText: Color(0xFFB3261E),
+    dangerLine: Color(0xFFE2B5B0),
+    scrim: Color(0x66000000), // 0.40
+  );
+
+  @override
+  AppTokens copyWith({
+    Color? bg,
+    Color? surface,
+    Color? surfaceDeep,
+    Color? raised,
+    Color? line,
+    Color? lineStrong,
+    Color? lineDashed,
+    Color? text,
+    Color? muted,
+    Color? mutedDim,
+    Color? accent,
+    Color? onAccent,
+    Color? accentText,
+    Color? dangerText,
+    Color? dangerLine,
+    Color? scrim,
+  }) {
+    return AppTokens(
+      bg: bg ?? this.bg,
+      surface: surface ?? this.surface,
+      surfaceDeep: surfaceDeep ?? this.surfaceDeep,
+      raised: raised ?? this.raised,
+      line: line ?? this.line,
+      lineStrong: lineStrong ?? this.lineStrong,
+      lineDashed: lineDashed ?? this.lineDashed,
+      text: text ?? this.text,
+      muted: muted ?? this.muted,
+      mutedDim: mutedDim ?? this.mutedDim,
+      accent: accent ?? this.accent,
+      onAccent: onAccent ?? this.onAccent,
+      accentText: accentText ?? this.accentText,
+      dangerText: dangerText ?? this.dangerText,
+      dangerLine: dangerLine ?? this.dangerLine,
+      scrim: scrim ?? this.scrim,
+    );
+  }
+
+  @override
+  AppTokens lerp(AppTokens? other, double t) {
+    if (other == null) return this;
+    Color l(Color a, Color b) => Color.lerp(a, b, t)!;
+    return AppTokens(
+      bg: l(bg, other.bg),
+      surface: l(surface, other.surface),
+      surfaceDeep: l(surfaceDeep, other.surfaceDeep),
+      raised: l(raised, other.raised),
+      line: l(line, other.line),
+      lineStrong: l(lineStrong, other.lineStrong),
+      lineDashed: l(lineDashed, other.lineDashed),
+      text: l(text, other.text),
+      muted: l(muted, other.muted),
+      mutedDim: l(mutedDim, other.mutedDim),
+      accent: l(accent, other.accent),
+      onAccent: l(onAccent, other.onAccent),
+      accentText: l(accentText, other.accentText),
+      dangerText: l(dangerText, other.dangerText),
+      dangerLine: l(dangerLine, other.dangerLine),
+      scrim: l(scrim, other.scrim),
+    );
+  }
+}
+
+/// Spacing scale (DESIGN_TOKENS "Shape, spacing, size"). Theme-independent.
+abstract final class AppSpace {
+  static const double xxs = 4;
+  static const double xs = 8;
+  static const double sm = 10;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 20;
+  static const double xxl = 24;
+
+  /// Horizontal screen padding.
+  static const double screen = 20;
+}
+
+/// Corner radii. Theme-independent.
+abstract final class AppRadius {
+  static const double iconButton = 12;
+  static const double input = 12;
+  static const double segmentInner = 12;
+  static const double button = 16;
+  static const double card = 16;
+  static const double statTile = 16;
+  static const double tile = 18;
+  static const double fab = 20;
+  static const double chip = 22;
+  static const double sheet = 24;
+  static const double dialog = 24;
+}
+
+/// Fixed sizes. Theme-independent.
+abstract final class AppSize {
+  static const double minTouch = 44;
+  static const double appBarHeight = 64;
+  static const double iconButton = 44;
+  static const double icon = 22;
+  static const double iconSmall = 18;
+  static const double primaryButtonHeight = 54;
+  static const double drawerWidth = 304;
+  static const double fab = 60;
+  static const double chipHeight = 36;
+  static const double emptyIcon = 96;
+}
