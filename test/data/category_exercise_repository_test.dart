@@ -1,0 +1,243 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/domain/errors.dart';
+import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/domain/validation/names.dart';
+
+import '../helpers/test_db.dart';
+
+void main() {
+  late TestRepos r;
+
+  setUp(() => r = TestRepos());
+
+  Matcher duplicate({required bool hidden}) => throwsA(
+    isA<DuplicateNameException>().having(
+      (e) => e.clashesWithHidden,
+      'clashesWithHidden',
+      hidden,
+    ),
+  );
+
+  group('categories (EX-10, EX-11, EX-13)', () {
+    test('create trims and lists alphabetically', () async {
+      await r.categories.create('  Legs ');
+      await r.categories.create('abs');
+      await r.categories.create('Chest');
+      final names = [
+        for (final c in await r.categories.watchVisible().first) c.name,
+      ];
+      expect(names, ['abs', 'Chest', 'Legs']);
+    });
+
+    test('names are unique case-insensitively, including hidden', () async {
+      final legs = await r.categories.create('Legs');
+      await expectLater(r.categories.create('LEGS'), duplicate(hidden: false));
+      await r.categories.setHidden(legs.id, hidden: true);
+      await expectLater(r.categories.create('legs '), duplicate(hidden: true));
+    });
+
+    test('rename: own name in another case is fine, a clash is not', () async {
+      final legs = await r.categories.create('Legs');
+      await r.categories.create('Back');
+      await r.categories.rename(legs.id, 'LEGS');
+      expect((await r.categories.byId(legs.id))!.name, 'LEGS');
+      await expectLater(
+        r.categories.rename(legs.id, 'back'),
+        duplicate(hidden: false),
+      );
+    });
+
+    test('invalid names', () async {
+      await expectLater(
+        r.categories.create('  '),
+        throwsA(isA<InvalidNameException>()),
+      );
+      await expectLater(
+        r.categories.create('x' * (NameRules.categoryMaxLength + 1)),
+        throwsA(isA<InvalidNameException>()),
+      );
+    });
+
+    test('hide and restore move a category between lists', () async {
+      final c = await r.categories.create('Abs');
+      await r.categories.setHidden(c.id, hidden: true);
+      expect(await r.categories.watchVisible().first, isEmpty);
+      expect((await r.categories.watchHidden().first).single.id, c.id);
+      await r.categories.setHidden(c.id, hidden: false);
+      expect((await r.categories.watchVisible().first).single.id, c.id);
+    });
+
+    test('counts only visible exercises', () async {
+      final chest = await r.categories.create('Chest');
+      await r.categories.create('Empty');
+      await r.exercises.create(name: 'Bench', categoryId: chest.id);
+      final fly = await r.exercises.create(name: 'Fly', categoryId: chest.id);
+      await r.exercises.create(name: 'Dips', categoryId: chest.id);
+      await r.exercises.setHidden(fly.id, hidden: true);
+      final counts = {
+        for (final c in await r.categories.watchVisibleWithCounts().first)
+          c.category.name: c.exerciseCount,
+      };
+      expect(counts, {'Chest': 2, 'Empty': 0});
+    });
+
+    test(
+      'hidden category: exercises show without it; restore re-links',
+      () async {
+        final chest = await r.categories.create('Chest');
+        final bench = await r.exercises.create(
+          name: 'Bench',
+          categoryId: chest.id,
+        );
+        await r.categories.setHidden(chest.id, hidden: true);
+
+        var summary = (await r.exercises.watchSummaries().first).single;
+        expect(summary.category, isNull);
+        // The link is kept (EX-11).
+        expect((await r.exercises.byId(bench.id))!.categoryId, chest.id);
+
+        await r.categories.setHidden(chest.id, hidden: false);
+        summary = (await r.exercises.watchSummaries().first).single;
+        expect(summary.category?.id, chest.id);
+      },
+    );
+  });
+
+  group('exercises (EX-1..EX-8)', () {
+    test('create with defaults', () async {
+      final x = await r.exercises.create(name: ' Bench Press ');
+      expect(x.name, 'Bench Press');
+      expect(x.type, ExerciseType.repsWeight);
+      expect(x.categoryId, isNull);
+      expect(x.hidden, isFalse);
+      expect(x.createdAtMillis, r.clock.now().millisecondsSinceEpoch);
+    });
+
+    test('unique across hidden ones, with the hidden flag (EX-2)', () async {
+      final x = await r.exercises.create(name: 'Bench Press');
+      await expectLater(
+        r.exercises.create(name: 'bench press'),
+        duplicate(hidden: false),
+      );
+      await r.exercises.setHidden(x.id, hidden: true);
+      await expectLater(
+        r.exercises.create(name: 'BENCH PRESS'),
+        duplicate(hidden: true),
+      );
+    });
+
+    test('name length limit', () async {
+      await r.exercises.create(name: 'x' * NameRules.exerciseMaxLength);
+      await expectLater(
+        r.exercises.create(name: 'y' * (NameRules.exerciseMaxLength + 1)),
+        throwsA(isA<InvalidNameException>()),
+      );
+    });
+
+    test('unknown category is rejected', () async {
+      await expectLater(
+        r.exercises.create(name: 'X', categoryId: 'nope'),
+        throwsA(isA<NotFoundException>()),
+      );
+    });
+
+    test('update renames and re-categorises; type never changes', () async {
+      final legs = await r.categories.create('Legs');
+      final x = await r.exercises.create(
+        name: 'Squat',
+        type: ExerciseType.repsOnly,
+      );
+      await r.exercises.update(x.id, name: 'Air Squat', categoryId: legs.id);
+      final updated = (await r.exercises.byId(x.id))!;
+      expect(updated.name, 'Air Squat');
+      expect(updated.categoryId, legs.id);
+      expect(updated.type, ExerciseType.repsOnly);
+      await r.exercises.update(x.id, name: 'Air Squat', categoryId: null);
+      expect((await r.exercises.byId(x.id))!.categoryId, isNull);
+    });
+
+    test(
+      'hidden exercises leave the list and come back (EX-5, EX-6)',
+      () async {
+        final x = await r.exercises.create(name: 'Bench');
+        await r.exercises.setHidden(x.id, hidden: true);
+        expect(await r.exercises.watchSummaries().first, isEmpty);
+        expect((await r.exercises.watchHidden().first).single.id, x.id);
+        await r.exercises.setHidden(x.id, hidden: false);
+        expect(
+          (await r.exercises.watchSummaries().first).single.exercise.id,
+          x.id,
+        );
+      },
+    );
+
+    test('list order, last completed and top set (EX-8)', () async {
+      final bench = await r.exercises.create(name: 'Bench');
+      final curl = await r.exercises.create(name: 'curl');
+      await r.exercises.create(name: 'Zercher'); // never logged
+      await r.exercises.create(name: 'Abs roll'); // never logged
+      final pushups = await r.exercises.create(
+        name: 'Pushups',
+        type: ExerciseType.repsOnly,
+      );
+
+      Future<void> log(String id, DateTime when, List<SetData> sets) async {
+        final at0 = at(when.year, when.month, when.day, when.hour);
+        for (final s in sets) {
+          await r.entries.addDraftSet(exerciseId: id, set: s, performedAt: at0);
+        }
+        await r.entries.finishDraft((await r.entries.draftFor(id))!.entry.id);
+      }
+
+      // Older bench session has the heavier set; the latest one counts.
+      await log(bench.id, DateTime(2026, 9, 1, 10), const [
+        SetData(reps: 5, weightKg: 100),
+      ]);
+      await log(bench.id, DateTime(2026, 10, 10, 10), const [
+        SetData(reps: 8, weightKg: 60),
+        SetData(reps: 10, weightKg: 60),
+        SetData(reps: 12, weightKg: 50),
+      ]);
+      await log(curl.id, DateTime(2026, 10, 11, 10), const [
+        SetData(reps: 10, weightKg: 12),
+      ]);
+      await log(pushups.id, DateTime(2026, 10, 1, 10), const [
+        SetData(reps: 20),
+        SetData(reps: 25),
+      ]);
+      // A newer draft must not count (DRAFT-3).
+      await r.entries.addDraftSet(
+        exerciseId: bench.id,
+        set: const SetData(reps: 1, weightKg: 200),
+        performedAt: at(2026, 10, 12, 9),
+      );
+
+      final list = await r.exercises.watchSummaries().first;
+      expect(
+        [for (final s in list) s.exercise.name],
+        ['curl', 'Bench', 'Pushups', 'Abs roll', 'Zercher'],
+      );
+      final b = list[1];
+      expect(b.lastCompleted, at(2026, 10, 10, 10));
+      expect(b.topSet, const SetData(reps: 10, weightKg: 60));
+      expect(list[2].topSet, const SetData(reps: 25));
+      expect(list[3].lastCompleted, isNull);
+      expect(list[3].topSet, isNull);
+    });
+
+    test('summaries stream re-emits after a change', () async {
+      final stream = r.exercises.watchSummaries();
+      final names = stream.map((l) => [for (final s in l) s.exercise.name]);
+      final expectation = expectLater(
+        names,
+        emitsInOrder([
+          <String>[],
+          ['Bench'],
+        ]),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await r.exercises.create(name: 'Bench');
+      await expectation;
+    });
+  });
+}

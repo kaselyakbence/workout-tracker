@@ -1,0 +1,52 @@
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/core/time.dart';
+import 'package:workoutlog/data/database/app_database.dart';
+import 'package:workoutlog/data/repositories/drift_body_measurement_repository.dart';
+import 'package:workoutlog/data/repositories/drift_category_repository.dart';
+import 'package:workoutlog/data/repositories/drift_entry_repository.dart';
+import 'package:workoutlog/data/repositories/drift_exercise_repository.dart';
+import 'package:workoutlog/data/repositories/drift_settings_repository.dart';
+
+import 'fake_clock.dart';
+
+/// A fresh in-memory database, closed after the test.
+AppDatabase openTestDb() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  return db;
+}
+
+/// All repositories over one in-memory database and a shared fake clock.
+class TestRepos {
+  TestRepos({DateTime? now})
+    : db = openTestDb(),
+      clock = FakeClock(now ?? DateTime.utc(2026, 10, 12, 17)) {
+    categories = DriftCategoryRepository(db, clock);
+    exercises = DriftExerciseRepository(db, clock);
+    entries = DriftEntryRepository(db, clock);
+    body = DriftBodyMeasurementRepository(db);
+    settings = DriftSettingsRepository(db);
+  }
+
+  final AppDatabase db;
+  final FakeClock clock;
+  late final DriftCategoryRepository categories;
+  late final DriftExerciseRepository exercises;
+  late final DriftEntryRepository entries;
+  late final DriftBodyMeasurementRepository body;
+  late final DriftSettingsRepository settings;
+}
+
+/// An instant at the given UTC wall time with an offset (default UTC).
+ZonedInstant at(
+  int y,
+  int m,
+  int d, [
+  int h = 0,
+  int min = 0,
+  int offset = 0,
+]) =>
+    ZonedInstant(DateTime.utc(y, m, d, h, min).millisecondsSinceEpoch, offset);
