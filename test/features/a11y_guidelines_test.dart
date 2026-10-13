@@ -7,6 +7,7 @@ import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/settings/theme_preference.dart';
 
 import '../domain/backup_test.dart' show fixture;
+import '../helpers/a11y.dart';
 import '../helpers/fake_backup_files.dart';
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -137,6 +138,7 @@ void main() {
         await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(activatableButtonGuideline));
         handle.dispose();
       });
     }
@@ -164,6 +166,7 @@ void main() {
         await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(activatableButtonGuideline));
         handle.dispose();
       });
     }
@@ -181,6 +184,7 @@ void main() {
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(activatableButtonGuideline));
       handle.dispose();
     });
   }
@@ -209,6 +213,7 @@ void main() {
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(activatableButtonGuideline));
       handle.dispose();
     });
   }

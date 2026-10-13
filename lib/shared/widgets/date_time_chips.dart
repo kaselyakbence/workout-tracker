@@ -71,6 +71,7 @@ class DateChip extends StatelessWidget {
     return Semantics(
       button: true,
       label: semanticLabel,
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         color: t.surface,

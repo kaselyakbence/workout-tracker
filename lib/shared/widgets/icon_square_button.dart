@@ -55,6 +55,7 @@ class IconSquareButton extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: semanticLabel,
+      onTap: onPressed,
       excludeSemantics: true,
       child: Material(
         color: style == IconSquareStyle.filled ? t.surface : Colors.transparent,

@@ -52,6 +52,7 @@ class StepperCard extends StatelessWidget {
           Semantics(
             button: true,
             label: valueSemanticLabel,
+            onTap: onTapValue,
             excludeSemantics: true,
             child: InkWell(
               onTap: onTapValue,
@@ -120,6 +121,7 @@ class _StepButton extends StatelessWidget {
       button: true,
       enabled: onPressed != null,
       label: label,
+      onTap: onPressed,
       excludeSemantics: true,
       child: Material(
         color: Colors.transparent,

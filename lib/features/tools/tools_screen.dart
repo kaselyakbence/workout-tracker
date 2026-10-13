@@ -82,9 +82,9 @@ class _ToolTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.toolTile),
       side: BorderSide(color: t.line),
     );
-    return Semantics(
-      button: true,
-      child: MergeSemantics(
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
         child: Material(
           color: t.surface,
           shape: shape,

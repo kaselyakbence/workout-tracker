@@ -8,6 +8,7 @@ import 'package:workoutlog/app/services/alert_sound.dart';
 import 'package:workoutlog/app/services/backup_files.dart';
 import 'package:workoutlog/app/services/share_service.dart';
 import 'package:workoutlog/app/services/timer_notifications.dart';
+import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/data/providers.dart';
 
@@ -29,6 +30,8 @@ Future<ProviderContainer> pumpApp(
   FakeShareService? share,
   FakeBackupFiles? files,
   FakeTimerNotifier? notifier,
+  String locale = 'en_GB',
+  TimeZoneRules? zone,
 }) async {
   // Phone-sized viewport (the wireframe's 390 x 844) unless the test set
   // its own size; the framework default is 800 x 600.
@@ -44,10 +47,13 @@ Future<ProviderContainer> pumpApp(
         clock ?? FakeClock(DateTime(2026, 10, 12, 17)),
       ),
       appDatabaseProvider.overrideWithValue(database),
-      appLocaleProvider.overrideWithValue('en_GB'),
+      appLocaleProvider.overrideWithValue(locale),
+      if (zone != null) timeZoneRulesProvider.overrideWithValue(zone),
       alertSoundProvider.overrideWithValue(sound ?? FakeAlertSound()),
       shareServiceProvider.overrideWithValue(share ?? FakeShareService()),
       backupFilesProvider.overrideWithValue(files ?? FakeBackupFiles()),
+      // Backup work runs inline (isolates don't finish in fake async).
+      backgroundRunnerProvider.overrideWithValue(_inline),
       timerNotifierProvider.overrideWithValue(notifier ?? FakeTimerNotifier()),
       if (location != null) initialLocationProvider.overrideWithValue(location),
     ],
@@ -85,3 +91,5 @@ void useTallView(WidgetTester tester) {
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
 }
+
+Future<T> _inline<T>(T Function() work) async => work();

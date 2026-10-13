@@ -1,0 +1,109 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/bootstrap.dart';
+import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/core/units.dart';
+import 'package:workoutlog/data/database/app_database.dart';
+import 'package:workoutlog/domain/models/models.dart';
+
+import '../helpers/fake_clock.dart';
+import '../helpers/pump_app.dart';
+import '../helpers/test_db.dart';
+import 'history_test.dart' show finished;
+import 'home_test.dart' show seedDraft, seedSampleWorkout;
+
+/// Phase 8 audit: every screen at 360 and 412 dp, at 1.0× and 1.3× text,
+/// with data, has no overflow. Phases 4 to 7 sweep their own screens in
+/// more states; this adds the Phase 2 and 3 screens and the startup error.
+void main() {
+  Future<({String exercise, String entry})> seed(TestRepos r) async {
+    await r.settings.setWeightUnit(WeightUnit.lb);
+    await seedSampleWorkout(r);
+    final chest = await r.categories.create('Shoulders and upper chest');
+    final bench = await r.exercises.create(
+      name: 'Incline Dumbbell Bench Press With A Long Name',
+      categoryId: chest.id,
+    );
+    final entry = await finished(r, bench, at(2026, 10, 10, 16, 30, 120), [
+      const SetData(reps: 12, weightKg: 102.5),
+      const SetData(reps: 10, weightKg: 1000),
+    ]);
+    await seedDraft(r, DateTime(2026, 10, 11, 17));
+    final hidden = await r.exercises.create(name: 'Decline Pushup');
+    await r.exercises.setHidden(hidden.id, hidden: true);
+    final forearm = await r.categories.create('Forearm');
+    await r.categories.setHidden(forearm.id, hidden: true);
+    return (exercise: bench.id, entry: entry);
+  }
+
+  for (final width in const [360.0, 412.0]) {
+    for (final scale in const [1.0, 1.3]) {
+      for (final screen in const [
+        'Home',
+        'Drawer',
+        'Exercises',
+        'Categories',
+        'Settings',
+        'Hidden items',
+        'Exercise',
+        'Edit exercise',
+        'Edit session',
+      ]) {
+        testWidgets('$screen at ${width.toInt()} dp, ${scale}x text', (
+          tester,
+        ) async {
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          tester.view.physicalSize = Size(width * 3, 780 * 3);
+          tester.view.devicePixelRatio = 3;
+          addTearDown(tester.view.reset);
+          final clock = FakeClock(DateTime(2026, 10, 12, 17));
+          final r = TestRepos.over(openTestDb(), clock);
+          final ids = (await tester.runAsync(() => seed(r)))!;
+          final route = switch (screen) {
+            'Exercises' => Routes.exercises,
+            'Categories' => Routes.categories,
+            'Settings' => Routes.settings,
+            'Hidden items' => Routes.settingsHidden,
+            'Exercise' => Routes.exercise(ids.exercise),
+            'Edit exercise' => Routes.editExercise(ids.exercise),
+            'Edit session' => Routes.editEntry(ids.entry),
+            _ => Routes.home,
+          };
+          await pumpApp(tester, db: r.db, clock: clock, location: route);
+          await settle(tester);
+          if (screen == 'Drawer') {
+            await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
+            await settle(tester);
+          }
+          expect(tester.takeException(), isNull, reason: screen);
+        });
+      }
+
+      testWidgets('startup error at ${width.toInt()} dp, ${scale}x text', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        tester.view.physicalSize = Size(width * 3, 780 * 3);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        final app = (await tester.runAsync(() async {
+          final dir = await Directory.systemTemp.createTemp('robust');
+          final file = File('${dir.path}/bad.sqlite')
+            ..writeAsBytesSync(List.filled(4096, 7));
+          addTearDown(() => dir.delete(recursive: true));
+          return bootstrap(() => AppDatabase(NativeDatabase(file)));
+        }))!;
+        await tester.pumpWidget(app);
+        await tester.pump();
+        expect(find.text(Strings.startupErrorTitle), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}

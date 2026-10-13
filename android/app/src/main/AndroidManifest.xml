@@ -4,10 +4,15 @@
          timer falls back to an inexact alert without it. Not USE_EXACT_ALARM
          (Play-restricted to alarm/timer/calendar apps). -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- allowBackup="false": no Android Auto Backup to Google Drive, so
+         workouts and body measurements never leave the device unless the
+         user exports them (local-only; DECISIONS Phase 8). On Android 12+
+         a direct phone-to-phone transfer during setup still works. -->
     <application
         android:label="Workout Tracker"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"

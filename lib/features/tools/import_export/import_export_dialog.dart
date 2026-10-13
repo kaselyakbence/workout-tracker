@@ -23,15 +23,16 @@ Future<({String name, String text})> buildBackup(WidgetRef ref) async {
   final data = await ref
       .read(backupRepositoryProvider)
       .exportData(settings: settings, exportedAt: now);
-  return (
-    name: BackupCodec.fileName(now),
-    text: BackupCodec.encode(
+  final offset = now.offsetMinutes;
+  final text = await ref.read(backgroundRunnerProvider)(
+    () => BackupCodec.encode(
       data,
-      createdAtOffsetMinutes: now.offsetMinutes,
+      createdAtOffsetMinutes: offset,
       appName: Strings.appName,
       appVersion: AppInfo.version,
     ),
   );
+  return (name: BackupCodec.fileName(now), text: text);
 }
 
 /// The Import / Export modal (wireframe 24, IO-1..7): Export, or Import
@@ -99,16 +100,27 @@ class _ImportExportDialogState extends ConsumerState<ImportExportDialog> {
       _error = null;
       _problems = const [];
     });
-    final text = await ref.read(backupFilesProvider).pick();
-    if (text == null || !mounted) return;
-    setState(() => _busy = true);
+    final String? text;
     try {
-      final data = BackupCodec.decode(text);
+      text = await ref.read(backupFilesProvider).pick();
+    } on BackupFileTooLargeException {
+      _fail(Strings.backupTooLarge);
+      return;
+    }
+    if (text == null || !mounted) return;
+    final source = text;
+    setState(() => _busy = true);
+    final run = ref.read(backgroundRunnerProvider);
+    try {
       final existing = await ref.read(backupRepositoryProvider).existing();
+      // Large files: parse, validate and plan off the UI thread.
+      final plan = await run(
+        () => ImportPlanner.plan(BackupCodec.decode(source), existing),
+      );
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _plan = ImportPlanner.plan(data, existing);
+        _plan = plan;
       });
     } on NotABackupException {
       _fail(Strings.notABackup);

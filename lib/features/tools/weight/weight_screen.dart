@@ -207,10 +207,10 @@ class _HistoryCard extends ConsumerWidget {
       borderRadius: BorderRadius.circular(AppRadius.tile),
       side: BorderSide(color: t.line),
     );
-    return Semantics(
-      button: true,
-      hint: Strings.openEntry(date),
-      child: MergeSemantics(
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        hint: Strings.openEntry(date),
         child: Material(
           color: t.surface,
           shape: shape,

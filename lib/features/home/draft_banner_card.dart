@@ -23,9 +23,9 @@ class DraftBannerCard extends StatelessWidget {
     final t = context.tokens;
     final text = context.text;
     final radius = BorderRadius.circular(AppRadius.card);
-    return Semantics(
-      button: true,
-      child: MergeSemantics(
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
         child: DashedBorder(
           radius: AppRadius.card,
           strokeWidth: _stroke,

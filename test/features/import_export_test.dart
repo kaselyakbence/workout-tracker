@@ -237,4 +237,24 @@ void main() {
       );
     });
   });
+
+  group('robustness (Phase 8)', () {
+    testWidgets('no space to save or share: a clear error, nothing lost', (
+      tester,
+    ) async {
+      await openModal(
+        tester,
+        files: FakeBackupFiles(saveThrows: true, shareThrows: true),
+      );
+      await tapAndSettle(tester, Strings.exportBackup);
+      expect(find.textContaining(Strings.exportFailed), findsOneWidget);
+      expect(find.text(Strings.exportBackup), findsOneWidget);
+    });
+
+    testWidgets('a huge file is refused before it is read', (tester) async {
+      await openModal(tester, files: FakeBackupFiles(tooLarge: true));
+      await tapAndSettle(tester, Strings.chooseFile);
+      expect(find.textContaining(Strings.backupTooLarge), findsOneWidget);
+    });
+  });
 }

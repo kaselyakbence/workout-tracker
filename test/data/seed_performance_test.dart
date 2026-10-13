@@ -2,8 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/debug/perf_seed.dart';
+import 'package:workoutlog/domain/backup/backup_codec.dart';
+import 'package:workoutlog/domain/backup/import_plan.dart';
 import 'package:workoutlog/domain/graph_series.dart';
 import 'package:workoutlog/domain/metrics.dart';
+import 'package:workoutlog/domain/settings/app_settings.dart';
 
 import '../helpers/test_db.dart';
 
@@ -96,6 +99,38 @@ void main() {
     // ignore: avoid_print
     print('graph series, 4 metrics: ${sw.elapsedMilliseconds} ms');
     expect(sw.elapsedMilliseconds, lessThan(200));
+  });
+
+  test('a full-size backup round-trips quickly (Phase 8)', () async {
+    final sw = Stopwatch()..start();
+    final data = await r.backup.exportData(
+      settings: const AppSettings(),
+      exportedAt: const ZonedInstant(0, 0),
+    );
+    final text = BackupCodec.encode(
+      data,
+      createdAtOffsetMinutes: 0,
+      appName: 'Workout Tracker',
+      appVersion: '0.1.0',
+    );
+    final exportMs = sw.elapsedMilliseconds;
+    final target = TestRepos();
+    sw.reset();
+    final plan = ImportPlanner.plan(
+      BackupCodec.decode(text),
+      await target.backup.existing(),
+    );
+    final planMs = sw.elapsedMilliseconds;
+    sw.reset();
+    await target.backup.apply(plan);
+    final applyMs = sw.elapsedMilliseconds;
+    // ignore: avoid_print
+    print(
+      'backup ${(text.length / 1024 / 1024).toStringAsFixed(1)} MB: '
+      'export $exportMs ms, decode+plan $planMs ms, import $applyMs ms',
+    );
+    expect(plan.entryCount.fresh, 3000);
+    expect(exportMs + planMs + applyMs, lessThan(10000));
   });
 
   test('queries use the indexes', () async {

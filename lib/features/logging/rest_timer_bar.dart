@@ -86,6 +86,7 @@ class _RestTimerBarState extends ConsumerState<RestTimerBar> {
         Semantics(
           button: true,
           label: ticking ? Strings.pauseRestTimer : Strings.startRestTimer,
+          onTap: timer.toggle,
           excludeSemantics: true,
           child: Material(
             color: t.barControl,

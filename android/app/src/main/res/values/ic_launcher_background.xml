@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The accent token (DESIGN_TOKENS `accent`). -->
+    <color name="ic_launcher_background">#C8F25C</color>
+    <!-- The dark `bg` token: the splash is dark (dark-first, D3). -->
+    <color name="splash_background">#0E0F11</color>
+</resources>

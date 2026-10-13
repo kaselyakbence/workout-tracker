@@ -12,7 +12,7 @@ This file tells you how to work in this repo. The product itself is defined in `
 4. `docs/DESIGN_TOKENS.md`: colours, type, spacing, components.
 5. `docs/EXPORT_FORMAT.md`: the backup file format.
 6. `docs/MVP_PLAN.md`: the phased build plan you will follow.
-7. `docs/DECISIONS.md`: decisions, assumptions, gaps. Keep it updated.
+7. `docs/DECISIONS.md`: decisions, assumptions, gaps. Keep it updated. Release docs: `docs/RELEASE.md`, `docs/PRIVACY_POLICY.md` (draft), `docs/KNOWN_ISSUES.md`.
 8. `docs/OLD_APP_MIGRATION.md`: context only. **Not part of the MVP.**
 9. `docs/wireframes/` (the wireframe sources; start with its `README.md`) and `docs/WIREFRAME_SAMPLE_DATA.md` (the data the debug seeder must reproduce).
 
@@ -108,6 +108,13 @@ aapt2 dump permissions build/app/outputs/flutter-apk/app-release.apk   # must no
 - **Rest-timer notifications:** `TimerAlerts.decide` (domain) decides; `TimerAlertsWatcher` at the app root applies it through `timerNotifierProvider`. Tests use `pumpApp(notifier: FakeTimerNotifier(...))`, and must walk real lifecycle transitions (resumed → inactive → hidden → paused), or Flutter asserts. To test real alerts on the emulator, use the normal app build (`flutter build apk --debug`). The screenshot build's fixed 2026 clock makes every alarm due at once. `adb shell appops set com.example.workouttracker SCHEDULE_EXACT_ALARM allow|default` toggles exact alarms.
 - **Driving the emulator:** `uiautomator dump` lists controls with bounds, but tapping while a dump runs can be dropped. Tap by coordinates (px = dp × 2.77, plus about 34 dp for the status bar), and screenshot to check.
 - **Android build:** `kotlin.incremental=false` in `android/gradle.properties` is required on this machine (project and pub cache on different drives).
+- **Startup:** `main.dart` calls `bootstrap(AppDatabase.open)` (`lib/app/bootstrap.dart`): it opens the DB, loads settings and returns the app, or `StartupErrorApp` (Try again) if the DB can't be opened. Integration tests bootstrap on a file DB the same way.
+- **Heavy work off the UI thread:** backup encode/decode/plan go through `backgroundRunnerProvider` (`Isolate.run`); `pumpApp` overrides it to run inline. Pass only plain data into it.
+- **Semantics on custom buttons:** a `Semantics(button: true, excludeSemantics: true)` wrapper must also pass `onTap:`, or TalkBack can focus it but not activate it. Put `button: true` *inside* `MergeSemantics`, never outside. `activatableButtonGuideline` (`test/helpers/a11y.dart`) enforces both in the a11y tests.
+- **Locale / zone in tests:** `pumpApp(locale: 'en_US', zone: FixedOffsetZone(-240))`; en_US times use a narrow no-break space (`'6:30 PM'`).
+- **Integration and perf tests (device):** `flutter test integration_test/happy_path_test.dart -d <device>`; perf: `flutter drive --profile --no-dds --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart -d <device>` (summaries in `build/perf/`; without `--no-dds` the VM service connection is refused).
+- **Release:** signing reads the git-ignored `android/key.properties` (debug-signed fallback); see `docs/RELEASE.md`. Keep `android:allowBackup="false"` (no cloud copy of health data). The launch icon is an adaptive vector (`drawable/ic_launcher_foreground.xml`) plus legacy PNGs; the splash is dark in `launch_background.xml` and `values-v31`.
+- **Emulator launcher:** if "Pixel is starting…" never clears, start the app with `adb shell am start -n com.example.workouttracker/.MainActivity`. TalkBack: `settings put secure enabled_accessibility_services com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService` (and `'""'` to turn it off).
 - **Widget tests:** `pumpApp(tester, location:, db:, sound:)` uses a 390×844 viewport and a fake alert sound; `useTallView(tester)` for long screens (semantics finders only see on-screen widgets). Wrap direct repository calls in `db(tester, () => ...)` (that is `runAsync`; drift futures don't complete in fake async), and use `settle(tester)` after taps that load data. `test/flutter_test_config.dart` loads intl date data for every test.
 
 ## Architecture

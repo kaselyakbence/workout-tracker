@@ -12,6 +12,12 @@ import 'units.dart';
 /// without hunting through widgets.
 abstract final class Strings {
   // App
+  static const startupErrorTitle = "Your data couldn't be opened";
+  static const startupErrorBody =
+      'Nothing has been deleted. Try again, or close the app and open it '
+      "again. Please don't uninstall the app: your data is only on this "
+      'device.';
+  static const tryAgain = 'Try again';
   static const appName = 'Workout Tracker';
   static const appTagline = 'Stored on this device';
 
@@ -255,6 +261,7 @@ abstract final class Strings {
       'Imported $added new ${added == 1 ? 'item' : 'items'}, skipped '
       '$skipped that ${skipped == 1 ? 'was' : 'were'} already there.';
   static const backupSaved = 'Backup saved.';
+  static const backupTooLarge = 'This file is too large to be a backup.';
   static const exportFailed = "The backup couldn't be saved.";
   static const importFailed =
       "The import couldn't be completed. Nothing was changed.";

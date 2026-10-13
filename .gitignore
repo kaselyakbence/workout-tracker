@@ -56,3 +56,4 @@ app.*.map.json
 
 # Handoff archives (contents are unpacked into docs/)
 docs/*.zip
+*.p12

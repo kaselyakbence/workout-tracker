@@ -1,0 +1,80 @@
+# Release guide
+
+How to build a signed release of Workout Tracker. Nothing secret is ever committed: the keystore and its passwords stay on the machine that signs.
+
+## Before the first release (owner decisions)
+
+- **Application id** (Q1). Today it is the placeholder `com.example.workouttracker` in `android/app/build.gradle.kts`. Google Play rejects `com.example.*`, and the id can never change after the first upload. Pick it before signing anything.
+- **App name** (Q1). `android:label` in `android/app/src/main/AndroidManifest.xml` and `Strings.appName`.
+- **Launch icon** (Q1). The current one is a draft: the app's barbell glyph on the accent lime, as an adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`, a vector foreground with a monochrome layer for themed icons) plus legacy PNGs. To replace it, swap `drawable/ic_launcher_foreground.xml` (108 dp canvas, keep the artwork inside the central 66 dp circle) and regenerate the `mipmap-*/ic_launcher.png` files.
+- **Privacy policy URL** (Q3). Play requires a public URL. The text is drafted in `docs/PRIVACY_POLICY.md`.
+
+## 1. Create the upload key (once)
+
+```bash
+keytool -genkey -v -keystore ~/workout-tracker-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+- Keep the `.jks` file **outside the repository** and back it up somewhere safe (a password manager, an encrypted drive). With Play App Signing, Google holds the app signing key, and this upload key can be reset through Play support if it is lost. Losing it is still a delay.
+- Never commit it. `.gitignore` already excludes `*.jks`, `*.keystore`, `*.p12` and `android/key.properties`.
+
+## 2. Point the build at the key
+
+Create `android/key.properties` (git-ignored):
+
+```properties
+storePassword=<keystore password>
+keyPassword=<key password>
+keyAlias=upload
+storeFile=C:/Users/<you>/workout-tracker-upload.jks
+```
+
+`android/app/build.gradle.kts` reads this file. When it is missing, the release build is signed with the debug key, so `flutter build apk --release` still works locally. Such a build **cannot** be uploaded to Play.
+
+## 3. Version
+
+Bump `version:` in `pubspec.yaml` (`0.1.0+1` = versionName `0.1.0`, versionCode `1`). Every Play upload needs a higher versionCode. Keep `AppInfo.version` (`lib/core/app_info.dart`) equal to the versionName; a unit test checks it.
+
+## 4. Build and check
+
+```bash
+dart format . && flutter analyze && flutter test
+flutter build appbundle --release                  # for Play: build/app/outputs/bundle/release/app-release.aab
+flutter build apk --release                        # for a phone: build/app/outputs/flutter-apk/app-release.apk
+aapt2 dump permissions build/app/outputs/flutter-apk/app-release.apk
+```
+
+The permission list must be exactly:
+
+| Permission | Why |
+|---|---|
+| `POST_NOTIFICATIONS` | Rest timer alert while the app is in the background (asked on first timer start) |
+| `SCHEDULE_EXACT_ALARM` | On-time rest alerts if the user allows "Alarms & reminders" (optional) |
+| `VIBRATE` | Rest timer alert (added by `flutter_local_notifications`) |
+| `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | App-private, added by AndroidX |
+
+**No `INTERNET`.** If anything else appears, a dependency added it: find it before shipping.
+
+Cloud backup must stay off (health data never leaves the device unless exported):
+
+```bash
+aapt2 dump xmltree --file AndroidManifest.xml build/app/outputs/flutter-apk/app-release.apk | grep allowBackup   # must be 0x0
+```
+
+Check the signature: `apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk` should show your upload certificate, not "Android Debug".
+
+## 5. Smoke test the release build
+
+On a real phone (`adb install -r …/app-release.apk`):
+
+1. First run shows "No workouts yet". Create an exercise, log two sets, finish, see it on Home, History and Calendar.
+2. Start a rest timer, send the app to the background, and hear the alert when it ends.
+3. Export a backup, uninstall, reinstall, import it: everything is back.
+4. Switch to light theme and to kg; restart the app; both are kept.
+
+## 6. Play Console notes
+
+- **Data safety form:** no data collected, no data shared. Body measurements are stored on the device only. The user's own export file is user-initiated and is not collected by the developer.
+- **Health apps declaration:** the app stores body weight and body fat locally. Answer the health declaration accordingly when Play asks (check current requirements at release time, Q4).
+- **Exact alarms:** `SCHEDULE_EXACT_ALARM` needs no declaration. `USE_EXACT_ALARM` is not used (see DECISIONS, Phase 7 TIMER-9).
+- **Ads / in-app purchases:** none in the MVP.

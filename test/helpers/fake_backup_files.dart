@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:workoutlog/app/services/backup_files.dart';
 
 /// In-memory stand-in for the system file chooser.
@@ -6,12 +8,16 @@ class FakeBackupFiles implements BackupFiles {
     this.toPick,
     this.saveResult = true,
     this.saveThrows = false,
+    this.shareThrows = false,
+    this.tooLarge = false,
   });
 
   /// What "Choose file…" returns (`null` = cancelled).
   String? toPick;
   bool saveResult;
   bool saveThrows;
+  bool shareThrows;
+  bool tooLarge;
 
   final saved = <({String name, String text})>[];
   final shared = <({String name, String text})>[];
@@ -24,9 +30,14 @@ class FakeBackupFiles implements BackupFiles {
   }
 
   @override
-  Future<void> share(String fileName, String text) async =>
-      shared.add((name: fileName, text: text));
+  Future<void> share(String fileName, String text) async {
+    if (shareThrows) throw const FileSystemException('No space left');
+    shared.add((name: fileName, text: text));
+  }
 
   @override
-  Future<String?> pick() async => toPick;
+  Future<String?> pick() async {
+    if (tooLarge) throw const BackupFileTooLargeException();
+    return toPick;
+  }
 }

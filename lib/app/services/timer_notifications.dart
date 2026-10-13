@@ -54,8 +54,18 @@ final class LocalTimerNotifier implements TimerNotifier {
         AndroidFlutterLocalNotificationsPlugin
       >();
 
+  /// Plugin failures (no platform implementation, a vendor quirk) must
+  /// never break the in-app timer (TIMER-7): they read as "not allowed".
+  Future<T> _safe<T>(Future<T> Function() body, T fallback) async {
+    try {
+      return await body();
+    } on Object {
+      return fallback;
+    }
+  }
+
   @override
-  Future<void> init() async {
+  Future<void> init() => _safe(() async {
     if (_ready) return;
     await _plugin.initialize(
       settings: const InitializationSettings(
@@ -63,34 +73,34 @@ final class LocalTimerNotifier implements TimerNotifier {
       ),
     );
     _ready = true;
-  }
+  }, null);
 
   @override
-  Future<bool> notificationsAllowed() async {
+  Future<bool> notificationsAllowed() => _safe(() async {
     await init();
     return await _android?.areNotificationsEnabled() ?? false;
-  }
+  }, false);
 
   @override
-  Future<bool> requestNotifications() async {
+  Future<bool> requestNotifications() => _safe(() async {
     await init();
     return await _android?.requestNotificationsPermission() ?? false;
-  }
+  }, false);
 
   @override
-  Future<bool> exactAllowed() async {
+  Future<bool> exactAllowed() => _safe(() async {
     await init();
     return await _android?.canScheduleExactNotifications() ?? false;
-  }
+  }, false);
 
   @override
-  Future<void> requestExact() async {
+  Future<void> requestExact() => _safe(() async {
     await init();
     await _android?.requestExactAlarmsPermission();
-  }
+  }, null);
 
   @override
-  Future<void> schedule(int atMillis, {required bool exact}) async {
+  Future<void> schedule(int atMillis, {required bool exact}) => _safe(() async {
     await init();
     await _plugin.zonedSchedule(
       id: _id,
@@ -103,13 +113,13 @@ final class LocalTimerNotifier implements TimerNotifier {
           ? AndroidScheduleMode.exactAllowWhileIdle
           : AndroidScheduleMode.inexactAllowWhileIdle,
     );
-  }
+  }, null);
 
   @override
-  Future<void> cancel() async {
+  Future<void> cancel() => _safe(() async {
     await init();
     await _plugin.cancel(id: _id);
-  }
+  }, null);
 }
 
 final timerNotifierProvider = Provider<TimerNotifier>(
