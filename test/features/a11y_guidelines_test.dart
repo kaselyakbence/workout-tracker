@@ -38,8 +38,23 @@ void main() {
       performedAt: ZonedInstant.fromDateTime(DateTime(2026, 10, 1, 8)),
     );
     await r.entries.finishDraft(squatDraft.entry.id);
+    final body = await r.body.add(
+      BodyMeasurementInput(
+        measuredAt: ZonedInstant.fromDateTime(DateTime(2026, 9, 1, 8)),
+        weightKg: 80,
+        bodyFatPercent: 15,
+      ),
+    );
+    await r.body.add(
+      BodyMeasurementInput(
+        measuredAt: ZonedInstant.fromDateTime(DateTime(2026, 10, 1, 8)),
+        weightKg: 79.5,
+        bodyFatPercent: 14.5,
+      ),
+    );
     await r.settings.setWeightUnit(WeightUnit.lb);
     return {
+      'body': body.id,
       'bench': bench.id,
       'draft': draft.entry.id,
       'squat': squat.id,
@@ -74,6 +89,24 @@ void main() {
           ),
           ('Edit session', (ids) => Routes.editEntry(ids['entry']!), null),
           ('Home', (ids) => Routes.home, null),
+          ('Tools', (ids) => Routes.tools, null),
+          (
+            'History (all)',
+            (ids) => Routes.toolsHistoryRange(
+              LocalDate(2026, 9, 1),
+              LocalDate(2026, 10, 12),
+            ),
+            null,
+          ),
+          ('Calendar', (ids) => Routes.toolsCalendar, null),
+          ('Weight log', (ids) => Routes.toolsWeight, null),
+          ('Weight history', (ids) => Routes.toolsWeight, Strings.tabHistory),
+          ('Weight graph', (ids) => Routes.toolsWeight, Strings.tabGraph),
+          (
+            'Edit weight entry',
+            (ids) => Routes.editMeasurement(ids['body']!),
+            null,
+          ),
           (
             'Unfinished sheet',
             (ids) => Routes.home,
@@ -107,6 +140,31 @@ void main() {
   }
 
   for (final theme in [ThemePreference.dark, ThemePreference.light]) {
+    for (final (name, route, tab) in <(String, String, String?)>[
+      ('History (all) empty', Routes.toolsHistory, null),
+      ('Calendar empty', Routes.toolsCalendar, null),
+      ('Weight history empty', Routes.toolsWeight, Strings.tabHistory),
+    ]) {
+      testWidgets('$name meets tap-target, label and contrast guidelines '
+          '(${theme.name})', (tester) async {
+        final handle = tester.ensureSemantics();
+        useTallView(tester);
+        final clock = FakeClock(DateTime(2026, 10, 12, 17));
+        final r = TestRepos.over(openTestDb(), clock);
+        await tester.runAsync(() => r.settings.setTheme(theme));
+        await pumpApp(tester, db: r.db, clock: clock, location: route);
+        await settle(tester);
+        if (tab != null) {
+          await tester.tap(find.text(tab));
+          await settle(tester);
+        }
+        await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        handle.dispose();
+      });
+    }
+
     testWidgets('Home first run meets tap-target, label and contrast '
         'guidelines (${theme.name})', (tester) async {
       final handle = tester.ensureSemantics();

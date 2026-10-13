@@ -267,6 +267,58 @@ void main() {
       await _shot(tester, '15-home-empty-$th');
     });
 
+    testWidgets('tools, history all, calendar ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(tester, SampleProfile.base, theme, (_) async => Routes.tools);
+      await _shot(tester, '06-tools-$th');
+      await tester.tap(find.text('All exercises'));
+      await settle(tester);
+      await _shot(tester, '11-historyall-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.backToTools));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Workout days'));
+      await settle(tester);
+      await _shot(tester, '10-calendar-$th');
+    });
+
+    testWidgets('weight tabs ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (_) async => Routes.toolsWeight,
+      );
+      await _shot(tester, '12-weight-log-$th');
+      await tester.tap(find.text(Strings.tabHistory));
+      await _shot(tester, '12b-weight-history-$th');
+      await tester.tap(find.text(Strings.tabGraph));
+      await _shot(tester, '12c-weight-graph-$th');
+    });
+
+    testWidgets('tools empty states ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.empty,
+        theme,
+        (_) async => Routes.toolsHistory,
+      );
+      await _shot(tester, '21-historyall-empty-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.backToTools));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Workout days'));
+      await settle(tester);
+      await _shot(tester, '22-calendar-empty-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.backToTools));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Body stats'));
+      await settle(tester);
+      await tester.tap(find.text(Strings.tabHistory));
+      await _shot(tester, '23-weight-empty-$th');
+      await tester.tap(find.text(Strings.tabGraph));
+      await _shot(tester, '23b-weight-graph-empty-$th');
+    });
+
     testWidgets('log empty ($th)', skip: skip != null, (tester) async {
       await _open(
         tester,

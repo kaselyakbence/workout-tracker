@@ -31,6 +31,7 @@ class AppButton extends StatelessWidget {
     this.compact = false,
     this.height,
     this.expand = false,
+    this.radius = AppRadius.button,
   });
 
   const AppButton.primary({
@@ -41,6 +42,7 @@ class AppButton extends StatelessWidget {
     this.compact = false,
     this.height,
     this.expand = false,
+    this.radius = AppRadius.button,
   }) : kind = AppButtonKind.primary;
 
   const AppButton.secondary({
@@ -51,6 +53,7 @@ class AppButton extends StatelessWidget {
     this.compact = false,
     this.height,
     this.expand = false,
+    this.radius = AppRadius.button,
   }) : kind = AppButtonKind.secondary;
 
   final AppButtonKind kind;
@@ -64,6 +67,9 @@ class AppButton extends StatelessWidget {
 
   /// Fill the available width.
   final bool expand;
+
+  /// Corner radius (16; "Save entry" on Weight is 18).
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +118,7 @@ class AppButton extends StatelessWidget {
       ),
     };
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadius.button),
+      borderRadius: BorderRadius.circular(radius),
       side: border == null ? BorderSide.none : BorderSide(color: border),
     );
 

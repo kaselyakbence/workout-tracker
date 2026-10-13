@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/time.dart';
 import '../features/categories/categories_screen.dart';
 import '../features/exercises/edit_exercise_screen.dart';
 import '../features/exercises/exercise_detail_screen.dart';
@@ -12,6 +13,7 @@ import '../features/settings/settings_screen.dart';
 import '../features/tools/calendar/calendar_screen.dart';
 import '../features/tools/history_all/history_all_screen.dart';
 import '../features/tools/tools_screen.dart';
+import '../features/tools/weight/edit_measurement_screen.dart';
 import '../features/tools/weight/weight_screen.dart';
 import 'routes.dart';
 
@@ -65,9 +67,25 @@ final appRoutes = <RouteBase>[
         path: 'tools',
         builder: (_, _) => const ToolsScreen(),
         routes: [
-          GoRoute(path: 'history', builder: (_, _) => const HistoryAllScreen()),
+          GoRoute(
+            path: 'history',
+            builder: (_, s) => HistoryAllScreen(
+              from: LocalDate.tryParse(s.uri.queryParameters['from']),
+              to: LocalDate.tryParse(s.uri.queryParameters['to']),
+            ),
+          ),
           GoRoute(path: 'calendar', builder: (_, _) => const CalendarScreen()),
-          GoRoute(path: 'weight', builder: (_, _) => const WeightScreen()),
+          GoRoute(
+            path: 'weight',
+            builder: (_, _) => const WeightScreen(),
+            routes: [
+              GoRoute(
+                path: ':id/edit',
+                builder: (_, s) =>
+                    EditMeasurementScreen(id: s.pathParameters['id']!),
+              ),
+            ],
+          ),
         ],
       ),
       GoRoute(

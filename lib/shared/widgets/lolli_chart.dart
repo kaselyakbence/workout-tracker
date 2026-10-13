@@ -26,6 +26,7 @@ class LolliChart extends StatelessWidget {
     required this.semanticLabel,
     required this.emptyTitle,
     required this.emptyMessage,
+    this.yLabelsRight = false,
   }) : assert(fractions.length == xLabels.length);
 
   /// Each point's position on the y axis, 0 (bottom) to 1 (top).
@@ -37,6 +38,10 @@ class LolliChart extends StatelessWidget {
   final String semanticLabel;
   final String emptyTitle;
   final String emptyMessage;
+
+  /// Right-align the y labels in their column (wireframe 12); the exercise
+  /// graph (9) left-aligns them.
+  final bool yLabelsRight;
 
   static const height = 250.0;
   static const plotHeight = 226.0;
@@ -132,7 +137,12 @@ class LolliChart extends StatelessWidget {
         SizedBox(
           width: yLabelWidth,
           child: CustomPaint(
-            painter: _YLabelPainter(yLabels, axisStyle, scale),
+            painter: _YLabelPainter(
+              yLabels,
+              axisStyle,
+              scale,
+              alignRight: yLabelsRight,
+            ),
           ),
         ),
         const SizedBox(width: yLabelGap),
@@ -305,11 +315,17 @@ class _LolliPainter extends CustomPainter {
 
 /// Y labels, left-aligned, each centred on its grid line (bottom first).
 class _YLabelPainter extends CustomPainter {
-  _YLabelPainter(this.labels, this.style, this.textScaler);
+  _YLabelPainter(
+    this.labels,
+    this.style,
+    this.textScaler, {
+    this.alignRight = false,
+  });
 
   final List<String> labels;
   final TextStyle style;
   final TextScaler textScaler;
+  final bool alignRight;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -322,7 +338,10 @@ class _YLabelPainter extends CustomPainter {
         textScaler: textScaler,
         maxLines: 1,
       )..layout();
-      tp.paint(canvas, Offset(0, y - tp.height / 2));
+      tp.paint(
+        canvas,
+        Offset(alignRight ? size.width - tp.width : 0, y - tp.height / 2),
+      );
       tp.dispose();
     }
   }
@@ -331,5 +350,6 @@ class _YLabelPainter extends CustomPainter {
   bool shouldRepaint(_YLabelPainter old) =>
       old.labels != labels ||
       old.style != style ||
-      old.textScaler != textScaler;
+      old.textScaler != textScaler ||
+      old.alignRight != alignRight;
 }

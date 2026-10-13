@@ -1,3 +1,4 @@
+import '../domain/body_metrics.dart';
 import '../domain/draft_policy.dart';
 import '../domain/metrics.dart';
 import '../domain/validation/names.dart';
@@ -219,6 +220,80 @@ abstract final class Strings {
   static String discardDraftBody(String exercise, int sets) =>
       'This deletes $exercise and its ${setCount(sets)}. '
       "This can't be undone.";
+
+  // Tools (6)
+  static const tools = [
+    (title: 'History', subtitle: 'All exercises'),
+    (title: 'Calendar', subtitle: 'Workout days'),
+    (title: 'Weight', subtitle: 'Body stats'),
+    (title: 'Import / Export', subtitle: 'Back up your data'),
+  ];
+  static const backToTools = 'Back to tools';
+
+  // History (all) (11, 21)
+  static String editEntryOf(String exercise) => 'Edit $exercise';
+  static const historyAllEmptyBody =
+      'Every exercise you finish will be listed here. If you already have '
+      'entries, try a wider date range.';
+  static const rangeEmptyTitle = 'Nothing in this date range';
+  static const rangeEmptyBody = 'Try a wider date range.';
+
+  // Calendar (10, 22)
+  static const calendarLegend = 'Days with logged exercises';
+  static const calendarEmptyBody =
+      'Each day you finish an exercise gets a dumbbell here.';
+  static const noWorkouts = 'No workouts';
+  static String exercisesAndSets(int exercises, int sets) =>
+      '$exercises ${tileExercises(exercises)} · ${setCount(sets)}';
+  static String calendarDay(String date, {required bool workout}) =>
+      workout ? '$date, workout day' : date;
+
+  // Weight (12, 23)
+  static const fieldBodyFat = 'Body fat (%)';
+  static const decreaseBodyFat = 'Decrease body fat';
+  static const increaseBodyFat = 'Increase body fat';
+  static const addMeasurement = 'ADD MEASUREMENT';
+  static String addMeasurementChip(String name) => '+ $name';
+  static String removeMeasurement(String name) => 'Remove $name';
+  static const fieldUnit = 'Unit';
+  static const fieldValue = 'Value';
+  static const weightRequired = 'Enter a weight above 0.';
+  static const customNameRequired = 'Give this measurement a name.';
+  static const customNamePlaceholder = 'e.g. Arm';
+  static const customUnitPlaceholder = 'e.g. cm';
+  static const saveEntry = 'Save entry';
+  static const weightHistoryEmptyTitle = 'No entries yet';
+  static const weightHistoryEmptyBody =
+      'Body weight, body fat and other measurements you save will be listed '
+      'here.';
+  static const weightGraphEmptyBody =
+      'A trend needs at least two entries. Add a few over time and your '
+      'graph will appear.';
+  static const addFirstEntry = 'Add your first entry';
+  static const statLatest = 'Latest';
+  static String statSince(String date) => 'Since $date';
+  static const titleEditEntry = 'Edit entry';
+  static const deleteEntry = 'Delete entry';
+  static const deleteEntryTitle = 'Delete this entry?';
+  static String deleteEntryBody(String date) =>
+      'This permanently removes the measurements from $date. '
+      "This can't be undone.";
+  static const percentPoints = 'pt';
+  static const bodyTrendNeedsTwo = 'A trend needs at least two entries.';
+  static String bodyChartLabel(String metric, int points) =>
+      '$metric chart, ${points == 1 ? '1 entry' : '$points entries'}';
+  static String bodyMetric(BodyMetricKind kind, String? customName) =>
+      switch (kind) {
+        BodyMetricKind.weight => 'Weight',
+        BodyMetricKind.bodyFat => 'Body fat',
+        BodyMetricKind.muscleMass => 'Muscle mass',
+        BodyMetricKind.water => 'Water',
+        BodyMetricKind.waist => 'Waist',
+        BodyMetricKind.chest => 'Chest',
+        BodyMetricKind.custom => customName ?? 'Custom',
+      };
+  static const customMeasurement = 'Custom';
+  static String openEntry(String date) => 'Edit entry from $date';
 
   // Exercise history (8, 19) and Edit session (25)
   static const historyEmptyTitle = 'No history yet';

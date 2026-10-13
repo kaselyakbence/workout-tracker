@@ -14,12 +14,15 @@ import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/features/history/exercise_history_tab.dart';
 import 'package:workoutlog/features/home/draft_banner_card.dart';
 import 'package:workoutlog/features/home/home_screen.dart';
+import 'package:workoutlog/features/tools/history_all/history_all_screen.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_card.dart';
 import 'package:workoutlog/shared/widgets/bottom_action_bar.dart';
 import 'package:workoutlog/shared/widgets/dashed_button.dart';
+import 'package:workoutlog/shared/widgets/date_range_chips.dart';
 import 'package:workoutlog/shared/widgets/date_time_chips.dart';
 import 'package:workoutlog/shared/widgets/lolli_chart.dart';
+import 'package:workoutlog/shared/widgets/pill_chip.dart';
 import 'package:workoutlog/shared/widgets/set_row.dart';
 import 'package:workoutlog/shared/widgets/stat_tile.dart';
 import 'package:workoutlog/shared/widgets/stepper_card.dart';
@@ -289,5 +292,61 @@ void main() {
     await tester.tap(find.byType(DraftBannerCard));
     await tester.pumpAndSettle();
     _at(tester, find.byType(AppBottomSheet), top: 844 - 507.5, height: 507.5);
+  });
+
+  // ---- Phase 6 ----
+
+  testWidgets('Tools (6)', (tester) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.tools);
+    Finder tile(String title) =>
+        find.ancestor(of: find.text(title), matching: find.byType(Material));
+    _at(tester, tile('All exercises').first, top: 72, height: 150);
+    _at(tester, tile('Body stats').first, top: 234, height: 150);
+  });
+
+  testWidgets('History (all) (11)', (tester) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.toolsHistory);
+    _at(tester, find.byType(DateRangeChips), top: 64, height: 44);
+    final cards = find.byType(HistoryAllCard);
+    _at(tester, cards.at(0), top: 122, height: 242.8);
+    _at(tester, cards.at(1), top: 376.8);
+  });
+
+  testWidgets('Calendar (10)', (tester) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.toolsCalendar);
+    _at(tester, _material('Oct 2026'), top: 64, height: 44);
+    _at(tester, find.text('Mo'), top: 124);
+    _at(
+      tester,
+      find.bySemanticsLabel(RegExp(r'^Mon, 28 Sept 2026')),
+      top: 146.4,
+      height: 56,
+    );
+    _at(tester, find.text(Strings.calendarLegend), top: 458.4, tol: 2);
+    final card = find.ancestor(
+      of: find.text('3 exercises · 15 sets'),
+      matching: find.byType(Material),
+    );
+    _at(tester, card.first, top: 490.2, height: 98.1);
+  });
+
+  testWidgets('Weight (12)', (tester) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.toolsWeight);
+    _at(tester, find.byType(DateTimeChips), top: 132, height: 44);
+    _at(tester, find.byType(StepperCard).first, top: 188, height: 167.2);
+    _at(tester, find.text(Strings.addMeasurement), top: 375.2);
+    _at(tester, _material(Strings.saveEntry), top: 764, height: 56);
+    await tester.tap(find.text(Strings.tabHistory));
+    await tester.pump();
+    final card = find.ancestor(
+      of: find.text('Wed, 25 Mar 2026'),
+      matching: find.byType(Material),
+    );
+    _at(tester, card.first, top: 132, height: 136.9);
+    await tester.tap(find.text(Strings.tabGraph));
+    await tester.pump();
+    _at(tester, find.widgetWithText(PillChip, 'Weight'), top: 132, height: 44);
+    _at(tester, find.byType(LolliChart), top: 190, height: 280);
+    _at(tester, find.byType(StatTile).first, top: 482, height: 79.4);
   });
 }

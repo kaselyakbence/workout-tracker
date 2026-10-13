@@ -16,12 +16,14 @@ Future<num?> showNumberEntryDialog({
   required String title,
   required String initialText,
   required bool decimal,
+  ParsedNumber<num> Function(String text)? parse,
 }) => showDialog<num>(
   context: context,
   builder: (_) => _NumberEntryDialog(
     title: title,
     initialText: initialText,
     decimal: decimal,
+    parse: parse,
   ),
 );
 
@@ -30,11 +32,15 @@ class _NumberEntryDialog extends StatefulWidget {
     required this.title,
     required this.initialText,
     required this.decimal,
+    this.parse,
   });
 
   final String title;
   final String initialText;
   final bool decimal;
+
+  /// Custom parsing (limits); defaults to UNIT-5 decimals or whole numbers.
+  final ParsedNumber<num> Function(String text)? parse;
 
   @override
   State<_NumberEntryDialog> createState() => _NumberEntryDialogState();
@@ -55,9 +61,11 @@ class _NumberEntryDialogState extends State<_NumberEntryDialog> {
   }
 
   void _submit() {
-    final ParsedNumber<num> parsed = widget.decimal
-        ? NumberInput.parseDecimal(_controller.text)
-        : NumberInput.parseInt(_controller.text);
+    final ParsedNumber<num> parsed =
+        widget.parse?.call(_controller.text) ??
+        (widget.decimal
+            ? NumberInput.parseDecimal(_controller.text)
+            : NumberInput.parseInt(_controller.text));
     if (parsed.error case final error?) {
       setState(() => _error = Strings.numberError(error));
       return;

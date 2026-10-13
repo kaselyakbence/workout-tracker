@@ -1,3 +1,5 @@
+import '../core/time.dart';
+
 /// Route paths (SCREENS.md inventory). Use these helpers instead of
 /// string literals so paths change in one place.
 abstract final class Routes {
@@ -14,4 +16,11 @@ abstract final class Routes {
   static String exercise(String id) => '/exercises/$id';
   static String editExercise(String id) => '/exercises/$id/edit';
   static String editEntry(String id) => '/entries/$id/edit';
+
+  /// History (all) limited to `[from, to]` (Calendar day card, CAL-4).
+  static String toolsHistoryRange(LocalDate from, LocalDate to) =>
+      '$toolsHistory?from=$from&to=$to';
+
+  /// Weight entry in edit mode (BODY-6).
+  static String editMeasurement(String id) => '$toolsWeight/$id/edit';
 }

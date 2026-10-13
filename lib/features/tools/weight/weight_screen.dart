@@ -1,20 +1,392 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/app_scaffold.dart';
+import '../../../app/providers.dart';
+import '../../../app/routes.dart';
+import '../../../app/theme/app_theme.dart';
+import '../../../app/theme/app_tokens.dart';
 import '../../../core/strings.dart';
-import '../../../shared/widgets/placeholder_body.dart';
+import '../../../data/providers.dart';
+import '../../../domain/body_format.dart';
+import '../../../domain/body_metrics.dart';
+import '../../../domain/models/models.dart';
+import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_icon.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/lolli_chart.dart';
+import '../../../shared/widgets/pill_chip.dart';
+import '../../../shared/widgets/segmented_tabs.dart';
+import '../../../shared/widgets/stat_tile.dart';
+import 'measurement_form.dart';
 
-/// Placeholder until its phase in MVP_PLAN.md is built.
-class WeightScreen extends StatelessWidget {
+/// All body measurements, newest first (BODY-4), live.
+final measurementsProvider = StreamProvider.autoDispose<List<BodyMeasurement>>(
+  (ref) => ref.watch(bodyMeasurementRepositoryProvider).watchAll(),
+);
+
+enum WeightTab { log, history, graph }
+
+/// Weight (wireframes 12 and 23, PRODUCT_SPEC BODY-1 to BODY-7): Log,
+/// History and Graph tabs.
+class WeightScreen extends ConsumerStatefulWidget {
   const WeightScreen({super.key});
 
   @override
+  ConsumerState<WeightScreen> createState() => _WeightScreenState();
+}
+
+class _WeightScreenState extends ConsumerState<WeightScreen> {
+  WeightTab _tab = WeightTab.log;
+  final _form = GlobalKey<MeasurementFormState>();
+  bool _saving = false;
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    final saved = await _form.currentState?.save() ?? false;
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      if (saved) _tab = WeightTab.history;
+    });
+  }
+
+  void _showLog() => setState(() => _tab = WeightTab.log);
+
+  @override
   Widget build(BuildContext context) {
-    return const AppScaffold(
+    final measurements = ref.watch(measurementsProvider).value;
+    return AppScaffold(
       title: Strings.titleWeight,
       leading: AppBarLeading.back,
+      leadingSemanticLabel: Strings.backToTools,
       detailTitle: true,
-      body: PlaceholderBody(),
+      bottomBar: _tab == WeightTab.log && measurements != null
+          ? Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpace.screen,
+                AppSpace.xs,
+                AppSpace.screen,
+                AppSpace.xxl + MediaQuery.viewPaddingOf(context).bottom,
+              ),
+              child: AppButton.primary(
+                label: Strings.saveEntry,
+                height: AppSize.emptyButtonHeight,
+                radius: AppRadius.tile,
+                expand: true,
+                onPressed: _saving ? null : _save,
+              ),
+            )
+          : null,
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
+            child: SegmentedTabs<WeightTab>(
+              track: SegmentedTrack.tabs,
+              segments: const [
+                (value: WeightTab.log, label: Strings.tabLog),
+                (value: WeightTab.history, label: Strings.tabHistory),
+                (value: WeightTab.graph, label: Strings.tabGraph),
+              ],
+              selected: _tab,
+              onChanged: (t) => setState(() => _tab = t),
+            ),
+          ),
+          Expanded(
+            child: measurements == null
+                ? const SizedBox.shrink()
+                : switch (_tab) {
+                    WeightTab.log => ListView(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpace.screen,
+                        14,
+                        AppSpace.screen,
+                        AppSpace.screen,
+                      ),
+                      children: [
+                        MeasurementForm(
+                          // Rebuilt whenever the Log tab opens, so it starts
+                          // from the newest entry after a save.
+                          key: _form,
+                          latest: measurements.isEmpty
+                              ? null
+                              : measurements.first,
+                        ),
+                      ],
+                    ),
+                    WeightTab.history => _History(
+                      measurements: measurements,
+                      onAdd: _showLog,
+                    ),
+                    WeightTab.graph => _Graph(
+                      measurements: measurements,
+                      onAdd: _showLog,
+                    ),
+                  },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The empty variant (wireframe 23): History and Graph.
+class _WeightEmpty extends StatelessWidget {
+  const _WeightEmpty({
+    required this.title,
+    required this.message,
+    required this.onAdd,
+  });
+
+  final String title;
+  final String message;
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context) => EmptyState(
+    icon: AppIcons.scale,
+    title: title,
+    message: message,
+    actionLabel: onAdd == null ? null : Strings.addFirstEntry,
+    actionIcon: null,
+    onAction: onAdd,
+    bottomPadding: 60,
+  );
+}
+
+/// History tab (BODY-4): cards newest first, rows with signed deltas;
+/// tapping a card edits it (BODY-6).
+class _History extends ConsumerWidget {
+  const _History({required this.measurements, required this.onAdd});
+
+  final List<BodyMeasurement> measurements;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (measurements.isEmpty) {
+      return _WeightEmpty(
+        title: Strings.weightHistoryEmptyTitle,
+        message: Strings.weightHistoryEmptyBody,
+        onAdd: onAdd,
+      );
+    }
+    final unit = ref.watch(currentSettingsProvider).weightUnit;
+    final history = BodyMetrics.history(measurements, unit);
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.screen,
+        14,
+        AppSpace.screen,
+        AppSpace.screen,
+      ),
+      itemCount: history.length,
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpace.md),
+      itemBuilder: (_, i) => _HistoryCard(item: history[i]),
+    );
+  }
+}
+
+class _HistoryCard extends ConsumerWidget {
+  const _HistoryCard({required this.item});
+
+  final BodyHistoryEntry item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final text = context.text;
+    final unit = ref.watch(currentSettingsProvider).weightUnit;
+    final format = BodyFormat(ref.watch(numberFormatterProvider), unit);
+    final dates = ref.watch(dateFormatterProvider);
+    final at = item.entry.measuredAt;
+    final date = dates.entryDate(at.localDate);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadius.tile),
+      side: BorderSide(color: t.line),
+    );
+    return Semantics(
+      button: true,
+      hint: Strings.openEntry(date),
+      child: MergeSemantics(
+        child: Material(
+          color: t.surface,
+          shape: shape,
+          child: InkWell(
+            customBorder: shape,
+            onTap: () => context.push(Routes.editMeasurement(item.entry.id)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(17, 15, 17, 9),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Expanded(child: Text(date, style: text.cardTitle)),
+                      Text(
+                        dates.time(
+                          at,
+                          force24h: MediaQuery.alwaysUse24HourFormatOf(context),
+                        ),
+                        style: text.monoSmall,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.xs),
+                  for (final row in item.rows)
+                    Container(
+                      // Content-box min-height 40 plus the hairline.
+                      constraints: const BoxConstraints(
+                        minHeight: 40 + AppSize.border,
+                      ),
+                      decoration: BoxDecoration(
+                        border: Border(top: BorderSide(color: t.hairline)),
+                      ),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 96,
+                            child: Text(
+                              format.label(row.metric),
+                              style: text.inlineMuted,
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              format.value(row.metric, row.value),
+                              style: text.monoBody,
+                            ),
+                          ),
+                          if (row.delta != null)
+                            Text(
+                              format.delta(row.metric, row.delta!),
+                              style: text.monoSmall,
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Graph tab (BODY-5): metric chips, the lollipop chart, Latest and the
+/// change since the first entry.
+class _Graph extends ConsumerStatefulWidget {
+  const _Graph({required this.measurements, required this.onAdd});
+
+  final List<BodyMeasurement> measurements;
+  final VoidCallback onAdd;
+
+  @override
+  ConsumerState<_Graph> createState() => _GraphState();
+}
+
+class _GraphState extends ConsumerState<_Graph> {
+  BodyMetric _metric = BodyMetric.weight;
+
+  @override
+  Widget build(BuildContext context) {
+    final unit = ref.watch(currentSettingsProvider).weightUnit;
+    final numbers = ref.watch(numberFormatterProvider);
+    final dates = ref.watch(dateFormatterProvider);
+    final format = BodyFormat(numbers, unit);
+    final metrics = BodyMetrics.graphMetrics(widget.measurements, unit);
+    if (!metrics.contains(_metric)) _metric = BodyMetric.weight;
+    final graph = BodyMetrics.graph(widget.measurements, _metric, unit);
+    // The weight graph decides the empty variant: no trend at all.
+    final weightTrend = BodyMetrics.graph(
+      widget.measurements,
+      BodyMetric.weight,
+      unit,
+    ).hasTrend;
+    if (!weightTrend) {
+      return _WeightEmpty(
+        title: Strings.noData,
+        message: Strings.weightGraphEmptyBody,
+        onAdd: widget.measurements.isEmpty ? widget.onAdd : null,
+      );
+    }
+    final scale = graph.scale;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.screen,
+        14,
+        AppSpace.screen,
+        AppSpace.screen,
+      ),
+      children: [
+        Wrap(
+          spacing: AppSpace.xs,
+          runSpacing: AppSpace.xs,
+          children: [
+            for (final m in metrics)
+              PillChip(
+                label: format.label(m),
+                variant: PillChipVariant.toggle,
+                selected: m == _metric,
+                onPressed: () => setState(() => _metric = m),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        LolliChart(
+          fractions: [
+            if (graph.hasTrend)
+              for (final p in graph.points) scale!.fraction(p.value),
+          ],
+          xLabels: [
+            if (graph.hasTrend)
+              for (final p in graph.points) dates.dayMonth(p.date),
+          ],
+          yLabels: [
+            if (graph.hasTrend)
+              for (final v in scale!.ticks) numbers.decimal(v),
+          ],
+          yLabelsRight: true,
+          semanticLabel: Strings.bodyChartLabel(
+            format.label(_metric),
+            graph.points.length,
+          ),
+          emptyTitle: Strings.noData,
+          emptyMessage: Strings.bodyTrendNeedsTwo,
+        ),
+        const SizedBox(height: AppSpace.md),
+        Row(
+          children: [
+            Expanded(
+              child: StatTile(
+                label: Strings.statLatest,
+                value: graph.latest == null
+                    ? Strings.noValue
+                    : format.value(_metric, graph.latest!),
+                dim: graph.latest == null,
+              ),
+            ),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: StatTile(
+                label: graph.firstDate == null
+                    ? Strings.statSince('')
+                    : Strings.statSince(dates.dayMonthShort(graph.firstDate!)),
+                value: graph.change == null
+                    ? Strings.noValue
+                    : format.change(_metric, graph.change!),
+                dim: graph.change == null,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -61,6 +61,7 @@ class AppText extends ThemeExtension<AppText> {
     required this.heroTitle,
     required this.badgeLarge,
     required this.bannerTitle,
+    required this.monoBody,
   });
 
   factory AppText.from(AppTokens t) {
@@ -137,6 +138,7 @@ class AppText extends ThemeExtension<AppText> {
       heroTitle: ui(30, bold, t.text, ls: -0.02, height: 1.15),
       badgeLarge: ui(13, bold, t.text),
       bannerTitle: ui(14, bold, t.text),
+      monoBody: mono(16, t.text),
     );
   }
 
@@ -260,6 +262,9 @@ class AppText extends ThemeExtension<AppText> {
   /// Draft banner title (14/w700).
   final TextStyle bannerTitle;
 
+  /// Mono value (16): Weight history rows.
+  final TextStyle monoBody;
+
   @override
   AppText copyWith() => this;
 
@@ -310,6 +315,7 @@ class AppText extends ThemeExtension<AppText> {
       heroTitle: l(heroTitle, other.heroTitle),
       badgeLarge: l(badgeLarge, other.badgeLarge),
       bannerTitle: l(bannerTitle, other.bannerTitle),
+      monoBody: l(monoBody, other.monoBody),
     );
   }
 }

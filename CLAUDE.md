@@ -101,6 +101,9 @@ aapt2 dump permissions build/app/outputs/flutter-apk/app-release.apk   # must no
 - **Sharing:** go through `shareServiceProvider` (`lib/app/services/share_service.dart`); `pumpApp(share: FakeShareService())` records shared text in tests.
 - **Draft expiry:** call `purgeExpiredDrafts(ref)` (`lib/app/services/draft_expiry.dart`); it reads the retention setting from the store. `DraftExpiryWatcher` at the app root already covers launch and resume.
 - **Import / Export entry points:** call `showImportExport(context)` (`lib/features/tools/import_export/show_import_export.dart`); Phase 7 replaces its body with the real modal.
+- **Finders and lazy lists:** items built in a list's cache area count as offstage; use `find.text(x, skipOffstage: false)` for them. `tester.pageBack()` doesn't find our custom back button; tap `find.bySemanticsLabel(...)` instead.
+- **Family providers with changing keys** (date ranges, months) start from loading each time the key changes. Keep the last value in the widget's state and show it while the new key loads, so the screen doesn't blank (see `CalendarScreen`).
+- **Locale month names:** intl's en_GB writes `Sept`, not `Sep`. Build expected strings with `DateFormatter`, not by hand.
 - **Android build:** `kotlin.incremental=false` in `android/gradle.properties` is required on this machine (project and pub cache on different drives).
 - **Widget tests:** `pumpApp(tester, location:, db:, sound:)` uses a 390×844 viewport and a fake alert sound; `useTallView(tester)` for long screens (semantics finders only see on-screen widgets). Wrap direct repository calls in `db(tester, () => ...)` (that is `runAsync`; drift futures don't complete in fake async), and use `settle(tester)` after taps that load data. `test/flutter_test_config.dart` loads intl date data for every test.
 

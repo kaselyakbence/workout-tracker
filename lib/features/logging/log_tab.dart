@@ -18,6 +18,7 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/dashed_border.dart';
 import '../../shared/widgets/date_time_chips.dart';
+import '../../shared/widgets/notes_field.dart';
 import '../../shared/widgets/number_entry_dialog.dart';
 import '../../shared/widgets/set_row.dart';
 import '../../shared/widgets/stepper_card.dart';
@@ -338,54 +339,12 @@ class _LogTabState extends ConsumerState<LogTab> {
                   ref.read(entryRepositoryProvider).removeDraftSet(s.id),
             ),
           const SizedBox(height: AppSpace.md),
-          _NotesField(
+          NotesField(
             controller: _notes,
             onChanged: (_) => _onNotesChanged(draft),
           ),
         ],
       ],
-    );
-  }
-}
-
-class _NotesField extends StatelessWidget {
-  const _NotesField({required this.controller, required this.onChanged});
-
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.input),
-      borderSide: BorderSide(color: t.line),
-    );
-    return Semantics(
-      label: Strings.notes,
-      textField: true,
-      child: TextField(
-        controller: controller,
-        onChanged: onChanged,
-        maxLines: null,
-        textCapitalization: TextCapitalization.sentences,
-        style: context.text.body,
-        decoration: InputDecoration(
-          hintText: Strings.notesPlaceholder,
-          hintStyle: context.text.body.copyWith(color: t.muted),
-          fillColor: t.surface,
-          isDense: true,
-          constraints: const BoxConstraints(minHeight: 48),
-          // 13 + one 15 px line + 13 = the drawn 48 dp.
-          // 15 dp text inset minus the 4 dp Material adds (see app_theme).
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 11,
-            vertical: 13,
-          ),
-          border: border,
-          enabledBorder: border,
-        ),
-      ),
     );
   }
 }

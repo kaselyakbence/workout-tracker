@@ -1,0 +1,113 @@
+import '../core/time.dart';
+import 'models/models.dart';
+import 'settings/app_settings.dart';
+
+/// A calendar month (CAL-1).
+typedef CalendarMonth = ({int year, int month});
+
+/// One grid cell (CAL-2): its date and whether it belongs to the shown
+/// month (adjacent-month days are dimmed).
+typedef CalendarDay = ({LocalDate date, bool inMonth});
+
+/// The selected-day card (CAL-4): exercise names, newest first, the number
+/// of entries ("exercises") and sets.
+typedef DaySummary = ({
+  LocalDate date,
+  List<String> exercises,
+  int exerciseCount,
+  int setCount,
+});
+
+/// Rules behind the Calendar screen (PRODUCT_SPEC CAL-1 to CAL-4).
+abstract final class CalendarRules {
+  /// Months after the current one shown as pills.
+  static const monthsAhead = 3;
+
+  /// Month pills: from the month of the first finished entry (or the
+  /// current month when there is none) through the current month + 3.
+  static List<CalendarMonth> months({
+    required LocalDate today,
+    LocalDate? firstEntry,
+  }) {
+    final start = firstEntry != null && firstEntry.compareTo(today) < 0
+        ? firstEntry
+        : today;
+    final result = <CalendarMonth>[];
+    var y = start.year;
+    var m = start.month;
+    final endIndex = today.year * 12 + today.month - 1 + monthsAhead;
+    while (y * 12 + m - 1 <= endIndex) {
+      result.add((year: y, month: m));
+      m++;
+      if (m > 12) {
+        m = 1;
+        y++;
+      }
+    }
+    return result;
+  }
+
+  /// ISO weekdays (1 = Monday … 7 = Sunday) in header order.
+  static List<int> weekdays(WeekStart start) => switch (start) {
+    WeekStart.mon => const [1, 2, 3, 4, 5, 6, 7],
+    WeekStart.sun => const [7, 1, 2, 3, 4, 5, 6],
+  };
+
+  /// The month's grid in whole weeks starting on [start]: leading and
+  /// trailing adjacent-month days fill the first and last week (4 to 6
+  /// rows, as the month needs).
+  static List<CalendarDay> grid(CalendarMonth month, WeekStart start) {
+    final first = LocalDate(month.year, month.month, 1);
+    final next = month.month == 12
+        ? LocalDate(month.year + 1, 1, 1)
+        : LocalDate(month.year, month.month + 1, 1);
+    final last = next.addDays(-1);
+    final firstWeekday = start == WeekStart.mon ? 1 : 7;
+    final lead = (_isoWeekday(first) - firstWeekday) % 7;
+    final lastWeekday = firstWeekday == 1 ? 7 : 6;
+    final trail = (lastWeekday - _isoWeekday(last)) % 7;
+    return [
+      for (
+        var d = first.addDays(-lead);
+        d.compareTo(last.addDays(trail)) <= 0;
+        d = d.addDays(1)
+      )
+        (date: d, inMonth: d.year == month.year && d.month == month.month),
+    ];
+  }
+
+  /// The selected-day card for [date] from that day's finished entries
+  /// (any order). Drafts are ignored (DRAFT-3).
+  static DaySummary daySummary(LocalDate date, List<EntryDetail> entries) {
+    final day =
+        [
+          for (final e in entries)
+            if (!e.entry.isDraft && e.entry.performedAt.localDate == date) e,
+        ]..sort(
+          (a, b) => b.entry.performedAt.utcMillis.compareTo(
+            a.entry.performedAt.utcMillis,
+          ),
+        );
+    final names = <String>[];
+    for (final e in day) {
+      if (!names.contains(e.exercise.name)) names.add(e.exercise.name);
+    }
+    return (
+      date: date,
+      exercises: names,
+      exerciseCount: day.length,
+      setCount: day.fold(0, (sum, e) => sum + e.sets.length),
+    );
+  }
+
+  static int _isoWeekday(LocalDate d) => d.toDateTime().weekday;
+}
+
+/// History (all)'s default range (SCREENS 11): the last 7 days through
+/// today, as drawn (05/10 to 12/10/2026).
+abstract final class HistoryRange {
+  static const defaultDays = 7;
+
+  static ({LocalDate from, LocalDate to}) defaultFor(LocalDate today) =>
+      (from: today.addDays(-defaultDays), to: today);
+}

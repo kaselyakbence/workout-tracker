@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/formatters.dart';
 import '../../core/strings.dart';
@@ -13,7 +12,7 @@ import '../../domain/graph_series.dart';
 import '../../domain/metrics.dart';
 import '../../domain/models/models.dart';
 import '../../shared/entry_time_pickers.dart';
-import '../../shared/widgets/date_time_chips.dart';
+import '../../shared/widgets/date_range_chips.dart';
 import '../../shared/widgets/lolli_chart.dart';
 import '../../shared/widgets/pill_chip.dart';
 import '../../shared/widgets/stat_tile.dart';
@@ -43,32 +42,6 @@ class _ExerciseGraphTabState extends ConsumerState<ExerciseGraphTab> {
     _to = range.to;
   }
 
-  Future<void> _pickFrom() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _from._picker,
-      firstDate: DateTime(2000),
-      lastDate: _to._picker,
-    );
-    if (picked != null && mounted) {
-      setState(() => _from = LocalDate.fromDateTime(picked));
-    }
-  }
-
-  Future<void> _pickTo() async {
-    final today = zonedNow(ref).localDate;
-    final last = today.compareTo(_from) < 0 ? _from : today;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: (_to.compareTo(last) > 0 ? last : _to)._picker,
-      firstDate: _from._picker,
-      lastDate: last._picker,
-    );
-    if (picked != null && mounted) {
-      setState(() => _to = LocalDate.fromDateTime(picked));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final entries = ref.watch(exerciseHistoryProvider(widget.exercise.id));
@@ -82,8 +55,6 @@ class _ExerciseGraphTabState extends ConsumerState<ExerciseGraphTab> {
       from: _from,
       to: _to,
     );
-    final fromText = dates.shortDate(_from);
-    final toText = dates.shortDate(_to);
     final scale = series.scale;
     final best = series.best;
 
@@ -109,28 +80,15 @@ class _ExerciseGraphTabState extends ConsumerState<ExerciseGraphTab> {
           ],
         ),
         const SizedBox(height: AppSpace.md),
-        Row(
-          children: [
-            Expanded(
-              child: DateChip(
-                text: fromText,
-                semanticLabel: Strings.rangeFrom(fromText),
-                onTap: _pickFrom,
-              ),
-            ),
-            const SizedBox(width: AppSpace.xs),
-            ExcludeSemantics(
-              child: Text(Strings.rangeTo, style: context.text.inlineMuted),
-            ),
-            const SizedBox(width: AppSpace.xs),
-            Expanded(
-              child: DateChip(
-                text: toText,
-                semanticLabel: Strings.rangeUntil(toText),
-                onTap: _pickTo,
-              ),
-            ),
-          ],
+        DateRangeChips(
+          from: _from,
+          to: _to,
+          today: zonedNow(ref).localDate,
+          format: dates.shortDate,
+          onChanged: (from, to) => setState(() {
+            _from = from;
+            _to = to;
+          }),
         ),
         const SizedBox(height: AppSpace.lg),
         LolliChart(
@@ -188,9 +146,4 @@ class _ExerciseGraphTabState extends ConsumerState<ExerciseGraphTab> {
         ? '$number ${Strings.unitLabel(unit)}'
         : Strings.reps(v.round());
   }
-}
-
-extension on LocalDate {
-  /// Midnight local time, as the date picker expects.
-  DateTime get _picker => DateTime(year, month, day);
 }

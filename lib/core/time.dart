@@ -108,6 +108,21 @@ final class LocalDate implements Comparable<LocalDate> {
   @override
   int get hashCode => Object.hash(year, month, day);
 
+  /// Parses `yyyy-MM-dd` ([toString]'s format); `null` if malformed.
+  static LocalDate? tryParse(String? text) {
+    final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(text ?? '');
+    if (m == null) return null;
+    final (y, mo, d) = (
+      int.parse(m.group(1)!),
+      int.parse(m.group(2)!),
+      int.parse(m.group(3)!),
+    );
+    // Reject overflow such as 2026-02-31 before constructing.
+    final check = DateTime.utc(y, mo, d);
+    if (check.month != mo || check.day != d) return null;
+    return LocalDate(y, mo, d);
+  }
+
   @override
   String toString() =>
       '${year.toString().padLeft(4, '0')}-'

@@ -45,6 +45,16 @@ final class NumberFormatter {
     return body;
   }
 
+  /// Signed delta with up to 1 decimal, trailing zero dropped: `+1`,
+  /// `−2`, `+0.5` (body fat and other percentages, wireframe 12).
+  String signedDeltaCompact(double value) {
+    final rounded = roundHalfUp(value, 1);
+    final body = _upTo2.format(rounded.abs());
+    if (rounded > 0) return '+$body';
+    if (rounded < 0) return '−$body';
+    return body;
+  }
+
   /// A set as `8 reps × 88 lb`, or `12 reps` without a weight (FMT-2).
   String set(int reps, double? weightKg, WeightUnit unit) {
     final r = Strings.reps(reps);
@@ -87,7 +97,10 @@ final class DateFormatter {
       _time24 = DateFormat.Hm(locale),
       _entry = DateFormat.yMMMEd(locale),
       _dayMonth = DateFormat.Md(locale),
-      _weekdayDayMonth = DateFormat.MMMEd(locale);
+      _weekdayDayMonth = DateFormat.MMMEd(locale),
+      _monthYear = DateFormat.yMMM(locale),
+      _weekday = DateFormat.E(locale),
+      _dayMonthShort = DateFormat.MMMd(locale);
 
   final DateFormat _medium;
   final DateFormat _short;
@@ -96,6 +109,25 @@ final class DateFormatter {
   final DateFormat _entry;
   final DateFormat _dayMonth;
   final DateFormat _weekdayDayMonth;
+  final DateFormat _monthYear;
+  final DateFormat _weekday;
+  final DateFormat _dayMonthShort;
+
+  /// Calendar month pills: `Oct 2026`.
+  String monthYear(int year, int month) =>
+      _monthYear.format(DateTime.utc(year, month));
+
+  /// Calendar weekday header for an ISO weekday (1 = Monday): the
+  /// locale's abbreviation cut to two letters, `Mo`, `Tu`…
+  String weekdayHeader(int isoWeekday) {
+    // 5 Oct 2026 is a Monday.
+    final name = _weekday.format(DateTime.utc(2026, 10, 4 + isoWeekday));
+    return name.length <= 2 ? name : name.substring(0, 2);
+  }
+
+  /// Short day and month: `24 Feb` (en_GB), `Feb 24` (en_US).
+  String dayMonthShort(LocalDate date) =>
+      _dayMonthShort.format(date.toDateTime());
 
   /// Short date with weekday (Unfinished sheet): `Sun 11 Oct` (en_GB),
   /// `Sun, Oct 11` (en_US).

@@ -207,6 +207,7 @@ abstract final class AppRadius {
   static const double settingsCard = 18;
   static const double tile = 18;
   static const double fab = 20;
+  static const double toolTile = 20;
   static const double chip = 22;
   static const double bottomBar = 22;
   static const double sheet = 24;
