@@ -66,7 +66,7 @@ void main() {
       await open(tester, Routes.tools);
       await tester.tap(find.text('Back up your data'));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.importExportPending), findsOneWidget);
+      expect(find.text(Strings.exportBackup), findsOneWidget);
     });
   });
 

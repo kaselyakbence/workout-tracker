@@ -5,13 +5,17 @@ import 'package:workoutlog/app/app.dart';
 import 'package:workoutlog/app/providers.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/services/alert_sound.dart';
+import 'package:workoutlog/app/services/backup_files.dart';
 import 'package:workoutlog/app/services/share_service.dart';
+import 'package:workoutlog/app/services/timer_notifications.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/data/providers.dart';
 
 import 'fake_alert_sound.dart';
+import 'fake_backup_files.dart';
 import 'fake_clock.dart';
 import 'fake_share.dart';
+import 'fake_timer_notifier.dart';
 import 'test_db.dart';
 
 /// Pumps the full app over an in-memory database and a fake clock, and
@@ -23,6 +27,8 @@ Future<ProviderContainer> pumpApp(
   String? location,
   FakeAlertSound? sound,
   FakeShareService? share,
+  FakeBackupFiles? files,
+  FakeTimerNotifier? notifier,
 }) async {
   // Phone-sized viewport (the wireframe's 390 x 844) unless the test set
   // its own size; the framework default is 800 x 600.
@@ -41,6 +47,8 @@ Future<ProviderContainer> pumpApp(
       appLocaleProvider.overrideWithValue('en_GB'),
       alertSoundProvider.overrideWithValue(sound ?? FakeAlertSound()),
       shareServiceProvider.overrideWithValue(share ?? FakeShareService()),
+      backupFilesProvider.overrideWithValue(files ?? FakeBackupFiles()),
+      timerNotifierProvider.overrideWithValue(notifier ?? FakeTimerNotifier()),
       if (location != null) initialLocationProvider.overrideWithValue(location),
     ],
   );

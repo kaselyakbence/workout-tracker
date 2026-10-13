@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/data/database/app_database.dart';
+import 'package:workoutlog/data/repositories/drift_backup_repository.dart';
 import 'package:workoutlog/data/repositories/drift_body_measurement_repository.dart';
 import 'package:workoutlog/data/repositories/drift_category_repository.dart';
 import 'package:workoutlog/data/repositories/drift_entry_repository.dart';
@@ -32,6 +33,7 @@ class TestRepos {
     entries = DriftEntryRepository(db, clock);
     body = DriftBodyMeasurementRepository(db);
     settings = DriftSettingsRepository(db);
+    backup = DriftBackupRepository(db);
   }
 
   final AppDatabase db;
@@ -41,6 +43,7 @@ class TestRepos {
   late final DriftEntryRepository entries;
   late final DriftBodyMeasurementRepository body;
   late final DriftSettingsRepository settings;
+  late final DriftBackupRepository backup;
 }
 
 /// An instant at the given UTC wall time with an offset (default UTC).

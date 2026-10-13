@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../app/services/alert_sound.dart';
+import '../../app/services/timer_alerts_watcher.dart';
 import '../../data/providers.dart';
 import '../../domain/rest_timer.dart';
 
@@ -59,7 +60,11 @@ class RestTimerController extends Notifier<RestTimerState> {
     final endsAt = state.endsAtMillis!;
     _doneTimer = Timer(Duration(milliseconds: endsAt - _now), () {
       if (state.endsAtMillis != endsAt) return; // adjusted meanwhile
-      unawaited(ref.read(alertSoundProvider).play());
+      // In the background the scheduled notification makes the sound;
+      // playing here too would alert twice (TIMER-6).
+      if (!ref.read(timerAlertStatusProvider).pending) {
+        unawaited(ref.read(alertSoundProvider).play());
+      }
       // Re-emit so listeners repaint the finished (00:00) state.
       state = state;
       ref.notifyListeners();

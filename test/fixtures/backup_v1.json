@@ -1,0 +1,81 @@
+{
+  "format": "workoutlog-backup",
+  "schemaVersion": 1,
+  "exportedAt": "2026-10-12T17:30:00+02:00",
+  "app": { "name": "Workout Tracker", "version": "0.1.0" },
+  "settings": {
+    "theme": "dark",
+    "weightUnit": "lb",
+    "restSeconds": 105,
+    "draftRetentionDays": 3,
+    "weekStart": "mon"
+  },
+  "categories": [
+    { "id": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0001", "name": "Chest", "hidden": false,
+      "createdAt": "2026-09-14T20:00:00+02:00" },
+    { "id": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0002", "name": "Forearm", "hidden": true,
+      "createdAt": "2026-09-14T20:01:00+02:00" }
+  ],
+  "exercises": [
+    { "id": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0101", "name": "Bench Press", "type": "repsWeight",
+      "categoryId": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0001", "hidden": false,
+      "createdAt": "2026-09-14T20:00:00+02:00" },
+    { "id": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0102", "name": "Pull-up", "type": "repsOnly",
+      "categoryId": null, "hidden": false,
+      "createdAt": "2026-09-14T20:02:00+02:00" },
+    { "id": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0103", "name": "Wrist Curl", "type": "repsWeight",
+      "categoryId": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0002", "hidden": true,
+      "createdAt": "2026-09-14T20:03:00+02:00" }
+  ],
+  "entries": [
+    {
+      "id": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0201",
+      "exerciseId": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0101",
+      "performedAt": "2025-11-21T11:56:00+01:00",
+      "finishedAt": "2025-11-21T12:20:30.250+01:00",
+      "notes": "Felt strong",
+      "sets": [
+        { "reps": 8, "weightKg": 39.916128 },
+        { "reps": 8, "weightKg": 39.916128 },
+        { "reps": 6, "weightKg": 40 }
+      ]
+    },
+    {
+      "id": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0202",
+      "exerciseId": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0102",
+      "performedAt": "2026-07-04T07:30:00-05:00",
+      "finishedAt": "2026-07-04T07:45:00-05:00",
+      "notes": null,
+      "sets": [ { "reps": 12, "weightKg": null }, { "reps": 9, "weightKg": null } ]
+    },
+    {
+      "id": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0203",
+      "exerciseId": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0103",
+      "performedAt": "2026-03-01T22:15:00+05:30",
+      "finishedAt": "2026-03-01T22:30:00+05:30",
+      "notes": null,
+      "sets": [ { "reps": 15, "weightKg": 0 } ]
+    }
+  ],
+  "bodyMeasurements": [
+    {
+      "id": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0301",
+      "measuredAt": "2026-03-25T16:45:00+01:00",
+      "weightKg": 28.803116,
+      "bodyFatPercent": 11,
+      "notes": null,
+      "values": [
+        { "kind": "waist_cm", "name": null, "unit": null, "value": 80.01 },
+        { "kind": "custom", "name": "Arm", "unit": "cm", "value": 35.5 }
+      ]
+    },
+    {
+      "id": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0302",
+      "measuredAt": "2026-02-24T19:06:00+01:00",
+      "weightKg": 29.710152,
+      "bodyFatPercent": null,
+      "notes": "Morning",
+      "values": []
+    }
+  ]
+}

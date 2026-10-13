@@ -1,5 +1,7 @@
 import '../core/time.dart';
 import '../core/units.dart';
+import 'backup/backup_codec.dart';
+import 'backup/import_plan.dart';
 import 'models/models.dart';
 import 'settings/app_settings.dart';
 import 'settings/theme_preference.dart';
@@ -177,4 +179,23 @@ abstract interface class SettingsRepository {
   /// Clamped to 1..14 (SET-4).
   Future<void> setDraftRetentionDays(int value);
   Future<void> setWeekStart(WeekStart value);
+}
+
+/// Backup export and import (IO-2..7, EXPORT_FORMAT).
+abstract interface class BackupRepository {
+  /// Everything a backup holds: all categories and exercises (hidden
+  /// included), finished entries with their sets, body measurements.
+  /// Drafts are never included (IO-2).
+  Future<BackupData> exportData({
+    required AppSettings settings,
+    required ZonedInstant exportedAt,
+  });
+
+  /// Ids and names already present, for `ImportPlanner`.
+  Future<ExistingData> existing();
+
+  /// Inserts the plan's rows in one transaction (IO-5): on any failure
+  /// nothing is written. Entries are stored as finished with
+  /// `createdAt = finishedAt` (D24).
+  Future<void> apply(ImportPlan plan);
 }

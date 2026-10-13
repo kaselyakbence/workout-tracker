@@ -3,6 +3,9 @@
 // wireframe markup (docs/wireframes/*.dc.html, CSS border-box, line height
 // `normal`). Catches regressions such as inherited line heights or
 // borders that stop taking space.
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,10 +14,13 @@ import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/debug/sample_data.dart';
+import 'package:workoutlog/domain/backup/backup_codec.dart';
+import 'package:workoutlog/domain/backup/import_plan.dart';
 import 'package:workoutlog/features/history/exercise_history_tab.dart';
 import 'package:workoutlog/features/home/draft_banner_card.dart';
 import 'package:workoutlog/features/home/home_screen.dart';
 import 'package:workoutlog/features/tools/history_all/history_all_screen.dart';
+import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_card.dart';
 import 'package:workoutlog/shared/widgets/bottom_action_bar.dart';
@@ -348,5 +354,54 @@ void main() {
     _at(tester, find.widgetWithText(PillChip, 'Weight'), top: 132, height: 44);
     _at(tester, find.byType(LolliChart), top: 190, height: 280);
     _at(tester, find.byType(StatTile).first, top: 482, height: 79.4);
+  });
+
+  // ---- Phase 7 ----
+
+  Finder dialogBox(String text) =>
+      find.ancestor(of: find.text(text), matching: find.byType(Material)).first;
+
+  testWidgets('Import / Export idle (24)', (tester) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.tools);
+    await tester.tap(find.text('Back up your data'));
+    await tester.pumpAndSettle();
+    final box = tester.getRect(dialogBox(Strings.exportLabel));
+    // Centred (Phase 2 decision); everything else relative to its top.
+    expect(box.height, closeTo(387.8, 1.5));
+    expect(box.top, closeTo((844 - 387.8) / 2, 1.5));
+    _at(tester, find.text(Strings.importExport).last, top: box.top + 21);
+    _at(
+      tester,
+      _material(Strings.exportBackup),
+      top: box.top + 143.4,
+      height: 52,
+    );
+    _at(
+      tester,
+      _material(Strings.chooseFile),
+      top: box.top + 314.8,
+      height: 52,
+    );
+  });
+
+  testWidgets('Import / Export preview (24)', (tester) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.tools);
+    final plan = ImportPlanner.plan(
+      BackupCodec.decode(
+        File('test/fixtures/backup_v1.json').readAsStringSync(),
+      ),
+      const ExistingData(),
+    );
+    unawaited(
+      showDialog<void>(
+        context: tester.element(find.byType(Scaffold).first),
+        builder: (_) => ImportExportDialog(initialPlan: plan),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final box = tester.getRect(dialogBox(Strings.previewIntro));
+    expect(box.height, closeTo(468.8, 1.5));
+    _at(tester, find.text(Strings.previewIntro), top: box.top + 65.1);
+    _at(tester, _material(Strings.import), top: box.top + 395.8, height: 52);
   });
 }

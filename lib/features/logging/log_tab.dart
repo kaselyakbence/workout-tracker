@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../app/routes.dart';
+import '../../app/services/timer_alerts_watcher.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
@@ -13,6 +14,7 @@ import '../../core/time.dart';
 import '../../data/providers.dart';
 import '../../domain/log_rules.dart';
 import '../../domain/models/models.dart';
+import '../../domain/timer_alerts.dart';
 import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/bottom_action_bar.dart';
@@ -363,6 +365,7 @@ class LogBottomBar extends ConsumerWidget {
       top: 12,
       bottom: 20,
       children: [
+        const _AlertHint(),
         const RestTimerBar(),
         const SizedBox(height: AppSpace.sm),
         AppButton(
@@ -378,6 +381,50 @@ class LogBottomBar extends ConsumerWidget {
               : null,
         ),
       ],
+    );
+  }
+}
+
+/// TIMER-7: while a timer runs, a short line explains limited background
+/// alerts; "may be late" opens the Alarms & reminders setting. Hidden
+/// otherwise, so the bar keeps its drawn size.
+class _AlertHint extends ConsumerWidget {
+  const _AlertHint();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(timerAlertStatusProvider);
+    final timer = ref.watch(restTimerProvider);
+    final now = ref.watch(clockProvider).now().millisecondsSinceEpoch;
+    final hint = TimerAlerts.hint(
+      asked: status.asked,
+      notificationsAllowed: status.notificationsAllowed,
+      exactAllowed: status.exactAllowed,
+    );
+    if (hint == null || !timer.isTicking(now)) return const SizedBox.shrink();
+    final text = Text(
+      hint == TimerAlertHint.off
+          ? Strings.alertsOffHint
+          : Strings.alertsLateHint,
+      style: context.text.hint,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.xs),
+      child: hint == TimerAlertHint.off
+          ? text
+          : Semantics(
+              button: true,
+              child: InkWell(
+                onTap: () =>
+                    ref.read(timerAlertStatusProvider.notifier).requestExact(),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppSize.minTouch,
+                  ),
+                  child: Align(alignment: Alignment.centerLeft, child: text),
+                ),
+              ),
+            ),
     );
   }
 }

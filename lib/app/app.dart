@@ -6,6 +6,7 @@ import '../data/providers.dart';
 import '../domain/settings/theme_preference.dart';
 import 'router.dart';
 import 'services/draft_expiry.dart';
+import 'services/timer_alerts_watcher.dart';
 import 'theme/app_theme.dart';
 
 final _darkTheme = buildAppTheme(Brightness.dark);
@@ -21,17 +22,19 @@ class WorkoutLogApp extends ConsumerWidget {
       currentSettingsProvider.select((s) => s.theme),
     );
     return DraftExpiryWatcher(
-      child: MaterialApp.router(
-        title: Strings.appName,
-        debugShowCheckedModeBanner: false,
-        theme: _lightTheme,
-        darkTheme: _darkTheme,
-        themeMode: switch (preference) {
-          ThemePreference.dark => ThemeMode.dark,
-          ThemePreference.light => ThemeMode.light,
-          ThemePreference.system => ThemeMode.system,
-        },
-        routerConfig: ref.watch(routerProvider),
+      child: TimerAlertsWatcher(
+        child: MaterialApp.router(
+          title: Strings.appName,
+          debugShowCheckedModeBanner: false,
+          theme: _lightTheme,
+          darkTheme: _darkTheme,
+          themeMode: switch (preference) {
+            ThemePreference.dark => ThemeMode.dark,
+            ThemePreference.light => ThemeMode.light,
+            ThemePreference.system => ThemeMode.system,
+          },
+          routerConfig: ref.watch(routerProvider),
+        ),
       ),
     );
   }

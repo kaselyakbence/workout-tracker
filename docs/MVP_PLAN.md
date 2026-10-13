@@ -128,7 +128,7 @@ Tests: calendar builder (month boundaries, week start Mon/Sun, adjacent-month da
 
 ---
 
-## Phase 7: Import and export
+## Phase 7: Import and export, and the background rest timer
 
 **Goal:** a trustworthy backup and restore.
 
@@ -141,9 +141,9 @@ Acceptance: export then import into an empty database reproduces all data; impor
 
 Tests: round trip (including unit-converted values, time offsets, `repsOnly`, hidden items, extra measurements); idempotency; atomic failure; name-clash suffixing; invalid references.
 
----
+*(Owner decision D29: the background rest timer, formerly Phase 8, is part of this phase.)*
 
-## Phase 8: Rest timer in the background, with sound
+### Background rest timer
 
 **Goal:** the timer keeps running with the app in the background and plays a sound when done.
 
@@ -157,7 +157,7 @@ Tests: scheduling logic unit tests with a fake notification scheduler; manual ma
 
 ---
 
-## Phase 9: Hardening and release readiness
+## Phase 8: Hardening and release readiness
 
 Tasks
 1. **Audit every screen against the wireframes** (dark and light), including all empty states. Fix spacing, type, radii and colours via tokens.
@@ -192,5 +192,5 @@ Acceptance: see the checklist below.
 | Time zone and DST bugs | Store offset with every instant; fake-clock and offset tests in Phase 1 |
 | Float drift in weights | kg storage with 2-decimal display rounding; round-trip tests |
 | Partial unique index in drift | Create it in a migration with a custom statement and test it; enforce in repository too |
-| Light theme looks wrong (only dark was drawn) | Token-based theming from Phase 0; audit in Phase 9 |
+| Light theme looks wrong (only dark was drawn) | Token-based theming from Phase 0; audit in Phase 8 |
 | Scope creep (routines, cloud, ads) | They are out of scope; log requests in `DECISIONS.md` instead of building them |

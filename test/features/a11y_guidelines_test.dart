@@ -6,6 +6,8 @@ import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/settings/theme_preference.dart';
 
+import '../domain/backup_test.dart' show fixture;
+import '../helpers/fake_backup_files.dart';
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
@@ -90,6 +92,7 @@ void main() {
           ('Edit session', (ids) => Routes.editEntry(ids['entry']!), null),
           ('Home', (ids) => Routes.home, null),
           ('Tools', (ids) => Routes.tools, null),
+          ('Import / Export', (ids) => Routes.tools, 'Back up your data'),
           (
             'History (all)',
             (ids) => Routes.toolsHistoryRange(
@@ -175,6 +178,34 @@ void main() {
       await pumpApp(tester, db: r.db, clock: clock, location: Routes.home);
       await settle(tester);
       expect(find.text(Strings.homeEmptyTitle), findsOneWidget);
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      handle.dispose();
+    });
+  }
+
+  for (final theme in [ThemePreference.dark, ThemePreference.light]) {
+    testWidgets('Import preview meets tap-target, label and contrast '
+        'guidelines (${theme.name})', (tester) async {
+      final handle = tester.ensureSemantics();
+      useTallView(tester);
+      final clock = FakeClock(DateTime(2026, 10, 12, 17));
+      final r = TestRepos.over(openTestDb(), clock);
+      await tester.runAsync(() => r.settings.setTheme(theme));
+      await pumpApp(
+        tester,
+        db: r.db,
+        clock: clock,
+        files: FakeBackupFiles(toPick: fixture()),
+        location: Routes.tools,
+      );
+      await settle(tester);
+      await tester.tap(find.text('Back up your data'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.chooseFile));
+      await settle(tester);
+      expect(find.text(Strings.importBackupTitle), findsOneWidget);
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));

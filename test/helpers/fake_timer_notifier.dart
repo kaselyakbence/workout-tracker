@@ -1,0 +1,48 @@
+import 'package:workoutlog/app/services/timer_notifications.dart';
+
+/// Records scheduled rest-timer notifications instead of posting them.
+class FakeTimerNotifier implements TimerNotifier {
+  FakeTimerNotifier({this.grantNotifications = true, this.exact = true});
+
+  /// What the permission prompt answers.
+  bool grantNotifications;
+  bool exact;
+  bool _allowed = false;
+  int requests = 0;
+  int exactRequests = 0;
+
+  /// Calls in order: `schedule(at, exact)` or `cancel`.
+  final log = <String>[];
+  ({int at, bool exact})? pending;
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Future<bool> notificationsAllowed() async => _allowed;
+
+  @override
+  Future<bool> requestNotifications() async {
+    requests++;
+    _allowed = grantNotifications;
+    return _allowed;
+  }
+
+  @override
+  Future<bool> exactAllowed() async => exact;
+
+  @override
+  Future<void> requestExact() async => exactRequests++;
+
+  @override
+  Future<void> schedule(int atMillis, {required bool exact}) async {
+    log.add('schedule($atMillis, $exact)');
+    pending = (at: atMillis, exact: exact);
+  }
+
+  @override
+  Future<void> cancel() async {
+    log.add('cancel');
+    pending = null;
+  }
+}

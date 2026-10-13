@@ -118,7 +118,7 @@ void main() {
       await openHome(tester, (_) async {});
       await tester.tap(find.text(Strings.importBackup));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.importExportPending), findsOneWidget);
+      expect(find.text(Strings.exportBackup), findsOneWidget);
     });
   });
 

@@ -4,6 +4,7 @@ import '../app/providers.dart';
 import '../domain/repositories.dart';
 import '../domain/settings/app_settings.dart';
 import 'database/app_database.dart';
+import 'repositories/drift_backup_repository.dart';
 import 'repositories/drift_body_measurement_repository.dart';
 import 'repositories/drift_category_repository.dart';
 import 'repositories/drift_entry_repository.dart';
@@ -39,6 +40,9 @@ final entryRepositoryProvider = Provider<EntryRepository>(
     ref.watch(appDatabaseProvider),
     ref.watch(clockProvider),
   ),
+);
+final backupRepositoryProvider = Provider<BackupRepository>(
+  (ref) => DriftBackupRepository(ref.watch(appDatabaseProvider)),
 );
 
 final bodyMeasurementRepositoryProvider = Provider<BodyMeasurementRepository>(

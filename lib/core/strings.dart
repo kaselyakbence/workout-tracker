@@ -82,8 +82,6 @@ abstract final class Strings {
   static const weekSun = 'Sun';
   static const settingsData = 'Data';
   static const importExport = 'Import / Export';
-  static const importExportPending =
-      'Import and export arrive in a later build.';
 
   // Exercises (3, 16) and New exercise (4)
   static const searchExercises = 'Search exercises';
@@ -221,6 +219,46 @@ abstract final class Strings {
       'This deletes $exercise and its ${setCount(sets)}. '
       "This can't be undone.";
 
+  // Import / Export (24, IO-1..7)
+  static const importBackupTitle = 'Import backup';
+  static const exportLabel = 'EXPORT';
+  static const exportBody =
+      'Save all your data as one file. There is no cloud copy, so keep this '
+      'file somewhere safe.';
+  static const exportBackup = 'Export backup';
+  static const importLabel = 'IMPORT';
+  static const importBody =
+      'Add data from a backup file. You will see a summary before anything '
+      'is changed.';
+  static const chooseFile = 'Choose file…';
+  static const previewIntro = 'Backup file found. This is what it contains:';
+  static const previewExercises = 'Exercises';
+  static const previewCategories = 'Categories';
+  static const previewEntries = 'Logged exercises';
+  static const previewSets = 'Sets';
+  static const previewMeasurements = 'Body measurements';
+  static const previewNote =
+      'Items you already have are skipped, so importing the same file twice '
+      'is safe.';
+  static String previewRenamed(List<String> names) =>
+      'Same name, different type: imported as ${names.join(', ')}.';
+  static const back = 'Back';
+  static const import = 'Import';
+  static String previewCount(String fresh, String total, {required bool all}) =>
+      all ? total : '$fresh new · $total';
+  static const notABackup = 'This is not a $appName backup.';
+  static const newerBackup =
+      'This backup was made by a newer version of the app.';
+  static const invalidBackup =
+      'This backup has problems, so nothing was imported:';
+  static String importDone(int added, int skipped) =>
+      'Imported $added new ${added == 1 ? 'item' : 'items'}, skipped '
+      '$skipped that ${skipped == 1 ? 'was' : 'were'} already there.';
+  static const backupSaved = 'Backup saved.';
+  static const exportFailed = "The backup couldn't be saved.";
+  static const importFailed =
+      "The import couldn't be completed. Nothing was changed.";
+
   // Tools (6)
   static const tools = [
     (title: 'History', subtitle: 'All exercises'),
@@ -343,6 +381,18 @@ abstract final class Strings {
       'progress here.';
   static String chartLabel(GraphMetric m, int points) =>
       '${graphMetric(m)} chart, ${points == 1 ? '1 session' : '$points sessions'}';
+
+  // Rest timer in the background (TIMER-6/7)
+  static const restTimerChannel = 'Rest timer';
+  static const restTimerChannelDescription =
+      'Tells you when your rest time is over.';
+  static const restOverTitle = 'Rest is over';
+  static const restOverBody = 'Time for your next set.';
+  static const alertsOffHint =
+      'Background alerts are off. Turn on notifications to hear the timer '
+      'when the app is closed.';
+  static const alertsLateHint =
+      'Background alerts may be late. Tap to allow alarms & reminders.';
 
   // Rest timer (TIMER-2)
   static const resetRestTimer = 'Reset rest timer';

@@ -152,4 +152,14 @@ void main() {
     expect(find.text(Strings.exercisesEmptyTitle), findsOneWidget);
     expect((await db(tester, () => exercises.byId(x.id)))!.hidden, isTrue);
   });
+
+  testWidgets('with no categories the All chip sits at the left edge', (
+    tester,
+  ) async {
+    final r = TestRepos.over(openTestDb(), FakeClock(DateTime(2026, 10, 12)));
+    await db(tester, () => r.exercises.create(name: 'Squat'));
+    await pumpApp(tester, db: r.db, location: Routes.exercises);
+    await settle(tester);
+    expect(tester.getTopLeft(find.text(Strings.filterAll)).dx, lessThan(60));
+  });
 }

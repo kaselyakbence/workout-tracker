@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Rest timer alert while the app is in the background (TIMER-6/7,
+         DECISIONS Phase 7 spike). User-granted ("Alarms & reminders"); the
+         timer falls back to an inexact alert without it. Not USE_EXACT_ALARM
+         (Play-restricted to alarm/timer/calendar apps). -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <application
         android:label="Workout Tracker"
         android:name="${applicationName}"
@@ -26,6 +31,10 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Delivers the scheduled rest-timer notification. -->
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

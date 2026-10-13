@@ -29,6 +29,7 @@ Notes:
 - The accent is a fixed lime for the MVP. The wireframes expose a few alternative accents only as a design tweak; they are not a feature.
 - Colour is never the only carrier of meaning (selected states also change weight or fill; deltas carry a sign).
 - Accent as a **text colour** on light backgrounds fails contrast. In light mode use accent only as a fill (with `onAccent` text) and outline, and use `text` for accent-coloured numbers (e.g. Home stat values) or a darker accent shade chosen for 4.5:1.
+- Text-field **placeholders** use `muted`, not `mutedDim`: `mutedDim` on light `surface` is 3.98:1, under 4.5:1 (owner decision D30).
 - **`accentText`** is that darker shade (`#4D6B00`, 5.3:1 or better on light surfaces). In dark mode it equals `accent`. Use it for accent-coloured text and numbers, and, in light mode, for **chart marks** (graph dots and stems) and **accent outlines** (the dashed draft banner), where lime on white (about 1.2:1) would vanish. Accent **fills** stay lime in both modes (owner decision D26).
 
 ## Typography

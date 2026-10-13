@@ -131,6 +131,12 @@ class _CategoryChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Left-aligned even when the chips are narrower than the screen (only
+    // "All", with no categories yet).
+    return Align(alignment: Alignment.centerLeft, child: _scroller());
+  }
+
+  Widget _scroller() {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(

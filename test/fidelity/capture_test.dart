@@ -6,6 +6,7 @@
 //   CAPTURE_DIR=/some/dir flutter test test/fidelity/capture_test.dart
 //
 // Skipped unless CAPTURE_DIR is set, so it never runs in the normal suite.
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -17,7 +18,9 @@ import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/debug/sample_data.dart';
+import 'package:workoutlog/domain/backup/import_plan.dart';
 import 'package:workoutlog/domain/settings/theme_preference.dart';
+import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -317,6 +320,34 @@ void main() {
       await _shot(tester, '23-weight-empty-$th');
       await tester.tap(find.text(Strings.tabGraph));
       await _shot(tester, '23b-weight-graph-empty-$th');
+    });
+
+    testWidgets('import / export ($th)', skip: skip != null, (tester) async {
+      await _open(tester, SampleProfile.base, theme, (_) async => Routes.tools);
+      await tester.tap(find.text('Back up your data'));
+      await _shot(tester, '24-importexport-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.a11yClose));
+      await tester.pumpAndSettle();
+      // WIREFRAME_SAMPLE_DATA profile `import`: stubbed preview counts.
+      const plan = ImportPlan(
+        categories: [],
+        exercises: [],
+        entries: [],
+        measurements: [],
+        exerciseCount: (total: 104, fresh: 104),
+        categoryCount: (total: 8, fresh: 8),
+        entryCount: (total: 2545, fresh: 2545),
+        setCount: (total: 11294, fresh: 11294),
+        measurementCount: (total: 3, fresh: 3),
+        renamed: [],
+      );
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.byType(Scaffold).first),
+          builder: (_) => const ImportExportDialog(initialPlan: plan),
+        ),
+      );
+      await _shot(tester, '24b-import-preview-$th');
     });
 
     testWidgets('log empty ($th)', skip: skip != null, (tester) async {
