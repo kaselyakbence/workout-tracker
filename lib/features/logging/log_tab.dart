@@ -12,6 +12,7 @@ import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 import '../../core/time.dart';
 import '../../data/providers.dart';
+import '../../domain/exercise_settings.dart';
 import '../../domain/log_rules.dart';
 import '../../domain/models/models.dart';
 import '../../domain/timer_alerts.dart';
@@ -132,7 +133,9 @@ class _LogTabState extends ConsumerState<LogTab> {
   }
 
   Future<void> _typeWeight(StepperValues v) async {
-    final unit = ref.read(currentSettingsProvider).weightUnit;
+    final unit = widget.exercise.effectiveWeightUnit(
+      ref.read(currentSettingsProvider),
+    );
     final numbers = ref.read(numberFormatterProvider);
     final value = await showNumberEntryDialog(
       context: context,
@@ -228,7 +231,10 @@ class _LogTabState extends ConsumerState<LogTab> {
 
     final t = context.tokens;
     final text = context.text;
-    final unit = ref.watch(currentSettingsProvider.select((s) => s.weightUnit));
+    // UNIT-11: steppers, typed input and set rows in the exercise's unit.
+    final unit = widget.exercise.effectiveWeightUnit(
+      ref.watch(currentSettingsProvider),
+    );
     final numbers = ref.watch(numberFormatterProvider);
     final dates = ref.watch(dateFormatterProvider);
     final at = draft?.entry.performedAt ?? _pendingAt;

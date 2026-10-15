@@ -46,6 +46,7 @@ void main() {
         'Home',
         'Drawer',
         'Exercises',
+        'New exercise sheet',
         'Categories',
         'Settings',
         'Hidden items',
@@ -65,7 +66,7 @@ void main() {
           final r = TestRepos.over(openTestDb(), clock);
           final ids = (await tester.runAsync(() => seed(r)))!;
           final route = switch (screen) {
-            'Exercises' => Routes.exercises,
+            'Exercises' || 'New exercise sheet' => Routes.exercises,
             'Categories' => Routes.categories,
             'Settings' => Routes.settings,
             'Hidden items' => Routes.settingsHidden,
@@ -79,6 +80,12 @@ void main() {
           if (screen == 'Drawer') {
             await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
             await settle(tester);
+          }
+          if (screen == 'New exercise sheet') {
+            // Sprint 2: three-option Weight unit control (wireframe 4).
+            await tester.tap(find.byTooltip(Strings.addExercise));
+            await settle(tester);
+            expect(find.text(Strings.fieldWeightUnit), findsOneWidget);
           }
           expect(tester.takeException(), isNull, reason: screen);
         });

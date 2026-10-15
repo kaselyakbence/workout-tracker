@@ -168,6 +168,9 @@ class _Seeder {
         _ids[n] = (await exercises.create(name: n, categoryId: c.id)).id;
       }
     }
+    // Sprint 2 appendix (WIREFRAME_SAMPLE_DATA): Bench Press has its own
+    // rest time, 02:00; its weight unit follows Settings.
+    await exercises.setRestSeconds(_ids['Bench Press']!, 120);
     _ids['Decline Pushup'] = (await exercises.create(
       name: 'Decline Pushup',
       categoryId: _ids['Chest'],

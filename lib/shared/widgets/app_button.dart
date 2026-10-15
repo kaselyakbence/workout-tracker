@@ -20,7 +20,8 @@ enum AppButtonKind {
 
 /// Wireframe buttons: primary (accent fill, 16/w700), secondary
 /// (`lineStrong` outline, 16/w600) and danger (red-tinted outline).
-/// [compact] is the 52-high, 15/w600 variant (Hide, dialog buttons).
+/// [compact] is the 52-high, 15/w600 variant (Hide, dialog buttons);
+/// [small] the 44-high, 14/w600 one ("Use default rest time").
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
@@ -29,6 +30,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.compact = false,
+    this.small = false,
     this.height,
     this.expand = false,
     this.radius = AppRadius.button,
@@ -40,6 +42,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.compact = false,
+    this.small = false,
     this.height,
     this.expand = false,
     this.radius = AppRadius.button,
@@ -51,6 +54,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.compact = false,
+    this.small = false,
     this.height,
     this.expand = false,
     this.radius = AppRadius.button,
@@ -61,6 +65,7 @@ class AppButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final AppIconData? icon;
   final bool compact;
+  final bool small;
 
   /// Overrides the standard height (54, or 52 when [compact]).
   final double? height;
@@ -77,7 +82,11 @@ class AppButton extends StatelessWidget {
     final text = context.text;
     final h =
         height ??
-        (compact ? AppSize.compactButtonHeight : AppSize.primaryButtonHeight);
+        (small
+            ? AppSize.minTouch
+            : compact
+            ? AppSize.compactButtonHeight
+            : AppSize.primaryButtonHeight);
     final enabled = onPressed != null;
 
     final (
@@ -98,7 +107,11 @@ class AppButton extends StatelessWidget {
         Colors.transparent,
         enabled ? t.text : t.mutedDim,
         t.lineStrong,
-        compact ? text.buttonCompact : text.buttonSecondary,
+        small
+            ? text.buttonSmall
+            : compact
+            ? text.buttonCompact
+            : text.buttonSecondary,
       ),
       AppButtonKind.accentOutline => (
         Colors.transparent,

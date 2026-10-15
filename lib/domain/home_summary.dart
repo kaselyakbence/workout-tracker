@@ -110,7 +110,9 @@ final class DraftBanner {
 
 /// The plain-text workout summary for the share sheet (HOME-5): the date,
 /// the four stats, then one line per exercise with its sets, in the same
-/// order as Home's details (newest first).
+/// order as Home's details (newest first). [unit] is the Settings unit,
+/// used for the total (UNIT-12); each line uses its exercise's effective
+/// unit (UNIT-11).
 String homeShareText(
   HomeSummary summary, {
   required NumberFormatter numbers,
@@ -119,7 +121,6 @@ String homeShareText(
   bool force24h = false,
 }) {
   final t = summary.totals;
-  final unitLabel = Strings.unitLabel(unit);
   final lines = <String>[
     Strings.shareTitle(dates.entryDate(summary.date)),
     [
@@ -133,11 +134,14 @@ String homeShareText(
   for (final e in summary.entries) {
     final sets = e.setData;
     final hasWeight = e.exercise.type.hasWeight;
+    final lineUnit = e.exercise.weightUnit ?? unit;
     final setText = [
-      for (final s in sets) numbers.setCompact(s.reps, s.weightKg, unit),
+      for (final s in sets) numbers.setCompact(s.reps, s.weightKg, lineUnit),
     ].join(', ');
     final single = sets.length == 1 ? sets.single.reps : 0;
-    final suffix = hasWeight ? ' $unitLabel' : ' ${Strings.tileReps(single)}';
+    final suffix = hasWeight
+        ? ' ${Strings.unitLabel(lineUnit)}'
+        : ' ${Strings.tileReps(single)}';
     final time = dates.time(e.entry.performedAt, force24h: force24h);
     lines.add('${e.exercise.name} ($time): $setText$suffix');
   }

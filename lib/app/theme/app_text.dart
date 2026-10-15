@@ -37,6 +37,7 @@ class AppText extends ThemeExtension<AppText> {
     required this.button,
     required this.buttonSecondary,
     required this.buttonCompact,
+    required this.buttonSmall,
     required this.stepperValue,
     required this.statValue,
     required this.timer,
@@ -114,6 +115,7 @@ class AppText extends ThemeExtension<AppText> {
       button: ui(16, bold, t.onAccent),
       buttonSecondary: ui(16, semi, t.text),
       buttonCompact: ui(15, semi, t.text),
+      buttonSmall: ui(14, semi, t.text),
       stepperValue: mono(44, t.text),
       statValue: mono(20, t.accentText),
       timer: mono(30, t.text),
@@ -195,6 +197,9 @@ class AppText extends ThemeExtension<AppText> {
 
   /// Compact secondary button label (15/w600).
   final TextStyle buttonCompact;
+
+  /// Small secondary button label (14/w600): "Use default rest time".
+  final TextStyle buttonSmall;
   final TextStyle stepperValue;
   final TextStyle statValue;
   final TextStyle timer;
@@ -291,6 +296,7 @@ class AppText extends ThemeExtension<AppText> {
       button: l(button, other.button),
       buttonSecondary: l(buttonSecondary, other.buttonSecondary),
       buttonCompact: l(buttonCompact, other.buttonCompact),
+      buttonSmall: l(buttonSmall, other.buttonSmall),
       stepperValue: l(stepperValue, other.stepperValue),
       statValue: l(statValue, other.statValue),
       timer: l(timer, other.timer),

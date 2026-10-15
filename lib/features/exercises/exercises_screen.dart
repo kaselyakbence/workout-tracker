@@ -12,6 +12,7 @@ import '../../core/strings.dart';
 import '../../core/time.dart';
 import '../../data/providers.dart';
 import '../../domain/exercise_filter.dart';
+import '../../domain/exercise_settings.dart';
 import '../../domain/models/models.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_fab.dart';
@@ -208,7 +209,10 @@ class _ExerciseRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = context.text;
-    final unit = ref.watch(currentSettingsProvider.select((s) => s.weightUnit));
+    // UNIT-11: the top set in the exercise's own unit.
+    final unit = item.exercise.effectiveWeightUnit(
+      ref.watch(currentSettingsProvider),
+    );
     final numbers = ref.watch(numberFormatterProvider);
     final last = item.lastCompleted;
     final meta = [

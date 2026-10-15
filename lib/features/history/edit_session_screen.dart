@@ -9,6 +9,7 @@ import '../../core/strings.dart';
 import '../../core/time.dart';
 import '../../core/units.dart';
 import '../../data/providers.dart';
+import '../../domain/exercise_settings.dart';
 import '../../domain/models/models.dart';
 import '../../domain/session_edit.dart';
 import '../../domain/validation/number_input.dart';
@@ -90,7 +91,10 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
     final entry = await ref.read(entryRepositoryProvider).byId(widget.entryId);
     if (!mounted) return;
     final numbers = ref.read(numberFormatterProvider);
-    _unit = ref.read(currentSettingsProvider).weightUnit;
+    // UNIT-11: fields in the exercise's own unit.
+    final settings = ref.read(currentSettingsProvider);
+    _unit =
+        entry?.exercise.effectiveWeightUnit(settings) ?? settings.weightUnit;
     setState(() {
       _loaded = true;
       if (entry == null || entry.entry.isDraft) return;

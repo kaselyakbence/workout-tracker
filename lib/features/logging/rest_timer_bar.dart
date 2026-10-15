@@ -68,7 +68,9 @@ class _RestTimerBarState extends ConsumerState<RestTimerBar> {
       final current = ref.read(restTimerProvider);
       final at = ref.read(clockProvider).now().millisecondsSinceEpoch;
       if (current.isIdle(at)) {
-        ref.read(exerciseRestWriterProvider).adjust(widget.exerciseId, steps);
+        unawaited(
+          ref.read(exerciseRestWriterProvider).adjust(widget.exerciseId, steps),
+        );
       } else {
         timer.adjust(steps);
       }

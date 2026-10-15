@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
+import '../domain/models/models.dart';
 import '../domain/repositories.dart';
 import '../domain/settings/app_settings.dart';
 import 'database/app_database.dart';
@@ -80,3 +81,10 @@ final currentSettingsProvider = Provider<AppSettings>(
   (ref) =>
       ref.watch(settingsProvider).value ?? ref.watch(initialSettingsProvider),
 );
+
+/// One exercise, live (`null` if the id is unknown). Shared by the
+/// exercise screen and the rest timer, so both see the same loaded value.
+final exerciseByIdProvider = StreamProvider.autoDispose
+    .family<Exercise?, String>(
+      (ref, id) => ref.watch(exerciseRepositoryProvider).watchById(id),
+    );

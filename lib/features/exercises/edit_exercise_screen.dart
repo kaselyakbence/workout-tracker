@@ -6,9 +6,12 @@ import '../../app/app_scaffold.dart';
 import '../../app/routes.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
+import '../../core/formatters.dart';
 import '../../core/strings.dart';
+import '../../core/units.dart';
 import '../../data/providers.dart';
 import '../../domain/models/models.dart';
+import '../../domain/settings/app_settings.dart';
 import '../../domain/validation/names.dart';
 import '../../shared/domain_messages.dart';
 import '../../shared/widgets/app_button.dart';
@@ -16,7 +19,10 @@ import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/confirm_dialog.dart';
+import '../../shared/widgets/inline_stepper.dart';
+import '../../shared/widgets/segmented_tabs.dart';
 import 'category_picker.dart';
+import 'weight_unit_picker.dart';
 
 final _exerciseProvider = FutureProvider.autoDispose.family<Exercise?, String>(
   (ref, id) => ref.watch(exerciseRepositoryProvider).byId(id),
@@ -56,6 +62,11 @@ class _EditExerciseForm extends ConsumerStatefulWidget {
 class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
   late final _name = TextEditingController(text: widget.exercise.name);
   late String? _categoryId = widget.exercise.categoryId;
+
+  /// Own weight unit and rest time (UNIT-10, EX-14), saved with the rest
+  /// of the form; `null` follows Settings.
+  late WeightUnit? _unit = widget.exercise.weightUnit;
+  late int? _rest = widget.exercise.restSeconds;
   String? _error;
   bool _busy = false;
 
@@ -69,13 +80,14 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await ref
-          .read(exerciseRepositoryProvider)
-          .update(
-            widget.exercise.id,
-            name: _name.text,
-            categoryId: _categoryId,
-          );
+      final repo = ref.read(exerciseRepositoryProvider);
+      final id = widget.exercise.id;
+      // Name first: a refused name saves nothing else.
+      await repo.update(id, name: _name.text, categoryId: _categoryId);
+      if (widget.exercise.type.isStrength) {
+        await repo.setWeightUnit(id, _unit);
+        await repo.setRestSeconds(id, _rest);
+      }
       if (mounted) context.pop();
     } catch (e) {
       final message = nameErrorMessage(
@@ -145,7 +157,7 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
               if (_error != null) setState(() => _error = null);
             },
           ),
-          const SizedBox(height: AppSpace.xl),
+          const SizedBox(height: 18),
           Text(Strings.fieldType, style: text.fieldLabel),
           const SizedBox(height: 6),
           Semantics(
@@ -178,7 +190,29 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
           ),
           const SizedBox(height: 6),
           Text(Strings.typeLockedHint, style: text.hint),
-          const SizedBox(height: AppSpace.xl),
+          if (widget.exercise.type.isStrength) ...[
+            // Sprint 2 (wireframe 26): UNIT-10 and EX-14.
+            const SizedBox(height: 18),
+            Text(Strings.fieldWeightUnit, style: text.fieldLabel),
+            const SizedBox(height: 6),
+            WeightUnitPicker(
+              track: SegmentedTrack.field,
+              settingsUnit: ref.watch(currentSettingsProvider).weightUnit,
+              selected: _unit,
+              onChanged: (u) => setState(() => _unit = u),
+            ),
+            const SizedBox(height: 6),
+            Text(Strings.editExerciseUnitHint, style: text.hint),
+            const SizedBox(height: 18),
+            Text(Strings.fieldRestTime, style: text.fieldLabel),
+            const SizedBox(height: 6),
+            _RestTimeCard(
+              own: _rest,
+              settingsSeconds: ref.watch(currentSettingsProvider).restSeconds,
+              onChanged: (s) => setState(() => _rest = s),
+            ),
+          ],
+          const SizedBox(height: 18),
           Text(Strings.fieldCategoryOptional, style: text.fieldLabel),
           const SizedBox(height: 6),
           CategoryPicker(
@@ -186,6 +220,78 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
             showNone: true,
             onChanged: (id) => setState(() => _categoryId = id),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The Rest time block (wireframe 26, EX-14): "Default" or "This
+/// exercise", minus/plus in 15 s steps from the shown value, and "Use
+/// default rest time" while the exercise has its own value.
+class _RestTimeCard extends StatelessWidget {
+  const _RestTimeCard({
+    required this.own,
+    required this.settingsSeconds,
+    required this.onChanged,
+  });
+
+  /// The exercise's own rest time, or `null` for the Settings default.
+  final int? own;
+  final int settingsSeconds;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = context.text;
+    final shown = own ?? settingsSeconds;
+    return Container(
+      // A decorated Container insets its border itself (border-box).
+      padding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: AppSpace.md,
+      ),
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: BorderRadius.circular(AppRadius.input),
+        border: Border.all(color: t.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  own == null ? Strings.restDefault : Strings.restThisExercise,
+                  style: text.inlineMuted,
+                ),
+              ),
+              InlineStepper(
+                value: formatMinutesSeconds(shown),
+                valueWidth: 60,
+                valueStyle: text.monoValue,
+                decreaseLabel: Strings.decreaseRestTime,
+                increaseLabel: Strings.increaseRestTime,
+                onDecrease: shown <= RestTimerLimits.minSeconds
+                    ? null
+                    : () => onChanged(RestTimerLimits.adjust(shown, -1)),
+                onIncrease: shown >= RestTimerLimits.maxSeconds
+                    ? null
+                    : () => onChanged(RestTimerLimits.adjust(shown, 1)),
+              ),
+            ],
+          ),
+          if (own != null) ...[
+            const SizedBox(height: AppSpace.sm),
+            AppButton.secondary(
+              label: Strings.useDefaultRestTime,
+              small: true,
+              radius: AppRadius.iconButton,
+              onPressed: () => onChanged(null),
+            ),
+          ],
         ],
       ),
     );

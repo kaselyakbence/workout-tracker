@@ -8,6 +8,7 @@ import '../../core/strings.dart';
 import '../../core/time.dart';
 import '../../core/units.dart';
 import '../../data/providers.dart';
+import '../../domain/exercise_settings.dart';
 import '../../domain/graph_series.dart';
 import '../../domain/metrics.dart';
 import '../../domain/models/models.dart';
@@ -45,7 +46,10 @@ class _ExerciseGraphTabState extends ConsumerState<ExerciseGraphTab> {
   @override
   Widget build(BuildContext context) {
     final entries = ref.watch(exerciseHistoryProvider(widget.exercise.id));
-    final unit = ref.watch(currentSettingsProvider).weightUnit;
+    // UNIT-11: axis and values in the exercise's own unit.
+    final unit = widget.exercise.effectiveWeightUnit(
+      ref.watch(currentSettingsProvider),
+    );
     final numbers = ref.watch(numberFormatterProvider);
     final dates = ref.watch(dateFormatterProvider);
     final series = GraphBuilder.build(

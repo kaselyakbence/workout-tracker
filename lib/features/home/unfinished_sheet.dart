@@ -7,6 +7,7 @@ import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 import '../../core/time.dart';
 import '../../data/providers.dart';
+import '../../domain/exercise_settings.dart';
 import '../../domain/home_summary.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
 import '../../shared/widgets/app_button.dart';
@@ -39,7 +40,9 @@ class _UnfinishedBody extends ConsumerWidget {
     final text = context.text;
     final dates = ref.watch(dateFormatterProvider);
     final numbers = ref.watch(numberFormatterProvider);
-    final unit = ref.watch(currentSettingsProvider).weightUnit;
+    final unit = banner.draft.exercise.effectiveWeightUnit(
+      ref.watch(currentSettingsProvider),
+    );
     final days = ref.watch(currentSettingsProvider).draftRetentionDays;
     final at = banner.draft.entry.performedAt;
     final goesOn = LocalDate.fromDateTime(

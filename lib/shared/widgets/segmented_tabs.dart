@@ -17,6 +17,10 @@ enum SegmentedTrack {
   /// Screen tabs (Log | History | Graph): `surface` track with a 1 px
   /// `line` border, radius 16, segments radius 12.
   tabs,
+
+  /// On a screen, styled like an input field (Edit exercise's Weight unit,
+  /// wireframe 26): `surface` track with a 1 px `line` border, radius 14.
+  field,
 }
 
 /// Pill track with an accent-filled selected segment (wireframes: theme,
@@ -78,7 +82,7 @@ class SegmentedTabs<T> extends StatelessWidget {
         color: switch (track) {
           SegmentedTrack.raised => t.raised,
           SegmentedTrack.sunken => t.bg,
-          SegmentedTrack.tabs => t.surface,
+          SegmentedTrack.tabs || SegmentedTrack.field => t.surface,
         },
         borderRadius: BorderRadius.circular(
           track == SegmentedTrack.tabs

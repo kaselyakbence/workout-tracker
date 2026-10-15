@@ -20,7 +20,7 @@ void main() {
     await tester.tap(find.text(Strings.addExercise));
     await tester.pumpAndSettle();
     expect(find.text(Strings.newExercise), findsOneWidget);
-    expect(find.text(Strings.typeHint), findsOneWidget);
+    expect(find.text(Strings.newExerciseUnitHint), findsOneWidget);
   });
 
   testWidgets('create validates the name and saves type and category', (

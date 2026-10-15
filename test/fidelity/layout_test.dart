@@ -16,6 +16,7 @@ import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/domain/backup/backup_codec.dart';
 import 'package:workoutlog/domain/backup/import_plan.dart';
+import 'package:workoutlog/features/exercises/weight_unit_picker.dart';
 import 'package:workoutlog/features/history/exercise_history_tab.dart';
 import 'package:workoutlog/features/home/draft_banner_card.dart';
 import 'package:workoutlog/features/home/home_screen.dart';
@@ -191,8 +192,37 @@ void main() {
     _at(tester, find.byType(TextField), top: 94.4, height: 52);
     // Text 15 dp inside the field (padding 14 + border 1).
     expect(tester.getRect(find.byType(EditableText)).left, closeTo(35, 0.5));
-    _at(tester, _material(Strings.none), top: 344.4, height: 44, tol: 2.5);
-    _at(tester, find.byType(BottomActionBar), top: 691, height: 153);
+    // Sprint 2 (wireframe 26): Weight unit and Rest time between Type and
+    // Category; section labels 18 above (content-box: 44 + 2 × 4 + 2 × 1).
+    // Checked relative to their neighbours: every 12-px text line renders
+    // 16.0 dp against CSS's 16.39, a drift inherited from sprint 1 that
+    // adds up down this screen (DECISIONS, S5; for the S9 audit).
+    Rect at(Finder f) => tester.getRect(f);
+    final unitLabel = at(find.text(Strings.fieldWeightUnit));
+    final typeNote = at(find.text(Strings.typeLockedHint));
+    final picker = at(find.byType(WeightUnitPicker));
+    final unitNote = at(find.text(Strings.editExerciseUnitHint));
+    final restLabel = at(find.text(Strings.fieldRestTime));
+    final restCard = at(
+      find
+          .ancestor(
+            of: find.text(Strings.restThisExercise), // the sample's 02:00
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    final category = at(find.text(Strings.fieldCategoryOptional));
+    expect(unitLabel.top - typeNote.bottom, closeTo(18, 0.5));
+    expect(picker.top - unitLabel.bottom, closeTo(6, 0.5));
+    expect(picker.height, closeTo(54, 0.5));
+    expect(unitNote.top - picker.bottom, closeTo(6, 0.5));
+    expect(restLabel.top - unitNote.bottom, closeTo(18, 0.5));
+    expect(restCard.top - restLabel.bottom, closeTo(6, 0.5));
+    expect(restCard.height, closeTo(124, 0.5));
+    expect(category.top - restCard.bottom, closeTo(18, 0.5));
+    expect(find.text('02:00'), findsOneWidget);
+    expect(find.text(Strings.useDefaultRestTime), findsOneWidget);
+    expect(find.byType(BottomActionBar), findsOneWidget);
   });
 
   testWidgets('Edit category sheet (27)', (tester) async {

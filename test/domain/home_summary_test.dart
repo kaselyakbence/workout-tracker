@@ -18,6 +18,7 @@ EntryDetail entry(
   EntryStatus status = EntryStatus.finished,
   int createdAtMillis = 0,
   ExerciseType type = ExerciseType.repsWeight,
+  WeightUnit? unit,
 }) => EntryDetail(
   entry: Entry(
     id: '$name-${wall.millisecondsSinceEpoch}',
@@ -35,6 +36,7 @@ EntryDetail entry(
     categoryId: null,
     hidden: false,
     createdAtMillis: 0,
+    weightUnit: unit,
   ),
   sets: [
     for (var i = 0; i < sets.length; i++)
@@ -217,6 +219,30 @@ void main() {
         '1 exercise · 1 set · 1 rep · 0 kg lifted\n'
         '\n'
         'Pull-up (08:00): 1 rep',
+      );
+    });
+
+    test("each line in its exercise's unit; the total in Settings' "
+        '(UNIT-11, UNIT-12)', () {
+      final text = homeShareText(
+        HomeSummary.from([
+          entry('Shrug', DateTime(2026, 10, 12, 9), [
+            (10, 24),
+          ], unit: WeightUnit.kg),
+          entry('Bench', DateTime(2026, 10, 12, 8), [(8, 39.916128)]),
+        ], today)!,
+        numbers: NumberFormatter('en_GB'),
+        dates: DateFormatter('en_GB'),
+        unit: WeightUnit.lb,
+      );
+      // 10 × 24 kg + 8 × 88 lb = 240 + 319.3 kg = 559.3 kg = 1,233 lb.
+      expect(
+        text,
+        'Workout · Mon, 12 Oct 2026\n'
+        '2 exercises · 2 sets · 18 reps · 1,233 lb lifted\n'
+        '\n'
+        'Shrug (09:00): 10 × 24 kg\n'
+        'Bench (08:00): 8 × 88 lb',
       );
     });
   });

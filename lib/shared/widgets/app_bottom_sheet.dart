@@ -13,6 +13,7 @@ Future<T?> showAppBottomSheet<T>({
   required String title,
   required WidgetBuilder builder,
   double titleGap = 20,
+  double handleGap = 18,
   String? eyebrow,
   bool largeTitle = false,
 }) {
@@ -23,6 +24,7 @@ Future<T?> showAppBottomSheet<T>({
     builder: (context) => AppBottomSheet(
       title: title,
       titleGap: titleGap,
+      handleGap: handleGap,
       eyebrow: eyebrow,
       largeTitle: largeTitle,
       child: builder(context),
@@ -36,6 +38,7 @@ class AppBottomSheet extends StatelessWidget {
     required this.title,
     required this.child,
     this.titleGap = 20,
+    this.handleGap = 18,
     this.eyebrow,
     this.largeTitle = false,
   });
@@ -43,6 +46,9 @@ class AppBottomSheet extends StatelessWidget {
   final String title;
   final Widget child;
   final double titleGap;
+
+  /// Space under the drag handle (16 in New exercise, sprint 2).
+  final double handleGap;
 
   /// Optional uppercase label above the title, 6 above it (wireframe 14
   /// "UNFINISHED EXERCISE").
@@ -86,7 +92,7 @@ class AppBottomSheet extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
+              SizedBox(height: handleGap),
               if (eyebrow != null) ...[
                 Text(eyebrow!, style: context.text.sectionLabel),
                 const SizedBox(height: 6),

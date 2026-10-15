@@ -111,7 +111,20 @@ abstract final class Strings {
   static const typeRepsWeight = 'Reps & weight';
   static const typeRepsOnly = 'Reps only';
   static const typeCardio = 'Cardio';
-  static const typeHint = 'Time and distance types can come later.';
+  static const fieldWeightUnit = 'Weight unit';
+
+  /// The "follow Settings" option of an exercise's weight unit (UNIT-10).
+  static String unitFollowSettings(WeightUnit settings) =>
+      'Settings (${unitLabel(settings)})';
+  static const newExerciseUnitHint =
+      "Follow the Settings unit, or use this exercise's own (for equipment "
+      'labelled differently).';
+  static const editExerciseUnitHint =
+      'Changing it only changes how weights are shown. Saved sets are kept.';
+  static const fieldRestTime = 'Rest time';
+  static const restDefault = 'Default';
+  static const restThisExercise = 'This exercise';
+  static const useDefaultRestTime = 'Use default rest time';
   static const fieldCategoryOptional = 'Category (optional)';
   static const metaSeparator = ' · ';
 

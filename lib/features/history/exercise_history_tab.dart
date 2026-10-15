@@ -8,6 +8,7 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
+import '../../domain/exercise_settings.dart';
 import '../../domain/metrics.dart';
 import '../../domain/models/models.dart';
 import '../../shared/widgets/app_icon.dart';
@@ -83,7 +84,9 @@ class HistoryEntryCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final text = context.text;
-    final unit = ref.watch(currentSettingsProvider).weightUnit;
+    final unit = entry.exercise.effectiveWeightUnit(
+      ref.watch(currentSettingsProvider),
+    );
     final numbers = ref.watch(numberFormatterProvider);
     final dates = ref.watch(dateFormatterProvider);
     final at = entry.entry.performedAt;

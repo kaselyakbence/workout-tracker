@@ -16,7 +16,7 @@ import '../../domain/settings/theme_preference.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/app_switch.dart';
-import '../../shared/widgets/icon_square_button.dart';
+import '../../shared/widgets/inline_stepper.dart';
 import '../../shared/widgets/section_label.dart';
 import '../../shared/widgets/segmented_tabs.dart';
 import '../tools/import_export/show_import_export.dart';
@@ -102,7 +102,7 @@ class SettingsScreen extends ConsumerWidget {
                 _SettingRow(
                   title: Strings.settingsRestTimer,
                   hint: Strings.settingsRestTimerHint,
-                  trailing: _Stepper(
+                  trailing: InlineStepper(
                     value: formatMinutesSeconds(s.restSeconds),
                     valueWidth: 64,
                     valueStyle: text.monoValue,
@@ -133,7 +133,7 @@ class SettingsScreen extends ConsumerWidget {
                 _SettingRow(
                   title: Strings.settingsUnfinished,
                   hint: Strings.settingsUnfinishedHint,
-                  trailing: _Stepper(
+                  trailing: InlineStepper(
                     value: Strings.days(s.draftRetentionDays),
                     valueWidth: 72,
                     valueStyle: text.monoSet,
@@ -284,67 +284,6 @@ class _SettingRow extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Minus / value / plus with 44×44 outlined buttons (gap 4).
-class _Stepper extends StatelessWidget {
-  const _Stepper({
-    required this.value,
-    required this.valueWidth,
-    required this.valueStyle,
-    required this.decreaseLabel,
-    required this.increaseLabel,
-    required this.onDecrease,
-    required this.onIncrease,
-  });
-
-  final String value;
-  final double valueWidth;
-  final TextStyle valueStyle;
-  final String decreaseLabel;
-  final String increaseLabel;
-  final VoidCallback? onDecrease;
-  final VoidCallback? onIncrease;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconSquareButton(
-          icon: AppIcons.minus,
-          iconSize: AppSize.iconSmall,
-          semanticLabel: decreaseLabel,
-          onPressed: onDecrease,
-          style: IconSquareStyle.outlined,
-        ),
-        const SizedBox(width: AppSpace.xxs),
-        // At least the wireframe width; grows with large text instead of
-        // wrapping "01:45".
-        ConstrainedBox(
-          constraints: BoxConstraints(minWidth: valueWidth),
-          child: Semantics(
-            liveRegion: true,
-            child: Text(
-              value,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              softWrap: false,
-              style: valueStyle,
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpace.xxs),
-        IconSquareButton(
-          icon: AppIcons.plus,
-          iconSize: AppSize.iconSmall,
-          semanticLabel: increaseLabel,
-          onPressed: onIncrease,
-          style: IconSquareStyle.outlined,
-        ),
-      ],
     );
   }
 }
