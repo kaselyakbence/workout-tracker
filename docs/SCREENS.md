@@ -150,7 +150,7 @@ Routes for 31 to 38 are chosen when they are built (phase S8) and recorded here 
 
 ## Sprint 2 screens (29 to 38)
 
-> **Cardio (29, 30, the Cardio type in 4, the cardio row in 3 and the cardio not-wireframed items) is deferred to the next sprint (D45).** The descriptions are kept as the draft for re-specification.
+> **Cardio (29, 30, the Cardio type in 4, the cardio row in 3, the "Distance and speed" row in 13 and the cardio not-wireframed items) is deferred to the next sprint (D45).** The Settings row is hidden until then. The descriptions are kept as the draft for re-specification.
 
 ### 29. Cardio exercise
 - Header: back arrow, name, pencil (to Edit exercise). Pill tabs Log | History | Graph (swipeable in the app).

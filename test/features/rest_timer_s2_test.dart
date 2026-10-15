@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
-import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/features/logging/rest_timer_controller.dart';
 
 import '../helpers/fake_alert_sound.dart';
@@ -275,14 +274,13 @@ void main() {
       expect(saved.autoStartRestTimer, isTrue);
     });
 
-    testWidgets('"Distance and speed" saves the unit', (tester) async {
+    testWidgets('"Distance and speed" is hidden until cardio (D45)', (
+      tester,
+    ) async {
       final env = await open(tester);
       await goTo(tester, env, Routes.settings);
-      expect(find.text(Strings.settingsDistance), findsOneWidget);
-      await tester.tap(find.text(Strings.unitMi));
-      await settle(tester);
-      final saved = await db(tester, env.r.settings.load);
-      expect(saved.distanceUnit, DistanceUnit.mi);
+      expect(find.text(Strings.settingsDistance), findsNothing);
+      expect(find.text(Strings.unitMi), findsNothing);
     });
   });
 }

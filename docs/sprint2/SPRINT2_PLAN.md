@@ -110,7 +110,7 @@ Tests: scheduler unit tests with a fake notification service for each state tran
 
 ### Phase S7: Cardio (deferred to the next sprint, D45)
 
-> **Deferred to the next sprint (D45, owner 2026-10-16).** The owner found the cardio specification wrong. S7 is **not built in sprint 2**: after S6 the sprint continues with S8. The steps below are kept only as input for the next sprint's planning and will be rewritten with the new specification.
+> **Deferred to the next sprint (D45, owner 2026-10-16).** The owner found the cardio specification wrong. S7 is **not built in sprint 2**: after S6 the sprint continues with S8. The "Distance and speed" Settings row from S2 is hidden until then. The steps below are kept only as input for the next sprint's planning and will be rewritten with the new specification.
 
 
 1. **Domain:** metric catalog, interval model, totals and maxima, interval text formatting (CARD-9), duration parsing and formatting (CARD-5), prefill for intervals (CARD-6). Unit tests first.

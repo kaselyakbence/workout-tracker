@@ -115,19 +115,21 @@ void main() {
     _at(tester, find.text('APPEARANCE'), top: 74);
     _at(tester, cards.at(0), top: 98.4, height: 139.6);
     _at(tester, find.text('UNITS'), top: 258);
-    // Sprint 2 (wireframe 13): Units gains "Distance and speed" after a
-    // 1 px divider with 16 above and below; Training gains the switch row.
-    _at(tester, cards.at(1), top: 282.4, height: 296);
-    _at(tester, find.text('TRAINING'), top: 598.4);
-    _at(tester, cards.at(2), top: 622.8, height: 269);
+    // Sprint 2 (wireframe 13): Training gains the switch row. The
+    // wireframe's "Distance and speed" row in Units is hidden until cardio
+    // arrives (D45), so Units ends after the weight control and everything
+    // below moves up by 138 (divider, gaps and row).
+    _at(tester, cards.at(1), top: 282.4, height: 158);
+    _at(tester, find.text('TRAINING'), top: 460.4);
+    _at(tester, cards.at(2), top: 484.8, height: 269);
     final switchRow = find.ancestor(
       of: find.text(Strings.settingsAutoStart),
       matching: find.byType(ConstrainedBox),
     );
-    _at(tester, switchRow.first, top: 692.8, height: 64);
+    _at(tester, switchRow.first, top: 554.8, height: 64);
     expect(tester.getSize(find.byType(AppSwitch)), const Size(56, 44));
-    _at(tester, find.text('DATA'), top: 911.8);
-    _at(tester, cards.at(3), top: 936.2, height: 123);
+    _at(tester, find.text('DATA'), top: 773.8);
+    _at(tester, cards.at(3), top: 798.2, height: 123);
   });
 
   testWidgets('Exercises (3)', (tester) async {

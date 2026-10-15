@@ -23,6 +23,10 @@ import '../tools/import_export/show_import_export.dart';
 
 /// Settings (wireframe 13, PRODUCT_SPEC section 13). Every control writes
 /// through the settings repository and applies immediately.
+/// The "Distance and speed" row (CARD-4). Off until cardio is built
+/// (D45); turn on together with cardio.
+const showDistanceSetting = false;
+
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -66,20 +70,22 @@ class SettingsScreen extends ConsumerWidget {
             title: Strings.settingsWeight,
             hint: Strings.settingsWeightHint,
             // Sprint 2 (wireframe 13): the distance unit for cardio
-            // (CARD-4). Saved now; used from phase S7.
+            // (CARD-4). Hidden until cardio arrives (next sprint, D45);
+            // the stored setting is kept.
             more: [
-              (
-                title: Strings.settingsDistance,
-                hint: Strings.settingsDistanceHint,
-                child: SegmentedTabs<DistanceUnit>(
-                  segments: const [
-                    (value: DistanceUnit.km, label: Strings.unitKm),
-                    (value: DistanceUnit.mi, label: Strings.unitMi),
-                  ],
-                  selected: s.distanceUnit,
-                  onChanged: repo.setDistanceUnit,
+              if (showDistanceSetting)
+                (
+                  title: Strings.settingsDistance,
+                  hint: Strings.settingsDistanceHint,
+                  child: SegmentedTabs<DistanceUnit>(
+                    segments: const [
+                      (value: DistanceUnit.km, label: Strings.unitKm),
+                      (value: DistanceUnit.mi, label: Strings.unitMi),
+                    ],
+                    selected: s.distanceUnit,
+                    onChanged: repo.setDistanceUnit,
+                  ),
                 ),
-              ),
             ],
             child: SegmentedTabs<WeightUnit>(
               segments: const [

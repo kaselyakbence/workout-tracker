@@ -188,7 +188,7 @@ All settings persist and apply immediately.
 - **SET-7** Hidden items: lists hidden exercises and categories with a Restore button each.
 - **SET-8'** *(sprint 2, replaces SET-8)* The drawer lists Home, Exercises, **Routines** (now active, between Exercises and Categories), Categories, Tools, and Settings at the bottom. The "LATER" section and the "Soon" tag are gone.
 - **SET-9** *(sprint 2, N10)* Settings > Training has a switch row "Start timer after each set" (on by default), below "Rest timer" (`autoStartRestTimer`, TIMER-1'). Wireframe 13 is updated.
-- **Distance and speed** *(sprint 2)*: km (km and km/h) or mi (mi and mph); default km. See CARD-4. *It has no effect until cardio arrives (next sprint, D45).*
+- **Distance and speed** *(sprint 2)*: km (km and km/h) or mi (mi and mph); default km. See CARD-4. *Hidden until cardio arrives (next sprint, D45); the stored value is kept.*
 - *Settings after sprint 2:* Theme; **Weight** (default unit); **Distance and speed** (new); Rest timer default; **Start timer after each set** (new); Unfinished sets (days); Week starts on; Import / Export; Hidden items. Wireframe 13 shows all of them.
 
 ## 14. Import and export
