@@ -1,6 +1,7 @@
 import '../core/time.dart';
 import '../core/units.dart';
 import 'models/models.dart';
+import 'prefill.dart';
 import 'validation/number_input.dart';
 
 /// Stepper values on the Log screen. Weight is kept in kg; steps happen in
@@ -12,13 +13,20 @@ typedef StepperValues = ({int reps, double weightKg});
 abstract final class LogRules {
   static const _max = NumberInput.maxValue;
 
-  /// Initial stepper values (LOG-3, decision Q8): the draft's last set, else
-  /// the last set of the most recent finished entry, else 0.
-  static StepperValues initialValues({
-    SetData? draftLastSet,
-    SetData? lastFinishedSet,
+  /// Stepper values for the next set (LOG-3', LOG-3a, LOG-3b, LOG-3c):
+  /// set *k* of the most recent finished session ([lastSession]), else the
+  /// set just added to the current draft ([current]), else 0 and 0. Reps-only
+  /// sets have no weight, which shows as 0. Replaces sprint 1's LOG-3 / D21
+  /// ("the last set").
+  static StepperValues prefill({
+    required List<SetData> lastSession,
+    required List<SetData> current,
   }) {
-    final source = draftLastSet ?? lastFinishedSet;
+    final source = Prefill.next<SetData?>(
+      lastSession: lastSession,
+      current: current,
+      empty: null,
+    );
     if (source == null) return (reps: 0, weightKg: 0);
     return (reps: source.reps, weightKg: source.weightKg ?? 0);
   }

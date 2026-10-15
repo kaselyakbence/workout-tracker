@@ -5,28 +5,7 @@ import 'package:workoutlog/domain/log_rules.dart';
 import 'package:workoutlog/domain/models/models.dart';
 
 void main() {
-  group('initial values (LOG-3, Q8)', () {
-    test('draft last set wins, then last finished set, then 0', () {
-      expect(
-        LogRules.initialValues(
-          draftLastSet: const SetData(reps: 6, weightKg: 40),
-          lastFinishedSet: const SetData(reps: 8, weightKg: 50),
-        ),
-        (reps: 6, weightKg: 40.0),
-      );
-      expect(
-        LogRules.initialValues(
-          lastFinishedSet: const SetData(reps: 8, weightKg: 50),
-        ),
-        (reps: 8, weightKg: 50.0),
-      );
-      expect(LogRules.initialValues(), (reps: 0, weightKg: 0.0));
-      expect(LogRules.initialValues(lastFinishedSet: const SetData(reps: 12)), (
-        reps: 12,
-        weightKg: 0.0,
-      ));
-    });
-  });
+  // Pre-fill (LOG-3', replacing LOG-3 / Q8): see prefill_test.dart.
 
   group('steppers (LOG-2, UNIT-5)', () {
     test('reps step by 1 within 0..9999', () {

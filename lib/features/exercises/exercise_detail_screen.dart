@@ -23,6 +23,13 @@ enum ExerciseTab { log, history, graph }
 
 /// Exercise detail (wireframes 7 to 9): name, pencil to Edit exercise,
 /// and the Log | History | Graph tabs.
+///
+/// Sprint 2: the tabs are pages of a [PageView], so they can be changed by
+/// swiping as well as by tapping (NAV-1), and all three stay alive once
+/// built, so nothing is lost when switching (NAV-2: stepper values not yet
+/// added, notes, date/time chips, the Graph's metric and range). On the
+/// Graph, a drag on a scrollable chart scrolls the chart; elsewhere it
+/// changes the tab (NAV-3).
 class ExerciseDetailScreen extends ConsumerStatefulWidget {
   const ExerciseDetailScreen({super.key, required this.exerciseId});
 
@@ -35,6 +42,20 @@ class ExerciseDetailScreen extends ConsumerStatefulWidget {
 
 class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
   ExerciseTab _tab = ExerciseTab.log;
+  final _pages = PageController();
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  /// A tap on a tab switches at once, as before (no slide through the
+  /// tabs in between); a swipe animates (NAV-1).
+  void _select(ExerciseTab tab) {
+    setState(() => _tab = tab);
+    _pages.jumpToPage(tab.index);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,21 +94,50 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                       (value: ExerciseTab.graph, label: Strings.tabGraph),
                     ],
                     selected: _tab,
-                    onChanged: (t) => setState(() => _tab = t),
+                    onChanged: _select,
                   ),
                 ),
                 Expanded(
-                  child: switch (_tab) {
-                    ExerciseTab.log => LogTab(exercise: exercise),
-                    ExerciseTab.history => ExerciseHistoryTab(
-                      exercise: exercise,
-                      onLogSet: () => setState(() => _tab = ExerciseTab.log),
-                    ),
-                    ExerciseTab.graph => ExerciseGraphTab(exercise: exercise),
-                  },
+                  child: PageView(
+                    controller: _pages,
+                    onPageChanged: (i) =>
+                        setState(() => _tab = ExerciseTab.values[i]),
+                    children: [
+                      _KeepAlive(child: LogTab(exercise: exercise)),
+                      _KeepAlive(
+                        child: ExerciseHistoryTab(
+                          exercise: exercise,
+                          onLogSet: () => _select(ExerciseTab.log),
+                        ),
+                      ),
+                      _KeepAlive(child: ExerciseGraphTab(exercise: exercise)),
+                    ],
+                  ),
                 ),
               ],
             ),
     );
+  }
+}
+
+/// Keeps a tab page alive when it scrolls out of the [PageView] (NAV-2).
+class _KeepAlive extends StatefulWidget {
+  const _KeepAlive({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAlive> createState() => _KeepAliveState();
+}
+
+class _KeepAliveState extends State<_KeepAlive>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

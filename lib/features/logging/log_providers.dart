@@ -8,10 +8,3 @@ final draftProvider = StreamProvider.autoDispose.family<EntryDetail?, String>(
   (ref, exerciseId) =>
       ref.watch(entryRepositoryProvider).watchDraftFor(exerciseId),
 );
-
-/// The last set of the most recent finished entry, for LOG-3.
-final lastFinishedSetProvider = FutureProvider.autoDispose
-    .family<SetData?, String>(
-      (ref, exerciseId) =>
-          ref.watch(entryRepositoryProvider).lastFinishedSet(exerciseId),
-    );

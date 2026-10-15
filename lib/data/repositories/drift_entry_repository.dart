@@ -242,7 +242,7 @@ final class DriftEntryRepository implements EntryRepository {
   }
 
   @override
-  Future<SetData?> lastFinishedSet(String exerciseId) async {
+  Future<List<SetData>> lastFinishedSets(String exerciseId) async {
     final entry =
         await (_db.select(_e)
               ..where(
@@ -256,14 +256,13 @@ final class DriftEntryRepository implements EntryRepository {
               ])
               ..limit(1))
             .getSingleOrNull();
-    if (entry == null) return null;
-    final set =
+    if (entry == null) return const [];
+    final sets =
         await (_db.select(_s)
               ..where((s) => s.entryId.equals(entry.id))
-              ..orderBy([(s) => OrderingTerm.desc(s.position)])
-              ..limit(1))
-            .getSingleOrNull();
-    return set?.toModel().data;
+              ..orderBy([(s) => OrderingTerm.asc(s.position)]))
+            .get();
+    return [for (final s in sets) s.toModel().data];
   }
 
   // -------------------------------------------------------------- finished

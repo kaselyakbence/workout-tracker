@@ -45,6 +45,10 @@ class LogTab extends ConsumerStatefulWidget {
 class _LogTabState extends ConsumerState<LogTab> {
   StepperValues? _values;
 
+  /// The sets of the most recent finished session, for the set-by-set
+  /// pre-fill (LOG-3'). Loaded once when the tab opens.
+  List<SetData> _lastSession = const [];
+
   /// Date/time for a draft that doesn't exist yet (LOG-1 default: now).
   late ZonedInstant _pendingAt = ZonedInstant.fromDateTime(
     ref.read(clockProvider).now(),
@@ -68,17 +72,18 @@ class _LogTabState extends ConsumerState<LogTab> {
     super.dispose();
   }
 
+  /// Pre-fills the steppers for the next set (LOG-3', LOG-3b: also when
+  /// resuming a draft, from its set count).
   Future<void> _loadInitialValues() async {
     final entries = ref.read(entryRepositoryProvider);
     final draft = await entries.draftFor(_exerciseId);
-    final last = draft == null
-        ? await entries.lastFinishedSet(_exerciseId)
-        : null;
+    final last = await entries.lastFinishedSets(_exerciseId);
     if (!mounted) return;
     setState(() {
-      _values = LogRules.initialValues(
-        draftLastSet: draft?.sets.lastOrNull?.data,
-        lastFinishedSet: last,
+      _lastSession = last;
+      _values = LogRules.prefill(
+        lastSession: last,
+        current: draft?.setData ?? const [],
       );
     });
   }
@@ -163,6 +168,18 @@ class _LogTabState extends ConsumerState<LogTab> {
           performedAt: draft?.entry.performedAt ?? _pendingAt,
           notes: _notes.text,
         );
+    // The next set starts from the last session's set k+1, not from what
+    // was just typed (LOG-3a). Read the draft fresh: a build-time copy can
+    // be stale after fast taps.
+    final fresh = await ref.read(entryRepositoryProvider).draftFor(_exerciseId);
+    if (mounted) {
+      setState(() {
+        _values = LogRules.prefill(
+          lastSession: _lastSession,
+          current: fresh?.setData ?? const [],
+        );
+      });
+    }
     // TIMER-1': only when "Start timer after each set" is on (SET-9).
     if (ref.read(currentSettingsProvider).autoStartRestTimer) {
       ref

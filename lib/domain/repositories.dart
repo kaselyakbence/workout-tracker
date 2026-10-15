@@ -107,8 +107,9 @@ abstract interface class EntryRepository {
   /// Deletes drafts whose expiry has passed (DRAFT-4). Returns how many.
   Future<int> purgeExpiredDrafts({required int retentionDays});
 
-  /// The last set of the exercise's most recent finished entry (LOG-3).
-  Future<SetData?> lastFinishedSet(String exerciseId);
+  /// The sets of the exercise's most recent finished entry, in order
+  /// (empty if it was never finished). Drafts never count (LOG-3').
+  Future<List<SetData>> lastFinishedSets(String exerciseId);
 
   // ---- Finished entries ----
 

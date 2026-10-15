@@ -239,13 +239,16 @@ void main() {
     });
   });
 
-  group('initial stepper values (LOG-3)', () {
-    test('last set of the most recent finished entry', () async {
-      expect(await r.entries.lastFinishedSet(bench.id), isNull);
+  group("last session for the pre-fill (LOG-3')", () {
+    test('the sets of the most recent finished entry, in order', () async {
+      expect(await r.entries.lastFinishedSets(bench.id), isEmpty);
       await logFinished(bench, at(2026, 10, 1, 10), [kg(8, 40), kg(6, 45)]);
       await logFinished(bench, at(2026, 9, 1, 10), [kg(1, 99)]);
       await addSet(bench, kg(1, 120)); // drafts do not count
-      expect(await r.entries.lastFinishedSet(bench.id), kg(6, 45));
+      expect(await r.entries.lastFinishedSets(bench.id), [
+        kg(8, 40),
+        kg(6, 45),
+      ]);
     });
   });
 

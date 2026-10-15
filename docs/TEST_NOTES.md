@@ -72,7 +72,7 @@ Started 2026-10-13 on the owner's phone (3-button navigation), release build 0.1
 - Where: an exercise screen, Log / History / Graph tabs
 - What: swipe left/right to move to the neighbouring tab, as well as tapping the tab. Swiping between the main pages (Home, Tools, …) is out of scope for now (owner, 2026-10-15).
 - How bad: annoying
-- Status: confirmed as current behaviour (2026-10-15, emulator: swiping does nothing on an exercise)
+- Status: fixed (2026-10-16, phase S3): swipe left/right between Log, History and Graph; on a scrollable chart a drag scrolls the chart, elsewhere it changes the tab (NAV-1, NAV-3). Owner's phone check pending.
 - Notes for planning: a contained change (a page view under the existing tabs) that also fixes 12, because all three tabs stay alive side by side. The Graph tab's chart scrolls sideways when it has many points; a swipe on the chart should scroll the chart, and a swipe elsewhere should change the tab. Not wireframed.
 
 ## 9. A new session should follow the last session set by set
@@ -82,7 +82,7 @@ Started 2026-10-13 on the owner's phone (3-button navigation), release build 0.1
 - Expected: set 1 starts at 12 × 24 (last session's set 1), set 2 at 12 × 24, set 3 at 10 × 24, set 4 at 10 × 24
 - Actual: every set starts from the last set of the last session (10 × 24) or of the current draft
 - How bad: annoying
-- Status: confirmed as current behaviour (2026-10-15, emulator)
+- Status: fixed (2026-10-16, phase S3): set k starts from the last session's set k; beyond that from the set just added; a changed value does not carry (LOG-3', LOG-3a). Shrug example covered by a test. Owner's phone check pending.
 - Spec impact: changes LOG-3 / D21 (steppers start from the draft's last set, else the last finished set). Open detail, assumed: once the new session has more sets than the last one, the steppers follow the set just added.
 
 ## 10. Auto-start of the rest timer as a setting
@@ -110,7 +110,7 @@ Started 2026-10-13 on the owner's phone (3-button navigation), release build 0.1
 - Expected: reps still 12 (and anything else typed but not yet added)
 - Actual: reps back to 10
 - How bad: annoying
-- Status: confirmed (2026-10-15, emulator)
+- Status: fixed (2026-10-16, phase S3): the three tabs stay alive; stepper values, notes, date/time and the Graph's metric and range survive switching (NAV-2). Owner's phone check pending.
 - Cause: the exercise screen rebuilds the Log tab from scratch on every tab change, so values not yet added as a set are lost. Sets already added and the note are saved and survive. Fits with 8 (b): both keep the three tabs alive side by side.
 
 ## 13. Finish exercise should reset the rest timer
