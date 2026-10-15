@@ -37,6 +37,19 @@ A living document. The agent MUST update it whenever it deviates from the spec, 
 | D29 | *(2026-10-13)* The background rest timer (TIMER-5..9, the old Phase 8) is built **together with import/export in Phase 7**. MVP_PLAN merged accordingly; the old Phase 9 is now Phase 8. |
 | D30 | *(2026-10-13)* DESIGN_TOKENS records that text-field placeholders use `muted` (contrast), not `mutedDim`. |
 | D31 | *(2026-10-13)* IO-6 type clash: an imported exercise whose name matches an existing one of a **different type** is imported as a separate exercise with a ` (2)`, ` (3)`… suffix; every other name clash merges. |
+| D32 | **Sprint 2 goal:** the app has every function the owner personally uses. **Out of scope:** release readiness, preset exercises and categories, tutorials, and Analysis / personal records (all deferred). The old-app import is already done and only has to keep working (version 1 backups must import). |
+| D33 | **Cardio logging is in.** The owner wants it to work "like exercises, but with changing fields, always with duration". Model: a cardio exercise chooses its fields from a catalog; a session is one or more intervals (CARD-1 to CARD-15). The agent's proposal was accepted. |
+| D34 | **Routines are in, and flexible.** Like the old app (a set of exercises one after another), plus: exercises can be skipped, swapped for a substitute and added on the fly during a workout, and the routine can optionally be updated afterwards (ROUT-1 to ROUT-13). The owner's old routine screens (a routine screen with its exercise list, "last completed" and a play button; an exercise screen with previous/next arrows) were reviewed on 2026-10-15 and are reflected in ROUT-14 and ROUT-15 and wireframes 37 and 38. |
+| D35 | **Home "+" button removed** (N1). |
+| D36 | **Rest timer:** returns to idle at zero; Finish exercise resets it; Add set auto-start can be switched off in Settings; an ongoing countdown notification while it runs, swipe-away accepted on Android 14+ (N2, N10, N11, N13, N7). |
+| D37 | **Rest time per exercise** (N3). Saved when minus/plus is used while the timer is idle; running adjustments are one-off. The way back to the Settings default is a **"Use default rest time" button in Edit exercise**. |
+| D38 | **Weight unit per exercise** (N4): Settings unit by default, or kg or lb per exercise. Changing it later is allowed and is display only. **Body weight follows Settings.** Totals stay in the Settings unit. |
+| D39 | **Set-by-set prefill** (N9): set *k* starts from the last session's set *k*, and set *k+1* again from the last session's set *k+1* even if the owner changed set *k*. |
+| D40 | **Exercise tabs:** swipe between Log, History, Graph, all alive at once (N8, N12). Swiping between main drawer pages stays out of scope. |
+| D41 | **Bottom inset bugs** fixed in `AppScaffold` (N5, N6). |
+| D42 | **Backup format becomes version 2**, importing versions 1 and 2. `EXPORT_FORMAT.md` is replaced by `EXPORT_FORMAT_V2.md` (also fixes the stale name-merge rule). |
+| D43 | **Database schema version 2**, additive, with migration tests. |
+| D44 | **Inside a routine run, Finish exercise goes straight to the next exercise to do** (the old app's sequential flow); the run screen is shown only when nothing is left to do. Previous and next arrows (ROUT-15) move without finishing. |
 
 ## 2. Assumptions made by the spec author (please confirm)
 
@@ -56,6 +69,23 @@ A living document. The agent MUST update it whenever it deviates from the spec, 
 | A12 | Discarding a draft needs a confirmation dialog (the wireframe sheet has none). | DRAFT-6 |
 | A13 | App is locked to portrait for the MVP. | CLAUDE.md |
 | A14 | Future date/times cannot be chosen when logging. | TIME-5 |
+| A15 | One global **"Distance and speed"** setting (km and km/h, or mi and mph) rather than per exercise, default km. Per-exercise distance units can come later if needed. | CARD-4 |
+| A16 | Metric values are **optional per interval**; an untouched field saves nothing. Only duration is required. | CARD-3, CARD-6 |
+| A17 | **Finish exercise** resets the rest timer; **Save as finished** from the Home sheet does not. | TIMER-11 |
+| A18 | The ongoing notification's title is "Rest · {exercise}". | TIMER-12 |
+| A19 | **One active routine run** at a time; starting another asks first. Hidden exercises are left out when a run starts. | ROUT-4 |
+| A20 | A run with no activity for **12 hours** is discarded silently (its entries stay). | ROUT-10 |
+| A21 | "Update routine" = the run's items in order, without skipped ones, swaps applied, added items appended. A one-off skip is only removed if the owner chooses "Finish and update routine". | ROUT-9 |
+| A22 | The swap/add picker **excludes exercises already in the run**; an exercise appears at most once per routine. | ROUT-5, ROUT-7 |
+| A23 | **Cardio exercises have no rest timer** and no weight unit. | CARD-6, CARD-14 |
+| A24 | History shows saved values even for a metric that has since been turned off. | CARD-9 |
+| A25 | A cardio entry counts as one exercise in Home's "exercises" tile, adds nothing to sets, reps or lifted, and groups into workouts like any entry. | CARD-12 |
+| A26 | Routines are hard-deleted (confirmation dialog); they carry no history. | ROUT-3 |
+| A27 | Cardio graph: additive metrics (duration, distance, calories) plot the session **total**, the others the session **maximum**. | CARD-10 |
+| A28 | *(replaced by D44)* Finish exercise inside a run goes to the next exercise to do; when none is left it returns to the run screen. Outside a run it goes to Home. | ROUT-5 |
+| A29 | Tapping an exercise card on the Routine screen starts the run **at that exercise**; the play button starts at the first. | ROUT-14 |
+| A30 | The ‹ and › buttons only move; they never mark an item Skipped or Done. Items still To do at Finish workout count like skipped ones for the "update routine" question. | ROUT-15, ROUT-9 |
+| A31 | The old routine screen's overflow menu (three dots) is not carried over; Delete is in the editor. | ROUT-14 |
 
 ## 3. Not wireframed
 
@@ -72,6 +102,7 @@ Implement minimally, matching neighbouring screens, and note what you built here
 - Routines: drawer item is disabled with a "Soon" tag; no screen. *(Built in Phase 0, under a "LATER" label as drawn.)*
 - App name, launch icon, splash screen.
 - Behaviour when the database fails to open.
+- *Sprint 2:* the not-wireframed sprint 2 items (ongoing rest notification, cardio Edit session, routine exercise picker, start-conflict dialog, cardio rows in the Unfinished sheet, Home, History (all) and share text, cardio input errors, hidden exercises in a routine, reorder feedback) are listed in `SCREENS.md`, "Not wireframed".
 
 ## 4. Open questions for the owner
 
@@ -89,6 +120,10 @@ Implement minimally, matching neighbouring screens, and note what you built here
 | Q10 | ~~IO-6: restoring a backup into a reinstall where the user already re-created "Bench Press" by hand yields "Bench Press (2)" and splits the history.~~ **Resolved by D23.** | – |
 | Q11 | ~~EXPORT_FORMAT wants `createdAt` with an offset, but the DB stores `created_at` as UTC ms only.~~ **Resolved by D24.** | – |
 | Q12 | Android cloud backup is **off** (`allowBackup="false"`, Phase 8) so health data never leaves the phone unless exported. Turning it on would restore data automatically on a new phone (encrypted, in the user's Google account), at the cost of the "nothing leaves the device" promise. Keep it off? | before release |
+| Q13 | *(answered 2026-10-15: old routine screens received and reflected in ROUT-14, ROUT-15.)* What did the old routine screen's three-dot menu contain? Only relevant if it held something you used. | Phase S8 start |
+| Q14 | Do you want the **3 old Stairmaster sessions** imported later? It needs a small addition to the conversion script (duration only). | after S7 |
+| Q15 | Is a **level** field enough for the stair machine, or do you also log something else (floors, steps)? The catalog is: distance, speed, incline, level, heart rate, calories. | Phase S7 start |
+| Q16 | Sprint 1's open items remain: Q1 (app name, package id, icon), Q3, Q4, Q6, Q12. They are out of scope for sprint 2 (release readiness) but not forgotten. | later |
 
 ## 5. Deviations and findings log (agent fills this in)
 
@@ -213,7 +248,17 @@ Implement minimally, matching neighbouring screens, and note what you built here
 | 2026-10-13 | 8 | Performance | Profile build on the emulator with 3,000 entries: build time avg 2.5–2.8 ms (p90 < 4 ms) when scrolling Exercises, History (all, all time) and Calendar. Raster avg 9–11 ms with 10–17 % of frames over 16 ms, attributed to the emulator GPU; a real-device check is pending (KNOWN_ISSUES). Home's first load builds in 9 ms on average. No code changes were needed. |
 | 2026-10-13 | 8 | Audit | All 28 wireframed screens (including the nine empty states) were compared with the PDF in dark and all 38 states reviewed in light: no new differences beyond those already logged. 104 of 108 PRODUCT_SPEC rule IDs are referenced in code, tests or this file; HOME-8, SET-2, SET-6 and FMT-4 are implemented and visible in the audit. Report: `docs/fidelity/PHASE8_REPORT.md`. Release docs: `RELEASE.md`, `PRIVACY_POLICY.md` (draft, Q3), `KNOWN_ISSUES.md`. |
 | 2026-10-13 | 8 | Bug: import froze (owner's phone) | Choosing a file left the Import / Export dialog stuck with its buttons disabled. The preview task was a closure written inside the dialog's `_choose` method; it captured the dialog state, which can't be sent to the background isolate ("object is unsendable"). That error wasn't caught, so the busy state never ended. Widget tests missed it because they run background work inline. **Fix:** tasks are built in top-level functions (`backup_tasks.dart`) that capture only plain data; `_choose` also catches any other error and shows "The import couldn't be completed. Nothing was changed." Two new tests drive Import and Export through a real isolate, and the Import one fails on the old code. Export was not affected. Verified on the emulator's release build with the 2,545-session migration file. |
+| 2026-10-15 | S0 | Sprint 2 docs merged | `docs/sprint2/SPEC_CHANGES.md` merged into `PRODUCT_SPEC.md` (revised rules keep their ID with a prime and name the rule they replace; new sections 17 Layout and navigation, 18 Cardio, 19 Routines; out-of-scope list now section 20). `DATA_MODEL_V2.md` merged into `DATA_MODEL.md`; `SCREENS_SPRINT2.md` into `SCREENS.md`; `DECISIONS_SPRINT2.md` into this file (D32–D44, A15–A31, Q13–Q16, parked list). `EXPORT_FORMAT_V2.md` copied over `EXPORT_FORMAT.md` unchanged (the owner authorised the agent to do this in the sprint 2 kickoff, although the file itself says the owner copies it). The `docs/sprint2/` files stay as the change record. Rule meanings are unchanged; the points below are the only judgement calls. |
+| 2026-10-15 | S0 | TIMER-9 (ID clash) | SPEC_CHANGES defines a new **TIMER-9** ("reaching zero returns to idle"), but sprint 1's PRODUCT_SPEC already had TIMER-9 (choose the background approach in a spike). SPEC_CHANGES wins: the new rule takes the ID, and the old one, completed in Phase 7, is kept as an unnumbered note in section 7 pointing to the Phase 7 "TIMER-9 spike" entry below. Sprint 1 log entries that say "TIMER-9" mean the old rule. |
+| 2026-10-15 | S0 | LOG-4, LOG-6, other cross-references | LOG-4 said Add set always starts the timer; LOG-6 that Finish always goes to Home. SPEC_CHANGES changes both (TIMER-1' auto-start setting; TIMER-11 reset on Finish; ROUT-5 next exercise inside a run) without restating them. Short cross-references were added to LOG-4, LOG-6, EX-8, GRAPH-7, HOME-3/4/5/9, DRAFT, HIST, CAL and IO so no rule reads as contradicting the sprint 2 ones. No rule text was changed. |
+| 2026-10-15 | S0 | SET-8, Distance and speed | SPEC_CHANGES section E (drawer) replaces SET-8 and is merged as **SET-8'**. The new "Distance and speed" setting is defined by CARD-4 and has no SET ID of its own; it is listed in Settings without one rather than inventing an ID. |
+| 2026-10-15 | S0 | "Update routine" (docs disagree) | `DATA_MODEL_V2.md` (derived data) and A21 say the updated routine excludes **skipped** items; ROUT-9, ROUT-15 and A30 say **skipped or not-done** items (items left To do count like skipped). Merged as written; behaviour follows the spec rules (ROUT-9, ROUT-15). To confirm when Phase S8 starts. |
+| 2026-10-15 | S0 | EXPORT_FORMAT wording | The new format's import step 1 quotes the message "This is not a Workout Log backup."; the app has said "This is not a Workout Tracker backup." since Phase 7 (D19). The app keeps its wording. Step 5 asks to verify the merge rules against the code: the sprint 1 importer does exactly what it describes (same name and type merges, a type clash gets " (2)", categories merge by name; D23, D31). |
+| 2026-10-15 | S0 | Seeder profiles deferred | SPRINT2_PLAN S0 step 4 asks to extend the debug seeder with the sprint 2 profiles, but the kickoff limits S0 to documents, and the cardio, per-exercise and routine data need schema v2 (S4). The profiles are added with the features they show: per-exercise settings in S5, cardio in S7, routines (`routine-run`) in S8. |
+| 2026-10-15 | S0 | Baseline | Before the merge (commit `c0f2aff`): `flutter analyze` clean, `flutter test` 677 passed, 38 skipped (34 screenshot-capture tests that need `CAPTURE_DIR`, 4 navigation-bar reproductions waiting for S1). C: still nearly full; Flutter runs with `TMP`/`TEMP` on `D:\AndroidAVD\tmp\flutter`. |
 
 ## 6. Feature requests parked for later
 
-Routines; cardio/time/distance types; preset exercise library; backup reminders; ads and remove-ads purchase; iOS build; localisation; widgets; cloud sync (explicitly not planned).
+*After the MVP (sprint 1):* ~~Routines~~ and ~~cardio~~ (both in sprint 2, D33, D34); time/distance types beyond cardio; preset exercise library; backup reminders; ads and remove-ads purchase; iOS build; localisation; widgets; cloud sync (explicitly not planned).
+
+*After sprint 2 (D32):* Analysis and personal records (owner: skip for now); release readiness (store listing, privacy URL, icon, package id); preset exercise and category library; tutorials; routine targets (sets, reps, weights per exercise); routine history or showing the routine name on Home's last workout; backup reminders; ads and the remove-ads purchase; swiping between main pages; localised date pickers; iOS.

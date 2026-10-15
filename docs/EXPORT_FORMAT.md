@@ -1,106 +1,115 @@
-# Backup file format
+# Backup file format, version 2
 
-The app's own, versioned JSON backup. It is the user's only safety net (there is no cloud copy), so it must be reliable, human-inspectable and stable. It is also the **target format of the future old-app migration script** (`OLD_APP_MIGRATION.md`), so keep it exactly as specified.
+**This file is meant to replace `docs/EXPORT_FORMAT.md`** (the owner copies it over; the agent does not edit the format document). It also corrects the import rules that were out of date after sprint 1 (merge by name instead of suffixing, D23 and D31).
 
-- File type: UTF-8 JSON, extension `.json`.
-- Suggested file name: `workoutlog-backup-YYYYMMDD-HHmm.json`.
-- All weights are **kilograms**, all lengths **centimetres**, regardless of the user's display setting.
-- All instants are **ISO 8601 with a numeric offset**, e.g. `2026-10-12T09:56:00+02:00`. The offset carries `utc_offset_minutes` (PRODUCT_SPEC TIME-1/2).
+Why version 2: sprint 2 adds a new exercise type (cardio) with a new entry shape, a rest time and weight unit per exercise, and routines. Version 1 importers cannot interpret a cardio exercise, so this is a **breaking** change and `schemaVersion` becomes **2**. The app **exports version 2** and **imports versions 1 and 2**. A version 2 file opened by a sprint 1 app is refused with its "made by a newer version" message, which is the intended behaviour.
 
-## Example
+General rules (unchanged from version 1):
+
+- UTF-8 JSON, extension `.json`; suggested name `workoutlog-backup-YYYYMMDD-HHmm.json`.
+- Weights in **kilograms**, lengths in **centimetres**, distances in **metres**, speeds in **km/h**, regardless of display settings.
+- Instants are **ISO 8601 with a numeric offset** (`2026-10-12T09:56:00+02:00`); the offset carries `utc_offset_minutes`.
+- Drafts and active routine runs are **never exported**.
+
+## Example (abridged)
 
 ```json
 {
   "format": "workoutlog-backup",
-  "schemaVersion": 1,
-  "exportedAt": "2026-10-12T17:30:00+02:00",
-  "app": { "name": "Workout Log", "version": "0.1.0" },
+  "schemaVersion": 2,
+  "exportedAt": "2026-10-20T18:00:00+02:00",
+  "app": { "name": "Workout Tracker", "version": "0.2.0" },
   "settings": {
-    "theme": "dark",
-    "weightUnit": "lb",
-    "restSeconds": 105,
-    "draftRetentionDays": 3,
-    "weekStart": "mon"
+    "theme": "dark", "weightUnit": "kg", "distanceUnit": "km",
+    "restSeconds": 105, "autoStartRestTimer": true,
+    "draftRetentionDays": 3, "weekStart": "mon"
   },
   "categories": [
-    { "id": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0001", "name": "Chest", "hidden": false,
-      "createdAt": "2026-09-14T20:00:00+02:00" }
+    { "id": "…", "name": "Legs", "hidden": false, "createdAt": "2026-09-14T20:00:00+02:00" }
   ],
   "exercises": [
-    { "id": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0101", "name": "Bench Press", "type": "repsWeight",
-      "categoryId": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0001", "hidden": false,
-      "createdAt": "2026-09-14T20:00:00+02:00" }
+    { "id": "…", "name": "Bench Press", "type": "repsWeight", "categoryId": "…", "hidden": false,
+      "createdAt": "2026-09-14T20:00:00+02:00",
+      "restSeconds": 120, "weightUnit": "lb", "cardioMetrics": null },
+    { "id": "…", "name": "Stairmaster", "type": "cardio", "categoryId": "…", "hidden": false,
+      "createdAt": "2026-09-20T18:00:00+02:00",
+      "restSeconds": null, "weightUnit": null, "cardioMetrics": ["level", "calories"] }
   ],
   "entries": [
-    {
-      "id": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0201",
-      "exerciseId": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0101",
-      "performedAt": "2025-11-21T11:56:00+01:00",
-      "finishedAt": "2025-11-21T11:56:00+01:00",
-      "notes": null,
-      "sets": [
-        { "reps": 8, "weightKg": 39.916 },
-        { "reps": 8, "weightKg": 39.916 },
-        { "reps": 6, "weightKg": 39.916 }
-      ]
-    }
+    { "id": "…", "exerciseId": "…(Bench Press)", "performedAt": "2025-11-21T11:56:00+01:00",
+      "finishedAt": "2025-11-21T11:56:00+01:00", "notes": null,
+      "sets": [ { "reps": 8, "weightKg": 39.916 } ] },
+    { "id": "…", "exerciseId": "…(Stairmaster)", "performedAt": "2026-10-11T18:05:00+02:00",
+      "finishedAt": "2026-10-11T18:25:00+02:00", "notes": null,
+      "intervals": [
+        { "durationSeconds": 1200, "distanceM": null, "speedKmh": null, "inclinePercent": null,
+          "level": 6, "heartRateBpm": null, "caloriesKcal": 210 },
+        { "durationSeconds": 300, "distanceM": null, "speedKmh": null, "inclinePercent": null,
+          "level": 8, "heartRateBpm": null, "caloriesKcal": 70 }
+      ] }
   ],
-  "bodyMeasurements": [
-    {
-      "id": "6f1c0b6e-0a4e-4a0e-9d57-3f1f4b6a0301",
-      "measuredAt": "2026-03-25T16:45:00+01:00",
-      "weightKg": 63.5,
-      "bodyFatPercent": 11,
-      "notes": null,
-      "values": [
-        { "kind": "waist_cm", "name": null, "unit": null, "value": 80 }
-      ]
-    }
+  "bodyMeasurements": [ /* unchanged from version 1 */ ],
+  "routines": [
+    { "id": "…", "name": "Push day", "createdAt": "2026-10-14T10:00:00+02:00",
+      "exerciseIds": ["…", "…"] }
   ]
 }
 ```
 
-(The sample numbers are illustrative only.)
+## What changed from version 1
 
-## Field rules
+**exercises** gain three fields, all optional on import (absent means `null`):
 
-**Top level**
+| Field | Type | Rule |
+|---|---|---|
+| `restSeconds` | integer or null | 15 to 600; `null` = use the Settings default |
+| `weightUnit` | `"kg"`, `"lb"` or null | `null` = follow Settings; always `null` for cardio |
+| `cardioMetrics` | array of strings or null | for `type: "cardio"`: a non-null array with keys from `distance`, `speed`, `incline`, `level`, `heart`, `calories` (may be empty), in catalog order; `null` for other types |
 
-| Field | Rule |
-|---|---|
-| `format` | must equal `"workoutlog-backup"` |
-| `schemaVersion` | integer, `1` for now |
-| `exportedAt`, `app` | informational |
-| `settings` | optional object; on import it is ignored in the MVP (settings are not part of "add data") but exported so a future restore can use it |
-| `categories`, `exercises`, `entries`, `bodyMeasurements` | arrays, each may be empty, never missing |
+`type` may now be `repsWeight`, `repsOnly` or `cardio`.
 
-**categories**: `id` (UUID), `name`, `hidden` (bool), `createdAt`.
+**entries**: a strength entry has `sets` (at least 1, as before). A **cardio entry has `intervals` instead of `sets`** (at least 1). An entry never has both. An interval is:
 
-**exercises**: `id`, `name`, `type` (`repsWeight` | `repsOnly`), `categoryId` (UUID or `null`), `hidden`, `createdAt`.
+| Field | Type | Rule |
+|---|---|---|
+| `durationSeconds` | integer | >= 1, required |
+| `distanceM` | number or null | >= 0 |
+| `speedKmh` | number or null | >= 0 |
+| `inclinePercent` | number or null | |
+| `level` | number or null | >= 0 |
+| `heartRateBpm` | integer or null | >= 0 |
+| `caloriesKcal` | number or null | >= 0 |
 
-**entries** (finished entries only; drafts are never exported)
-`id`, `exerciseId` (must exist in `exercises`), `performedAt`, `finishedAt`, `notes` (string or null), `sets` (at least 1). A set is `{ reps (int >= 1), weightKg (number >= 0 or null) }`. Set order in the array is the set position. `weightKg` is `null` for `repsOnly`.
+Interval order in the array is its position. Values for metrics that are not currently tracked are still exported and imported.
 
-**bodyMeasurements**: `id`, `measuredAt`, `weightKg` (required), `bodyFatPercent` (number or null), `notes`, `values[]` of `{ kind, name, unit, value }` where `kind` is one of `muscle_mass_percent`, `water_percent`, `waist_cm`, `chest_cm`, `custom`; `name` and `unit` are used only for `custom`.
+**routines** (new top-level array, may be empty, never missing in version 2 files): `id`, `name`, `createdAt`, `exerciseIds` (ordered, each id must exist in `exercises`, no repeats, at least 1).
 
-Numbers: write `weightKg` and `value` with up to 6 decimal places. Integers stay integers.
+**settings** (informational, ignored on import in the app today): two new keys, `distanceUnit` (`km`|`mi`) and `autoStartRestTimer` (boolean).
+
+**Unchanged:** categories, bodyMeasurements and their rules.
 
 ## Import algorithm
 
-1. Read and parse; if it is not valid JSON or `format` is wrong, fail with "This is not a Workout Log backup."
-2. If `schemaVersion` is greater than the app supports, fail with "This backup was made by a newer version of the app."
-3. **Validate everything** before touching the database: required fields, types, UUID shapes, ranges, referential integrity (every `exerciseId` and `categoryId` resolves inside the file), and sets >= 1 per entry. Collect errors; if any, abort and show the first few.
-4. **Preview:** for each collection, count items `new` (id not present) vs `existing` (id present, will be skipped). Show the numbers; the user confirms or goes back.
-5. **Apply in one transaction:**
-   - Insert categories and exercises whose ids are new. If the `name_key` collides with a different existing id, import with a `" (2)"`, `" (3)"`... suffix.
-   - Insert entries (with sets) and body measurements whose ids are new, as `finished`.
-   - Never update or delete existing rows.
-6. Report: "Imported N new items, skipped M that were already there."
+1. Parse; wrong `format` or invalid JSON: "This is not a Workout Log backup."
+2. `schemaVersion` greater than 2: refuse ("This backup was made by a newer version of the app."). Versions 1 and 2 are accepted. A version 1 file is read as version 2 with every new field absent (`null`) and no routines.
+3. **Validate everything first** (required fields, types, UUID shapes, ranges, referential integrity inside the file, `sets` xor `intervals` matching the exercise type, routine items resolve). Collect errors; if any, abort showing the first few.
+4. **Preview** the counts, split into new and already present: exercises, categories, logged exercises (entries), sets, intervals, body measurements, routines. Nothing changes until the user confirms.
+5. **Apply in one transaction**, never updating or deleting existing rows:
+   - **Ids first:** an item whose `id` already exists is skipped.
+   - **Merge by name (current behaviour, D23 and D31, verify against the code before relying on this text):** an exercise whose name matches an existing exercise case-insensitively **and has the same type** is merged into it: the file's entries are attached to the existing exercise; the existing exercise's own fields (category, rest time, unit, metrics) are kept. A name match with a **different type** is imported as a separate exercise with a suffix `" (2)"`, `" (3)"`... Categories merge by name the same way (no type to clash).
+   - **Routines:** matched by id; a routine with the same name (case-insensitive) but a different id is imported with a `" (2)"` suffix. Routine items are resolved through the exercise merge map, so a merged exercise keeps its place.
+   - Imported entries are `finished`.
+6. Report "Imported N new items, skipped M that were already there."
 
-Properties that MUST hold (and be tested): importing the same file twice is a no-op the second time; an export followed by an import into an empty database reproduces the same data (round trip); a failed import leaves the database unchanged.
+Properties that MUST hold and be tested:
+- Importing the same file twice is a no-op the second time.
+- Export, then import into an empty database, reproduces all data (a round trip), including cardio intervals, per-exercise units and rest times, hidden items, routines.
+- A **version 1 fixture** (an unmodified sprint 1 export) imports into a v2 database with all data intact.
+- A failed import leaves the database unchanged.
+- Merging by name never overwrites the existing exercise's rest time, unit or metrics.
 
 ## Versioning
 
-- Additive changes (new optional fields) keep `schemaVersion`; older apps ignore unknown fields.
-- Breaking changes bump `schemaVersion` and require an importer for the old version to be kept.
-- Keep a small set of fixture files in `test/fixtures/` (one per schema version) for round-trip and migration tests.
+- Additive optional fields keep `schemaVersion`; older importers ignore unknown fields.
+- Breaking changes bump `schemaVersion` and keep importers for all older versions the app has ever exported.
+- Keep fixtures in `test/fixtures/`: one real-shaped file per schema version (the version 1 file must stay).

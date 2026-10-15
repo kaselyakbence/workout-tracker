@@ -4,14 +4,24 @@ A local-first workout tracker for Android (iOS later), built with Flutter. Users
 
 This file tells you how to work in this repo. The product itself is defined in `docs/`. Read this file fully, then the docs in the order below, before writing code.
 
+**Current work: sprint 2** (cardio, routines, and the owner's 13 test notes; D32). Sprint 1 (the MVP, `docs/MVP_PLAN.md`) is done.
+
 ## Reading order
+
+Sprint 2 first:
+
+1. `docs/TEST_NOTES.md`: the owner's findings (N1 to N13). Mark items `fixed` when done; never delete them.
+2. `docs/sprint2/SPRINT2_PLAN.md`: the sprint 2 phases (S0 to S9), acceptance and the coverage of every test note.
+3. `docs/sprint2/SPEC_CHANGES.md`, `DATA_MODEL_V2.md`, `EXPORT_FORMAT_V2.md`, `SCREENS_SPRINT2.md`, `DECISIONS_SPRINT2.md`: the sprint 2 change record. Since phase S0 they are merged into the main docs below, which are the ones to work from.
+
+Then the main docs:
 
 1. `docs/PRODUCT_SPEC.md`: behaviour rules. **The source of truth for what the app does.**
 2. `docs/DATA_MODEL.md`: database schema and derived data.
 3. `docs/SCREENS.md`: screen inventory, states, navigation, and the mapping to the wireframes.
 4. `docs/DESIGN_TOKENS.md`: colours, type, spacing, components.
 5. `docs/EXPORT_FORMAT.md`: the backup file format.
-6. `docs/MVP_PLAN.md`: the phased build plan you will follow.
+6. `docs/MVP_PLAN.md`: sprint 1's phased plan (done; history). Sprint 2 follows `docs/sprint2/SPRINT2_PLAN.md`.
 7. `docs/DECISIONS.md`: decisions, assumptions, gaps. Keep it updated. Release docs: `docs/RELEASE.md`, `docs/PRIVACY_POLICY.md` (draft), `docs/KNOWN_ISSUES.md`.
 8. `docs/OLD_APP_MIGRATION.md`: context only. **Not part of the MVP.**
 9. `docs/wireframes/` (the wireframe sources; start with its `README.md`) and `docs/WIREFRAME_SAMPLE_DATA.md` (the data the debug seeder must reproduce).
@@ -107,6 +117,7 @@ aapt2 dump permissions build/app/outputs/flutter-apk/app-release.apk   # must no
 - **Backups:** the format lives in `lib/domain/backup/` (`BackupCodec` encode/decode+validate, `ImportPlanner` matching/merging, `IsoTime`). The data side is `BackupRepository` (`apply` is one transaction). File access goes through `backupFilesProvider`; tests use `pumpApp(files: FakeBackupFiles(toPick: …))`. Fixture: `test/fixtures/backup_v1.json`. Keep `AppInfo.version` equal to pubspec's version (a test checks it).
 - **Rest-timer notifications:** `TimerAlerts.decide` (domain) decides; `TimerAlertsWatcher` at the app root applies it through `timerNotifierProvider`. Tests use `pumpApp(notifier: FakeTimerNotifier(...))`, and must walk real lifecycle transitions (resumed → inactive → hidden → paused), or Flutter asserts. To test real alerts on the emulator, use the normal app build (`flutter build apk --debug`). The screenshot build's fixed 2026 clock makes every alarm due at once. `adb shell appops set com.example.workouttracker SCHEDULE_EXACT_ALARM allow|default` toggles exact alarms.
 - **Driving the emulator:** `uiautomator dump` lists controls with bounds, but tapping while a dump runs can be dropped. Tap by coordinates (px = dp × 2.77, plus about 34 dp for the status bar), and screenshot to check.
+- **Disk space (this machine):** C: is nearly full; the Flutter test compiler crashes writing to the temp folder. Run Flutter commands with `TMP` and `TEMP` set to `D:\AndroidAVD\tmp\flutter`.
 - **Android build:** `kotlin.incremental=false` in `android/gradle.properties` is required on this machine (project and pub cache on different drives).
 - **Startup:** `main.dart` calls `bootstrap(AppDatabase.open)` (`lib/app/bootstrap.dart`): it opens the DB, loads settings and returns the app, or `StartupErrorApp` (Try again) if the DB can't be opened. Integration tests bootstrap on a file DB the same way.
 - **Heavy work off the UI thread:** backup encode/decode/plan go through `backgroundRunnerProvider` (`Isolate.run`). Build the task in a top-level function (`lib/app/services/backup_tasks.dart`), never as a closure inside a widget method: that closure captures `this`, which can't be sent to an isolate ("object is unsendable"). `pumpApp` runs tasks inline unless you pass `runner:`; the "in a real isolate" tests in `import_export_test.dart` use the real one.
@@ -148,12 +159,13 @@ Rules:
 ## Conventions
 
 - Dart: null-safe, `final` by default, prefer immutable models (records or small classes), `const` constructors where possible.
-- Names: the **domain terms** in `PRODUCT_SPEC.md` section 1 are canonical (Exercise, Entry, Set, Workout, Draft). The UI says "session" for an Entry on exercise screens and "workout" for the derived Workout on Home.
-- Database: UUID text primary keys, UTC epoch milliseconds plus a UTC offset for instants, kg for weights. Never edit a shipped migration.
+- Names: the **domain terms** in `PRODUCT_SPEC.md` section 1 are canonical (Exercise, Entry, Set, **Interval** (a cardio entry's row), Workout, Draft, **Routine**, **Run** (the active workout started from a routine)). The UI says "session" for an Entry on exercise screens and "workout" for the derived Workout on Home.
+- Database: UUID text primary keys, UTC epoch milliseconds plus a UTC offset for instants, kg for weights (metres and km/h for cardio). Never edit a shipped migration. **Schema version 2** (sprint 2) is the app's first migration: **never edit the shipped v1 schema definition**; add the v1 to v2 step with migration tests (`DATA_MODEL.md`, Migrations).
+- Backups: **export format version 2** (sprint 2); the app exports version 2 and must keep importing version 1 files (`EXPORT_FORMAT.md`; keep the v1 fixture forever).
 - Money-path logic (units, grouping, drafts, import) must have unit tests before UI is built on it.
 - Strings: user-facing text lives in one place (a `strings.dart` or ARB), not scattered through widgets.
 - Accessibility: 44x44 minimum touch targets, semantic labels on icon-only buttons, text must survive a 1.3x font scale without clipping, contrast per `DESIGN_TOKENS.md`.
-- Commits: small and conventional (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`). One phase of `MVP_PLAN.md` may span several commits.
+- Commits: small and conventional (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`). One phase may span several commits; a phase ends with a commit "phase S<N>: <summary>" in sprint 2.
 
 ## Visual fidelity (mandatory for any UI work)
 
@@ -176,7 +188,8 @@ The wireframes in `docs/wireframes/` are the visual source of truth. The app mus
 
 ## Workflow
 
-- Follow `docs/MVP_PLAN.md` one phase at a time. At the end of each phase: run the checks, write a short summary (what is done, what deviates, what is next), update `docs/DECISIONS.md`, then stop for review.
+- Follow the current plan one phase at a time (sprint 2: `docs/sprint2/SPRINT2_PLAN.md`; sprint 1 used `docs/MVP_PLAN.md`). At the end of each phase: run the checks, write a short summary (what is done, what deviates, what is next), update `docs/DECISIONS.md`, then stop for review.
+- Before any build that migrates the owner's data (schema v2 and later), remind the owner to export a backup first.
 - If something in the spec is ambiguous or missing, list it under "Open questions" in `docs/DECISIONS.md` and pick the simplest option that is easy to change. Do not invent features.
 - Anything not covered by a wireframe is listed in `docs/DECISIONS.md` under "Not wireframed". Implement it minimally and consistently with neighbouring screens.
 - Keep this file current: when you add a command, convention or gotcha that future sessions need, add it here.
