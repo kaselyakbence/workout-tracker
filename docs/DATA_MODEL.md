@@ -77,6 +77,8 @@ Constraints and indexes:
 
 ### `cardio_intervals` (v2)
 
+> Created by the v2 migration (shipped in S4) but **unused until cardio arrives in the next sprint (D45)**. The re-specification may change it through a v3 migration; never edit v2 once shipped.
+
 | Column | Type | Notes |
 |---|---|---|
 | `id` | TEXT PK | |

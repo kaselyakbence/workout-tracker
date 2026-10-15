@@ -1,6 +1,6 @@
 # Sprint 2 plan
 
-**Goal (D32):** the app has every function the owner personally uses. Scope: all 13 findings in `docs/TEST_NOTES.md`, cardio logging, routines. Out of scope: release readiness, preset exercises, tutorials, Analysis and records.
+**Goal (D32):** the app has every function the owner personally uses. Scope: all 13 findings in `docs/TEST_NOTES.md`, routines. ~~Cardio logging~~: **moved to the next sprint (D45, 2026-10-16)**; the owner will re-specify it. Out of scope: release readiness, preset exercises, tutorials, Analysis and records.
 
 Same working method as sprint 1: one phase at a time, each ending with `dart format .`, `flutter analyze` clean, `flutter test` green, a commit, a six-part report and a stop for review. Spec references are rule IDs from `docs/sprint2/SPEC_CHANGES.md` (SC) and `docs/PRODUCT_SPEC.md`. Wireframe numbers are in `docs/sprint2/SCREENS_SPRINT2.md` and `docs/wireframes/README.md`.
 
@@ -24,7 +24,7 @@ Every item in `TEST_NOTES.md` is handled. Statuses in that file are updated by t
 | 12 | Log tab loses state | NAV-2 | S3 |
 | 13 | Finish exercise resets the timer | TIMER-11 | S2 |
 
-New features: cardio in S7, routines in S8.
+New features: routines in S8. Cardio (S7) is **deferred to the next sprint** (D45).
 
 ## 1. Environment prerequisites (from the sprint 1 report)
 
@@ -108,7 +108,10 @@ Tests: formatter and parser tests per effective unit; one test per screen/provid
 Acceptance: the countdown is visible and accurate in the shade while the timer runs and disappears otherwise.
 Tests: scheduler unit tests with a fake notification service for each state transition; manual matrix recorded.
 
-### Phase S7: Cardio
+### Phase S7: Cardio (deferred to the next sprint, D45)
+
+> **Deferred to the next sprint (D45, owner 2026-10-16).** The owner found the cardio specification wrong. S7 is **not built in sprint 2**: after S6 the sprint continues with S8. The steps below are kept only as input for the next sprint's planning and will be rewritten with the new specification.
+
 
 1. **Domain:** metric catalog, interval model, totals and maxima, interval text formatting (CARD-9), duration parsing and formatting (CARD-5), prefill for intervals (CARD-6). Unit tests first.
 2. **Create and edit:** New exercise with Cardio type and field chips (wireframe 4); Edit exercise for cardio (30); metrics changeable later with values kept.
@@ -124,6 +127,9 @@ Tests: domain tests; repository tests; widget tests for the Log flow; round-trip
 
 ### Phase S8: Routines
 
+> Without cardio (D45): routines hold strength exercises only. The picker lists no cardio exercises, since none can be created.
+
+
 1. **Data and domain:** routines CRUD, run lifecycle, derived item states, swap, skip, add, update-routine computation, expiry (ROUT-1 to ROUT-13). Unit tests first (state derivation, update-routine table tests, 12 h expiry with the fake clock).
 2. **Routines list (31, 32), Routine screen (37) and editor (33)** including the multi-select picker and reorder; Drawer item enabled (2). Tapping a row on the Routine screen starts the run at that exercise (ROUT-14).
 3. **Run screen (34)**, swap sheet (35), add-for-today, Finish workout dialog, start-conflict dialog; opening Log from a run and returning to the run after Finish (ROUT-5).
@@ -137,10 +143,10 @@ Tests: as above plus widget tests for skip/undo/swap and the dialog branches.
 ### Phase S9: Hardening and regression
 
 1. **Fidelity audit** of every changed and new screen in dark and light, with the fidelity prompt; fix differences.
-2. **Regression**: run the whole sprint 1 suite and the on-device happy-path test; add a cardio and a routine path to the integration test.
+2. **Regression**: run the whole sprint 1 suite and the on-device happy-path test; add a routine path to the integration test (cardio: next sprint, D45).
 3. **Accessibility** on the new controls (switches, chips, drag handles, swap/skip buttons need semantic labels and actions; 44 dp; 1.3x text at 360 and 412 dp).
-4. **Performance** with the seeded 3,000-entry database plus cardio entries and routines.
-5. **Real-device pass** (the owner's phone): insets on all screens, rest timer end to end with the notification and sound, swipe on a graph, cardio and routines walkthrough, backup export and import across a reinstall.
+4. **Performance** with the seeded 3,000-entry database plus routines.
+5. **Real-device pass** (the owner's phone): insets on all screens, rest timer end to end with the notification and sound, swipe on a graph, routines walkthrough, backup export and import across a reinstall.
 6. Update `docs/KNOWN_ISSUES.md`, mark every `TEST_NOTES` item `fixed` (or `won't do` with the owner's agreement), and write the sprint 2 report for the planner of sprint 3.
 
 Acceptance: see the checklist below.
@@ -152,7 +158,7 @@ Acceptance: see the checklist below.
 - [ ] Rest timer: idle after zero, per-exercise time, auto-start switch, reset on Finish, ongoing notification, all verified on the phone.
 - [ ] Weight unit per exercise works in every place listed in UNIT-11 and totals stay in the Settings unit.
 - [ ] A database and an export from sprint 1 open and import correctly in the new version (tested with fixtures).
-- [ ] Cardio and routines work end to end as in the acceptance lines of S7 and S8.
+- [ ] Routines work end to end as in the acceptance line of S8. (Cardio and S7: next sprint, D45.)
 - [ ] Every new or changed screen was compared with its wireframe (dark) and checked in light.
 - [ ] `flutter analyze` clean; `flutter test` green; migration, backup round-trip and prefill tests present.
 - [ ] No network permission, analytics, ads or billing added.
@@ -163,7 +169,7 @@ Acceptance: see the checklist below.
 |---|---|
 | The v1 to v2 migration damages the owner's real data | Fixture-based migration tests; owner exports before installing; migration is additive only |
 | Per-exercise unit missed in one screen (shows kg where lb expected) | Table-driven test over every weight-showing provider; manual pass in S9 |
-| Cardio entries break an assumption in Home, History or Calendar (they join on sets) | S7 step 6 lists every place; integration test with a mixed workout |
+| ~~Cardio entries break an assumption in Home, History or Calendar~~ | Moved to the next sprint with cardio (D45) |
 | Swipe between tabs fights the chart scroll | NAV-3 rule and a gesture test; test on a phone |
 | Ongoing notification unreliable on some phones | Accepted limitation (swipe-away); real-device matrix in S6 |
 | Routine "done" detection confused by drafts or multiple entries | Derived from finished entries since the run start; unit tests for the edge cases |

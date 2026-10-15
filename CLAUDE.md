@@ -4,7 +4,7 @@ A local-first workout tracker for Android (iOS later), built with Flutter. Users
 
 This file tells you how to work in this repo. The product itself is defined in `docs/`. Read this file fully, then the docs in the order below, before writing code.
 
-**Current work: sprint 2** (cardio, routines, and the owner's 13 test notes; D32). Sprint 1 (the MVP, `docs/MVP_PLAN.md`) is done.
+**Current work: sprint 2** (routines and the owner's 13 test notes; D32). **Cardio is deferred to the next sprint (D45):** do not build cardio UI or logic; the CARD rules and screens 29 and 30 are a draft to be re-specified. Sprint 1 (the MVP, `docs/MVP_PLAN.md`) is done.
 
 ## Reading order
 

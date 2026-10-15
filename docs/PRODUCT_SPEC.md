@@ -188,7 +188,7 @@ All settings persist and apply immediately.
 - **SET-7** Hidden items: lists hidden exercises and categories with a Restore button each.
 - **SET-8'** *(sprint 2, replaces SET-8)* The drawer lists Home, Exercises, **Routines** (now active, between Exercises and Categories), Categories, Tools, and Settings at the bottom. The "LATER" section and the "Soon" tag are gone.
 - **SET-9** *(sprint 2, N10)* Settings > Training has a switch row "Start timer after each set" (on by default), below "Rest timer" (`autoStartRestTimer`, TIMER-1'). Wireframe 13 is updated.
-- **Distance and speed** *(sprint 2)*: km (km and km/h) or mi (mi and mph); default km. See CARD-4.
+- **Distance and speed** *(sprint 2)*: km (km and km/h) or mi (mi and mph); default km. See CARD-4. *It has no effect until cardio arrives (next sprint, D45).*
 - *Settings after sprint 2:* Theme; **Weight** (default unit); **Distance and speed** (new); Rest timer default; **Start timer after each set** (new); Unfinished sets (days); Week starts on; Import / Export; Hidden items. Wireframe 13 shows all of them.
 
 ## 14. Import and export
@@ -231,7 +231,9 @@ Every list-like screen has an empty state, designed in the wireframes (artboards
 - **NAV-3** (new). On the Graph tab, a horizontal drag **on the chart** scrolls the chart when it is scrollable (GRAPH-6); a horizontal swipe **elsewhere** changes the tab.
 - Swiping between the main drawer pages (Home, Tools, ...) is **not** part of this sprint.
 
-## 18. Cardio (sprint 2, D33)
+## 18. Cardio (deferred to the next sprint, D45)
+
+> **Deferred to the next sprint (D45, owner 2026-10-16).** The owner will re-specify cardio. The rules below are the first draft, kept for that planning; they are **not current requirements**, and nothing in this section is built in sprint 2. Other rules' "Sprint 2: cardio …" remarks fall under the same note.
 
 - **CARD-1** A third exercise type, `cardio`, with reps and weight replaced by **duration plus optional metrics**. It is chosen in New exercise (Type: "Reps & weight", "Reps only", "Cardio"). The type cannot change later (EX-3).
 - **CARD-2** **Metric catalog.** Duration is always logged. The user chooses which others a cardio exercise tracks, from:
@@ -263,7 +265,7 @@ Every list-like screen has an empty state, designed in the wireframes (artboards
 
 ## 19. Routines (sprint 2, D34, D44)
 
-- **ROUT-1** A **routine** has a name (1 to 40 characters, unique case-insensitively among routines) and an **ordered list of exercises** (at least 1; each exercise at most once per routine; strength and cardio allowed). It stores no targets (no sets, reps or weights).
+- **ROUT-1** A **routine** has a name (1 to 40 characters, unique case-insensitively among routines) and an **ordered list of exercises** (at least 1; each exercise at most once per routine; strength and cardio allowed; *cardio from the next sprint, D45*). It stores no targets (no sets, reps or weights).
 - **ROUT-2** **Routines screen** (drawer item "Routines", now enabled; wireframe 31, empty state 32): a card per routine with name, "N exercises" (or "In progress · k of N done" for the routine with an active run), a text preview of its exercises, and a **Start** (or **Resume**) button; tapping a card opens the **Routine screen** (ROUT-14), except for the routine with the active run, whose card opens the run screen; a "+" button creates a routine.
 - **ROUT-3** **Editor** (wireframe 33): name; ordered list with drag-to-reorder and remove; "+ Add exercises" opens a **multi-select picker** of visible exercises (not wireframed; same list style as Exercises with search and category chips; exercises already in the routine are excluded); **Save routine**; **Delete routine** with a confirmation dialog. Deleting a routine never deletes exercises or logged history. Routines are hard-deleted (they have no history). A hidden exercise stays in the routine, shown with a "Hidden" tag, and can be removed; it is left out when a run starts.
 - **ROUT-4** **Starting:** Start creates a **run**, a copy of the routine's exercises in order. There is **at most one active run**. Starting another routine while a run is active asks (not wireframed): "Finish the current workout first?" with **Resume current** and **Finish it and start**.

@@ -117,7 +117,7 @@ Sprint 2 adds profiles and data on top of the sprint 1 ones. Same fixed context 
 
 ## Additions to profile `base`
 
-**Cardio exercise:** Stairmaster, type Cardio, category Legs (so Legs now has 5 visible exercises), tracked fields **Level** and **Calories**. Entries (durations as `MM:SS`):
+**Cardio exercise** *(not seeded until cardio arrives in the next sprint, D45)*: Stairmaster, type Cardio, category Legs (so Legs now has 5 visible exercises), tracked fields **Level** and **Calories**. Entries (durations as `MM:SS`):
 
 | Date, time | Intervals | Session totals |
 |---|---|---|

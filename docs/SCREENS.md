@@ -50,8 +50,8 @@ Drawer (hamburger on top-level screens)
 | 27 | Edit category | bottom sheet | Rename, hide |
 | 28 | Hidden items | `/settings/hidden` | Restore hidden exercises/categories |
 | 15 to 23 | Empty variants | states of the above | See "Empty states" |
-| 29 | Cardio exercise | `/exercises/:id` (cardio) | Log, History, Graph for a cardio exercise *(sprint 2)* |
-| 30 | Edit exercise (cardio) | `/exercises/:id/edit` | Name, fields to log, category, hide *(sprint 2)* |
+| 29 | Cardio exercise | `/exercises/:id` (cardio) | Log, History, Graph for a cardio exercise *(deferred to the next sprint, D45)* |
+| 30 | Edit exercise (cardio) | `/exercises/:id/edit` | Name, fields to log, category, hide *(deferred to the next sprint, D45)* |
 | 31 | Routines | drawer page | List of routines *(sprint 2)* |
 | 32 | Routines (empty) | state of 31 | First run *(sprint 2)* |
 | 33 | Edit routine | edit screen | Name, ordered exercises, delete *(sprint 2)* |
@@ -149,6 +149,8 @@ Routes for 31 to 38 are chosen when they are built (phase S8) and recorded here 
 *Sprint 2:* Not changed visually but changed in behaviour: the Log, History and Graph tabs (swipe and keep-alive, NAV-1 to NAV-3), the stepper pre-fill (LOG-3'), the rest timer bar (TIMER-1' to TIMER-12), and every screen near the bottom edge (LAYOUT-1, LAYOUT-2).
 
 ## Sprint 2 screens (29 to 38)
+
+> **Cardio (29, 30, the Cardio type in 4, the cardio row in 3 and the cardio not-wireframed items) is deferred to the next sprint (D45).** The descriptions are kept as the draft for re-specification.
 
 ### 29. Cardio exercise
 - Header: back arrow, name, pencil (to Edit exercise). Pill tabs Log | History | Graph (swipeable in the app).
