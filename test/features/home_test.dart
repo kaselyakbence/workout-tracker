@@ -161,11 +161,10 @@ void main() {
       );
     });
 
-    testWidgets('the + button opens Exercises (HOME-6)', (tester) async {
+    testWidgets('Home has no + button (HOME-6 removed, N1)', (tester) async {
       await openHome(tester, seedSampleWorkout);
-      await tester.tap(find.byTooltip(Strings.logAnExercise));
-      await settle(tester);
-      expect(find.text(Strings.searchExercises), findsOneWidget);
+      expect(find.byTooltip(Strings.logAnExercise), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
     });
 
     testWidgets('drafts never change the totals (HOME-9)', (tester) async {

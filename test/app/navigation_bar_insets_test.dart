@@ -2,86 +2,153 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/time.dart';
+import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/shared/widgets/app_button.dart';
 import 'package:workoutlog/shared/widgets/app_fab.dart';
 
+import '../features/history_test.dart' show finished;
 import '../features/home_test.dart' show seedSampleWorkout;
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
 
-/// TEST_NOTES 5 and 6: with Android's 3-button navigation the system
-/// reports a 48 dp bottom inset. Nothing may sit under that bar: not the
-/// "+" button, and not the visible end of a list.
-// TEST_NOTES 5 and 6: these fail until the bottom inset fix lands.
-const _skipUntilFixed = true;
-
+/// LAYOUT-1, LAYOUT-2 (TEST_NOTES 5 and 6): Android reports the 3-button
+/// navigation bar as a 48 dp bottom inset (gesture navigation: a small
+/// one; 0 here). Nothing tappable or scrollable may end under it: lists
+/// stop at the safe area, bottom bars sit above it, and a FAB sits 28 dp
+/// above it.
 void main() {
-  const navBar = 48.0;
   const height = 844.0;
 
-  Future<void> open(WidgetTester tester, String location) async {
-    tester.view.physicalSize = const Size(390 * 3, height * 3);
-    tester.view.devicePixelRatio = 3;
-    tester.view.padding = const FakeViewPadding(
-      top: 24 * 3,
-      bottom: navBar * 3,
-    );
-    tester.view.viewPadding = const FakeViewPadding(
-      top: 24 * 3,
-      bottom: navBar * 3,
-    );
-    addTearDown(tester.view.reset);
+  late Map<String, String> ids;
+
+  Future<TestRepos> seed(WidgetTester tester) async {
     final clock = FakeClock(DateTime(2026, 10, 12, 17));
     final r = TestRepos.over(openTestDb(), clock);
-    await tester.runAsync(() async {
+    ids = (await tester.runAsync(() async {
       await seedSampleWorkout(r);
+      final chest = await r.categories.create('Chest');
+      final bench = await r.exercises.create(
+        name: 'Bench Press',
+        categoryId: chest.id,
+      );
+      final entry = await finished(r, bench, at(2026, 10, 10, 16, 30, 120), [
+        for (var i = 0; i < 5; i++) const SetData(reps: 8, weightKg: 40),
+      ]);
       for (var i = 1; i <= 12; i++) {
         await r.exercises.create(name: 'Exercise ${i.toString().padLeft(2)}');
+        await r.categories.create('Category $i');
       }
-    });
-    await pumpApp(tester, db: r.db, clock: clock, location: location);
+      final hidden = await r.exercises.create(name: 'Dips');
+      await r.exercises.setHidden(hidden.id, hidden: true);
+      final body = await r.body.add(
+        BodyMeasurementInput(
+          measuredAt: at(2026, 10, 1, 8, 0, 120),
+          weightKg: 80,
+        ),
+      );
+      return {'bench': bench.id, 'entry': entry, 'body': body.id};
+    }))!;
+    return r;
+  }
+
+  Future<void> open(
+    WidgetTester tester,
+    String Function(Map<String, String> ids) route,
+    double inset,
+  ) async {
+    tester.view.physicalSize = const Size(390 * 3, height * 3);
+    tester.view.devicePixelRatio = 3;
+    final padding = FakeViewPadding(top: 24 * 3, bottom: inset * 3);
+    tester.view.padding = padding;
+    tester.view.viewPadding = padding;
+    addTearDown(tester.view.reset);
+    final r = await seed(tester);
+    await pumpApp(tester, db: r.db, clock: r.clock, location: route(ids));
     await settle(tester);
   }
 
-  double listBottom(WidgetTester tester) {
+  /// Vertical lists end at the safe area (their content scrolls inside).
+  void expectListsAboveBar(WidgetTester tester, double inset, String why) {
     final lists = find.byWidgetPredicate(
       (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
     );
-    return tester.getRect(lists.last).bottom;
+    for (final element in lists.evaluate()) {
+      final bottom = tester.getRect(find.byWidget(element.widget)).bottom;
+      expect(bottom, lessThanOrEqualTo(height - inset + 0.01), reason: why);
+    }
   }
 
-  for (final (name, location) in [
-    ('Home', Routes.home),
-    ('Exercises', Routes.exercises),
-  ]) {
-    testWidgets(
-      '$name: the + button stays above the navigation bar',
-      skip: _skipUntilFixed,
-      (tester) async {
-        await open(tester, location);
-        final fab = tester.getRect(find.byType(AppFab));
-        expect(fab.bottom, lessThanOrEqualTo(height - navBar));
-      },
-    );
+  /// Buttons outside a list (bottom bars) are fully above the bar.
+  void expectFixedButtonsAboveBar(
+    WidgetTester tester,
+    double inset,
+    String why,
+  ) {
+    final fixed = find
+        .byWidgetPredicate((w) => w is AppButton)
+        .evaluate()
+        .where((e) => e.findAncestorWidgetOfExactType<Scrollable>() == null);
+    for (final e in fixed) {
+      final bottom = tester.getRect(find.byWidget(e.widget)).bottom;
+      expect(bottom, lessThanOrEqualTo(height - inset + 0.01), reason: why);
+    }
   }
 
-  for (final (name, location) in [
-    ('Exercises', Routes.exercises),
-    (
-      'History (all) for one day',
-      Routes.toolsHistoryRange(
-        LocalDate(2026, 10, 12),
-        LocalDate(2026, 10, 12),
+  for (final inset in const [48.0, 0.0]) {
+    final nav = inset > 0 ? '3-button navigation' : 'no inset';
+
+    testWidgets('Exercises: + sits 28 dp above the safe area ($nav)', (
+      tester,
+    ) async {
+      await open(tester, (_) => Routes.exercises, inset);
+      final fab = tester.getRect(find.byType(AppFab));
+      expect(fab.bottom, moreOrLessEquals(height - inset - 28));
+      expectListsAboveBar(tester, inset, 'Exercises list');
+    });
+
+    testWidgets('Home has no + button and its list ends above the bar '
+        '($nav)', (tester) async {
+      await open(tester, (_) => Routes.home, inset);
+      expect(find.byType(AppFab), findsNothing);
+      expectListsAboveBar(tester, inset, 'Home');
+    });
+
+    for (final (name, String location) in [
+      ('Categories', Routes.categories),
+      ('Settings', Routes.settings),
+      ('Hidden items', Routes.settingsHidden),
+      ('Tools', Routes.tools),
+      ('Calendar', Routes.toolsCalendar),
+      (
+        'History (all) for one day',
+        Routes.toolsHistoryRange(
+          LocalDate(2026, 10, 12),
+          LocalDate(2026, 10, 12),
+        ),
       ),
-    ),
-  ]) {
-    testWidgets(
-      '$name: the list ends above the navigation bar',
-      skip: _skipUntilFixed,
-      (tester) async {
-        await open(tester, location);
-        expect(listBottom(tester), lessThanOrEqualTo(height - navBar));
-      },
-    );
+    ]) {
+      testWidgets('$name: lists end above the bar ($nav)', (tester) async {
+        await open(tester, (_) => location, inset);
+        expectListsAboveBar(tester, inset, name);
+        expectFixedButtonsAboveBar(tester, inset, name);
+      });
+    }
+
+    for (final (name, String Function(Map<String, String>) route) in [
+      ('Log (Finish exercise)', (ids) => Routes.exercise(ids['bench']!)),
+      ('Weight (Save entry)', (_) => Routes.toolsWeight),
+      ('Edit exercise', (ids) => Routes.editExercise(ids['bench']!)),
+      ('Edit session', (ids) => Routes.editEntry(ids['entry']!)),
+      ('Edit weight entry', (ids) => Routes.editMeasurement(ids['body']!)),
+    ]) {
+      testWidgets('$name: the bottom bar sits above the bar ($nav)', (
+        tester,
+      ) async {
+        await open(tester, route, inset);
+        expectFixedButtonsAboveBar(tester, inset, name);
+        expectListsAboveBar(tester, inset, name);
+      });
+    }
   }
 }

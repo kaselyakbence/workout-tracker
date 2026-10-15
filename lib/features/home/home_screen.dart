@@ -16,7 +16,6 @@ import '../../domain/home_summary.dart';
 import '../../domain/models/models.dart';
 import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
-import '../../shared/widgets/app_fab.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/confirm_dialog.dart';
 import '../../shared/widgets/icon_square_button.dart';
@@ -75,12 +74,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             onPressed: () => _share(summary),
           ),
       ],
-      floatingActionButton: loaded && summary != null
-          ? AppFab(
-              semanticLabel: Strings.logAnExercise,
-              onPressed: () => context.go(Routes.exercises),
-            )
-          : null,
       body: !loaded
           ? const SizedBox.shrink()
           : summary == null
@@ -225,12 +218,12 @@ class _Summary extends ConsumerWidget {
           ),
         ),
         SliverPadding(
-          // Room below the last card so the FAB never covers it.
+          // Home has no FAB since sprint 2 (HOME-6 removed, N1).
           padding: const EdgeInsets.fromLTRB(
             AppSpace.screen,
             0,
             AppSpace.screen,
-            AppSize.fab + 28 + AppSpace.lg,
+            AppSpace.screen,
           ),
           sliver: SliverList.separated(
             itemCount: entries.length,

@@ -30,7 +30,9 @@ class AppFab extends StatelessWidget {
 }
 
 /// Places the FAB 20 from the right and 28 above the content bottom, as in
-/// the wireframes (Material's default is 16/16).
+/// the wireframes (Material's default is 16/16). `AppScaffold` makes the
+/// content bottom the safe-area edge, so the FAB never sits under the
+/// system navigation bar (LAYOUT-1).
 class WireframeFabLocation extends FloatingActionButtonLocation {
   const WireframeFabLocation();
 

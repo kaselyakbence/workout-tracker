@@ -82,13 +82,13 @@ class AppScaffold extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: bottomBar == null
-          ? const _BannerSlot()
+          ? const _BannerSlot(holdsInset: true)
           : Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 // The bar handles the bottom system inset itself.
                 bottomBar!,
-                const _BannerSlot(),
+                const _BannerSlot(holdsInset: false),
               ],
             ),
     );
@@ -96,11 +96,21 @@ class AppScaffold extends StatelessWidget {
 }
 
 /// Reserved for a future bottom banner. Renders nothing in the MVP.
+///
+/// Because the Scaffold has a bottom bar (this slot), it takes the bottom
+/// system inset away from the body and leaves it to the bar. So when there
+/// is no [AppScaffold.bottomBar], the empty slot must be exactly as tall as
+/// the inset (LAYOUT-2): the body, its lists and the FAB then end at the
+/// safe area instead of under a 3-button navigation bar (TEST_NOTES 5, 6).
+/// `padding` (not `viewPadding`) drops to 0 while the keyboard is open.
 class _BannerSlot extends StatelessWidget {
-  const _BannerSlot();
+  const _BannerSlot({required this.holdsInset});
+
+  final bool holdsInset;
 
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  Widget build(BuildContext context) =>
+      SizedBox(height: holdsInset ? MediaQuery.paddingOf(context).bottom : 0);
 }
 
 class _TopBar extends StatelessWidget {

@@ -83,7 +83,7 @@ aapt2 dump permissions build/app/outputs/flutter-apk/app-release.apk   # must no
 - **go_router is pinned to 17.x**: 18.x conflicts with `intl` on Dart 3.12 (see `DECISIONS.md`). Don't bump it without upgrading Flutter.
 - **Tokens:** read colours with `context.tokens` and text styles with `context.text` (`lib/app/theme/app_theme.dart`). Spacing, radii and sizes are the constants `AppSpace`, `AppRadius` and `AppSize` in `app_tokens.dart`. For accent-coloured *text*, use `accentText`, never `accent`: the lime is unreadable on light backgrounds.
 - **Strings:** all UI text is in `lib/core/strings.dart` (`Strings.*`).
-- **Screens:** build every screen with `AppScaffold` (`lib/app/app_scaffold.dart`). Pick `leading: menu | back | close`; it handles the drawer, safe areas and the reserved bottom banner slot.
+- **Screens:** build every screen with `AppScaffold` (`lib/app/app_scaffold.dart`). Pick `leading: menu | back | close`; it handles the drawer, safe areas and the reserved bottom banner slot. The empty banner slot holds the bottom system inset (LAYOUT-2); a `bottomBar` must add the inset to its own padding (`BottomActionBar` does). `test/app/navigation_bar_insets_test.dart` checks every screen at a 48 dp inset: add new screens with a list, FAB or bottom bar there.
 - **Routes:** use `Routes.*` (`lib/app/routes.dart`), never string literals. Use `context.go` for drawer destinations and `context.push` for detail screens.
 - **Tests:** `test/helpers/pump_app.dart` pumps the whole app with a `FakeClock`. In tests, `containsSemantics` is deprecated; use `isSemantics`.
 - **Fonts:** Manrope weights are static instances. If you need another weight, instance it from the variable font (see README) and declare it in `pubspec.yaml`.

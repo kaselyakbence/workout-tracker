@@ -9,7 +9,7 @@ Started 2026-10-13 on the owner's phone (3-button navigation), release build 0.1
 - Where: Home
 - What: remove the floating "+" button. The drawer and the Exercises screen already lead to logging.
 - How bad: cosmetic
-- Status: open
+- Status: fixed (2026-10-16, phase S1): Home has no + button; first-run Home unchanged. Owner's phone check pending.
 - Spec impact: HOME-6 and wireframe 1 show the button; removing it changes both (owner decision). The first-run Home keeps its "Add your first exercise" / "Log an exercise" button.
 
 ## 2. Rest timer should reset after it finishes
@@ -46,7 +46,7 @@ Started 2026-10-13 on the owner's phone (3-button navigation), release build 0.1
 - Expected: the button sits above the navigation bar, with the wireframe's spacing
 - Actual: part of the button is under the 3 virtual buttons
 - How bad: annoying
-- Status: confirmed. With a 48 dp navigation bar the button's bottom edge is at 816 dp, but the bar starts at 796 dp, so 20 dp of the button is under it. The same happens on Home.
+- Status: fixed (2026-10-16, phase S1): the + button sits 28 dp above the safe area. Reproduced and covered by `test/app/navigation_bar_insets_test.dart`. Owner's phone check pending.
 - Cause (shared with 6): `AppScaffold` always gives the Scaffold a bottom bar (the empty slot reserved for a future banner). Flutter then hands the bottom system inset to that bar instead of the body, and the empty slot ignores it. The + button is positioned from the screen bottom for the same reason.
 - Test: `test/app/navigation_bar_insets_test.dart` (skipped until fixed).
 
@@ -57,7 +57,7 @@ Started 2026-10-13 on the owner's phone (3-button navigation), release build 0.1
 - Expected: the last card scrolls fully into view, with space below it
 - Actual: the last card is partly hidden and can't be scrolled into view
 - How bad: annoying
-- Status: confirmed. Lists run to the very bottom of the screen (844 dp) instead of stopping at the navigation bar (796 dp), so the last 48 dp of every list (Exercises, History (all), …) is under the 3 buttons. Same cause as 5.
+- Status: fixed (2026-10-16, phase S1): every list ends at the navigation bar, not under it (same fix and tests as 5). Owner's phone check pending.
 
 ## 7. Ongoing notification while the rest timer runs
 - Type: improvement

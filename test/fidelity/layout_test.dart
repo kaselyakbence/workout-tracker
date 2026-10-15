@@ -277,7 +277,8 @@ void main() {
     _at(tester, tile.first, top: 231.8, height: 71.4);
     _at(tester, find.text(Strings.details), top: 325.3);
     _at(tester, find.byType(HomeEntryCard).first, top: 351.7, height: 218.2);
-    _at(tester, find.byType(FloatingActionButton), top: 756, height: 60);
+    // Wireframe 1 (sprint 2): no floating "+" button (HOME-6 removed, N1).
+    expect(find.byType(FloatingActionButton), findsNothing);
   });
 
   testWidgets('Home first run (15)', (tester) async {
