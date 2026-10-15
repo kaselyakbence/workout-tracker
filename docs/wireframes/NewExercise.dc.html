@@ -23,35 +23,61 @@ a{color:#ECEDEF}
 <div style="padding: 8px 20px; display: flex; flex-direction: column; gap: 10px">
 <div style="height: 72px; border-radius: 16px; background: #17191C; border: 1px solid #2A2F36"></div>
 <div style="height: 72px; border-radius: 16px; background: #17191C; border: 1px solid #2A2F36"></div>
-<div style="height: 72px; border-radius: 16px; background: #17191C; border: 1px solid #2A2F36"></div>
 </div>
 
 <div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: rgba(0,0,0,0.66)"></div>
 
 <div style="position: absolute; left: 0; bottom: 0; width: 390px; box-sizing: border-box; padding: 14px 20px 28px 20px; background: #17191C; border-top: 1px solid #2A2F36; border-radius: 24px 24px 0 0">
-<div style="width: 40px; height: 4px; border-radius: 2px; background: #3A4048; margin: 0 auto 18px auto"></div>
-<h2 style="margin: 0 0 20px 0; font-size: 22px; font-weight: 700">New exercise</h2>
+<div style="width: 40px; height: 4px; border-radius: 2px; background: #3A4048; margin: 0 auto 16px auto"></div>
+<h2 style="margin: 0 0 16px 0; font-size: 22px; font-weight: 700">New exercise</h2>
 
 <label for="name" style="display: block; font-size: 12px; font-weight: 600; color: #9BA1AA; margin-bottom: 6px">Name</label>
 <input id="name" type="text" placeholder="e.g. Incline Dumbbell Press" style="width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border: 1px solid #3A4048; border-radius: 14px; background: #0E0F11; color: #ECEDEF; font-family: inherit; font-size: 16px">
 
-<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 18px 0 6px 0">Type</div>
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 16px 0 6px 0">Type</div>
 <div style="display: flex; padding: 4px; gap: 4px; border-radius: 14px; background: #0E0F11; border: 1px solid #2A2F36">
-<button style="flex: 1; height: 44px; border: 0; border-radius: 10px; background: {{accent}}; color: #0E0F11; font-family: inherit; font-size: 14px; font-weight: 700">Reps &amp; weight</button>
-<button style="flex: 1; height: 44px; border: 0; border-radius: 10px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px; font-weight: 500">Reps only</button>
+<sc-for list="{{typeOpts}}" as="o" hint-placeholder-count="3">
+<button onClick="{{o.pick}}" style="flex: 1; height: 44px; border: 0; border-radius: 10px; background: {{o.bg}}; color: {{o.color}}; font-family: inherit; font-size: 14px; font-weight: {{o.weight}}">{{o.label}}</button>
+</sc-for>
 </div>
-<div style="font-size: 12px; color: #9BA1AA; margin-top: 6px">Time and distance types can come later.</div>
 
-<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 18px 0 6px 0">Category (optional)</div>
+<sc-if value="{{isStrength}}" hint-placeholder-val="{{ true }}">
+<div>
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 16px 0 6px 0">Weight unit</div>
+<div style="display: flex; padding: 4px; gap: 4px; border-radius: 14px; background: #0E0F11; border: 1px solid #2A2F36">
+<sc-for list="{{unitOpts}}" as="o" hint-placeholder-count="3">
+<button onClick="{{o.pick}}" style="flex: 1; height: 44px; border: 0; border-radius: 10px; background: {{o.bg}}; color: {{o.color}}; font-family: inherit; font-size: 14px; font-weight: {{o.weight}}">{{o.label}}</button>
+</sc-for>
+</div>
+<div style="font-size: 12px; color: #9BA1AA; margin-top: 6px">Follow the Settings unit, or use this exercise's own (for equipment labelled differently).</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isCardio}}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 16px 0 6px 0">Fields to log</div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
-<button style="min-height: 44px; padding: 0 16px; border: 1px solid {{accent}}; border-radius: 22px; background: transparent; color: {{accent}}; font-family: inherit; font-size: 14px; font-weight: 700">Chest</button>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid #3A4048; border-radius: 22px; background: #222629; color: #9BA1AA; font-size: 14px">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9BA1AA" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+Duration
+</div>
+<sc-for list="{{metricChips}}" as="m" hint-placeholder-count="6">
+<button onClick="{{m.toggle}}" aria-pressed="{{m.pressed}}" style="min-height: 44px; padding: 0 14px; border: 1px solid {{m.border}}; border-radius: 22px; background: transparent; color: {{m.color}}; font-family: inherit; font-size: 14px; font-weight: {{m.weight}}">{{m.label}}</button>
+</sc-for>
+</div>
+<div style="font-size: 12px; color: #9BA1AA; margin-top: 6px">Duration is always logged. Pick what this machine or activity shows.</div>
+</div>
+</sc-if>
+
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 16px 0 6px 0">Category (optional)</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button style="min-height: 44px; padding: 0 16px; border: 1px solid {{accent}}; border-radius: 22px; background: transparent; color: {{accent}}; font-family: inherit; font-size: 14px; font-weight: 700">{{catSel}}</button>
 <button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Abs</button>
 <button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Back</button>
-<button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Legs</button>
 <button style="min-height: 44px; padding: 0 16px; border: 1px dashed #5A626C; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">+ New</button>
 </div>
 
-<div style="display: flex; gap: 12px; margin-top: 28px">
+<div style="display: flex; gap: 12px; margin-top: 24px">
 <a href="Exercises.dc.html" style="flex: 1; box-sizing: border-box; height: 54px; display: flex; align-items: center; justify-content: center; border: 1px solid #3A4048; border-radius: 16px; text-decoration: none; font-size: 16px; font-weight: 600">Cancel</a>
 <a href="Exercises.dc.html" style="flex: 1; box-sizing: border-box; height: 54px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 16px; font-weight: 700">Save</a>
 </div>
@@ -62,7 +88,38 @@ a{color:#ECEDEF}
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    return { accent: this.props.accent ?? '#C8F25C' };
+    const accent = this.props.accent ?? '#C8F25C';
+    const st = this.state || {};
+    const type = st.type || 'weight';
+    const unit = st.unit || 'settings';
+    const metrics = st.metrics || { distance: true };
+    const opt = (key, current, label, field) => ({
+      label,
+      pick: () => this.setState({ [field]: key }),
+      bg: current === key ? accent : 'transparent',
+      color: current === key ? '#0E0F11' : '#ECEDEF',
+      weight: current === key ? '700' : '500'
+    });
+    const defs = [['distance', 'Distance'], ['speed', 'Speed'], ['incline', 'Incline'], ['level', 'Level'], ['heart', 'Heart rate'], ['calories', 'Calories']];
+    return {
+      accent,
+      isStrength: type !== 'cardio',
+      isCardio: type === 'cardio',
+      typeOpts: [opt('weight', type, 'Reps & weight', 'type'), opt('reps', type, 'Reps only', 'type'), opt('cardio', type, 'Cardio', 'type')],
+      unitOpts: [opt('settings', unit, 'Settings (lb)', 'unit'), opt('kg', unit, 'kg', 'unit'), opt('lb', unit, 'lb', 'unit')],
+      metricChips: defs.map(([k, label]) => {
+        const on = !!metrics[k];
+        return {
+          label,
+          pressed: on ? 'true' : 'false',
+          toggle: () => this.setState({ metrics: Object.assign({}, metrics, { [k]: !on }) }),
+          border: on ? accent : '#3A4048',
+          color: on ? accent : '#ECEDEF',
+          weight: on ? '700' : '500'
+        };
+      }),
+      catSel: 'None'
+    };
   }
 }
 </script>

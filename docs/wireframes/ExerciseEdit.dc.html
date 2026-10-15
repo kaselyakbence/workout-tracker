@@ -17,7 +17,7 @@ a{color:#ECEDEF}
 <div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #0E0F11; color: #ECEDEF; font-family: 'Manrope', system-ui, sans-serif">
 
 <div style="flex: none; height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px">
-<a href="ExerciseLog.dc.html" aria-label="Close without saving" style="width: 44px; height: 44px; border-radius: 12px; background: #17191C; display: flex; align-items: center; justify-content: center; text-decoration: none">
+<a href="{{backHref}}" aria-label="Close without saving" style="width: 44px; height: 44px; border-radius: 12px; background: #17191C; display: flex; align-items: center; justify-content: center; text-decoration: none">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
 </a>
 <h1 style="margin: 0; font-size: 22px; font-weight: 700; flex: 1; letter-spacing: -0.01em">Edit exercise</h1>
@@ -26,37 +26,78 @@ a{color:#ECEDEF}
 <div style="flex: 1; min-height: 0; overflow: hidden; padding: 8px 20px 0 20px">
 
 <label for="name" style="display: block; font-size: 12px; font-weight: 600; color: #9BA1AA; margin-bottom: 6px">Name</label>
-<input id="name" type="text" value="Bench Press" style="width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border: 1px solid #3A4048; border-radius: 14px; background: #17191C; color: #ECEDEF; font-family: inherit; font-size: 16px">
+<input id="name" type="text" value="{{exName}}" style="width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border: 1px solid #3A4048; border-radius: 14px; background: #17191C; color: #ECEDEF; font-family: inherit; font-size: 16px">
 <div style="font-size: 12px; color: #9BA1AA; margin-top: 6px">Renaming also updates it everywhere in your history.</div>
 
-<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 20px 0 6px 0">Type</div>
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 18px 0 6px 0">Type</div>
 <div style="display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; height: 52px; padding: 0 14px; border: 1px solid #2A2F36; border-radius: 14px; background: #14161A; color: #9BA1AA">
-<div style="font-size: 16px">Reps &amp; weight</div>
+<div style="font-size: 16px">{{typeLabel}}</div>
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9BA1AA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Locked"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
 </div>
 <div style="font-size: 12px; color: #9BA1AA; margin-top: 6px">The type can't change once an exercise exists, because its logged sets depend on it.</div>
 
-<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 20px 0 6px 0">Category (optional)</div>
+<sc-if value="{{isStrength}}" hint-placeholder-val="{{ true }}">
+<div>
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 18px 0 6px 0">Weight unit</div>
+<div style="display: flex; padding: 4px; gap: 4px; border-radius: 14px; background: #17191C; border: 1px solid #2A2F36">
+<sc-for list="{{unitOpts}}" as="o" hint-placeholder-count="3">
+<button onClick="{{o.pick}}" style="flex: 1; height: 44px; border: 0; border-radius: 10px; background: {{o.bg}}; color: {{o.color}}; font-family: inherit; font-size: 14px; font-weight: {{o.weight}}">{{o.label}}</button>
+</sc-for>
+</div>
+<div style="font-size: 12px; color: #9BA1AA; margin-top: 6px">Changing it only changes how weights are shown. Saved sets are kept.</div>
+
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 18px 0 6px 0">Rest time</div>
+<div style="box-sizing: border-box; padding: 12px 14px; border: 1px solid #2A2F36; border-radius: 14px; background: #17191C">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="font-size: 14px; color: #9BA1AA">{{restNote}}</div>
+<div style="display: flex; align-items: center; gap: 4px">
+<button onClick="{{restDown}}" aria-label="Decrease rest time" style="width: 44px; height: 44px; border: 1px solid #3A4048; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<div style="width: 60px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 18px">{{restLabel}}</div>
+<button onClick="{{restUp}}" aria-label="Increase rest time" style="width: 44px; height: 44px; border: 1px solid #3A4048; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+</div>
+<sc-if value="{{hasCustomRest}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{useDefault}}" style="margin-top: 10px; width: 100%; height: 44px; border: 1px solid #3A4048; border-radius: 12px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px; font-weight: 600">Use default rest time</button>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isCardio}}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 18px 0 6px 0">Fields to log</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<div style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid #3A4048; border-radius: 22px; background: #222629; color: #9BA1AA; font-size: 14px">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9BA1AA" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+Duration
+</div>
+<sc-for list="{{metricChips}}" as="m" hint-placeholder-count="6">
+<button onClick="{{m.toggle}}" aria-pressed="{{m.pressed}}" style="min-height: 44px; padding: 0 14px; border: 1px solid {{m.border}}; border-radius: 22px; background: transparent; color: {{m.color}}; font-family: inherit; font-size: 14px; font-weight: {{m.weight}}">{{m.label}}</button>
+</sc-for>
+</div>
+<div style="font-size: 12px; color: #9BA1AA; margin-top: 6px">Turning a field off hides it. Values you already saved are kept.</div>
+</div>
+</sc-if>
+
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 18px 0 6px 0">Category (optional)</div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">None</button>
 <button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Abs</button>
-<button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Back</button>
-<button style="min-height: 44px; padding: 0 16px; border: 1px solid {{accent}}; border-radius: 22px; background: transparent; color: {{accent}}; font-family: inherit; font-size: 14px; font-weight: 700">Chest</button>
-<button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Legs</button>
+<button style="min-height: 44px; padding: 0 16px; border: 1px solid {{accent}}; border-radius: 22px; background: transparent; color: {{accent}}; font-family: inherit; font-size: 14px; font-weight: 700">{{catSel}}</button>
 <button style="min-height: 44px; padding: 0 16px; border: 1px dashed #5A626C; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">+ New</button>
 </div>
 
 </div>
 
 <div style="flex: none; box-sizing: border-box; padding: 14px 20px 22px 20px; background: #14161A; border-top: 1px solid #2A2F36; border-radius: 22px 22px 0 0">
-<a href="ExerciseLog.dc.html" style="height: 54px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 16px; font-weight: 700">Save changes</a>
+<a href="{{backHref}}" style="height: 54px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 16px; font-weight: 700">Save changes</a>
 <button onClick="{{askHide}}" style="margin-top: 10px; width: 100%; height: 52px; border: 1px solid #3A4048; border-radius: 16px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 15px; font-weight: 600">Hide exercise</button>
 </div>
 
 <sc-if value="{{confirming}}" hint-placeholder-val="{{ false }}">
 <div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: rgba(0,0,0,0.7); z-index: 10"></div>
 <div role="alertdialog" aria-label="Hide exercise" style="position: absolute; left: 20px; right: 20px; top: 270px; z-index: 11; box-sizing: border-box; padding: 20px; background: #17191C; border: 1px solid #2A2F36; border-radius: 24px">
-<h2 style="margin: 0; font-size: 20px; font-weight: 700">Hide Bench Press?</h2>
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">Hide {{exName}}?</h2>
 <p style="margin: 8px 0 0 0; font-size: 14px; line-height: 1.5; color: #9BA1AA">It disappears from your exercise list and pickers. Its history stays in History, Calendar and Home. You can bring it back in Settings under Hidden items.</p>
 <div style="display: flex; gap: 10px; margin-top: 18px">
 <button onClick="{{cancelHide}}" style="flex: 1; height: 52px; border: 1px solid #3A4048; border-radius: 16px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 15px; font-weight: 600">Cancel</button>
@@ -67,12 +108,54 @@ a{color:#ECEDEF}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"text","default":"strength"},"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
+    const accent = this.props.accent ?? '#C8F25C';
+    const cardio = (this.props.kind ?? 'strength') === 'cardio';
+    const st = this.state || {};
+    const unit = st.unit || 'settings';
+    const rest = st.rest === undefined ? 120 : st.rest;
+    const DEFAULT = 105;
+    const shown = rest === null ? DEFAULT : rest;
+    const mm = String(Math.floor(shown / 60)).padStart(2, '0');
+    const ss = String(shown % 60).padStart(2, '0');
+    const metrics = st.metrics || { level: true, calories: true };
+    const opt = (key, label) => ({
+      label,
+      pick: () => this.setState({ unit: key }),
+      bg: unit === key ? accent : 'transparent',
+      color: unit === key ? '#0E0F11' : '#ECEDEF',
+      weight: unit === key ? '700' : '500'
+    });
+    const defs = [['distance', 'Distance'], ['speed', 'Speed'], ['incline', 'Incline'], ['level', 'Level'], ['heart', 'Heart rate'], ['calories', 'Calories']];
     return {
-      accent: this.props.accent ?? '#C8F25C',
-      confirming: !!(this.state && this.state.confirming),
+      accent,
+      isCardio: cardio,
+      isStrength: !cardio,
+      exName: cardio ? 'Stairmaster' : 'Bench Press',
+      typeLabel: cardio ? 'Cardio' : 'Reps & weight',
+      backHref: cardio ? 'CardioLog.dc.html' : 'ExerciseLog.dc.html',
+      catSel: cardio ? 'Legs' : 'Chest',
+      unitOpts: [opt('settings', 'Settings (lb)'), opt('kg', 'kg'), opt('lb', 'lb')],
+      restLabel: mm + ':' + ss,
+      restNote: rest === null ? 'Default' : 'This exercise',
+      hasCustomRest: rest !== null,
+      restUp: () => this.setState({ rest: Math.min(600, shown + 15) }),
+      restDown: () => this.setState({ rest: Math.max(15, shown - 15) }),
+      useDefault: () => this.setState({ rest: null }),
+      metricChips: defs.map(([k, label]) => {
+        const on = !!metrics[k];
+        return {
+          label,
+          pressed: on ? 'true' : 'false',
+          toggle: () => this.setState({ metrics: Object.assign({}, metrics, { [k]: !on }) }),
+          border: on ? accent : '#3A4048',
+          color: on ? accent : '#ECEDEF',
+          weight: on ? '700' : '500'
+        };
+      }),
+      confirming: !!st.confirming,
       askHide: () => this.setState({ confirming: true }),
       cancelHide: () => this.setState({ confirming: false })
     };

@@ -48,7 +48,7 @@ a{color:#ECEDEF}
 </div>
 <div style="text-align: right">
 <div style="font-family: 'JetBrains Mono', monospace; font-size: 14px">{{ex.last}}</div>
-<div style="font-size: 11px; color: #9BA1AA; margin-top: 3px">top set</div>
+<div style="font-size: 11px; color: #9BA1AA; margin-top: 3px">{{ex.cap}}</div>
 </div>
 </a>
 </sc-for>
@@ -76,12 +76,13 @@ class Component extends DCLogic {
       openMenu: () => this.setState({ menuOpen: true }),
       closeMenu: () => this.setState({ menuOpen: false }),
       exercises: [
-        { name: 'Landmine 180', meta: 'Abs · today', last: '8 × 11 lb' },
-        { name: 'Kettlebell Halo', meta: 'Shoulders · today', last: '8 × 18 lb' },
-        { name: 'Ab Machine', meta: 'Abs · today', last: '12 × 125 lb' },
-        { name: 'Biceps Cable Curl', meta: 'Biceps · 1 month ago', last: '10 × 40 lb' },
-        { name: 'Bench Press', meta: 'Chest · 10 months ago', last: '8 × 88 lb' },
-        { name: 'Batwing Row', meta: 'Back · 3 years ago', last: '10 × 60 lb' }
+        { name: 'Landmine 180', meta: 'Abs · today', last: '8 × 11 lb', cap: 'top set' },
+        { name: 'Kettlebell Halo', meta: 'Shoulders · today', last: '8 × 18 lb', cap: 'top set' },
+        { name: 'Ab Machine', meta: 'Abs · today', last: '12 × 125 lb', cap: 'top set' },
+        { name: 'Stairmaster', meta: 'Legs · yesterday', last: '25:00', cap: 'last session' },
+        { name: 'Biceps Cable Curl', meta: 'Biceps · 1 month ago', last: '10 × 40 lb', cap: 'top set' },
+        { name: 'Bench Press', meta: 'Chest · 10 months ago', last: '8 × 88 lb', cap: 'top set' },
+        { name: 'Batwing Row', meta: 'Back · 3 years ago', last: '10 × 60 lb', cap: 'top set' }
       ]
     };
   }

@@ -39,9 +39,17 @@ a{color:inherit}
 <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: {{muted}}; margin: 20px 0 8px 4px">UNITS</div>
 <div style="box-sizing: border-box; padding: 16px; background: {{surface}}; border: 1px solid {{line}}; border-radius: 18px">
 <div style="font-size: 16px; font-weight: 600">Weight</div>
-<div style="font-size: 13px; color: {{muted}}; margin: 2px 0 12px 0">Used for lifts and body weight. Saved entries keep their values; only the display changes.</div>
+<div style="font-size: 13px; color: {{muted}}; margin: 2px 0 12px 0">Default for lifts and body weight. An exercise can use its own unit.</div>
 <div style="display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: {{raised}}">
 <sc-for list="{{unitOpts}}" as="o" hint-placeholder-count="2">
+<button onClick="{{o.pick}}" style="flex: 1; height: 44px; border: 0; border-radius: 10px; background: {{o.bg}}; color: {{o.color}}; font-family: inherit; font-size: 14px; font-weight: {{o.weight}}">{{o.label}}</button>
+</sc-for>
+</div>
+<div style="height: 1px; background: {{line}}; margin: 16px 0"></div>
+<div style="font-size: 16px; font-weight: 600">Distance and speed</div>
+<div style="font-size: 13px; color: {{muted}}; margin: 2px 0 12px 0">Used by cardio exercises.</div>
+<div style="display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: {{raised}}">
+<sc-for list="{{distOpts}}" as="o" hint-placeholder-count="2">
 <button onClick="{{o.pick}}" style="flex: 1; height: 44px; border: 0; border-radius: 10px; background: {{o.bg}}; color: {{o.color}}; font-family: inherit; font-size: 14px; font-weight: {{o.weight}}">{{o.label}}</button>
 </sc-for>
 </div>
@@ -59,6 +67,18 @@ a{color:inherit}
 <div style="width: 64px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 18px">{{restLabel}}</div>
 <button onClick="{{restUp}}" aria-label="Increase default rest time" style="width: 44px; height: 44px; border: 1px solid {{line}}; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{text}}" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
+</div>
+<div style="height: 1px; background: {{line}}"></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px">
+<div>
+<div style="font-size: 16px; font-weight: 600">Start timer after each set</div>
+<div style="font-size: 13px; color: {{muted}}; margin-top: 2px">Add set starts the rest timer</div>
+</div>
+<button role="switch" aria-checked="{{autoOn}}" aria-label="Start timer after each set" onClick="{{toggleAuto}}" style="flex: none; width: 56px; height: 44px; border: 0; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center">
+<div style="width: 52px; height: 30px; box-sizing: border-box; padding: 3px; border-radius: 15px; background: {{trackBg}}; border: 1px solid {{trackBorder}}; display: flex; align-items: center; justify-content: {{thumbSide}}">
+<div style="width: 22px; height: 22px; border-radius: 11px; background: {{thumbBg}}"></div>
+</div>
+</button>
 </div>
 <div style="height: 1px; background: {{line}}"></div>
 <div style="display: flex; align-items: center; justify-content: space-between; min-height: 64px">
@@ -97,7 +117,6 @@ a{color:inherit}
 <div style="font-size: 16px; font-weight: 600">Hidden items</div>
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="{{text}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg>
 </a>
-
 </div>
 
 </div>
@@ -117,9 +136,11 @@ class Component extends DCLogic {
     const st = this.state || {};
     const theme = st.theme || 'dark';
     const unit = st.unit || 'lb';
+    const dist = st.dist || 'km';
     const week = st.week || 'mon';
     const rest = st.rest || 105;
     const draftDays = st.draftDays || 3;
+    const auto = st.auto === undefined ? true : st.auto;
     const light = theme === 'light';
     const open = !!st.menuOpen;
     const opt = (key, current, label, field) => ({
@@ -141,11 +162,18 @@ class Component extends DCLogic {
       muted: light ? '#5C636B' : '#9BA1AA',
       themeNote: theme === 'system' ? 'Follows your phone setting.' : (light ? 'Light is on. This screen previews it.' : 'Dark is the default.'),
       themeOpts: [opt('dark', theme, 'Dark', 'theme'), opt('light', theme, 'Light', 'theme'), opt('system', theme, 'System', 'theme')],
-      unitOpts: [opt('lb', unit, 'Pounds (lb)', 'unit'), opt('kg', unit, 'Kilograms (kg)', 'unit')],
+      unitOpts: [opt('kg', unit, 'Kilograms (kg)', 'unit'), opt('lb', unit, 'Pounds (lb)', 'unit')],
+      distOpts: [opt('km', dist, 'km and km/h', 'dist'), opt('mi', dist, 'mi and mph', 'dist')],
       weekOpts: [opt('mon', week, 'Mon', 'week'), opt('sun', week, 'Sun', 'week')],
       restLabel: mm + ':' + ss,
       restUp: () => this.setState({ rest: Math.min(600, rest + 15) }),
       restDown: () => this.setState({ rest: Math.max(15, rest - 15) }),
+      autoOn: auto ? 'true' : 'false',
+      toggleAuto: () => this.setState({ auto: !auto }),
+      trackBg: auto ? accent : (light ? '#ECEEE9' : '#222629'),
+      trackBorder: auto ? accent : (light ? '#C4C8C1' : '#3A4048'),
+      thumbSide: auto ? 'flex-end' : 'flex-start',
+      thumbBg: auto ? '#0E0F11' : (light ? '#5C636B' : '#9BA1AA'),
       draftLabel: draftDays + (draftDays === 1 ? ' day' : ' days'),
       draftUp: () => this.setState({ draftDays: Math.min(14, draftDays + 1) }),
       draftDown: () => this.setState({ draftDays: Math.max(1, draftDays - 1) }),

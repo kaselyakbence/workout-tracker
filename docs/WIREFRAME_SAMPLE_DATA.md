@@ -26,7 +26,7 @@ Visible categories with their visible exercises (counts shown in the Categories 
 | Back | 6 | Batwing Row, Lat Pulldown, Seated Row, Face Pull, Deadlift, Pull-up |
 | Biceps | 3 | Biceps Cable Curl, Hammer Curl, Preacher Curl |
 | Chest | 5 | Bench Press, Incline Press, Cable Fly, Pec Deck, Dips |
-| Legs | 4 | Squat, Leg Press, Leg Curl, Calf Raise |
+| Legs | 4 (5 in the sprint 2 profiles, with Stairmaster) | Squat, Leg Press, Leg Curl, Calf Raise |
 | Shoulders | 3 | Kettlebell Halo, Shoulder Press, Lateral Raise |
 | Triceps | 2 | Rope Pushdown, Skull Crusher |
 
@@ -107,3 +107,75 @@ Use a small fixture backup file but force the preview to display these counts, o
 - **Home and long lists** are clipped at the bottom in the wireframe, which implies scrolling. Compare the visible portion, then scroll to check the rest.
 - **Charts:** compare structure (tick labels, dashed grid, stems and dots, x labels, stat tiles), not exact pixel positions of points.
 - **Placeholders:** where the wireframe shows `Hidden items` counts, "N exercises" and similar, use the values above.
+
+
+---
+
+# Sprint 2 appendix
+
+Sprint 2 adds profiles and data on top of the sprint 1 ones. Same fixed context (Clock Mon 12 Oct 2026, 17:00; theme dark; **weight unit lb**; rest timer 01:45; unfinished sets 3 days; week starts Monday). New settings in the sample: distance and speed `km`; "Start timer after each set" on.
+
+## Additions to profile `base`
+
+**Cardio exercise:** Stairmaster, type Cardio, category Legs (so Legs now has 5 visible exercises), tracked fields **Level** and **Calories**. Entries (durations as `MM:SS`):
+
+| Date, time | Intervals | Session totals |
+|---|---|---|
+| Sun 11 Oct 2026, 18:05 | 20:00 level 6 210 kcal; 05:00 level 8 70 kcal | 25:00, max level 8, 280 kcal |
+| Wed 7 Oct 2026, 07:40 | 30:00 level 5 260 kcal | 30:00, level 5, 260 kcal |
+| Fri 2 Oct 2026, 07:40 | 30:00 level 6 280 kcal | 30:00, level 6, 280 kcal |
+| Mon 28 Sep 2026, 07:40 | 30:00 level 5 260 kcal | 30:00, level 5, 260 kcal |
+| Mon 21 Sep 2026, 07:40 | 25:00 level 5 230 kcal | 25:00, level 5, 230 kcal |
+
+(The days 2 Oct, 7 Oct, 11 Oct and 28 Sep already carry Calendar markers from the sprint 1 data, so the Calendar wireframe is unaffected.) Expected: Exercises list shows Stairmaster as "Legs · yesterday" with `25:00` and the caption "last session", between Ab Machine (today) and Biceps Cable Curl; the cardio Graph (Duration chip) plots 25, 30, 30, 30, 25 minutes for the dates 21/09, 28/09, 02/10, 07/10, 11/10 with Best `30 min` and Sessions 5; the Level chip plots 5, 5, 6, 5, 8 (Best 8); Calories plots 230, 260, 280, 260, 280 (Best 280 kcal).
+
+**Per-exercise settings on Bench Press:** custom rest time **02:00** (Edit exercise shows "This exercise 02:00" and the "Use default rest time" button); weight unit follows Settings (selected option "Settings (lb)").
+
+**Routines:**
+
+| Routine | Exercises in order |
+|---|---|
+| Push day | Bench Press, Incline Press, Cable Fly, Rope Pushdown, Skull Crusher |
+| Pull day | Batwing Row, Lat Pulldown, Face Pull, Biceps Cable Curl |
+| Leg day | Squat, Leg Press, Leg Curl, Calf Raise |
+
+## Profile `routine-run` (screens 31, 34, 35, 36)
+
+`base` plus an active run of **Push day**, started Mon 12 Oct 2026, 17:00 (offset +02:00), with these run items in order:
+
+| # | Exercise | State | Notes |
+|---|---|---|---|
+| 1 | Bench Press | Done | finished entry today with 5 sets, top 8 x 88 lb |
+| 2 | Incline Press | Done | finished entry today with 4 sets, top 10 x 75 lb |
+| 3 | Cable Fly | Skipped | last done 12 x 30 lb |
+| 4 | Rope Pushdown | To do (NEXT UP) | last done 12 x 50 lb |
+| 5 | Dips | To do | added in place of Skull Crusher ("Instead of Skull Crusher"), last done 10 x 0 lb |
+
+Expected: progress text "2 of 5 done · 1 skipped"; Home card "Routine in progress / Push day · 2 of 5 done" (screen 36); Routines list shows Push day outlined with "In progress · 2 of 5 done" and a Resume button.
+(For this profile the two Done entries must be finished entries at or after 17:00; the wireframe ignores the clock, so for the screenshot comparison it is enough that the derived states match the table.)
+
+## Profiles for screens 37 and 38
+
+- **Screen 37 (Routine, not started):** profile `base`; open Pull day. Rows: Batwing Row (`Back · last completed 3 years ago`), Lat Pulldown and Face Pull (`never logged`), Biceps Cable Curl (`last completed 1 month ago`). No run is active for Pull day (a run for Push day, if present, is separate).
+- **Screen 38 (Log sets from a routine):** profile `log` plus an active run of Push day started 17:00 whose items are all To do (Bench Press is item 1 of 5; next is Incline Press). The strip shows `Push day · 1 of 5` and `Next: Incline Press`; ‹ is disabled.
+
+## Profile `empty` additions
+
+Routines empty state (32): empty database. Cardio has no separate empty variant.
+
+## Screen to profile map (sprint 2)
+
+| Screens | Profile |
+|---|---|
+| 4 New exercise, 13 Settings, 26 Edit exercise, 29 Cardio exercise, 30 Edit exercise (cardio), 33 Edit routine | `base` |
+| 3 Exercises (with Stairmaster row), 1 Home (no "+") | `base` |
+| 31 Routines, 34 Routine in progress, 35 Swap exercise, 36 Home (routine in progress) | `routine-run` |
+| 37 Routine (not started) | `base` |
+| 38 Log sets (from a routine) | `log` plus an all-To-do Push day run (see above) |
+| 32 Routines (empty) | `empty` |
+
+## Notes for comparison (sprint 2)
+
+- The wireframe controls are interactive (tabs, chips, switches, dialogs). Compare each state they can show: New exercise with each of the three types and with Distance/other chips toggled; the cardio exercise's three tabs and metric chips; the Settings switch on and off; the routine run with Skip then Undo and with the Finish dialog open.
+- Sample numbers in the routine run (top sets) are placeholders; compare layout.
+- The ongoing rest notification is system UI and has no wireframe.

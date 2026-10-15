@@ -80,6 +80,16 @@ a{color:#ECEDEF}
 </div>
 
 <div style="flex: none; box-sizing: border-box; padding: 12px 20px 20px 20px; background: #14161A; border-top: 1px solid #2A2F36; border-radius: 22px 22px 0 0">
+<sc-if value="{{inRoutine}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #2A2F36">
+<button disabled aria-disabled="true" aria-label="Previous exercise (none, this is the first)" style="flex: none; width: 52px; height: 44px; border: 0; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A626C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<a href="RoutineRun.dc.html" style="flex: 1; min-width: 0; text-align: center; text-decoration: none">
+<div style="font-size: 14px; font-weight: 700">Push day · 1 of 5</div>
+<div style="font-size: 12px; color: #9BA1AA; margin-top: 2px">Next: Incline Press</div>
+</a>
+<a href="ExerciseLog.dc.html" aria-label="Next exercise: Incline Press" style="flex: none; width: 52px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</div>
+</sc-if>
 <div style="display: flex; align-items: center; justify-content: space-between">
 <button aria-label="Reset rest timer" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg></button>
 <button aria-label="Decrease rest time" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
@@ -92,11 +102,12 @@ a{color:#ECEDEF}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"routine":{"editor":"boolean","default":false},"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     return {
       accent: this.props.accent ?? '#C8F25C',
+      inRoutine: !!this.props.routine,
       sets: [
         { n: 1, text: '8 reps × 88 lb' },
         { n: 2, text: '8 reps × 88 lb' },

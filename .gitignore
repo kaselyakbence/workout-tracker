@@ -55,5 +55,5 @@ app.*.map.json
 /android/.kotlin/
 
 # Handoff archives (contents are unpacked into docs/)
-docs/*.zip
+docs/**/*.zip
 *.p12

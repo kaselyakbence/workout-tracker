@@ -43,4 +43,18 @@ Conventions inside the files:
 | `HistoryAllEmpty.dc.html` | 21 History (empty) |
 | `CalendarEmpty.dc.html` | 22 Calendar (empty) |
 | `WeightEmpty.dc.html` | 23 Weight (empty; History and Graph tabs) |
+| `CardioLog.dc.html` | 29 Cardio exercise (Log / History / Graph tabs, switched by state) *(sprint 2)* |
+| `ExerciseEditCardio.dc.html` | 30 Edit exercise (cardio); a thin wrapper that imports `ExerciseEdit.dc.html` with `kind="cardio"` *(sprint 2)* |
+| `Routines.dc.html` | 31 Routines *(sprint 2)* |
+| `RoutinesEmpty.dc.html` | 32 Routines (empty) *(sprint 2)* |
+| `RoutineEdit.dc.html` | 33 Edit routine (with delete confirmation) *(sprint 2)* |
+| `RoutineRun.dc.html` | 34 Routine in progress (skip, swap, add, Finish dialog) *(sprint 2)* |
+| `RoutineSwap.dc.html` | 35 Swap exercise *(sprint 2)* |
+| `HomeRoutine.dc.html` | 36 Home with a routine in progress; a thin wrapper that imports `Main.dc.html` with `routine=true` *(sprint 2)* |
+| `RoutineDetail.dc.html` | 37 Routine (not started) *(sprint 2)* |
+| `ExerciseLogRoutine.dc.html` | 38 Log sets from a routine; a thin wrapper that imports `ExerciseLog.dc.html` with `routine=true` *(sprint 2)* |
 | `canvas.json` | layout of the canvas (positions and titles) |
+
+**Changed in sprint 2:** `Main.dc.html` (no "+" button; optional routine card), `Drawer.dc.html` (Routines item), `Exercises.dc.html` (cardio row and per-row caption), `NewExercise.dc.html` (Cardio type, weight unit, fields to log), `ExerciseEdit.dc.html` (weight unit, rest time, cardio variant), `Settings.dc.html` (distance and speed, auto-start switch), `ExerciseLog.dc.html` (optional previous/next strip when opened from a routine), `Routines.dc.html` (cards open the Routine screen). See `../sprint2/SCREENS_SPRINT2.md`.
+
+Thin wrappers (`ExerciseEditCardio`, `HomeRoutine`) only pass a flag to another file; read the imported file for the markup.

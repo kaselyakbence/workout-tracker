@@ -41,6 +41,10 @@ Home
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10"/></svg>
 Exercises
 </a>
+<a href="Routines.dc.html" style="display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 14px; border-radius: 14px; text-decoration: none; font-size: 16px; margin-top: 4px; background: {{routBg}}; font-weight: {{routWeight}}">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6M9 13h6"/></svg>
+Routines
+</a>
 <a href="Categories.dc.html" style="display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 14px; border-radius: 14px; text-decoration: none; font-size: 16px; margin-top: 4px; background: {{catBg}}; font-weight: {{catWeight}}">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>
 Categories
@@ -50,13 +54,7 @@ Categories
 Tools
 </a>
 
-<div style="margin: 20px 14px 8px 14px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #9BA1AA">LATER</div>
 
-<div style="display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 14px; color: #9BA1AA; font-size: 15px">
-<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9BA1AA" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6M9 13h6"/></svg>
-<span style="flex: 1">Routines</span>
-<span style="font-size: 11px; border: 1px solid #2A2F36; border-radius: 8px; padding: 3px 8px">Soon</span>
-</div>
 
 <div style="flex: 1"></div>
 
@@ -87,6 +85,7 @@ class Component extends DCLogic {
       exBg: bg('exercises'), exWeight: wt('exercises'),
       catBg: bg('categories'), catWeight: wt('categories'),
       toolsBg: bg('tools'), toolsWeight: wt('tools'),
+      routBg: bg('routines'), routWeight: wt('routines'),
       setBg: bg('settings'), setWeight: wt('settings')
     };
   }
