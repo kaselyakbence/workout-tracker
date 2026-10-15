@@ -222,8 +222,7 @@ abstract interface class BackupRepository {
   Future<void> apply(ImportPlan plan);
 }
 
-/// Routines (ROUT-1 to ROUT-3, sprint 2). Runs (ROUT-4 and later) get their
-/// own repository in phase S8.
+/// Routines (ROUT-1 to ROUT-3, sprint 2). Runs are in [RunRepository].
 abstract interface class RoutineRepository {
   /// All routines, oldest first, live.
   Stream<List<Routine>> watchAll();
@@ -246,4 +245,37 @@ abstract interface class RoutineRepository {
 
   /// Hard delete (ROUT-3, A26): exercises and history are untouched.
   Future<void> delete(String id);
+}
+
+/// The active routine run (ROUT-4 to ROUT-10, sprint 2). At most one.
+abstract interface class RunRepository {
+  /// The active run and its derived states, live; `null` when none.
+  Stream<ActiveRun?> watchActive();
+
+  Future<ActiveRun?> active();
+
+  /// Starts a run of [routineId] at [at] with its visible exercises
+  /// (ROUT-3, ROUT-4). Throws [RunActiveException] if a run exists, and
+  /// [InvalidRoutineException] if every exercise is hidden.
+  Future<RoutineRun> start(String routineId, {required ZonedInstant at});
+
+  /// Skip or undo a skip (ROUT-6).
+  Future<void> setSkipped(String itemId, {required bool skipped});
+
+  /// Replaces the item's exercise for this run (ROUT-7). The original is
+  /// kept; swapping back to it clears the swap. Throws
+  /// [InvalidRunException] for an exercise already in the run or a done
+  /// item.
+  Future<void> swap(String itemId, String exerciseId);
+
+  /// Appends a run-only item (ROUT-8).
+  Future<void> add(String exerciseId);
+
+  /// Ends the run (ROUT-9). With [updateRoutineTo], the routine's list is
+  /// replaced in the same transaction (if the routine still exists).
+  Future<void> finish({List<String>? updateRoutineTo});
+
+  /// Deletes the run if it had no activity for 12 hours (ROUT-10); its
+  /// entries stay. Returns whether it did.
+  Future<bool> discardIfExpired({required int nowMillis});
 }

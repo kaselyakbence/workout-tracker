@@ -346,3 +346,78 @@ final class Routine {
   /// In routine order; each exercise at most once; at least one.
   final List<String> exerciseIds;
 }
+
+/// Where a run item came from (ROUT-8).
+enum RunItemSource { routine, added }
+
+/// One item of a routine run (ROUT-5). Done is derived from finished
+/// entries, never stored (`RunRules.state`).
+final class RunItem {
+  const RunItem({
+    required this.id,
+    required this.position,
+    required this.exerciseId,
+    required this.originalExerciseId,
+    required this.source,
+    required this.skipped,
+  });
+
+  final String id;
+  final int position;
+
+  /// The exercise planned now: the substitute after a swap (ROUT-7).
+  final String exerciseId;
+
+  /// The routine's exercise this one replaces, when swapped.
+  final String? originalExerciseId;
+  final RunItemSource source;
+  final bool skipped;
+
+  bool get swapped => originalExerciseId != null;
+}
+
+/// The active workout started from a routine (ROUT-4). At most one.
+final class RoutineRun {
+  const RoutineRun({
+    required this.id,
+    required this.routineId,
+    required this.startedAt,
+    required this.items,
+  });
+
+  final String id;
+
+  /// `null` once the routine was deleted during the run.
+  final String? routineId;
+  final ZonedInstant startedAt;
+
+  /// In run order.
+  final List<RunItem> items;
+}
+
+/// The active run with what the run screen derives from the entries
+/// (ROUT-5, ROUT-10).
+final class ActiveRun {
+  const ActiveRun({
+    required this.run,
+    required this.routineName,
+    required this.done,
+    required this.draftSets,
+    required this.lastFinishedAtMillis,
+  });
+
+  final RoutineRun run;
+
+  /// `null` once the routine was deleted during the run.
+  final String? routineName;
+
+  /// Exercise ids of the run with a finished entry since it started.
+  final Set<String> done;
+
+  /// Exercise id to set count, for the run's exercises with a draft
+  /// ("In progress · {n} sets").
+  final Map<String, int> draftSets;
+
+  /// The latest `finishedAt` of those entries (ROUT-10 expiry).
+  final int? lastFinishedAtMillis;
+}

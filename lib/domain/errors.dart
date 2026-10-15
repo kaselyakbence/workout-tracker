@@ -35,6 +35,24 @@ final class InvalidRoutineException extends DomainException {
   String toString() => 'InvalidRoutineException($reason)';
 }
 
+/// A routine run is already active (ROUT-4: at most one).
+final class RunActiveException extends DomainException {
+  const RunActiveException();
+
+  @override
+  String toString() => 'RunActiveException()';
+}
+
+/// A run change breaks ROUT-7/8: the exercise is already in the run, or
+/// a done item would be swapped.
+final class InvalidRunException extends DomainException {
+  const InvalidRunException(this.reason);
+  final String reason;
+
+  @override
+  String toString() => 'InvalidRunException($reason)';
+}
+
 /// A referenced row does not exist.
 final class NotFoundException extends DomainException {
   const NotFoundException(this.what, this.id);

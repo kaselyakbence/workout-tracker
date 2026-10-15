@@ -1,0 +1,214 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/core/time.dart';
+import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/domain/routine_run.dart';
+
+/// Phase S8: the pure rules of a routine run (ROUT-4 to ROUT-15).
+void main() {
+  const start = 1000000;
+  RunItem item(
+    int position,
+    String exercise, {
+    String? original,
+    RunItemSource source = RunItemSource.routine,
+    bool skipped = false,
+  }) => RunItem(
+    id: 'i$position',
+    position: position,
+    exerciseId: exercise,
+    originalExerciseId: original,
+    source: source,
+    skipped: skipped,
+  );
+  RoutineRun run(List<RunItem> items) => RoutineRun(
+    id: 'r',
+    routineId: 'push',
+    startedAt: const ZonedInstant(start, 120),
+    items: items,
+  );
+
+  // Push day as in the sample: 2 done, 1 skipped, 2 to do (one swapped).
+  final push = run([
+    item(1, 'bench'),
+    item(2, 'incline'),
+    item(3, 'fly', skipped: true),
+    item(4, 'rope'),
+    item(5, 'dips', original: 'skull'),
+  ]);
+  const done = {'bench', 'incline'};
+
+  group('item states (ROUT-5)', () {
+    test('done is derived from finished entries; skipped otherwise; to do', () {
+      expect(
+        [for (final i in push.items) RunRules.state(i, done)],
+        [
+          RunItemState.done,
+          RunItemState.done,
+          RunItemState.skipped,
+          RunItemState.toDo,
+          RunItemState.toDo,
+        ],
+      );
+    });
+
+    test('an item logged after it was skipped counts as done', () {
+      expect(
+        RunRules.state(item(3, 'fly', skipped: true), {'fly'}),
+        RunItemState.done,
+      );
+    });
+
+    test('progress counts', () {
+      final p = RunRules.progress(push, done);
+      expect((p.done, p.skipped, p.total), (2, 1, 5));
+    });
+
+    test('next up is the first item to do', () {
+      expect(RunRules.nextUp(push, done)?.exerciseId, 'rope');
+      expect(RunRules.nextUp(push, {...done, 'rope', 'dips'}), isNull);
+    });
+  });
+
+  group('after Finish exercise inside a run (D44)', () {
+    test('the next item to do after the current one', () {
+      expect(RunRules.nextToDoAfter(push, 'bench', done)?.exerciseId, 'rope');
+      expect(
+        RunRules.nextToDoAfter(push, 'rope', {...done, 'rope'})?.exerciseId,
+        'dips',
+      );
+    });
+
+    test('else the first earlier item to do', () {
+      final r = run([item(1, 'a'), item(2, 'b'), item(3, 'c')]);
+      expect(RunRules.nextToDoAfter(r, 'c', {'c'})?.exerciseId, 'a');
+    });
+
+    test('nothing left to do: null (back to the run screen)', () {
+      expect(
+        RunRules.nextToDoAfter(push, 'dips', {...done, 'rope', 'dips'}),
+        isNull,
+      );
+    });
+
+    test('an exercise outside the run starts from the top', () {
+      expect(RunRules.nextToDoAfter(push, 'other', done)?.exerciseId, 'rope');
+    });
+  });
+
+  group('previous and next (ROUT-15)', () {
+    test(
+      'position, neighbours in run order, a swap counts as its substitute',
+      () {
+        final n = RunRules.neighbours(push, 'rope')!;
+        expect((n.index, n.total), (4, 5));
+        expect(n.previous?.exerciseId, 'fly');
+        expect(n.next?.exerciseId, 'dips');
+        expect(RunRules.neighbours(push, 'skull'), isNull);
+      },
+    );
+
+    test('none before the first, none after the last', () {
+      expect(RunRules.neighbours(push, 'bench')!.previous, isNull);
+      expect(RunRules.neighbours(push, 'dips')!.next, isNull);
+    });
+  });
+
+  group('differences and the updated routine (ROUT-9)', () {
+    test('counts skipped, not done, swapped and added items', () {
+      final added = run([
+        ...push.items,
+        item(6, 'pec', source: RunItemSource.added),
+      ]);
+      final d = RunRules.differences(added, {...done, 'dips', 'pec'});
+      expect((d.skipped, d.notDone, d.swapped, d.added), (1, 1, 1, 1));
+      expect(d.any, isTrue);
+    });
+
+    test('everything done as planned: no difference, no dialog', () {
+      final r = run([item(1, 'a'), item(2, 'b')]);
+      expect(RunRules.differences(r, {'a', 'b'}).any, isFalse);
+    });
+
+    test('items left to do count like skipped ones (A30)', () {
+      final r = run([item(1, 'a'), item(2, 'b')]);
+      final d = RunRules.differences(r, {'a'});
+      expect((d.skipped, d.notDone, d.any), (0, 1, true));
+    });
+
+    test('update: done items in order with swaps applied, added last', () {
+      final r = run([
+        item(1, 'bench'),
+        item(2, 'fly', skipped: true),
+        item(3, 'dips', original: 'skull'),
+        item(4, 'rope'),
+        item(5, 'pec', source: RunItemSource.added),
+      ]);
+      expect(
+        RunRules.updatedExerciseIds(
+          r,
+          {'bench', 'dips', 'pec'},
+          routineExerciseIds: ['bench', 'fly', 'skull', 'rope'],
+        ),
+        ['bench', 'dips', 'pec'],
+      );
+    });
+
+    test('hidden exercises left out at the start stay in the routine', () {
+      final r = run([item(1, 'a'), item(2, 'c')]);
+      expect(
+        RunRules.updatedExerciseIds(
+          r,
+          {'a', 'c'},
+          routineExerciseIds: ['a', 'hidden', 'c'],
+        ),
+        ['a', 'c', 'hidden'],
+      );
+    });
+
+    test('nothing done: no updated list (a routine needs an exercise)', () {
+      final r = run([item(1, 'a'), item(2, 'b')]);
+      expect(
+        RunRules.updatedExerciseIds(r, {}, routineExerciseIds: ['a', 'b']),
+        isEmpty,
+      );
+    });
+  });
+
+  group('starting and expiry', () {
+    test('a run starts with the routine\'s visible exercises (ROUT-3)', () {
+      expect(RunRules.startExerciseIds(['a', 'b', 'c'], hidden: {'b'}), [
+        'a',
+        'c',
+      ]);
+    });
+
+    test('12 hours without activity: expired (ROUT-10)', () {
+      const h = 3600 * 1000;
+      expect(
+        RunRules.isExpired(
+          push,
+          lastFinishedAtMillis: null,
+          nowMillis: start + 12 * h - 1,
+        ),
+        isFalse,
+      );
+      expect(
+        RunRules.isExpired(
+          push,
+          lastFinishedAtMillis: null,
+          nowMillis: start + 12 * h,
+        ),
+        isTrue,
+      );
+      // A finished entry keeps the run alive for another 12 hours.
+      expect(
+        RunRules.isExpired(
+          push,
+          lastFinishedAtMillis: start + 5 * h,
+          nowMillis: start + 16 * h,
+        ),
+        isFalse,
+      );
+    });
+  });
+}

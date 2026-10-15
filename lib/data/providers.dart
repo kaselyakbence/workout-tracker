@@ -11,6 +11,7 @@ import 'repositories/drift_category_repository.dart';
 import 'repositories/drift_entry_repository.dart';
 import 'repositories/drift_exercise_repository.dart';
 import 'repositories/drift_routine_repository.dart';
+import 'repositories/drift_run_repository.dart';
 import 'repositories/drift_settings_repository.dart';
 
 // Riverpod wiring for the data layer. Widgets read these providers; they
@@ -50,6 +51,16 @@ final routineRepositoryProvider = Provider<RoutineRepository>(
     ref.watch(appDatabaseProvider),
     ref.watch(clockProvider),
   ),
+);
+
+/// The active routine run (sprint 2, ROUT-4 to ROUT-10).
+final runRepositoryProvider = Provider<RunRepository>(
+  (ref) => DriftRunRepository(ref.watch(appDatabaseProvider)),
+);
+
+/// The active run, live; `null` when none.
+final activeRunProvider = StreamProvider<ActiveRun?>(
+  (ref) => ref.watch(runRepositoryProvider).watchActive(),
 );
 
 final backupRepositoryProvider = Provider<BackupRepository>(

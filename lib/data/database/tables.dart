@@ -183,9 +183,6 @@ class RoutineRuns extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-/// Where a run item came from (ROUT-8).
-enum RunItemSource { routine, added }
-
 /// A run's checklist items (schema v2). Done is derived, never stored.
 @DataClassName('RoutineRunItemRow')
 class RoutineRunItems extends Table {
