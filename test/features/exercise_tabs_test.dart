@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/units.dart';
+import 'package:workoutlog/data/providers.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/shared/widgets/lolli_chart.dart';
 
@@ -112,6 +114,39 @@ void main() {
       expect(repsIs(11), findsOneWidget);
       expect(find.text(Strings.setCount(4)), findsOneWidget);
       stopTimer(container);
+    });
+
+    testWidgets('removing a set leaves the steppers alone (S3 decision)', (
+      tester,
+    ) async {
+      final container = await open(tester, seedShrug);
+      await addSet(tester);
+      await addSet(tester); // two sets; set 3 shows 10
+      await tapReps(tester, 4); // being edited: 14
+      await tester.tap(find.bySemanticsLabel(Strings.deleteSet(2)));
+      await settle(tester);
+      expect(find.text(Strings.setCount(1)), findsOneWidget);
+      expect(repsIs(14), findsOneWidget);
+      stopTimer(container);
+    });
+
+    testWidgets('the next visit pre-fills from the session just finished', (
+      tester,
+    ) async {
+      final container = await open(tester, seedShrug);
+      await tapReps(tester, 3); // set 1 done as 15 × 24
+      await addSet(tester);
+      await tester.tap(find.text(Strings.finishExercise));
+      await settle(tester);
+      final summaries = await db(
+        tester,
+        () => container.read(exerciseRepositoryProvider).watchSummaries().first,
+      );
+      container
+          .read(routerProvider)
+          .go(Routes.exercise(summaries.single.exercise.id));
+      await settle(tester);
+      expect(repsIs(15), findsOneWidget);
     });
 
     testWidgets('resuming a draft continues from its set count (LOG-3b)', (

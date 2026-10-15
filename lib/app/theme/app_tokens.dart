@@ -213,6 +213,7 @@ abstract final class AppRadius {
   static const double sheet = 24;
   static const double dialog = 24;
   static const double emptyIcon = 30;
+  static const double switchTrack = 15;
 }
 
 /// Fixed sizes from the wireframe markup. Theme-independent.
@@ -236,6 +237,13 @@ abstract final class AppSize {
   static const double tileHeight = 112;
   static const double drawerWidth = 304;
   static const double fab = 60;
+
+  /// The switch (wireframe 13): touch target, track and thumb.
+  static const double switchTargetWidth = 56;
+  static const double switchTrackWidth = 52;
+  static const double switchTrackHeight = 30;
+  static const double switchTrackPadding = 3;
+  static const double switchThumb = 22;
   static const double chipHeight = 44;
   static const double emptyIcon = 96;
 }

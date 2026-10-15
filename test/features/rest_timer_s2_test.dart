@@ -160,6 +160,48 @@ void main() {
     });
   });
 
+  group('review (after S3)', () {
+    testWidgets("reset returns to the exercise's own rest time, not the "
+        "Settings default (TIMER-4')", (tester) async {
+      final env = await open(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.increaseRestTime));
+      await tester.pump();
+      await addSet(tester); // running 02:00
+      await wait(tester, env, 30);
+      expect(find.text('01:30'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(Strings.resetRestTimer));
+      await tester.pump();
+      expect(find.text('02:00'), findsOneWidget);
+      expect(env.container.read(restTimerProvider).isIdle(nowMs(env)), isTrue);
+    });
+
+    testWidgets('a run that ended while the app slept reads as idle '
+        '(TIMER-9)', (tester) async {
+      final env = await open(tester);
+      await addSet(tester);
+      // The clock passes the end, but the completion Timer has not fired
+      // (as when Android paused the app); only the bar repaints.
+      env.clock.advance(const Duration(seconds: 200));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('00:00'), findsNothing);
+      expect(find.text('01:45'), findsOneWidget);
+      stop(env);
+    });
+
+    testWidgets('a new Settings default reaches exercises without their own '
+        'rest time (EX-14)', (tester) async {
+      final env = await open(tester);
+      // Squat gets its own 02:00; Bench Press follows the default.
+      await tester.tap(find.bySemanticsLabel(Strings.increaseRestTime));
+      await tester.pump();
+      await db(tester, () => env.r.settings.setRestSeconds(150));
+      await settle(tester);
+      expect(find.text('02:00'), findsOneWidget); // Squat keeps its own
+      await goTo(tester, env, Routes.exercise(env.bench));
+      expect(find.text('02:30'), findsOneWidget); // the new default
+    });
+  });
+
   testWidgets('auto-start off: Add set leaves the timer alone (TIMER-1\', '
       'N10)', (tester) async {
     final env = await open(tester, autoStart: false);

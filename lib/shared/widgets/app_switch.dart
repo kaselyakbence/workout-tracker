@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
+import '../../app/theme/app_tokens.dart';
 
 /// The wireframe's switch (Settings, wireframe 13): a 52 × 30 track
 /// (radius 15, 3 padding, 1 px border) with a 22 dp thumb, inside a
@@ -34,23 +35,23 @@ class AppSwitch extends StatelessWidget {
         onTap: toggle,
         behavior: HitTestBehavior.opaque,
         child: SizedBox(
-          width: 56,
-          height: 44,
+          width: AppSize.switchTargetWidth,
+          height: AppSize.minTouch,
           child: Center(
             child: Container(
-              width: 52,
-              height: 30,
-              padding: const EdgeInsets.all(3),
+              width: AppSize.switchTrackWidth,
+              height: AppSize.switchTrackHeight,
+              padding: const EdgeInsets.all(AppSize.switchTrackPadding),
               decoration: BoxDecoration(
                 color: value ? t.accent : t.raised,
-                borderRadius: BorderRadius.circular(15),
+                borderRadius: BorderRadius.circular(AppRadius.switchTrack),
                 border: Border.all(color: value ? t.accent : t.lineStrong),
               ),
               child: Align(
                 alignment: value ? Alignment.centerRight : Alignment.centerLeft,
                 child: Container(
-                  width: 22,
-                  height: 22,
+                  width: AppSize.switchThumb,
+                  height: AppSize.switchThumb,
                   decoration: BoxDecoration(
                     color: value ? t.onAccent : t.muted,
                     shape: BoxShape.circle,
