@@ -52,11 +52,16 @@ abstract interface class ExerciseRepository {
 
   Future<Exercise?> byId(String id);
 
-  /// Creates an exercise (EX-1, EX-2).
+  /// Creates an exercise (EX-1, EX-2). Sprint 2: optional own rest time
+  /// and weight unit (strength), tracked metrics (cardio); checked by
+  /// `ExerciseRules` (throws `InvalidExerciseSettingsException`).
   Future<Exercise> create({
     required String name,
     ExerciseType type = ExerciseType.repsWeight,
     String? categoryId,
+    int? restSeconds,
+    WeightUnit? weightUnit,
+    List<CardioMetric>? cardioMetrics,
   });
 
   /// Renames and/or re-categorises (EX-4). The type cannot change (EX-3).
@@ -68,6 +73,16 @@ abstract interface class ExerciseRepository {
 
   /// Hide or restore (EX-5, EX-6).
   Future<void> setHidden(String id, {required bool hidden});
+
+  /// Own rest time, or `null` for the Settings default (EX-14).
+  Future<void> setRestSeconds(String id, int? seconds);
+
+  /// Own weight unit, or `null` to follow Settings (UNIT-10).
+  Future<void> setWeightUnit(String id, WeightUnit? unit);
+
+  /// Tracked metrics of a cardio exercise (CARD-2). Values already saved
+  /// for a metric that is turned off are kept (CARD-9).
+  Future<void> setCardioMetrics(String id, List<CardioMetric> metrics);
 }
 
 abstract interface class EntryRepository {
@@ -205,4 +220,30 @@ abstract interface class BackupRepository {
   /// nothing is written. Entries are stored as finished with
   /// `createdAt = finishedAt` (D24).
   Future<void> apply(ImportPlan plan);
+}
+
+/// Routines (ROUT-1 to ROUT-3, sprint 2). Runs (ROUT-4 and later) get their
+/// own repository in phase S8.
+abstract interface class RoutineRepository {
+  /// All routines, oldest first, live.
+  Stream<List<Routine>> watchAll();
+
+  Future<Routine?> byId(String id);
+
+  /// Creates a routine (ROUT-1): a unique name (1 to 40 characters,
+  /// case-insensitive) and at least one exercise, each at most once.
+  Future<Routine> create({
+    required String name,
+    required List<String> exerciseIds,
+  });
+
+  /// Renames and replaces the ordered exercise list.
+  Future<void> update(
+    String id, {
+    required String name,
+    required List<String> exerciseIds,
+  });
+
+  /// Hard delete (ROUT-3, A26): exercises and history are untouched.
+  Future<void> delete(String id);
 }

@@ -1,11 +1,40 @@
 import '../../core/time.dart';
+import '../../core/units.dart';
 
 /// Exercise type (EX-1). Stored by [name]; never rename the values.
 enum ExerciseType {
   repsWeight,
-  repsOnly;
+  repsOnly,
+
+  /// Duration plus optional metrics, logged as intervals (CARD-1, sprint 2).
+  cardio;
 
   bool get hasWeight => this == repsWeight;
+
+  /// Logged as sets (reps, maybe weight); cardio is logged as intervals.
+  bool get isStrength => this != cardio;
+}
+
+/// The cardio metric catalog in its fixed order (CARD-2). Stored and
+/// exported by [name]; never rename the values. Duration is always logged
+/// and is not part of the catalog.
+enum CardioMetric {
+  distance,
+  speed,
+  incline,
+  level,
+  heart,
+  calories;
+
+  /// [keys] parsed and put in catalog order; unknown keys and repeats are
+  /// dropped.
+  static List<CardioMetric> ordered(Iterable<String> keys) {
+    final set = keys.toSet();
+    return [
+      for (final m in values)
+        if (set.contains(m.name)) m,
+    ];
+  }
 }
 
 /// Entry lifecycle (glossary). Stored by [name]; never rename the values.
@@ -36,6 +65,9 @@ final class Exercise {
     required this.categoryId,
     required this.hidden,
     required this.createdAtMillis,
+    this.restSeconds,
+    this.weightUnit,
+    this.cardioMetrics,
   });
 
   final String id;
@@ -44,6 +76,17 @@ final class Exercise {
   final String? categoryId;
   final bool hidden;
   final int createdAtMillis;
+
+  /// Own rest time in seconds (15..600), or `null` for the Settings default
+  /// (EX-14). Always `null` for cardio.
+  final int? restSeconds;
+
+  /// Own weight unit, or `null` to follow Settings (UNIT-10). Always `null`
+  /// for cardio.
+  final WeightUnit? weightUnit;
+
+  /// Tracked metrics in catalog order (CARD-2); non-null only for cardio.
+  final List<CardioMetric>? cardioMetrics;
 }
 
 /// Reps and weight of one set, without identity. `weightKg` is null for
@@ -85,6 +128,70 @@ final class WorkoutSet {
   double? get weightKg => data.weightKg;
 }
 
+/// Duration and metric values of one cardio interval, without identity
+/// (CARD-3). Metric values are optional; stored metric (metres, km/h).
+final class IntervalData {
+  const IntervalData({
+    required this.durationSeconds,
+    this.distanceM,
+    this.speedKmh,
+    this.inclinePercent,
+    this.level,
+    this.heartRateBpm,
+    this.caloriesKcal,
+  });
+
+  final int durationSeconds;
+  final double? distanceM;
+  final double? speedKmh;
+  final double? inclinePercent;
+  final double? level;
+  final int? heartRateBpm;
+  final double? caloriesKcal;
+
+  @override
+  bool operator ==(Object other) =>
+      other is IntervalData &&
+      other.durationSeconds == durationSeconds &&
+      other.distanceM == distanceM &&
+      other.speedKmh == speedKmh &&
+      other.inclinePercent == inclinePercent &&
+      other.level == level &&
+      other.heartRateBpm == heartRateBpm &&
+      other.caloriesKcal == caloriesKcal;
+
+  @override
+  int get hashCode => Object.hash(
+    durationSeconds,
+    distanceM,
+    speedKmh,
+    inclinePercent,
+    level,
+    heartRateBpm,
+    caloriesKcal,
+  );
+
+  @override
+  String toString() => 'IntervalData(${durationSeconds}s)';
+}
+
+/// A stored cardio interval.
+final class CardioInterval {
+  const CardioInterval({
+    required this.id,
+    required this.entryId,
+    required this.position,
+    required this.data,
+  });
+
+  final String id;
+  final String entryId;
+
+  /// 1-based, contiguous within the entry.
+  final int position;
+  final IntervalData data;
+}
+
 /// One exercise performed once (a "session" in the UI).
 final class Entry {
   const Entry({
@@ -110,17 +217,20 @@ final class Entry {
   bool get isDraft => status == EntryStatus.draft;
 }
 
-/// An entry with its exercise and sets (ordered by position).
+/// An entry with its exercise and sets (ordered by position). A cardio
+/// entry has [intervals] instead and no sets.
 final class EntryDetail {
   const EntryDetail({
     required this.entry,
     required this.exercise,
     required this.sets,
+    this.intervals = const [],
   });
 
   final Entry entry;
   final Exercise exercise;
   final List<WorkoutSet> sets;
+  final List<CardioInterval> intervals;
 
   List<SetData> get setData => [for (final s in sets) s.data];
 }
@@ -218,4 +328,21 @@ final class BodyMeasurementInput {
   final double? bodyFatPercent;
   final String? notes;
   final List<MeasurementValue> values;
+}
+
+/// A named, ordered list of exercises with no targets (ROUT-1, sprint 2).
+final class Routine {
+  const Routine({
+    required this.id,
+    required this.name,
+    required this.createdAtMillis,
+    required this.exerciseIds,
+  });
+
+  final String id;
+  final String name;
+  final int createdAtMillis;
+
+  /// In routine order; each exercise at most once; at least one.
+  final List<String> exerciseIds;
 }

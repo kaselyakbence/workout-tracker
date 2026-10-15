@@ -25,6 +25,7 @@ final class DriftEntryRepository implements EntryRepository {
   List<ResultSetImplementation<dynamic, dynamic>> get _entryTables => [
     _e,
     _s,
+    _db.cardioIntervals,
     _db.exercises,
   ];
 
@@ -49,12 +50,14 @@ final class DriftEntryRepository implements EntryRepository {
         x.id: x.toModel(),
     };
     final sets = await loadSetsByEntry(_db, ids);
+    final intervals = await loadIntervalsByEntry(_db, ids);
     return [
       for (final r in rows)
         EntryDetail(
           entry: r.toModel(),
           exercise: exercises[r.exerciseId]!,
           sets: sets[r.id] ?? const [],
+          intervals: intervals[r.id] ?? const [],
         ),
     ];
   }

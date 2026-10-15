@@ -8,6 +8,7 @@ import 'package:workoutlog/data/repositories/drift_body_measurement_repository.d
 import 'package:workoutlog/data/repositories/drift_category_repository.dart';
 import 'package:workoutlog/data/repositories/drift_entry_repository.dart';
 import 'package:workoutlog/data/repositories/drift_exercise_repository.dart';
+import 'package:workoutlog/data/repositories/drift_routine_repository.dart';
 import 'package:workoutlog/data/repositories/drift_settings_repository.dart';
 
 import 'fake_clock.dart';
@@ -34,6 +35,7 @@ class TestRepos {
     body = DriftBodyMeasurementRepository(db);
     settings = DriftSettingsRepository(db);
     backup = DriftBackupRepository(db);
+    routines = DriftRoutineRepository(db, clock);
   }
 
   final AppDatabase db;
@@ -44,6 +46,7 @@ class TestRepos {
   late final DriftBodyMeasurementRepository body;
   late final DriftSettingsRepository settings;
   late final DriftBackupRepository backup;
+  late final DriftRoutineRepository routines;
 }
 
 /// An instant at the given UTC wall time with an offset (default UTC).

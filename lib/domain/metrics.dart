@@ -35,7 +35,8 @@ SetData? topSet(Iterable<SetData> sets, ExerciseType type) {
       continue;
     }
     final better = switch (type) {
-      ExerciseType.repsOnly => s.reps > best.reps,
+      // Cardio entries have no sets (CARD-3); its summaries come in S7.
+      ExerciseType.repsOnly || ExerciseType.cardio => s.reps > best.reps,
       ExerciseType.repsWeight =>
         (s.weightKg ?? 0) > (best.weightKg ?? 0) ||
             ((s.weightKg ?? 0) == (best.weightKg ?? 0) && s.reps > best.reps),
@@ -63,6 +64,8 @@ enum GraphMetric {
   static List<GraphMetric> forType(ExerciseType type) => switch (type) {
     ExerciseType.repsWeight => const [maxWeight, volume, maxReps],
     ExerciseType.repsOnly => const [maxReps, totalReps],
+    // Cardio graphs use their own metrics (CARD-10, phase S7).
+    ExerciseType.cardio => const [],
   };
 
   /// Whether values are weights (kg, converted for display).

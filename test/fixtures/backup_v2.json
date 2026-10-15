@@ -1,0 +1,69 @@
+{
+  "format": "workoutlog-backup",
+  "schemaVersion": 2,
+  "exportedAt": "2026-10-20T18:00:00+02:00",
+  "app": { "name": "Workout Tracker", "version": "0.2.0" },
+  "settings": {
+    "theme": "dark", "weightUnit": "kg", "distanceUnit": "mi",
+    "restSeconds": 105, "autoStartRestTimer": false,
+    "draftRetentionDays": 3, "weekStart": "mon"
+  },
+  "categories": [
+    { "id": "7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0001", "name": "Chest", "hidden": false,
+      "createdAt": "2026-09-14T20:00:00+02:00" },
+    { "id": "7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0002", "name": "Legs", "hidden": false,
+      "createdAt": "2026-09-14T20:01:00+02:00" }
+  ],
+  "exercises": [
+    { "id": "7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0101", "name": "Bench Press", "type": "repsWeight",
+      "categoryId": "7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0001", "hidden": false,
+      "createdAt": "2026-09-14T20:00:00+02:00",
+      "restSeconds": 120, "weightUnit": "lb", "cardioMetrics": null },
+    { "id": "7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0102", "name": "Pull-up", "type": "repsOnly",
+      "categoryId": null, "hidden": false,
+      "createdAt": "2026-09-14T20:02:00+02:00",
+      "restSeconds": null, "weightUnit": null, "cardioMetrics": null },
+    { "id": "7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0103", "name": "Stairmaster", "type": "cardio",
+      "categoryId": "7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0002", "hidden": false,
+      "createdAt": "2026-09-20T18:00:00+02:00",
+      "restSeconds": null, "weightUnit": null, "cardioMetrics": ["level", "calories"] }
+  ],
+  "entries": [
+    {
+      "id": "7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0201",
+      "exerciseId": "7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0101",
+      "performedAt": "2026-10-12T09:56:00+02:00",
+      "finishedAt": "2026-10-12T10:20:00+02:00",
+      "notes": "Felt strong",
+      "sets": [ { "reps": 8, "weightKg": 39.916128 }, { "reps": 6, "weightKg": 40 } ]
+    },
+    {
+      "id": "7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0202",
+      "exerciseId": "7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0103",
+      "performedAt": "2026-10-11T18:05:00+02:00",
+      "finishedAt": "2026-10-11T18:30:00+02:00",
+      "notes": null,
+      "intervals": [
+        { "durationSeconds": 1200, "distanceM": null, "speedKmh": null, "inclinePercent": null,
+          "level": 6, "heartRateBpm": null, "caloriesKcal": 210 },
+        { "durationSeconds": 300, "distanceM": null, "speedKmh": null, "inclinePercent": null,
+          "level": 8, "heartRateBpm": 142, "caloriesKcal": 70 }
+      ]
+    }
+  ],
+  "bodyMeasurements": [
+    {
+      "id": "7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0301",
+      "measuredAt": "2026-10-01T08:00:00+02:00",
+      "weightKg": 80,
+      "bodyFatPercent": 15,
+      "notes": null,
+      "values": []
+    }
+  ],
+  "routines": [
+    { "id": "7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0401", "name": "Push day",
+      "createdAt": "2026-10-14T10:00:00+02:00",
+      "exerciseIds": ["7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0101", "7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0103"] }
+  ]
+}

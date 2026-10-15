@@ -256,7 +256,13 @@ class _ImportExportDialogState extends ConsumerState<ImportExportDialog> {
       (Strings.previewCategories, plan.categoryCount),
       (Strings.previewEntries, plan.entryCount),
       (Strings.previewSets, plan.setCount),
+      // Version 2 files (EXPORT_FORMAT v2 step 4); shown only when the file
+      // has any, so a sprint 1 backup previews exactly as wireframe 24.
+      if (plan.intervalCount.total > 0)
+        (Strings.previewIntervals, plan.intervalCount),
       (Strings.previewMeasurements, plan.measurementCount),
+      if (plan.routineCount.total > 0)
+        (Strings.previewRoutines, plan.routineCount),
     ];
     return [
       const SizedBox(height: 14),

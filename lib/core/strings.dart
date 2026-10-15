@@ -110,6 +110,7 @@ abstract final class Strings {
   static const fieldType = 'Type';
   static const typeRepsWeight = 'Reps & weight';
   static const typeRepsOnly = 'Reps only';
+  static const typeCardio = 'Cardio';
   static const typeHint = 'Time and distance types can come later.';
   static const fieldCategoryOptional = 'Category (optional)';
   static const metaSeparator = ' · ';
@@ -248,6 +249,8 @@ abstract final class Strings {
   static const previewEntries = 'Logged exercises';
   static const previewSets = 'Sets';
   static const previewMeasurements = 'Body measurements';
+  static const previewIntervals = 'Intervals';
+  static const previewRoutines = 'Routines';
   static const previewNote =
       'Items you already have are skipped, so importing the same file twice '
       'is safe.';

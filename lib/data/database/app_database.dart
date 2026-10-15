@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../../core/units.dart';
 import '../../domain/models/models.dart';
 import 'tables.dart';
 
@@ -10,8 +11,10 @@ part 'app_database.g.dart';
 
 /// The app's SQLite database (DATA_MODEL.md).
 ///
-/// `schemaVersion` 1 is the first release. Never edit a shipped migration:
-/// add a new version with a step instead.
+/// `schemaVersion` 1 is the first release (sprint 1); 2 is sprint 2
+/// (DATA_MODEL.md, "Migrations"). Never edit a shipped version: add a new
+/// version with a step instead. `test/fixtures/schema_v1.sql` is the exact
+/// v1 schema, used by the migration tests.
 @DriftDatabase(
   tables: [
     Categories,
@@ -21,6 +24,12 @@ part 'app_database.g.dart';
     BodyMeasurements,
     BodyMeasurementValues,
     Settings,
+    // schema v2
+    CardioIntervals,
+    Routines,
+    RoutineItems,
+    RoutineRuns,
+    RoutineRunItems,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -31,7 +40,7 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(driftDatabase(name: 'workout_tracker'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -46,6 +55,25 @@ class AppDatabase extends _$AppDatabase {
           SELECT RAISE(ABORT, 'exercise type is immutable');
         END
       ''');
+    },
+    onUpgrade: (m, from, to) async {
+      // v1 to v2 (sprint 2), additive only: no v1 column changes and no row
+      // is rewritten. v1's `type` has no CHECK (verified against the v1
+      // schema), so `cardio` needs no table rebuild and the type trigger
+      // stays. One transaction: a failure leaves the v1 database as it was.
+      if (from < 2) {
+        await transaction(() async {
+          await m.addColumn(exercises, exercises.restSeconds);
+          await m.addColumn(exercises, exercises.weightUnit);
+          await m.addColumn(exercises, exercises.cardioMetrics);
+          await m.createTable(cardioIntervals);
+          await m.createIndex(cardioIntervalsEntry);
+          await m.createTable(routines);
+          await m.createTable(routineItems);
+          await m.createTable(routineRuns);
+          await m.createTable(routineRunItems);
+        });
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

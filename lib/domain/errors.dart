@@ -26,6 +26,15 @@ final class DuplicateNameException extends DomainException {
   String toString() => 'DuplicateNameException(hidden: $clashesWithHidden)';
 }
 
+/// A routine's exercise list breaks ROUT-1: empty, or an exercise twice.
+final class InvalidRoutineException extends DomainException {
+  const InvalidRoutineException(this.reason);
+  final String reason;
+
+  @override
+  String toString() => 'InvalidRoutineException($reason)';
+}
+
 /// A referenced row does not exist.
 final class NotFoundException extends DomainException {
   const NotFoundException(this.what, this.id);

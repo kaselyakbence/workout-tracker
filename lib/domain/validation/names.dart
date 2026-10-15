@@ -6,6 +6,9 @@ abstract final class NameRules {
   static const exerciseMaxLength = 60;
   static const categoryMaxLength = 40;
 
+  /// ROUT-1 (sprint 2).
+  static const routineMaxLength = 40;
+
   /// The stored form: trimmed.
   static String normalize(String raw) => raw.trim();
 

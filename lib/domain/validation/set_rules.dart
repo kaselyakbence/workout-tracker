@@ -26,6 +26,9 @@ abstract final class SetRules {
         if (w != null) {
           throw const InvalidSetException('reps-only sets have no weight');
         }
+      case ExerciseType.cardio:
+        // A cardio entry has intervals, never sets (CARD-3).
+        throw const InvalidSetException('cardio exercises have no sets');
     }
   }
 }

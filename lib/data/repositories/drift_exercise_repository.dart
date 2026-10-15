@@ -3,11 +3,13 @@ import 'package:drift/drift.dart';
 import '../../core/clock.dart';
 import '../../core/ids.dart';
 import '../../core/time.dart';
+import '../../core/units.dart';
 import '../../domain/errors.dart';
 import '../../domain/exercise_order.dart';
 import '../../domain/metrics.dart';
 import '../../domain/models/models.dart';
 import '../../domain/repositories.dart';
+import '../../domain/validation/exercise_rules.dart';
 import '../../domain/validation/names.dart';
 import '../database/app_database.dart';
 import '../mappers.dart';
@@ -27,6 +29,7 @@ final class DriftExerciseRepository implements ExerciseRepository {
     _db.categories,
     _db.entries,
     _db.workoutSets,
+    _db.cardioIntervals,
   ], () => _loadSummaries(hidden: false));
 
   @override
@@ -35,6 +38,7 @@ final class DriftExerciseRepository implements ExerciseRepository {
     _db.categories,
     _db.entries,
     _db.workoutSets,
+    _db.cardioIntervals,
   ], () => _loadSummaries(hidden: true));
 
   /// EX-8 in three queries, independent of the number of exercises:
@@ -156,7 +160,16 @@ final class DriftExerciseRepository implements ExerciseRepository {
     required String name,
     ExerciseType type = ExerciseType.repsWeight,
     String? categoryId,
+    int? restSeconds,
+    WeightUnit? weightUnit,
+    List<CardioMetric>? cardioMetrics,
   }) => _db.transaction(() async {
+    final metrics = ExerciseRules.check(
+      type: type,
+      restSeconds: restSeconds,
+      weightUnit: weightUnit,
+      cardioMetrics: cardioMetrics,
+    );
     final normalized = await _checkName(name);
     await _checkCategory(categoryId);
     final row = ExercisesCompanion.insert(
@@ -166,6 +179,9 @@ final class DriftExerciseRepository implements ExerciseRepository {
       type: type,
       categoryId: Value(categoryId),
       createdAt: _clock.now().millisecondsSinceEpoch,
+      restSeconds: Value(restSeconds),
+      weightUnit: Value(weightUnit),
+      cardioMetrics: Value(encodeCardioMetrics(metrics)),
     );
     return (await _db.into(_t).insertReturning(row)).toModel();
   });
@@ -196,4 +212,45 @@ final class DriftExerciseRepository implements ExerciseRepository {
     );
     if (updated == 0) throw NotFoundException('exercise', id);
   }
+
+  Future<ExerciseType> _typeOf(String id) async {
+    final row = await (_db.select(
+      _t,
+    )..where((x) => x.id.equals(id))).getSingleOrNull();
+    if (row == null) throw NotFoundException('exercise', id);
+    return row.type;
+  }
+
+  Future<void> _write(String id, ExercisesCompanion values) async {
+    await (_db.update(_t)..where((x) => x.id.equals(id))).write(values);
+  }
+
+  @override
+  Future<void> setRestSeconds(String id, int? seconds) =>
+      _db.transaction(() async {
+        ExerciseRules.check(type: await _typeOf(id), restSeconds: seconds);
+        await _write(id, ExercisesCompanion(restSeconds: Value(seconds)));
+      });
+
+  @override
+  Future<void> setWeightUnit(String id, WeightUnit? unit) =>
+      _db.transaction(() async {
+        ExerciseRules.check(type: await _typeOf(id), weightUnit: unit);
+        await _write(id, ExercisesCompanion(weightUnit: Value(unit)));
+      });
+
+  @override
+  Future<void> setCardioMetrics(String id, List<CardioMetric> metrics) =>
+      _db.transaction(() async {
+        final ordered = ExerciseRules.check(
+          type: await _typeOf(id),
+          cardioMetrics: metrics,
+        );
+        await _write(
+          id,
+          ExercisesCompanion(
+            cardioMetrics: Value(encodeCardioMetrics(ordered)),
+          ),
+        );
+      });
 }

@@ -164,6 +164,7 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
                     child: Text(switch (widget.exercise.type) {
                       ExerciseType.repsWeight => Strings.typeRepsWeight,
                       ExerciseType.repsOnly => Strings.typeRepsOnly,
+                      ExerciseType.cardio => Strings.typeCardio,
                     }, style: text.input.copyWith(color: t.muted)),
                   ),
                   AppIcon(

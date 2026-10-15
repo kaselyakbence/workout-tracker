@@ -113,7 +113,7 @@ void main() {
     });
 
     test('a newer schema version is refused (IO-7)', () {
-      final newer = fixtureJson()..['schemaVersion'] = 2;
+      final newer = fixtureJson()..['schemaVersion'] = 3;
       expect(
         () => BackupCodec.decode(jsonEncode(newer)),
         throwsA(isA<NewerBackupException>()),
@@ -242,7 +242,7 @@ void main() {
       expect((sets[0]! as Map)['weightKg'], 39.916128);
       expect((sets[2]! as Map)['weightKg'], isA<int>());
       expect(json['format'], 'workoutlog-backup');
-      expect(json['schemaVersion'], 1);
+      expect(json['schemaVersion'], 2); // the app writes version 2 (D42)
     });
 
     test('suggested file name (IO-2)', () {

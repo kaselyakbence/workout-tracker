@@ -12,7 +12,8 @@ import '../validation/set_rules.dart';
 import 'iso_time.dart';
 
 /// A finished entry as it travels in a backup: its own fields plus the
-/// sets in position order (EXPORT_FORMAT "entries").
+/// sets (strength) or intervals (cardio, version 2) in position order
+/// (EXPORT_FORMAT "entries"). An entry never has both.
 final class BackupEntry {
   const BackupEntry({
     required this.id,
@@ -21,6 +22,7 @@ final class BackupEntry {
     required this.finishedAt,
     required this.notes,
     required this.sets,
+    this.intervals = const [],
   });
 
   final String id;
@@ -29,6 +31,7 @@ final class BackupEntry {
   final ZonedInstant finishedAt;
   final String? notes;
   final List<SetData> sets;
+  final List<IntervalData> intervals;
 
   BackupEntry withExercise(String exerciseId) => BackupEntry(
     id: id,
@@ -37,16 +40,19 @@ final class BackupEntry {
     finishedAt: finishedAt,
     notes: notes,
     sets: sets,
+    intervals: intervals,
   );
 }
 
-/// The contents of a backup file (EXPORT_FORMAT, schema version 1).
+/// The contents of a backup file (EXPORT_FORMAT, schema version 2; a
+/// version 1 file reads as version 2 with the new fields absent).
 final class BackupData {
   const BackupData({
     required this.categories,
     required this.exercises,
     required this.entries,
     required this.bodyMeasurements,
+    this.routines = const [],
     this.settings,
     this.exportedAt,
   });
@@ -55,6 +61,9 @@ final class BackupData {
   final List<Exercise> exercises;
   final List<BackupEntry> entries;
   final List<BodyMeasurement> bodyMeasurements;
+
+  /// Routines with their exercise ids in order (ROUT-13).
+  final List<Routine> routines;
 
   /// Exported for a future restore; ignored on import in the MVP.
   final AppSettings? settings;
@@ -87,7 +96,9 @@ final class InvalidBackupException extends BackupException {
 /// Reads and writes the backup file (EXPORT_FORMAT.md). Pure Dart.
 abstract final class BackupCodec {
   static const format = 'workoutlog-backup';
-  static const schemaVersion = 1;
+
+  /// The version this app writes. It reads 1 and 2 (EXPORT_FORMAT v2, D42).
+  static const schemaVersion = 2;
 
   /// Suggested file name (IO-2): `workoutlog-backup-YYYYMMDD-HHmm.json`.
   static String fileName(ZonedInstant at) {
@@ -111,6 +122,11 @@ abstract final class BackupCodec {
     String created(int ms) =>
         IsoTime.format(ZonedInstant(ms, createdAtOffsetMinutes));
     final s = data.settings;
+    // A cardio entry is written with `intervals`, never `sets`.
+    final cardio = {
+      for (final x in data.exercises)
+        if (x.type == ExerciseType.cardio) x.id,
+    };
     final map = <String, Object?>{
       'format': format,
       'schemaVersion': schemaVersion,
@@ -122,7 +138,9 @@ abstract final class BackupCodec {
         'settings': {
           'theme': s.theme.name,
           'weightUnit': s.weightUnit.name,
+          'distanceUnit': s.distanceUnit.name,
           'restSeconds': s.restSeconds,
+          'autoStartRestTimer': s.autoStartRestTimer,
           'draftRetentionDays': s.draftRetentionDays,
           'weekStart': s.weekStart.name,
         },
@@ -144,6 +162,11 @@ abstract final class BackupCodec {
             'categoryId': x.categoryId,
             'hidden': x.hidden,
             'createdAt': created(x.createdAtMillis),
+            'restSeconds': x.restSeconds,
+            'weightUnit': x.weightUnit?.name,
+            'cardioMetrics': x.cardioMetrics == null
+                ? null
+                : [for (final m in x.cardioMetrics!) m.name],
           },
       ],
       'entries': [
@@ -154,10 +177,24 @@ abstract final class BackupCodec {
             'performedAt': IsoTime.format(e.performedAt),
             'finishedAt': IsoTime.format(e.finishedAt),
             'notes': e.notes,
-            'sets': [
-              for (final s in e.sets)
-                {'reps': s.reps, 'weightKg': _number(s.weightKg)},
-            ],
+            if (cardio.contains(e.exerciseId))
+              'intervals': [
+                for (final i in e.intervals)
+                  {
+                    'durationSeconds': i.durationSeconds,
+                    'distanceM': _number(i.distanceM),
+                    'speedKmh': _number(i.speedKmh),
+                    'inclinePercent': _number(i.inclinePercent),
+                    'level': _number(i.level),
+                    'heartRateBpm': i.heartRateBpm,
+                    'caloriesKcal': _number(i.caloriesKcal),
+                  },
+              ]
+            else
+              'sets': [
+                for (final s in e.sets)
+                  {'reps': s.reps, 'weightKg': _number(s.weightKg)},
+              ],
           },
       ],
       'bodyMeasurements': [
@@ -177,6 +214,15 @@ abstract final class BackupCodec {
                   'value': _number(v.value),
                 },
             ],
+          },
+      ],
+      'routines': [
+        for (final r in data.routines)
+          {
+            'id': r.id,
+            'name': r.name,
+            'createdAt': created(r.createdAtMillis),
+            'exerciseIds': r.exerciseIds,
           },
       ],
     };
@@ -209,7 +255,7 @@ abstract final class BackupCodec {
       throw const InvalidBackupException(['schemaVersion: must be 1 or more']);
     }
     if (version > schemaVersion) throw NewerBackupException(version);
-    final v = _Validator();
+    final v = _Validator(version);
     final data = v.read(json);
     if (v.problems.isNotEmpty) throw InvalidBackupException(v.problems);
     return data;
@@ -218,6 +264,14 @@ abstract final class BackupCodec {
 
 /// Walks the JSON and collects every problem with its path.
 class _Validator {
+  _Validator(this.version);
+
+  /// The file's `schemaVersion` (1 or 2). Version 1 has no cardio, no
+  /// per-exercise settings and no routines; those fields are ignored.
+  final int version;
+
+  bool get _v2 => version >= 2;
+
   final problems = <String>[];
 
   static final _uuid = RegExp(
@@ -343,9 +397,19 @@ class _Validator {
       final id = _id(o, p, exerciseIds);
       final typeName = o['type'];
       final type = ExerciseType.values
-          .where((t) => t.name == typeName)
+          .where((t) => t.name == typeName && (_v2 || t != ExerciseType.cardio))
           .firstOrNull;
-      if (type == null) _fail('$p.type', 'must be repsWeight or repsOnly');
+      if (type == null) {
+        _fail(
+          '$p.type',
+          _v2
+              ? 'must be repsWeight, repsOnly or cardio'
+              : 'must be repsWeight or repsOnly',
+        );
+      }
+      final settings = _v2
+          ? _exerciseSettings(o, p, type)
+          : (rest: null, unit: null, metrics: null);
       final categoryId = o['categoryId'];
       if (categoryId != null &&
           (categoryId is! String ||
@@ -361,6 +425,9 @@ class _Validator {
           categoryId: categoryId is String ? categoryId.toLowerCase() : null,
           hidden: _bool(o, 'hidden', p),
           createdAtMillis: _time(o, 'createdAt', p).utcMillis,
+          restSeconds: settings.rest,
+          weightUnit: settings.unit,
+          cardioMetrics: settings.metrics,
         ),
       );
     }
@@ -381,7 +448,16 @@ class _Validator {
       }
       final setsJson = o['sets'];
       final sets = <SetData>[];
-      if (setsJson is! List || setsJson.isEmpty) {
+      final intervals = <IntervalData>[];
+      if (type == ExerciseType.cardio) {
+        // CARD-3: a cardio entry has intervals instead of sets.
+        if (setsJson != null) {
+          _fail('$p.sets', 'must be absent for a cardio exercise');
+        }
+        intervals.addAll(_intervals(o['intervals'], '$p.intervals'));
+      } else if (o['intervals'] != null) {
+        _fail('$p.intervals', 'must be absent for a strength exercise');
+      } else if (setsJson is! List || setsJson.isEmpty) {
         _fail('$p.sets', 'must list at least one set');
       } else {
         for (var j = 0; j < setsJson.length; j++) {
@@ -417,6 +493,7 @@ class _Validator {
           finishedAt: _time(o, 'finishedAt', p),
           notes: _optText(o, 'notes', p),
           sets: sets,
+          intervals: intervals,
         ),
       );
     }
@@ -491,14 +568,162 @@ class _Validator {
       );
     }
 
+    final routines = _v2 ? _routines(json, exerciseIds) : const <Routine>[];
+
     return BackupData(
       categories: categories,
       exercises: exercises,
       entries: entries,
       bodyMeasurements: measurements,
+      routines: routines,
       exportedAt: IsoTime.parse(json['exportedAt']),
       settings: _settings(json['settings']),
     );
+  }
+
+  /// Version 2 exercise fields (EXPORT_FORMAT v2): `restSeconds` (15..600 or
+  /// null), `weightUnit` (kg, lb or null), `cardioMetrics` (a list for
+  /// cardio, null otherwise). Absent means null. Strength-only fields must
+  /// be null for cardio (CARD-14).
+  ({int? rest, WeightUnit? unit, List<CardioMetric>? metrics})
+  _exerciseSettings(Map<String, Object?> o, String p, ExerciseType? type) {
+    final cardio = type == ExerciseType.cardio;
+    int? rest;
+    final r = o['restSeconds'];
+    if (r != null) {
+      if (r is! int ||
+          r < RestTimerLimits.minSeconds ||
+          r > RestTimerLimits.maxSeconds) {
+        _fail('$p.restSeconds', 'must be null or 15 to 600 seconds');
+      } else if (cardio) {
+        _fail('$p.restSeconds', 'must be null for a cardio exercise');
+      } else {
+        rest = r;
+      }
+    }
+    WeightUnit? unit;
+    final u = o['weightUnit'];
+    if (u != null) {
+      unit = WeightUnit.values.where((w) => w.name == u).firstOrNull;
+      if (unit == null) {
+        _fail('$p.weightUnit', 'must be null, kg or lb');
+      } else if (cardio) {
+        _fail('$p.weightUnit', 'must be null for a cardio exercise');
+        unit = null;
+      }
+    }
+    List<CardioMetric>? metrics;
+    final m = o['cardioMetrics'];
+    if (cardio) {
+      if (m is! List) {
+        _fail('$p.cardioMetrics', 'must be a list for a cardio exercise');
+        metrics = const [];
+      } else {
+        final names = CardioMetric.values.map((c) => c.name).toSet();
+        for (final k in m) {
+          if (k is! String || !names.contains(k)) {
+            _fail('$p.cardioMetrics', 'has an unknown metric: $k');
+          }
+        }
+        metrics = CardioMetric.ordered(m.whereType<String>());
+      }
+    } else if (m != null) {
+      _fail('$p.cardioMetrics', 'must be null for a strength exercise');
+    }
+    return (rest: rest, unit: unit, metrics: metrics);
+  }
+
+  /// A cardio entry's intervals (CARD-3): at least one; duration required
+  /// (1 s to 24 h); metric values optional, within sanity limits.
+  List<IntervalData> _intervals(Object? json, String p) {
+    if (json is! List || json.isEmpty) {
+      _fail(p, 'must list at least one interval');
+      return const [];
+    }
+    final out = <IntervalData>[];
+    for (var j = 0; j < json.length; j++) {
+      final i = json[j];
+      final ip = '$p[$j]';
+      if (i is! Map<String, Object?>) {
+        _fail(ip, 'must be an object');
+        continue;
+      }
+      final d = i['durationSeconds'];
+      if (d is! int || d < 1 || d > _maxIntervalSeconds) {
+        _fail('$ip.durationSeconds', 'must be a whole number from 1 to 86400');
+      }
+      int? wholeOrNull(String key, int max) {
+        final v = i[key];
+        if (v == null) return null;
+        if (v is! int || v < 0 || v > max) {
+          _fail('$ip.$key', 'must be null or a whole number from 0 to $max');
+          return null;
+        }
+        return v;
+      }
+
+      out.add(
+        IntervalData(
+          durationSeconds: d is int ? d : 1,
+          distanceM: _number(i['distanceM'], '$ip.distanceM', max: 1000000),
+          speedKmh: _number(i['speedKmh'], '$ip.speedKmh'),
+          inclinePercent: _number(
+            i['inclinePercent'],
+            '$ip.inclinePercent',
+            min: -100,
+            max: 100,
+          ),
+          level: _number(i['level'], '$ip.level'),
+          heartRateBpm: wholeOrNull('heartRateBpm', NumberInput.maxValue),
+          caloriesKcal: _number(
+            i['caloriesKcal'],
+            '$ip.caloriesKcal',
+            max: 99999,
+          ),
+        ),
+      );
+    }
+    return out;
+  }
+
+  static const _maxIntervalSeconds = 24 * 60 * 60;
+
+  /// Routines (ROUT-13, version 2): never missing; names 1 to 40
+  /// characters; at least one exercise of this file, none twice.
+  List<Routine> _routines(Map<String, Object?> json, Set<String> exerciseIds) {
+    final ids = <String>{};
+    final out = <Routine>[];
+    final list = _list(json, 'routines');
+    for (var i = 0; i < list.length; i++) {
+      final o = list[i];
+      final p = 'routines[$i]';
+      final id = _id(o, p, ids);
+      final raw = o['exerciseIds'];
+      final exercises = <String>[];
+      if (raw is! List || raw.isEmpty) {
+        _fail('$p.exerciseIds', 'must list at least one exercise');
+      } else {
+        for (final x in raw) {
+          final key = x is String ? x.toLowerCase() : null;
+          if (key == null || !exerciseIds.contains(key)) {
+            _fail('$p.exerciseIds', 'must only name exercises in this file');
+          } else if (exercises.contains(key)) {
+            _fail('$p.exerciseIds', 'must not name an exercise twice');
+          } else {
+            exercises.add(key);
+          }
+        }
+      }
+      out.add(
+        Routine(
+          id: id,
+          name: _name(o, p, NameRules.routineMaxLength),
+          createdAtMillis: _time(o, 'createdAt', p).utcMillis,
+          exerciseIds: exercises,
+        ),
+      );
+    }
+    return out;
   }
 
   /// Read leniently: settings are informational on import (EXPORT_FORMAT).
@@ -524,6 +749,14 @@ class _Validator {
           ? s['draftRetentionDays']! as int
           : DraftPolicy.defaultRetentionDays,
       weekStart: pick(WeekStart.values, s['weekStart'], WeekStart.defaultValue),
+      distanceUnit: pick(
+        DistanceUnit.values,
+        s['distanceUnit'],
+        DistanceUnit.defaultValue,
+      ),
+      autoStartRestTimer: s['autoStartRestTimer'] is bool
+          ? s['autoStartRestTimer']! as bool
+          : true,
     );
   }
 }

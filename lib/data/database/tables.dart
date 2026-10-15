@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../core/units.dart';
 import '../../domain/models/models.dart';
 
 // Drift table definitions for DATA_MODEL.md. Generated row classes use a
@@ -34,6 +35,23 @@ class Exercises extends Table {
   )();
   BoolColumn get hidden => boolean().withDefault(const Constant(false))();
   IntColumn get createdAt => integer()();
+
+  // ---- schema v2 (sprint 2): added by the v1 to v2 migration, so they
+  // must stay last (ALTER TABLE ADD COLUMN appends). ----
+
+  /// Own rest time, 15..600 s; `NULL` = the Settings default (EX-14).
+  // ignore: recursive_getters
+  IntColumn get restSeconds => integer().nullable().check(
+    // ignore: recursive_getters
+    restSeconds.isBetweenValues(15, 600),
+  )();
+
+  /// Own weight unit; `NULL` = follow Settings (UNIT-10).
+  TextColumn get weightUnit => textEnum<WeightUnit>().nullable()();
+
+  /// JSON array of [CardioMetric] names in catalog order; non-null only for
+  /// cardio (CARD-2). Converted in the repository.
+  TextColumn get cardioMetrics => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -85,6 +103,113 @@ class WorkoutSets extends Table {
   @override
   List<Set<Column<Object>>> get uniqueKeys => [
     {entryId, position},
+  ];
+}
+
+/// A cardio entry's intervals (schema v2, CARD-3). An entry has sets or
+/// intervals, never both (the exercise type decides; repository rule).
+@DataClassName('CardioIntervalRow')
+@TableIndex(name: 'cardio_intervals_entry', columns: {#entryId})
+class CardioIntervals extends Table {
+  TextColumn get id => text()();
+  TextColumn get entryId =>
+      text().references(Entries, #id, onDelete: KeyAction.cascade)();
+  IntColumn get position => integer()();
+  IntColumn get durationSeconds =>
+      // ignore: recursive_getters
+      integer().check(durationSeconds.isBiggerOrEqualValue(1))();
+  RealColumn get distanceM => real().nullable()();
+  RealColumn get speedKmh => real().nullable()();
+  RealColumn get inclinePercent => real().nullable()();
+  RealColumn get level => real().nullable()();
+  IntColumn get heartRateBpm => integer().nullable()();
+  RealColumn get caloriesKcal => real().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+    {entryId, position},
+  ];
+}
+
+/// Routines (schema v2, ROUT-1).
+@DataClassName('RoutineRow')
+class Routines extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get nameKey => text().unique()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// A routine's exercises in order (schema v2).
+@DataClassName('RoutineItemRow')
+class RoutineItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get routineId =>
+      text().references(Routines, #id, onDelete: KeyAction.cascade)();
+  IntColumn get position => integer()();
+  TextColumn get exerciseId =>
+      text().references(Exercises, #id, onDelete: KeyAction.restrict)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+    {routineId, position},
+    {routineId, exerciseId},
+  ];
+}
+
+/// The active workout started from a routine (schema v2, ROUT-4). At most
+/// one row (repository rule); finished or discarded runs are deleted.
+@DataClassName('RoutineRunRow')
+class RoutineRuns extends Table {
+  TextColumn get id => text()();
+  TextColumn get routineId => text().nullable().references(
+    Routines,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  IntColumn get startedAt => integer()();
+  IntColumn get utcOffsetMinutes => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Where a run item came from (ROUT-8).
+enum RunItemSource { routine, added }
+
+/// A run's checklist items (schema v2). Done is derived, never stored.
+@DataClassName('RoutineRunItemRow')
+class RoutineRunItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get runId =>
+      text().references(RoutineRuns, #id, onDelete: KeyAction.cascade)();
+  IntColumn get position => integer()();
+  TextColumn get exerciseId =>
+      text().references(Exercises, #id, onDelete: KeyAction.restrict)();
+  TextColumn get originalExerciseId => text().nullable().references(
+    Exercises,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
+  TextColumn get source => textEnum<RunItemSource>()();
+  BoolColumn get skipped => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+    {runId, position},
+    {runId, exerciseId},
   ];
 }
 

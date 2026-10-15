@@ -7,6 +7,7 @@ import 'package:workoutlog/app/services/backup_files.dart';
 import 'package:workoutlog/core/strings.dart';
 
 import '../domain/backup_test.dart' show fixture, fixtureJson;
+import '../domain/backup_v2_test.dart' show fixtureV2;
 import '../helpers/fake_backup_files.dart';
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -125,6 +126,36 @@ void main() {
   });
 
   group('import (IO-3..7)', () {
+    testWidgets('a version 2 file previews intervals and routines; a '
+        'version 1 file shows the five drawn rows', (tester) async {
+      await openModal(tester, files: FakeBackupFiles(toPick: fixtureV2()));
+      await tapAndSettle(tester, Strings.chooseFile);
+      for (final (label, value) in [
+        (Strings.previewIntervals, '2'),
+        (Strings.previewRoutines, '1'),
+        (Strings.previewSets, '2'),
+      ]) {
+        expect(
+          find.bySemanticsLabel('$label\n$value'),
+          findsOneWidget,
+          reason: label,
+        );
+      }
+      await tapAndSettle(tester, Strings.import);
+      // 2 categories, 3 exercises, 2 sessions, 1 measurement, 1 routine.
+      expect(find.text(Strings.importDone(9, 0)), findsOneWidget);
+    });
+
+    testWidgets('a version 1 preview has no intervals or routines rows', (
+      tester,
+    ) async {
+      await openModal(tester, files: FakeBackupFiles(toPick: fixture()));
+      await tapAndSettle(tester, Strings.chooseFile);
+      expect(find.text(Strings.previewIntervals), findsNothing);
+      expect(find.text(Strings.previewRoutines), findsNothing);
+      expect(find.text(Strings.previewMeasurements), findsOneWidget);
+    });
+
     testWidgets('preview, then Import adds everything', (tester) async {
       final env = await openModal(
         tester,
@@ -206,7 +237,7 @@ void main() {
       await tapAndSettle(tester, Strings.chooseFile);
       expect(find.textContaining(Strings.notABackup), findsOneWidget);
 
-      files.toPick = jsonEncode(fixtureJson()..['schemaVersion'] = 2);
+      files.toPick = jsonEncode(fixtureJson()..['schemaVersion'] = 3);
       await tapAndSettle(tester, Strings.chooseFile);
       expect(find.textContaining(Strings.newerBackup), findsOneWidget);
 

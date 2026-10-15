@@ -44,6 +44,30 @@ Future<Map<String, List<WorkoutSet>>> loadSetsByEntry(
   return map;
 }
 
+/// Cardio intervals of [entryIds] (schema v2), grouped by entry and ordered
+/// by position.
+Future<Map<String, List<CardioInterval>>> loadIntervalsByEntry(
+  AppDatabase db,
+  List<String> entryIds,
+) async {
+  final rows = await selectInChunks(
+    entryIds,
+    (chunk) =>
+        (db.select(db.cardioIntervals)
+              ..where((i) => i.entryId.isIn(chunk))
+              ..orderBy([
+                (i) => OrderingTerm.asc(i.entryId),
+                (i) => OrderingTerm.asc(i.position),
+              ]))
+            .get(),
+  );
+  final map = <String, List<CardioInterval>>{};
+  for (final r in rows) {
+    (map[r.entryId] ??= []).add(r.toModel());
+  }
+  return map;
+}
+
 /// Wall-clock milliseconds of an entry (`performed_at + offset`), used to
 /// filter by local date (TIME-3).
 Expression<int> entryWallMillis($EntriesTable e) =>

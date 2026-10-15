@@ -27,7 +27,7 @@ Started 2026-10-13 on the owner's phone (3-button navigation), release build 0.1
 - Where: Log screen, rest timer bar
 - What: each exercise remembers its own rest time. A new exercise starts from the Settings default. Pressing − / + while the timer is **idle** saves the new time for that exercise. Adjusting a **running** countdown is a one-off. Reset and the end of a countdown (2) return to the exercise's saved time.
 - How bad: annoying
-- Status: in progress. Phase S2: the timer takes the exercise's rest time, idle −/+ sets it for that exercise and running −/+ is one-off (TIMER-3'), but the value is only kept while the app runs. Phase S5: stored on the exercise, the Edit exercise row and "Use default rest time".
+- Status: in progress. Phase S2: the timer takes the exercise's rest time, idle −/+ sets it for that exercise and running −/+ is one-off (TIMER-3'), but the value is only kept while the app runs. Phase S4: the database stores a rest time per exercise (schema v2) and backups carry it. Phase S5: wire the timer to it, the Edit exercise row and "Use default rest time".
 - Spec impact: TIMER-1, TIMER-3, TIMER-4 change ("never change the default" becomes "saved per exercise"). Needs a database change (a rest time on each exercise, schema v2 migration) and an optional field in the backup (additive, so `schemaVersion` stays 1, but EXPORT_FORMAT.md needs updating by the owner). The timer stays app-global: one countdown at a time.
 
 ## 4. Weight unit per exercise
@@ -36,7 +36,7 @@ Started 2026-10-13 on the owner's phone (3-button navigation), release build 0.1
 - What: some equipment is labelled in lb and some in kg. Each exercise can use the Settings unit (default) or its own kg / lb. Its set rows, steppers, input and graph use that unit.
 - Totals: Home's "lifted" tile, the share text and other totals across exercises stay in the Settings unit.
 - How bad: annoying
-- Status: open
+- Status: in progress. Phase S4: the database stores a weight unit per exercise (schema v2) and backups carry it. Phase S5: the New/Edit exercise control and the effective unit on every screen.
 - Spec impact: UNIT-2 and UNIT-6 (one global unit) change. Weights stay stored in kg (UNIT-1 unchanged). Needs a database change (an optional unit on each exercise; can share the schema v2 migration with 3) and an optional backup field (same as 3). Edit exercise needs a new control (not wireframed). Open detail: should body weight (Tools > Weight) keep following the Settings unit? Assumed yes.
 
 ## 5. "+" button on Exercises partly under the Android navigation buttons
