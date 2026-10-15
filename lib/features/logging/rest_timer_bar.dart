@@ -10,13 +10,20 @@ import '../../core/formatters.dart';
 import '../../core/strings.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/icon_square_button.dart';
+import 'exercise_rest_time.dart';
 import 'rest_timer_controller.dart';
 
 /// The rest timer row (wireframe 7, TIMER-2): reset, minus, `MM:SS`, plus,
 /// play/pause. It repaints a few times a second while running; the time
 /// itself always comes from `endsAt`.
+///
+/// Idle, it shows [exerciseId]'s rest time (TIMER-10), and minus/plus
+/// step that rest time (saved for the exercise, TIMER-3'). Running or
+/// paused, minus/plus change only the remaining time.
 class RestTimerBar extends ConsumerStatefulWidget {
-  const RestTimerBar({super.key});
+  const RestTimerBar({super.key, required this.exerciseId});
+
+  final String exerciseId;
 
   @override
   ConsumerState<RestTimerBar> createState() => _RestTimerBarState();
@@ -48,10 +55,28 @@ class _RestTimerBarState extends ConsumerState<RestTimerBar> {
     final t = context.tokens;
     final state = ref.watch(restTimerProvider);
     final timer = ref.read(restTimerProvider.notifier);
+    final rest = ref.watch(exerciseRestSecondsProvider(widget.exerciseId));
     final now = ref.watch(clockProvider).now().millisecondsSinceEpoch;
     final ticking = state.isTicking(now);
     _syncRepaint(ticking);
-    final time = formatMinutesSeconds(state.displaySeconds(now));
+    final time = formatMinutesSeconds(
+      state.displaySeconds(now, restSeconds: rest),
+    );
+
+    void adjust(int steps) {
+      // Read now, not at build time: the run may have ended meanwhile.
+      final current = ref.read(restTimerProvider);
+      final at = ref.read(clockProvider).now().millisecondsSinceEpoch;
+      if (current.isIdle(at)) {
+        ref.read(exerciseRestWriterProvider).adjust(widget.exerciseId, steps);
+      } else {
+        timer.adjust(steps);
+      }
+    }
+
+    void toggle() => timer.toggle(
+      restSeconds: ref.read(exerciseRestSecondsProvider(widget.exerciseId)),
+    );
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -65,7 +90,7 @@ class _RestTimerBarState extends ConsumerState<RestTimerBar> {
         IconSquareButton(
           icon: AppIcons.minus,
           semanticLabel: Strings.decreaseRestTime,
-          onPressed: () => timer.adjust(-1),
+          onPressed: () => adjust(-1),
         ),
         // Shrinks rather than overflowing on narrow phones with large text.
         Flexible(
@@ -81,19 +106,19 @@ class _RestTimerBarState extends ConsumerState<RestTimerBar> {
         IconSquareButton(
           icon: AppIcons.plus,
           semanticLabel: Strings.increaseRestTime,
-          onPressed: () => timer.adjust(1),
+          onPressed: () => adjust(1),
         ),
         Semantics(
           button: true,
           label: ticking ? Strings.pauseRestTimer : Strings.startRestTimer,
-          onTap: timer.toggle,
+          onTap: toggle,
           excludeSemantics: true,
           child: Material(
             color: t.barControl,
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
-              onTap: timer.toggle,
+              onTap: toggle,
               child: SizedBox.square(
                 dimension: AppSize.iconButton,
                 child: Center(

@@ -80,7 +80,11 @@ abstract final class TimerAlerts {
     required bool notificationsAllowed,
     required bool exactAllowed,
   }) {
-    if (!inForeground && state.isDone(nowMillis)) return const KeepAlert();
+    // Reached zero while away (still running past its end, or settled to
+    // a completed idle state, TIMER-9): the alert is due or shown.
+    if (!inForeground && state.settle(nowMillis).completed) {
+      return const KeepAlert();
+    }
     if (inForeground || !notificationsAllowed || !state.isTicking(nowMillis)) {
       return const CancelAlert();
     }

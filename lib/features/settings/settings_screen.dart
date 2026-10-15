@@ -15,6 +15,7 @@ import '../../domain/settings/app_settings.dart';
 import '../../domain/settings/theme_preference.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_icon.dart';
+import '../../shared/widgets/app_switch.dart';
 import '../../shared/widgets/icon_square_button.dart';
 import '../../shared/widgets/section_label.dart';
 import '../../shared/widgets/segmented_tabs.dart';
@@ -64,10 +65,26 @@ class SettingsScreen extends ConsumerWidget {
           _ControlCard(
             title: Strings.settingsWeight,
             hint: Strings.settingsWeightHint,
+            // Sprint 2 (wireframe 13): the distance unit for cardio
+            // (CARD-4). Saved now; used from phase S7.
+            more: [
+              (
+                title: Strings.settingsDistance,
+                hint: Strings.settingsDistanceHint,
+                child: SegmentedTabs<DistanceUnit>(
+                  segments: const [
+                    (value: DistanceUnit.km, label: Strings.unitKm),
+                    (value: DistanceUnit.mi, label: Strings.unitMi),
+                  ],
+                  selected: s.distanceUnit,
+                  onChanged: repo.setDistanceUnit,
+                ),
+              ),
+            ],
             child: SegmentedTabs<WeightUnit>(
               segments: const [
-                (value: WeightUnit.lb, label: Strings.unitPounds),
                 (value: WeightUnit.kg, label: Strings.unitKilograms),
+                (value: WeightUnit.lb, label: Strings.unitPounds),
               ],
               selected: s.weightUnit,
               onChanged: repo.setWeightUnit,
@@ -99,6 +116,17 @@ class SettingsScreen extends ConsumerWidget {
                       RestTimerLimits.step(s.restSeconds, 1),
                       repo.setRestSeconds,
                     ),
+                  ),
+                ),
+                divider(),
+                _SettingRow(
+                  title: Strings.settingsAutoStart,
+                  hint: Strings.settingsAutoStartHint,
+                  gap: AppSpace.md,
+                  trailing: AppSwitch(
+                    value: s.autoStartRestTimer,
+                    onChanged: repo.setAutoStartRestTimer,
+                    semanticLabel: Strings.settingsAutoStart,
                   ),
                 ),
                 divider(),
@@ -170,31 +198,46 @@ class SettingsScreen extends ConsumerWidget {
       next == null ? null : () => save(next);
 }
 
-/// A settings card with a title, a muted hint and a control below.
+/// A settings card with a title, a muted hint and a control below; [more]
+/// adds further sections, each after a 1 px divider with 16 above and
+/// below (the Units card, wireframe 13).
 class _ControlCard extends StatelessWidget {
   const _ControlCard({
     required this.title,
     required this.hint,
     required this.child,
+    this.more = const [],
   });
 
   final String title;
   final String hint;
   final Widget child;
+  final List<({String title, String hint, Widget child})> more;
 
   @override
   Widget build(BuildContext context) {
     final text = context.text;
+    final t = context.tokens;
+    List<Widget> section(String title, String hint, Widget child) => [
+      Text(title, style: text.rowTitle),
+      const SizedBox(height: 2),
+      Text(hint, style: text.secondary),
+      const SizedBox(height: AppSpace.md),
+      child,
+    ];
     return AppCard(
       radius: AppRadius.settingsCard,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: text.rowTitle),
-          const SizedBox(height: 2),
-          Text(hint, style: text.secondary),
-          const SizedBox(height: AppSpace.md),
-          child,
+          ...section(title, hint, child),
+          for (final m in more) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
+              child: Divider(color: t.line, height: 1),
+            ),
+            ...section(m.title, m.hint, m.child),
+          ],
         ],
       ),
     );
@@ -207,11 +250,15 @@ class _SettingRow extends StatelessWidget {
     required this.title,
     required this.hint,
     required this.trailing,
+    this.gap = AppSpace.xs,
   });
 
   final String title;
   final String hint;
   final Widget trailing;
+
+  /// Space between the texts and the control (the switch row: 12).
+  final double gap;
 
   @override
   Widget build(BuildContext context) {
@@ -232,7 +279,7 @@ class _SettingRow extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: AppSpace.xs),
+            SizedBox(width: gap),
             trailing,
           ],
         ),

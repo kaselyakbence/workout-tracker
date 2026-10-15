@@ -4,7 +4,10 @@ import 'package:workoutlog/domain/timer_alerts.dart';
 
 void main() {
   const t0 = 1000000;
-  final running = RestTimerState.idle(105).start(t0); // ends t0 + 105 s
+  final running = const RestTimerState.idle().start(
+    t0,
+    restSeconds: 105,
+  ); // ends t0 + 105 s
   const end = t0 + 105000;
 
   TimerAlertAction decide(
@@ -43,18 +46,32 @@ void main() {
 
     test('paused, reset or idle: cancel', () {
       expect(decide(running.pause(t0 + 5000)), const CancelAlert());
-      expect(decide(running.reset(105)), const CancelAlert());
-      expect(decide(RestTimerState.idle(105)), const CancelAlert());
+      expect(decide(running.reset()), const CancelAlert());
+      expect(decide(const RestTimerState.idle()), const CancelAlert());
     });
 
     test('finished in the background: keep the alert that is due', () {
       expect(decide(running, now: end), const KeepAlert());
       expect(decide(running, now: end + 60000), const KeepAlert());
+      // TIMER-9: at zero the timer settles to idle, but it remembers it
+      // completed, so the due notification is not cancelled (the Phase 7
+      // race would come back otherwise).
+      final settled = running.settle(end);
+      expect(decide(settled, now: end + 1), const KeepAlert());
+    });
+
+    test('reset or Finish (idle without a completion) cancels', () {
+      final settled = running.settle(end);
+      expect(decide(settled.reset(), now: end + 1), const CancelAlert());
     });
 
     test('back in the foreground after it finished: clear it', () {
       expect(
         decide(running, now: end + 1, foreground: true),
+        const CancelAlert(),
+      );
+      expect(
+        decide(running.settle(end), now: end + 1, foreground: true),
         const CancelAlert(),
       );
     });
@@ -65,7 +82,7 @@ void main() {
     });
 
     test('restart (Add set) schedules a fresh full run', () {
-      final again = running.restart(t0 + 60000);
+      final again = running.restart(t0 + 60000, restSeconds: 105);
       expect(
         decide(again, now: t0 + 61000),
         const ScheduleAlert(t0 + 60000 + 105000, exact: true),

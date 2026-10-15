@@ -90,6 +90,8 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await pumpApp(tester, location: Routes.settings);
+    // Sprint 2's taller Units card puts Training below the fold here.
+    await tester.scrollUntilVisible(find.text('01:45'), 200);
     expect(find.text('01:45'), findsOneWidget); // on one line, not wrapped
     expect(tester.takeException(), isNull);
   });

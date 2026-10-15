@@ -1,0 +1,246 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/router.dart';
+import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/core/units.dart';
+import 'package:workoutlog/features/logging/rest_timer_controller.dart';
+
+import '../helpers/fake_alert_sound.dart';
+import '../helpers/fake_clock.dart';
+import '../helpers/fake_timer_notifier.dart';
+import '../helpers/pump_app.dart';
+import '../helpers/test_db.dart';
+import 'home_test.dart' show seedDraft;
+import 'timer_alerts_test.dart' show background, foreground;
+
+typedef Env = ({
+  TestRepos r,
+  FakeClock clock,
+  FakeAlertSound sound,
+  FakeTimerNotifier notifier,
+  ProviderContainer container,
+  String squat,
+  String bench,
+});
+
+/// Squat's Log screen (steppers at 5 reps); Bench Press exists too.
+Future<Env> open(
+  WidgetTester tester, {
+  bool autoStart = true,
+  bool benchDraft = false,
+}) async {
+  useTallView(tester);
+  final clock = FakeClock(DateTime(2026, 10, 12, 17));
+  final r = TestRepos.over(openTestDb(), clock);
+  final ids = (await tester.runAsync(() async {
+    final squat = await r.exercises.create(name: 'Squat');
+    final bench = benchDraft
+        ? (await seedDraft(r, DateTime(2026, 10, 12, 16))).entry.exerciseId
+        : (await r.exercises.create(name: 'Bench Press')).id;
+    await r.settings.setAutoStartRestTimer(autoStart);
+    return (squat: squat.id, bench: bench);
+  }))!;
+  final sound = FakeAlertSound();
+  final notifier = FakeTimerNotifier();
+  final container = await pumpApp(
+    tester,
+    db: r.db,
+    clock: clock,
+    sound: sound,
+    notifier: notifier,
+    location: Routes.exercise(ids.squat),
+  );
+  await settle(tester);
+  for (var i = 0; i < 5; i++) {
+    await tester.tap(find.bySemanticsLabel(Strings.increaseReps));
+  }
+  await tester.pump();
+  return (
+    r: r,
+    clock: clock,
+    sound: sound,
+    notifier: notifier,
+    container: container,
+    squat: ids.squat,
+    bench: ids.bench,
+  );
+}
+
+Future<void> addSet(WidgetTester tester) async {
+  await tester.tap(find.text(Strings.addSet));
+  await settle(tester);
+}
+
+Future<void> wait(WidgetTester tester, Env env, int seconds) async {
+  env.clock.advance(Duration(seconds: seconds));
+  await tester.pump(Duration(seconds: seconds));
+}
+
+Future<void> goTo(WidgetTester tester, Env env, String location) async {
+  env.container.read(routerProvider).go(location);
+  await settle(tester);
+}
+
+void stop(Env env) => env.container.read(restTimerProvider.notifier).reset();
+
+int nowMs(Env env) => env.clock.now().millisecondsSinceEpoch;
+
+void main() {
+  group('TIMER-9, TIMER-10: idle after zero shows the rest time', () {
+    testWidgets('the bar never stays at 00:00 (N2)', (tester) async {
+      final env = await open(tester);
+      await addSet(tester);
+      expect(find.text('01:45'), findsOneWidget);
+      await wait(tester, env, 50);
+      expect(find.text('00:55'), findsOneWidget);
+      await wait(tester, env, 56);
+      expect(env.sound.plays, 1);
+      expect(find.text('00:00'), findsNothing);
+      expect(find.text('01:45'), findsOneWidget);
+      final state = env.container.read(restTimerProvider);
+      expect(state.isIdle(nowMs(env)), isTrue);
+    });
+
+    testWidgets('another exercise opens at its rest time, not 00:00 (N11)', (
+      tester,
+    ) async {
+      final env = await open(tester);
+      await addSet(tester);
+      await wait(tester, env, 106);
+      await goTo(tester, env, Routes.exercise(env.bench));
+      expect(find.text('00:00'), findsNothing);
+      expect(find.text('01:45'), findsOneWidget);
+    });
+
+    testWidgets('a running timer shows on every exercise (one global timer)', (
+      tester,
+    ) async {
+      final env = await open(tester);
+      await addSet(tester);
+      await wait(tester, env, 45);
+      await goTo(tester, env, Routes.exercise(env.bench));
+      expect(find.text('01:00'), findsOneWidget);
+      stop(env);
+    });
+  });
+
+  group('TIMER-3\': minus and plus', () {
+    testWidgets('idle: saved as this exercise\'s rest time (EX-14)', (
+      tester,
+    ) async {
+      final env = await open(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.increaseRestTime));
+      await tester.pump();
+      expect(find.text('02:00'), findsOneWidget);
+      // The next run uses it.
+      await addSet(tester);
+      expect(
+        env.container.read(restTimerProvider).endsAtMillis,
+        nowMs(env) + 120000,
+      );
+      stop(env);
+      await tester.pump();
+      // Other exercises keep the Settings default.
+      await goTo(tester, env, Routes.exercise(env.bench));
+      expect(find.text('01:45'), findsOneWidget);
+      await goTo(tester, env, Routes.exercise(env.squat));
+      expect(find.text('02:00'), findsOneWidget);
+    });
+
+    testWidgets('running: one-off, the rest time is unchanged', (tester) async {
+      final env = await open(tester);
+      await addSet(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.increaseRestTime));
+      await tester.pump();
+      expect(find.text('02:00'), findsOneWidget);
+      await wait(tester, env, 121);
+      // Back to idle at the exercise's rest time, which never changed.
+      expect(find.text('01:45'), findsOneWidget);
+    });
+  });
+
+  testWidgets('auto-start off: Add set leaves the timer alone (TIMER-1\', '
+      'N10)', (tester) async {
+    final env = await open(tester, autoStart: false);
+    await addSet(tester);
+    expect(find.text(Strings.setCount(1)), findsOneWidget);
+    expect(env.container.read(restTimerProvider).isIdle(nowMs(env)), isTrue);
+    // Play still starts it.
+    await tester.tap(find.bySemanticsLabel(Strings.startRestTimer));
+    await tester.pump();
+    expect(env.container.read(restTimerProvider).isTicking(nowMs(env)), isTrue);
+    stop(env);
+  });
+
+  testWidgets('Finish exercise stops the timer (TIMER-11, N13)', (
+    tester,
+  ) async {
+    final env = await open(tester);
+    await addSet(tester);
+    expect(env.container.read(restTimerProvider).isTicking(nowMs(env)), isTrue);
+    await tester.tap(find.text(Strings.finishExercise));
+    await settle(tester);
+    final state = env.container.read(restTimerProvider);
+    expect(state.isIdle(nowMs(env)), isTrue);
+    expect(state.completed, isFalse);
+  });
+
+  testWidgets('Save as finished from the Unfinished sheet leaves the timer '
+      'running (TIMER-11)', (tester) async {
+    final env = await open(tester, benchDraft: true);
+    await addSet(tester);
+    await goTo(tester, env, Routes.home);
+    await tester.tap(find.text(Strings.draftBannerTitle('Bench Press')));
+    await settle(tester);
+    await tester.tap(find.text(Strings.saveAsFinished));
+    await settle(tester);
+    expect(env.container.read(restTimerProvider).isTicking(nowMs(env)), isTrue);
+    stop(env);
+  });
+
+  testWidgets('reaching zero in the background keeps the due alert, and '
+      'coming back clears it (TIMER-6, TIMER-9)', (tester) async {
+    final env = await open(tester);
+    await addSet(tester);
+    await background(tester);
+    expect(env.notifier.log.last, startsWith('schedule('));
+    await wait(tester, env, 106);
+    // The timer settled to idle in the background: no cancel raced the
+    // due notification.
+    expect(env.container.read(restTimerProvider).completed, isTrue);
+    expect(env.notifier.log.last, startsWith('schedule('));
+    await foreground(tester);
+    expect(env.notifier.log.last, 'cancel');
+    expect(find.text('01:45'), findsOneWidget);
+  });
+
+  group('Settings (SET-9, CARD-4)', () {
+    testWidgets('"Start timer after each set" saves the setting', (
+      tester,
+    ) async {
+      final env = await open(tester);
+      await goTo(tester, env, Routes.settings);
+      expect(find.text(Strings.settingsAutoStart), findsOneWidget);
+      expect(find.text(Strings.settingsAutoStartHint), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(Strings.settingsAutoStart));
+      await settle(tester);
+      var saved = await db(tester, env.r.settings.load);
+      expect(saved.autoStartRestTimer, isFalse);
+      await tester.tap(find.bySemanticsLabel(Strings.settingsAutoStart));
+      await settle(tester);
+      saved = await db(tester, env.r.settings.load);
+      expect(saved.autoStartRestTimer, isTrue);
+    });
+
+    testWidgets('"Distance and speed" saves the unit', (tester) async {
+      final env = await open(tester);
+      await goTo(tester, env, Routes.settings);
+      expect(find.text(Strings.settingsDistance), findsOneWidget);
+      await tester.tap(find.text(Strings.unitMi));
+      await settle(tester);
+      final saved = await db(tester, env.r.settings.load);
+      expect(saved.distanceUnit, DistanceUnit.mi);
+    });
+  });
+}

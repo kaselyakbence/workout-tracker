@@ -23,6 +23,7 @@ import 'package:workoutlog/features/tools/history_all/history_all_screen.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_card.dart';
+import 'package:workoutlog/shared/widgets/app_switch.dart';
 import 'package:workoutlog/shared/widgets/bottom_action_bar.dart';
 import 'package:workoutlog/shared/widgets/dashed_button.dart';
 import 'package:workoutlog/shared/widgets/date_range_chips.dart';
@@ -113,11 +114,19 @@ void main() {
     _at(tester, find.text('APPEARANCE'), top: 74);
     _at(tester, cards.at(0), top: 98.4, height: 139.6);
     _at(tester, find.text('UNITS'), top: 258);
-    _at(tester, cards.at(1), top: 282.4, height: 157.4);
-    _at(tester, find.text('TRAINING'), top: 459.8);
-    _at(tester, cards.at(2), top: 484.2, height: 204);
-    _at(tester, find.text('DATA'), top: 708.2);
-    _at(tester, cards.at(3), top: 732.6, height: 123);
+    // Sprint 2 (wireframe 13): Units gains "Distance and speed" after a
+    // 1 px divider with 16 above and below; Training gains the switch row.
+    _at(tester, cards.at(1), top: 282.4, height: 296);
+    _at(tester, find.text('TRAINING'), top: 598.4);
+    _at(tester, cards.at(2), top: 622.8, height: 269);
+    final switchRow = find.ancestor(
+      of: find.text(Strings.settingsAutoStart),
+      matching: find.byType(ConstrainedBox),
+    );
+    _at(tester, switchRow.first, top: 692.8, height: 64);
+    expect(tester.getSize(find.byType(AppSwitch)), const Size(56, 44));
+    _at(tester, find.text('DATA'), top: 911.8);
+    _at(tester, cards.at(3), top: 936.2, height: 123);
   });
 
   testWidgets('Exercises (3)', (tester) async {

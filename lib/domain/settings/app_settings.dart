@@ -24,6 +24,11 @@ abstract final class RestTimerLimits {
     return next < minSeconds || next > maxSeconds ? null : next;
   }
 
+  /// Idle minus/plus on the rest timer (TIMER-3', EX-14): the rest time
+  /// [steps] × 15 s further, kept within 0:15..10:00 on the 15 s grid.
+  static int adjust(int seconds, int steps) =>
+      normalize(seconds + steps * stepSeconds);
+
   /// Clamps to the range and snaps to the 15 s grid.
   static int normalize(int seconds) {
     final clamped = seconds.clamp(minSeconds, maxSeconds);
@@ -39,6 +44,8 @@ final class AppSettings {
     this.restSeconds = RestTimerLimits.defaultSeconds,
     this.draftRetentionDays = DraftPolicy.defaultRetentionDays,
     this.weekStart = WeekStart.defaultValue,
+    this.autoStartRestTimer = true,
+    this.distanceUnit = DistanceUnit.defaultValue,
   });
 
   final ThemePreference theme;
@@ -46,6 +53,12 @@ final class AppSettings {
   final int restSeconds;
   final int draftRetentionDays;
   final WeekStart weekStart;
+
+  /// Add set starts the rest timer (TIMER-1', SET-9). Default on.
+  final bool autoStartRestTimer;
+
+  /// Distances and speeds for cardio (CARD-4). Default km.
+  final DistanceUnit distanceUnit;
 
   static const defaults = AppSettings();
 
@@ -55,12 +68,16 @@ final class AppSettings {
     int? restSeconds,
     int? draftRetentionDays,
     WeekStart? weekStart,
+    bool? autoStartRestTimer,
+    DistanceUnit? distanceUnit,
   }) => AppSettings(
     theme: theme ?? this.theme,
     weightUnit: weightUnit ?? this.weightUnit,
     restSeconds: restSeconds ?? this.restSeconds,
     draftRetentionDays: draftRetentionDays ?? this.draftRetentionDays,
     weekStart: weekStart ?? this.weekStart,
+    autoStartRestTimer: autoStartRestTimer ?? this.autoStartRestTimer,
+    distanceUnit: distanceUnit ?? this.distanceUnit,
   );
 
   @override
@@ -70,7 +87,9 @@ final class AppSettings {
       other.weightUnit == weightUnit &&
       other.restSeconds == restSeconds &&
       other.draftRetentionDays == draftRetentionDays &&
-      other.weekStart == weekStart;
+      other.weekStart == weekStart &&
+      other.autoStartRestTimer == autoStartRestTimer &&
+      other.distanceUnit == distanceUnit;
 
   @override
   int get hashCode => Object.hash(
@@ -79,5 +98,7 @@ final class AppSettings {
     restSeconds,
     draftRetentionDays,
     weekStart,
+    autoStartRestTimer,
+    distanceUnit,
   );
 }

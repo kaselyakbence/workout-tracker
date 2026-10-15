@@ -24,6 +24,7 @@ import '../../shared/widgets/notes_field.dart';
 import '../../shared/widgets/number_entry_dialog.dart';
 import '../../shared/widgets/set_row.dart';
 import '../../shared/widgets/stepper_card.dart';
+import 'exercise_rest_time.dart';
 import 'log_providers.dart';
 import 'rest_timer_bar.dart';
 import 'rest_timer_controller.dart';
@@ -162,7 +163,14 @@ class _LogTabState extends ConsumerState<LogTab> {
           performedAt: draft?.entry.performedAt ?? _pendingAt,
           notes: _notes.text,
         );
-    ref.read(restTimerProvider.notifier).restart();
+    // TIMER-1': only when "Start timer after each set" is on (SET-9).
+    if (ref.read(currentSettingsProvider).autoStartRestTimer) {
+      ref
+          .read(restTimerProvider.notifier)
+          .restart(
+            restSeconds: ref.read(exerciseRestSecondsProvider(_exerciseId)),
+          );
+    }
   }
 
   void _onNotesChanged(EntryDetail? draft) {
@@ -366,7 +374,7 @@ class LogBottomBar extends ConsumerWidget {
       bottom: 20,
       children: [
         const _AlertHint(),
-        const RestTimerBar(),
+        RestTimerBar(exerciseId: exerciseId),
         const SizedBox(height: AppSpace.sm),
         AppButton(
           kind: AppButtonKind.accentOutline,
@@ -376,6 +384,8 @@ class LogBottomBar extends ConsumerWidget {
                   await ref
                       .read(entryRepositoryProvider)
                       .finishDraft(draft.entry.id);
+                  // TIMER-11: Finish exercise stops the timer (N13).
+                  ref.read(restTimerProvider.notifier).reset();
                   if (context.mounted) context.go(Routes.home);
                 }
               : null,

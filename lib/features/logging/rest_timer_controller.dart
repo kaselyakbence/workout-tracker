@@ -5,13 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../app/services/alert_sound.dart';
 import '../../app/services/timer_alerts_watcher.dart';
-import '../../data/providers.dart';
 import '../../domain/rest_timer.dart';
 
 /// The app-global rest timer (TIMER-5): one instance for the whole app, so
 /// it keeps running when the Log screen is left. State is a
 /// [RestTimerState] (endsAt-based); this controller only adds the side
-/// effects: the completion sound and Settings-default updates.
+/// effect at zero: the completion sound, then idle (TIMER-9).
+///
+/// The rest time to start with is the open exercise's (TIMER-10), so the
+/// callers pass it in (`exerciseRestSecondsProvider`).
 ///
 /// (React analogy: a context-level store with an effect that fires at
 /// `endsAt`.)
@@ -27,26 +29,26 @@ class RestTimerController extends Notifier<RestTimerState> {
   @override
   RestTimerState build() {
     ref.onDispose(() => _doneTimer?.cancel());
-    // A new Settings default applies while the timer is idle and untouched.
-    ref.listen(
-      currentSettingsProvider.select((s) => s.restSeconds),
-      (_, seconds) => _set(state.withDefault(seconds)),
-    );
-    return RestTimerState.idle(ref.read(currentSettingsProvider).restSeconds);
+    return const RestTimerState.idle();
   }
 
-  int get _defaultSeconds => ref.read(currentSettingsProvider).restSeconds;
-
   /// Play / pause button.
-  void toggle() =>
-      _set(state.isTicking(_now) ? state.pause(_now) : state.start(_now));
+  void toggle({required int restSeconds}) => _set(
+    state.isTicking(_now)
+        ? state.pause(_now)
+        : state.start(_now, restSeconds: restSeconds),
+  );
 
-  /// Called by Add set (TIMER-1).
-  void restart() => _set(state.restart(_now));
+  /// Add set, when auto-start is on (TIMER-1').
+  void restart({required int restSeconds}) =>
+      _set(state.restart(_now, restSeconds: restSeconds));
 
+  /// Minus/plus on a running or paused timer: one-off (TIMER-3'). Idle
+  /// minus/plus changes the exercise's rest time instead.
   void adjust(int steps) => _set(state.adjust(steps, _now));
 
-  void reset() => _set(state.reset(_defaultSeconds));
+  /// Reset (TIMER-4') and Finish exercise (TIMER-11).
+  void reset() => _set(state.reset());
 
   void _set(RestTimerState next) {
     state = next;
@@ -65,9 +67,9 @@ class RestTimerController extends Notifier<RestTimerState> {
       if (!ref.read(timerAlertStatusProvider).pending) {
         unawaited(ref.read(alertSoundProvider).play());
       }
-      // Re-emit so listeners repaint the finished (00:00) state.
-      state = state;
-      ref.notifyListeners();
+      // Back to idle, remembering that it completed (TIMER-9), so a due
+      // background alert is kept (TimerAlerts.decide).
+      state = RestTimerState.idle(completedAtMillis: endsAt);
     });
   }
 }

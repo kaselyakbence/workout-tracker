@@ -9,6 +9,15 @@ enum WeightUnit {
   static const defaultValue = WeightUnit.kg;
 }
 
+/// Display unit for cardio distances and speeds (CARD-4): `km` shows km
+/// and km/h, `mi` shows mi and mph. Stored values stay metric.
+enum DistanceUnit {
+  km,
+  mi;
+
+  static const defaultValue = DistanceUnit.km;
+}
+
 /// Display unit for lengths, derived from the weight unit (UNIT-8).
 enum LengthUnit { cm, inch }
 

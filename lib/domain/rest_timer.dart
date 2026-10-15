@@ -2,103 +2,107 @@ import 'settings/app_settings.dart';
 
 enum RestTimerStatus { idle, running, paused }
 
-/// The rest timer as an immutable value (PRODUCT_SPEC TIMER-1..5).
+/// The rest timer as an immutable value (PRODUCT_SPEC TIMER-1' to TIMER-11).
 ///
 /// Time is never counted down by a ticker: a running timer stores only
 /// `endsAt`, and the remaining time is derived from "now". So it stays
 /// right after the app was in the background or the screen was left.
 /// All methods take `nowMillis` from the injected Clock.
+///
+/// Sprint 2: the timer no longer holds a duration of its own. While idle
+/// it shows the **rest time of the open exercise** (TIMER-10), which the
+/// caller passes in; starting takes that rest time too. There is no
+/// "done" state: a run that reaches zero reads as idle (TIMER-9), and
+/// [settle] turns it into an idle state that remembers it **completed**,
+/// so a background alert that is due is kept (TimerAlerts.decide).
 final class RestTimerState {
+  const RestTimerState.idle({this.completedAtMillis})
+    : status = RestTimerStatus.idle,
+      endsAtMillis = null,
+      pausedRemainingMs = null;
+
   const RestTimerState._({
     required this.status,
-    required this.durationMs,
-    required this.customized,
     this.endsAtMillis,
     this.pausedRemainingMs,
-  });
-
-  /// Idle with the Settings default (TIMER-1, TIMER-4).
-  factory RestTimerState.idle(int defaultSeconds) => RestTimerState._(
-    status: RestTimerStatus.idle,
-    durationMs: RestTimerLimits.normalize(defaultSeconds) * 1000,
-    customized: false,
-  );
+  }) : completedAtMillis = null;
 
   static const _minMs = RestTimerLimits.minSeconds * 1000;
   static const _maxMs = RestTimerLimits.maxSeconds * 1000;
   static const _stepMs = RestTimerLimits.stepSeconds * 1000;
 
   final RestTimerStatus status;
-
-  /// The length used for the next start.
-  final int durationMs;
-
-  /// The duration was changed with minus/plus, so a new Settings default
-  /// no longer replaces it until Reset.
-  final bool customized;
   final int? endsAtMillis;
   final int? pausedRemainingMs;
 
-  RestTimerState _copy({
-    RestTimerStatus? status,
-    int? durationMs,
-    bool? customized,
-    int? endsAtMillis,
-    int? pausedRemainingMs,
-  }) => RestTimerState._(
-    status: status ?? this.status,
-    durationMs: durationMs ?? this.durationMs,
-    customized: customized ?? this.customized,
-    endsAtMillis: endsAtMillis,
-    pausedRemainingMs: pausedRemainingMs,
-  );
+  /// Set on an idle timer that got there by reaching zero (TIMER-9), not
+  /// by Reset or Finish: when its run ended.
+  final int? completedAtMillis;
 
-  /// Milliseconds left: the full duration when idle, 0 once done.
-  int remainingMs(int nowMillis) => switch (status) {
-    RestTimerStatus.idle => durationMs,
-    RestTimerStatus.paused => pausedRemainingMs!,
-    RestTimerStatus.running =>
-      endsAtMillis! - nowMillis > 0 ? endsAtMillis! - nowMillis : 0,
-  };
+  /// Idle because the last run reached zero.
+  bool get completed =>
+      status == RestTimerStatus.idle && completedAtMillis != null;
 
-  /// Whole seconds to show, rounded up (so it reads 00:01 until it ends).
-  int displaySeconds(int nowMillis) => (remainingMs(nowMillis) + 999) ~/ 1000;
+  /// A run whose end has passed becomes idle (TIMER-9). Everything else is
+  /// returned unchanged.
+  RestTimerState settle(int nowMillis) =>
+      status == RestTimerStatus.running && nowMillis >= endsAtMillis!
+      ? RestTimerState.idle(completedAtMillis: endsAtMillis)
+      : this;
 
-  /// Running and reached zero.
-  bool isDone(int nowMillis) =>
-      status == RestTimerStatus.running && nowMillis >= endsAtMillis!;
-
-  /// Counting down right now (not paused, idle or done).
+  /// Counting down right now (not paused or idle).
   bool isTicking(int nowMillis) =>
       status == RestTimerStatus.running && nowMillis < endsAtMillis!;
 
-  /// Play: resume a paused timer, otherwise start a fresh run.
-  RestTimerState start(int nowMillis) => switch (status) {
-    RestTimerStatus.paused => _copy(
-      status: RestTimerStatus.running,
-      endsAtMillis: nowMillis + pausedRemainingMs!,
-    ),
-    _ => restart(nowMillis),
-  };
+  /// Idle, including a run that has reached zero.
+  bool isIdle(int nowMillis) =>
+      settle(nowMillis).status == RestTimerStatus.idle;
 
-  /// A fresh run with the current duration (TIMER-1: every Add set).
-  RestTimerState restart(int nowMillis) => _copy(
-    status: RestTimerStatus.running,
-    endsAtMillis: nowMillis + durationMs,
-  );
+  /// Whole seconds to show, rounded up (so it reads 00:01 until it ends).
+  /// Idle shows [restSeconds], the open exercise's rest time (TIMER-10),
+  /// so the bar never stays at 00:00 (TIMER-9).
+  int displaySeconds(int nowMillis, {required int restSeconds}) {
+    final t = settle(nowMillis);
+    return switch (t.status) {
+      RestTimerStatus.idle => restSeconds,
+      RestTimerStatus.paused => (t.pausedRemainingMs! + 999) ~/ 1000,
+      RestTimerStatus.running => (t.endsAtMillis! - nowMillis + 999) ~/ 1000,
+    };
+  }
+
+  /// Play: resume a paused timer, otherwise start a run of [restSeconds].
+  RestTimerState start(int nowMillis, {required int restSeconds}) =>
+      switch (settle(nowMillis).status) {
+        RestTimerStatus.paused => RestTimerState._(
+          status: RestTimerStatus.running,
+          endsAtMillis: nowMillis + pausedRemainingMs!,
+        ),
+        _ => restart(nowMillis, restSeconds: restSeconds),
+      };
+
+  /// A fresh run of [restSeconds] (TIMER-1': Add set, when auto-start is
+  /// on).
+  RestTimerState restart(int nowMillis, {required int restSeconds}) =>
+      RestTimerState._(
+        status: RestTimerStatus.running,
+        endsAtMillis: nowMillis + RestTimerLimits.normalize(restSeconds) * 1000,
+      );
 
   RestTimerState pause(int nowMillis) => isTicking(nowMillis)
-      ? _copy(
+      ? RestTimerState._(
           status: RestTimerStatus.paused,
-          pausedRemainingMs: remainingMs(nowMillis),
+          pausedRemainingMs: endsAtMillis! - nowMillis,
         )
       : this;
 
-  /// Minus/plus by 15 s (TIMER-3): changes the remaining time when running
-  /// or paused, otherwise the duration of the next start. Limits are
-  /// 0:15..10:00, but a step never moves the value the wrong way (minus
-  /// on 0:10 left stays 0:10).
+  /// Minus/plus by 15 s on a running or paused timer: a one-off change of
+  /// the remaining time (TIMER-3'). Limits are 0:15..10:00, but a step
+  /// never moves the value the wrong way (minus on 0:10 left stays 0:10).
+  /// An idle timer is unchanged: idle −/+ steps the exercise's rest time
+  /// instead ([RestTimerLimits.adjust], saved by the caller).
   RestTimerState adjust(int steps, int nowMillis) {
+    final t = settle(nowMillis);
+    if (t.status == RestTimerStatus.idle) return t;
     int stepped(int value) {
       final next = value + steps * _stepMs;
       if (steps < 0) {
@@ -107,26 +111,18 @@ final class RestTimerState {
       return next > _maxMs ? (value > _maxMs ? value : _maxMs) : next;
     }
 
-    if (isDone(nowMillis) || status == RestTimerStatus.idle) {
-      return _copy(
-        status: RestTimerStatus.idle,
-        durationMs: stepped(durationMs),
-        customized: true,
-      );
-    }
-    final remaining = stepped(remainingMs(nowMillis));
-    return status == RestTimerStatus.paused
-        ? _copy(pausedRemainingMs: remaining)
-        : _copy(endsAtMillis: nowMillis + remaining);
+    return t.status == RestTimerStatus.paused
+        ? RestTimerState._(
+            status: RestTimerStatus.paused,
+            pausedRemainingMs: stepped(t.pausedRemainingMs!),
+          )
+        : RestTimerState._(
+            status: RestTimerStatus.running,
+            endsAtMillis: nowMillis + stepped(t.endsAtMillis! - nowMillis),
+          );
   }
 
-  /// Stop and go back to the Settings default (TIMER-4).
-  RestTimerState reset(int defaultSeconds) =>
-      RestTimerState.idle(defaultSeconds);
-
-  /// Follow a changed Settings default while idle and not customized.
-  RestTimerState withDefault(int defaultSeconds) =>
-      status == RestTimerStatus.idle && !customized
-      ? RestTimerState.idle(defaultSeconds)
-      : this;
+  /// Stop and go idle (TIMER-4', and Finish exercise, TIMER-11). Idle then
+  /// shows the open exercise's rest time; nothing saved changes.
+  RestTimerState reset() => const RestTimerState.idle();
 }

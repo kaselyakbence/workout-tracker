@@ -148,6 +148,10 @@ void main() {
       await _shot(tester, '13-settings-$th');
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
       await _shot(tester, '13b-settings-bottom-$th');
+      // The switch's off state (wireframe 13's toggle).
+      await tester.tap(find.bySemanticsLabel(Strings.settingsAutoStart));
+      await tester.pumpAndSettle();
+      await _shot(tester, '13c-settings-autostart-off-$th');
     });
 
     testWidgets('hidden items ($th)', skip: skip != null, (tester) async {

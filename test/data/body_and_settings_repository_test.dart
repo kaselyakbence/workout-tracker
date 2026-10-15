@@ -162,6 +162,33 @@ void main() {
       expect(await r.settings.load(), AppSettings.defaults);
     });
 
+    test(
+      'sprint 2 keys: auto-start (SET-9) and distance unit (CARD-4)',
+      () async {
+        final d = await r.settings.load();
+        expect(d.autoStartRestTimer, isTrue);
+        expect(d.distanceUnit, DistanceUnit.km);
+        await r.settings.setAutoStartRestTimer(false);
+        await r.settings.setDistanceUnit(DistanceUnit.mi);
+        final s = await r.settings.load();
+        expect(s.autoStartRestTimer, isFalse);
+        expect(s.distanceUnit, DistanceUnit.mi);
+        // Unchanged otherwise.
+        expect(
+          s.copyWith(autoStartRestTimer: true, distanceUnit: DistanceUnit.km),
+          AppSettings.defaults,
+        );
+      },
+    );
+
+    test('sprint 2 keys: garbage falls back to the defaults', () async {
+      await r.db.customStatement(
+        'INSERT INTO settings (key, value) VALUES '
+        "('autoStartRestTimer', 'maybe'), ('distanceUnit', 'furlong')",
+      );
+      expect(await r.settings.load(), AppSettings.defaults);
+    });
+
     test('watch emits changes', () async {
       final units = r.settings.watch().map((s) => s.weightUnit);
       final expectation = expectLater(

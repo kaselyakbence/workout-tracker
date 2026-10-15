@@ -68,15 +68,20 @@ abstract final class Strings {
   static const settingsUnits = 'Units';
   static const settingsWeight = 'Weight';
   static const settingsWeightHint =
-      'Used for lifts and body weight. Saved entries keep their values; '
-      'only the display changes.';
+      'Default for lifts and body weight. An exercise can use its own unit.';
   static const unitPounds = 'Pounds (lb)';
   static const unitKilograms = 'Kilograms (kg)';
+  static const settingsDistance = 'Distance and speed';
+  static const settingsDistanceHint = 'Used by cardio exercises.';
+  static const unitKm = 'km and km/h';
+  static const unitMi = 'mi and mph';
   static const settingsTraining = 'Training';
   static const settingsRestTimer = 'Rest timer';
   static const settingsRestTimerHint = 'Default length';
   static const settingsRestDecrease = 'Decrease default rest time';
   static const settingsRestIncrease = 'Increase default rest time';
+  static const settingsAutoStart = 'Start timer after each set';
+  static const settingsAutoStartHint = 'Add set starts the rest timer';
   static const settingsUnfinished = 'Unfinished sets';
   static const settingsUnfinishedHint = 'Auto-removed after';
   static const settingsFewerDays = 'Fewer days';

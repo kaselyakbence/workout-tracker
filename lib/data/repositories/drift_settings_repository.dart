@@ -17,6 +17,8 @@ final class DriftSettingsRepository implements SettingsRepository {
   static const _restSeconds = 'restSeconds';
   static const _draftRetentionDays = 'draftRetentionDays';
   static const _weekStart = 'weekStart';
+  static const _autoStartRestTimer = 'autoStartRestTimer';
+  static const _distanceUnit = 'distanceUnit';
 
   static T _enum<T extends Enum>(List<T> values, String? raw, T fallback) {
     for (final v in values) {
@@ -39,6 +41,16 @@ final class DriftSettingsRepository implements SettingsRepository {
           ? d.draftRetentionDays
           : DraftPolicy.clampRetentionDays(retention),
       weekStart: _enum(WeekStart.values, m[_weekStart], d.weekStart),
+      autoStartRestTimer: switch (m[_autoStartRestTimer]) {
+        'true' => true,
+        'false' => false,
+        _ => d.autoStartRestTimer,
+      },
+      distanceUnit: _enum(
+        DistanceUnit.values,
+        m[_distanceUnit],
+        d.distanceUnit,
+      ),
     );
   }
 
@@ -72,4 +84,12 @@ final class DriftSettingsRepository implements SettingsRepository {
 
   @override
   Future<void> setWeekStart(WeekStart value) => _put(_weekStart, value.name);
+
+  @override
+  Future<void> setAutoStartRestTimer(bool value) =>
+      _put(_autoStartRestTimer, '$value');
+
+  @override
+  Future<void> setDistanceUnit(DistanceUnit value) =>
+      _put(_distanceUnit, value.name);
 }

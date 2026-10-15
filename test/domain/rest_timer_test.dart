@@ -1,107 +1,144 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/domain/rest_timer.dart';
+import 'package:workoutlog/domain/settings/app_settings.dart';
 
 const s = 1000;
 
 void main() {
-  final idle = RestTimerState.idle(105);
+  const idle = RestTimerState.idle();
+  const rest = 105; // the open exercise's rest time (TIMER-10)
 
-  group('RestTimerState (TIMER-1..5)', () {
-    test('idle shows the default duration', () {
+  group('RestTimerState (TIMER-1\', 2, 3\', 4\', 5, 9, 10)', () {
+    test('idle shows the open exercise\'s rest time (TIMER-10)', () {
       expect(idle.status, RestTimerStatus.idle);
-      expect(idle.displaySeconds(0), 105);
+      expect(idle.displaySeconds(0, restSeconds: rest), 105);
+      expect(idle.displaySeconds(0, restSeconds: 120), 120);
       expect(idle.isTicking(0), isFalse);
+      expect(idle.isIdle(0), isTrue);
     });
 
     test('remaining time is derived from endsAt, not ticked', () {
-      final t = idle.start(1000 * s);
+      final t = idle.start(1000 * s, restSeconds: rest);
       expect(t.endsAtMillis, 1105 * s);
-      expect(t.displaySeconds(1000 * s), 105);
-      expect(t.displaySeconds(1050 * s), 55);
-      expect(t.displaySeconds(1104 * s + 1), 1); // rounds up
-      expect(t.isDone(1105 * s), isTrue);
-      expect(t.displaySeconds(2000 * s), 0); // never negative
-      expect(t.isTicking(1105 * s), isFalse);
+      expect(t.displaySeconds(1000 * s, restSeconds: 60), 105);
+      expect(t.displaySeconds(1050 * s, restSeconds: 60), 55);
+      expect(t.displaySeconds(1104 * s + 1, restSeconds: 60), 1); // rounds up
+      expect(t.isTicking(1104 * s), isTrue);
+    });
+
+    group('reaching zero returns to idle (TIMER-9)', () {
+      final run = idle.start(0, restSeconds: rest);
+
+      test('a run past its end reads as idle, showing the rest time', () {
+        expect(run.isTicking(105 * s), isFalse);
+        expect(run.isIdle(105 * s), isTrue);
+        // Never 00:00: the bar shows the rest time again (N2, N11).
+        expect(run.displaySeconds(105 * s, restSeconds: 120), 120);
+        expect(run.displaySeconds(999 * s, restSeconds: 90), 90);
+      });
+
+      test('settle records that it completed (not reset)', () {
+        final done = run.settle(105 * s);
+        expect(done.status, RestTimerStatus.idle);
+        expect(done.completedAtMillis, 105 * s);
+        expect(done.completed, isTrue);
+        expect(run.settle(50 * s), same(run)); // still running
+        expect(idle.settle(0), same(idle));
+      });
+
+      test('play after it ended starts a fresh run', () {
+        final again = run.start(200 * s, restSeconds: 60);
+        expect(again.isTicking(200 * s), isTrue);
+        expect(again.endsAtMillis, 260 * s);
+        expect(again.completedAtMillis, isNull);
+      });
+
+      test('pause after it ended does nothing', () {
+        expect(run.pause(200 * s).isIdle(200 * s), isTrue);
+      });
     });
 
     test('pause keeps the remaining time; play resumes it', () {
-      final paused = idle.start(0).pause(40 * s);
+      final paused = idle.start(0, restSeconds: rest).pause(40 * s);
       expect(paused.status, RestTimerStatus.paused);
-      expect(paused.displaySeconds(500 * s), 65);
-      final resumed = paused.start(500 * s);
+      expect(paused.displaySeconds(500 * s, restSeconds: 30), 65);
+      expect(paused.isIdle(500 * s), isFalse);
+      final resumed = paused.start(500 * s, restSeconds: 30);
       expect(resumed.endsAtMillis, 565 * s);
     });
 
-    test('pausing an idle or finished timer does nothing', () {
+    test('pausing an idle timer does nothing', () {
       expect(identical(idle.pause(0), idle), isTrue);
-      final done = idle.start(0);
-      expect(done.pause(200 * s).status, RestTimerStatus.running);
     });
 
-    test('restart (Add set) always begins a full run (TIMER-1)', () {
-      final t = idle.start(0).restart(30 * s);
-      expect(t.endsAtMillis, 135 * s);
-      final fromPaused = idle.start(0).pause(10 * s).restart(50 * s);
+    test('restart (Add set) always begins a full run (TIMER-1\')', () {
+      final t = idle
+          .start(0, restSeconds: rest)
+          .restart(30 * s, restSeconds: 60);
+      expect(t.endsAtMillis, 90 * s);
+      final fromPaused = idle
+          .start(0, restSeconds: rest)
+          .pause(10 * s)
+          .restart(50 * s, restSeconds: rest);
       expect(fromPaused.status, RestTimerStatus.running);
       expect(fromPaused.endsAtMillis, 155 * s);
     });
 
-    group('adjust ±15 s (TIMER-3)', () {
-      test('idle changes the next duration and marks it customized', () {
-        final t = idle.adjust(1, 0);
-        expect(t.durationMs, 120 * s);
-        expect(t.customized, isTrue);
-        expect(t.adjust(-2, 0).durationMs, 90 * s);
-      });
-
-      test('running changes the remaining time, not the duration', () {
-        final t = idle.start(0).adjust(1, 10 * s);
-        expect(t.displaySeconds(10 * s), 110);
-        expect(t.durationMs, 105 * s);
+    group('adjust ±15 s while running is one-off (TIMER-3\')', () {
+      test('running changes only the remaining time', () {
+        final t = idle.start(0, restSeconds: rest).adjust(1, 10 * s);
+        expect(t.displaySeconds(10 * s, restSeconds: rest), 110);
       });
 
       test('paused changes the paused remaining time', () {
-        final t = idle.start(0).pause(5 * s).adjust(-1, 99 * s);
-        expect(t.displaySeconds(0), 85);
-      });
-
-      test('limits are 0:15 and 10:00', () {
-        expect(RestTimerState.idle(15).adjust(-1, 0).durationMs, 15 * s);
-        expect(RestTimerState.idle(600).adjust(1, 0).durationMs, 600 * s);
-        expect(RestTimerState.idle(30).adjust(-5, 0).durationMs, 15 * s);
+        final t = idle
+            .start(0, restSeconds: rest)
+            .pause(5 * s)
+            .adjust(-1, 99 * s);
+        expect(t.displaySeconds(0, restSeconds: rest), 85);
       });
 
       test('minus near the end never adds time', () {
-        final t = idle.start(0); // 10 s left at 95 s
-        expect(t.adjust(-1, 95 * s).displaySeconds(95 * s), 10);
-        expect(t.adjust(-1, 80 * s).displaySeconds(80 * s), 15);
+        final t = idle.start(0, restSeconds: rest); // 10 s left at 95 s
+        expect(t.adjust(-1, 95 * s).displaySeconds(95 * s, restSeconds: 1), 10);
+        expect(t.adjust(-1, 80 * s).displaySeconds(80 * s, restSeconds: 1), 15);
       });
 
-      test('adjusting a finished timer sets the next duration', () {
-        final done = idle.start(0);
-        final t = done.adjust(1, 500 * s);
-        expect(t.status, RestTimerStatus.idle);
-        expect(t.durationMs, 120 * s);
+      test('idle: the timer itself is unchanged (the rest time is stepped '
+          'by RestTimerLimits.adjust and saved for the exercise)', () {
+        expect(identical(idle.adjust(1, 0), idle), isTrue);
+        final ended = idle.start(0, restSeconds: rest);
+        expect(ended.adjust(1, 500 * s).isIdle(500 * s), isTrue);
       });
     });
 
-    test('reset stops and restores the Settings default (TIMER-4)', () {
-      final t = idle.adjust(3, 0).start(0).reset(90);
+    test('reset stops the timer and forgets a completion (TIMER-4\')', () {
+      final t = idle.start(0, restSeconds: rest).reset();
       expect(t.status, RestTimerStatus.idle);
-      expect(t.durationMs, 90 * s);
-      expect(t.customized, isFalse);
+      expect(t.completed, isFalse);
+      expect(
+        idle.start(0, restSeconds: rest).settle(200 * s).reset().completed,
+        isFalse,
+      );
+    });
+  });
+
+  group('RestTimerLimits.adjust (idle −/+, TIMER-3\', EX-14)', () {
+    test('steps by 15 s', () {
+      expect(RestTimerLimits.adjust(105, 1), 120);
+      expect(RestTimerLimits.adjust(105, -1), 90);
+      expect(RestTimerLimits.adjust(105, -2), 75);
     });
 
-    test('a new Settings default applies only while idle and untouched', () {
-      expect(idle.withDefault(60).durationMs, 60 * s);
-      expect(idle.adjust(1, 0).withDefault(60).durationMs, 120 * s);
-      final running = idle.start(0);
-      expect(identical(running.withDefault(60), running), isTrue);
+    test('limits are 0:15 and 10:00', () {
+      expect(RestTimerLimits.adjust(15, -1), 15);
+      expect(RestTimerLimits.adjust(600, 1), 600);
+      expect(RestTimerLimits.adjust(30, -5), 15);
     });
 
-    test('defaults are normalized to the 15 s grid', () {
-      expect(RestTimerState.idle(100).durationMs, 105 * s);
-      expect(RestTimerState.idle(5).durationMs, 15 * s);
+    test('off-grid values snap to the 15 s grid', () {
+      expect(RestTimerLimits.adjust(100, 0), 105);
+      expect(RestTimerLimits.adjust(5, 0), 15);
     });
   });
 }

@@ -179,6 +179,12 @@ abstract interface class SettingsRepository {
   /// Clamped to 1..14 (SET-4).
   Future<void> setDraftRetentionDays(int value);
   Future<void> setWeekStart(WeekStart value);
+
+  /// SET-9 (TIMER-1').
+  Future<void> setAutoStartRestTimer(bool value);
+
+  /// CARD-4.
+  Future<void> setDistanceUnit(DistanceUnit value);
 }
 
 /// Backup export and import (IO-2..7, EXPORT_FORMAT).

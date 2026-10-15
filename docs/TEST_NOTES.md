@@ -19,7 +19,7 @@ Started 2026-10-13 on the owner's phone (3-button navigation), release build 0.1
 - Expected: once the sound plays, the display goes straight back to the rest time (e.g. 01:45), ready for the next set
 - Actual: it stays at 00:00 until Reset or the next Add set
 - How bad: annoying
-- Status: confirmed (current behaviour, `RestTimerState` keeps a "done" state)
+- Status: fixed (2026-10-16, phase S2): at zero the sound plays and the timer goes back to idle at once, showing the exercise's rest time (TIMER-9). Owner's phone check pending.
 - Spec impact: adds to TIMER-4/6: reaching zero returns the timer to idle with the exercise's rest time (see 3).
 
 ## 3. Rest time per exercise
@@ -27,7 +27,7 @@ Started 2026-10-13 on the owner's phone (3-button navigation), release build 0.1
 - Where: Log screen, rest timer bar
 - What: each exercise remembers its own rest time. A new exercise starts from the Settings default. Pressing − / + while the timer is **idle** saves the new time for that exercise. Adjusting a **running** countdown is a one-off. Reset and the end of a countdown (2) return to the exercise's saved time.
 - How bad: annoying
-- Status: open
+- Status: in progress. Phase S2: the timer takes the exercise's rest time, idle −/+ sets it for that exercise and running −/+ is one-off (TIMER-3'), but the value is only kept while the app runs. Phase S5: stored on the exercise, the Edit exercise row and "Use default rest time".
 - Spec impact: TIMER-1, TIMER-3, TIMER-4 change ("never change the default" becomes "saved per exercise"). Needs a database change (a rest time on each exercise, schema v2 migration) and an optional field in the backup (additive, so `schemaVersion` stays 1, but EXPORT_FORMAT.md needs updating by the owner). The timer stays app-global: one countdown at a time.
 
 ## 4. Weight unit per exercise
@@ -90,7 +90,7 @@ Started 2026-10-13 on the owner's phone (3-button navigation), release build 0.1
 - Where: Settings > Training; Log tab
 - What: a setting to switch off "Add set starts the rest timer". Default on, which is today's behaviour.
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-10-16, phase S2): Settings > Training > "Start timer after each set" (on by default); with it off, Add set leaves the timer alone (TIMER-1', SET-9). Owner's phone check pending.
 - Spec impact: TIMER-1 becomes conditional; new setting (SET rules); Settings has no wireframed control for it (a switch row next to Rest timer).
 
 ## 11. Timer shows 00:00 when opening an exercise
@@ -100,7 +100,7 @@ Started 2026-10-13 on the owner's phone (3-button navigation), release build 0.1
 - Expected: the bar shows the rest time (1:30)
 - Actual: it shows 00:00, on that exercise and on every other, until Play is pressed; Play then correctly starts 1:30
 - How bad: annoying
-- Status: confirmed (2026-10-15, emulator: after a run ended, Shrug and then Kettlebell Halo both showed 00:00; right after app start the bar showed the default)
+- Status: fixed (2026-10-16, phase S2): same fix as 2; an idle bar always shows the open exercise's rest time (TIMER-10). Owner's phone check pending.
 - Same cause as 2 (the timer keeps a "done" state after reaching zero); fixing 2 fixes this.
 
 ## 12. Log tab loses its state when switching tabs
@@ -119,5 +119,5 @@ Started 2026-10-13 on the owner's phone (3-button navigation), release build 0.1
 - What: tapping Finish exercise stops the rest timer and returns it to the rest time, ready for the next exercise.
 - Actual today: the timer keeps running after Finish (2026-10-15, emulator: 01:41 at Finish, 01:25 on the next exercise). That follows TIMER-5 (the timer is app-global).
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-10-16, phase S2): Finish exercise stops the timer and returns it to idle; "Save as finished" from the Home sheet does not (TIMER-11). Owner's phone check pending.
 - Spec impact: adds to TIMER-4/5. With 3 (rest time per exercise), "the rest time" means the next exercise's own value.

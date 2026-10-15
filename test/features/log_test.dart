@@ -316,10 +316,13 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(env.sound.plays, 1);
 
+    // TIMER-9: back to idle at once, remembering it completed; the bar
+    // shows the rest time again, never 00:00.
     final state = container.read(restTimerProvider);
     final now = env.clock.now().millisecondsSinceEpoch;
-    expect(state.isDone(now), isTrue);
-    expect(state.displaySeconds(now), 0);
+    expect(state.isIdle(now), isTrue);
+    expect(state.completed, isTrue);
+    expect(state.displaySeconds(now, restSeconds: 105), 105);
   });
 }
 
