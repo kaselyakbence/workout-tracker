@@ -66,3 +66,58 @@ Started 2026-10-13 on the owner's phone (3-button navigation), release build 0.1
 - How bad: annoying
 - Status: open
 - Spec impact: extends TIMER-6. Can be done without new permissions (notifications are already asked for). Limitation: since Android 14, users can swipe ongoing notifications away. Making it truly un-dismissible needs a foreground service, which the Phase 7 spike rejected (Play review, 3-minute limit for the short type). Proposal: a normal ongoing notification, and accept that it can be swiped away.
+
+## 8. Swipe between an exercise's Log / History / Graph tabs
+- Type: improvement
+- Where: an exercise screen, Log / History / Graph tabs
+- What: swipe left/right to move to the neighbouring tab, as well as tapping the tab. Swiping between the main pages (Home, Tools, …) is out of scope for now (owner, 2026-10-15).
+- How bad: annoying
+- Status: confirmed as current behaviour (2026-10-15, emulator: swiping does nothing on an exercise)
+- Notes for planning: a contained change (a page view under the existing tabs) that also fixes 12, because all three tabs stay alive side by side. The Graph tab's chart scrolls sideways when it has many points; a swipe on the chart should scroll the chart, and a swipe elsewhere should change the tab. Not wireframed.
+
+## 9. A new session should follow the last session set by set
+- Type: improvement
+- Where: Log tab, the reps and weight steppers
+- Steps: open Shrug (last session 12, 12, 10, 10 reps × 24 kg) and start a new session
+- Expected: set 1 starts at 12 × 24 (last session's set 1), set 2 at 12 × 24, set 3 at 10 × 24, set 4 at 10 × 24
+- Actual: every set starts from the last set of the last session (10 × 24) or of the current draft
+- How bad: annoying
+- Status: confirmed as current behaviour (2026-10-15, emulator)
+- Spec impact: changes LOG-3 / D21 (steppers start from the draft's last set, else the last finished set). Open detail, assumed: once the new session has more sets than the last one, the steppers follow the set just added.
+
+## 10. Auto-start of the rest timer as a setting
+- Type: improvement
+- Where: Settings > Training; Log tab
+- What: a setting to switch off "Add set starts the rest timer". Default on, which is today's behaviour.
+- How bad: annoying
+- Status: open
+- Spec impact: TIMER-1 becomes conditional; new setting (SET rules); Settings has no wireframed control for it (a switch row next to Rest timer).
+
+## 11. Timer shows 00:00 when opening an exercise
+- Type: bug (visual)
+- Where: Log tab, rest timer bar
+- Steps: default rest set to 1:30; let a rest timer run to the end; open any exercise
+- Expected: the bar shows the rest time (1:30)
+- Actual: it shows 00:00, on that exercise and on every other, until Play is pressed; Play then correctly starts 1:30
+- How bad: annoying
+- Status: confirmed (2026-10-15, emulator: after a run ended, Shrug and then Kettlebell Halo both showed 00:00; right after app start the bar showed the default)
+- Same cause as 2 (the timer keeps a "done" state after reaching zero); fixing 2 fixes this.
+
+## 12. Log tab loses its state when switching tabs
+- Type: bug
+- Where: an exercise, Log tab
+- Steps: on Shrug's Log tab raise reps from 10 to 12 with +, open History, come back to Log
+- Expected: reps still 12 (and anything else typed but not yet added)
+- Actual: reps back to 10
+- How bad: annoying
+- Status: confirmed (2026-10-15, emulator)
+- Cause: the exercise screen rebuilds the Log tab from scratch on every tab change, so values not yet added as a set are lost. Sets already added and the note are saved and survive. Fits with 8 (b): both keep the three tabs alive side by side.
+
+## 13. Finish exercise should reset the rest timer
+- Type: improvement
+- Where: Log tab, Finish exercise
+- What: tapping Finish exercise stops the rest timer and returns it to the rest time, ready for the next exercise.
+- Actual today: the timer keeps running after Finish (2026-10-15, emulator: 01:41 at Finish, 01:25 on the next exercise). That follows TIMER-5 (the timer is app-global).
+- How bad: annoying
+- Status: open
+- Spec impact: adds to TIMER-4/5. With 3 (rest time per exercise), "the rest time" means the next exercise's own value.
