@@ -416,6 +416,13 @@ abstract final class Strings {
       'Tells you when your rest time is over.';
   static const restOverTitle = 'Rest is over';
   static const restOverBody = 'Time for your next set.';
+
+  // Ongoing countdown in the shade (TIMER-12, A18)
+  static const restCountdownChannel = 'Rest countdown';
+  static const restCountdownChannelDescription =
+      'Shows the time left while a rest timer runs.';
+  static String restCountdownTitle(String? exercise) =>
+      exercise == null ? 'Rest' : 'Rest · $exercise';
   static const alertsOffHint =
       'Background alerts are off. Turn on notifications to hear the timer '
       'when the app is closed.';

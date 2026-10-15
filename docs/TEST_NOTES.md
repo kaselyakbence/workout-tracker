@@ -64,7 +64,7 @@ Started 2026-10-13 on the owner's phone (3-button navigation), release build 0.1
 - Where: notification shade
 - What: whenever a rest timer is running (app open or not), a notification shows the live countdown. It disappears when the timer is paused, reset or finished; the existing "rest is over" alert stays.
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-10-15, phase S6): while the rest timer runs, a silent notification "Rest · {exercise}" counts down in the shade, whether the app is open or not. It is updated on −/+, removed on pause, reset, Finish exercise and at zero (also if the app was closed), and the "Rest is over" alert is unchanged (TIMER-12). Checked on the emulator; owner's phone matrix pending.
 - Spec impact: extends TIMER-6. Can be done without new permissions (notifications are already asked for). Limitation: since Android 14, users can swipe ongoing notifications away. Making it truly un-dismissible needs a foreground service, which the Phase 7 spike rejected (Play review, 3-minute limit for the short type). Proposal: a normal ongoing notification, and accept that it can be swiped away.
 
 ## 8. Swipe between an exercise's Log / History / Graph tabs

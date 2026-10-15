@@ -56,6 +56,43 @@ final class ScheduleAlert extends TimerAlertAction {
   String toString() => 'ScheduleAlert($atMillis, exact: $exact)';
 }
 
+/// What to do with the ongoing countdown notification (TIMER-12).
+sealed class OngoingAction {
+  const OngoingAction();
+}
+
+/// No countdown in the shade.
+final class HideOngoing extends OngoingAction {
+  const HideOngoing();
+
+  @override
+  bool operator ==(Object other) => other is HideOngoing;
+
+  @override
+  int get hashCode => 2;
+
+  @override
+  String toString() => 'HideOngoing()';
+}
+
+/// A countdown to [endsAtMillis] in the shade. The system's chronometer
+/// ticks it, so the app does not need to run.
+final class ShowOngoing extends OngoingAction {
+  const ShowOngoing(this.endsAtMillis);
+
+  final int endsAtMillis;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShowOngoing && other.endsAtMillis == endsAtMillis;
+
+  @override
+  int get hashCode => endsAtMillis.hashCode;
+
+  @override
+  String toString() => 'ShowOngoing($endsAtMillis)';
+}
+
 /// The hint under the timer when background alerts are limited (TIMER-7).
 enum TimerAlertHint {
   /// Notifications are off: no alert while the app is in the background.
@@ -90,6 +127,18 @@ abstract final class TimerAlerts {
     }
     return ScheduleAlert(state.endsAtMillis!, exact: exactAllowed);
   }
+
+  /// The ongoing countdown (TIMER-12): shown whenever the timer ticks,
+  /// whether the app is open or not, and only if notifications are
+  /// allowed. Paused, reset, finished or at zero, it is hidden. The "rest
+  /// is over" alert ([decide]) is separate and unchanged.
+  static OngoingAction ongoing({
+    required RestTimerState state,
+    required int nowMillis,
+    required bool notificationsAllowed,
+  }) => notificationsAllowed && state.isTicking(nowMillis)
+      ? ShowOngoing(state.endsAtMillis!)
+      : const HideOngoing();
 
   /// The hint to show while a timer runs, if any. Nothing before the user
   /// has been asked for notifications (TIMER-7: asked lazily).

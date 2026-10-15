@@ -24,6 +24,11 @@ final restTimerProvider = NotifierProvider<RestTimerController, RestTimerState>(
 class RestTimerController extends Notifier<RestTimerState> {
   Timer? _doneTimer;
 
+  /// The exercise the current rest belongs to (the one whose screen last
+  /// started or resumed it): the ongoing notification's title (TIMER-12).
+  String? get exerciseId => _exerciseId;
+  String? _exerciseId;
+
   int get _now => ref.read(clockProvider).now().millisecondsSinceEpoch;
 
   @override
@@ -33,15 +38,20 @@ class RestTimerController extends Notifier<RestTimerState> {
   }
 
   /// Play / pause button.
-  void toggle({required int restSeconds}) => _set(
-    state.isTicking(_now)
-        ? state.pause(_now)
-        : state.start(_now, restSeconds: restSeconds),
-  );
+  void toggle({required int restSeconds, String? exerciseId}) {
+    if (state.isTicking(_now)) {
+      _set(state.pause(_now));
+    } else {
+      _exerciseId = exerciseId ?? _exerciseId;
+      _set(state.start(_now, restSeconds: restSeconds));
+    }
+  }
 
   /// Add set, when auto-start is on (TIMER-1').
-  void restart({required int restSeconds}) =>
-      _set(state.restart(_now, restSeconds: restSeconds));
+  void restart({required int restSeconds, String? exerciseId}) {
+    _exerciseId = exerciseId ?? _exerciseId;
+    _set(state.restart(_now, restSeconds: restSeconds));
+  }
 
   /// Minus/plus on a running or paused timer: one-off (TIMER-3'). Idle
   /// minus/plus changes the exercise's rest time instead.

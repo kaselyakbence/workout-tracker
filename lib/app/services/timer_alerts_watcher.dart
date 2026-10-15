@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/strings.dart';
+import '../../data/providers.dart';
 import '../../domain/rest_timer.dart';
 import '../../domain/timer_alerts.dart';
 import '../../features/logging/rest_timer_controller.dart';
@@ -77,7 +79,8 @@ class TimerAlertStatusController extends Notifier<TimerAlertStatus> {
 
 /// Keeps the background rest-timer notification in step with the timer
 /// and the app lifecycle (TIMER-5..7): pending only while the app is in
-/// the background and the timer ticks (see `TimerAlerts.decide`).
+/// the background and the timer ticks (see `TimerAlerts.decide`). Also
+/// keeps the ongoing countdown (TIMER-12, `TimerAlerts.ongoing`).
 class TimerAlertsWatcher extends ConsumerStatefulWidget {
   const TimerAlertsWatcher({super.key, required this.child});
 
@@ -91,6 +94,11 @@ class _TimerAlertsWatcherState extends ConsumerState<TimerAlertsWatcher>
     with WidgetsBindingObserver {
   bool _foreground = true;
   TimerAlertAction _last = const CancelAlert();
+
+  /// Null until the first sync, which always applies: it clears a
+  /// countdown left behind by a process that was killed.
+  OngoingAction? _lastOngoing;
+  String? _lastTitle;
 
   @override
   void initState() {
@@ -131,6 +139,8 @@ class _TimerAlertsWatcherState extends ConsumerState<TimerAlertsWatcher>
 
   Future<void> _sync() async {
     if (!mounted) return;
+    await _syncOngoing();
+    if (!mounted) return;
     final status = ref.read(timerAlertStatusProvider);
     final action = TimerAlerts.decide(
       state: ref.read(restTimerProvider),
@@ -154,6 +164,40 @@ class _TimerAlertsWatcherState extends ConsumerState<TimerAlertsWatcher>
       ref
           .read(timerAlertStatusProvider.notifier)
           .setPending(action is ScheduleAlert);
+    }
+  }
+
+  /// The countdown in the shade (TIMER-12), whether the app is open or
+  /// not. Its title is the exercise of the rest, read from the exercise
+  /// screen's live stream (that screen started the timer, so it is loaded).
+  Future<void> _syncOngoing() async {
+    final now = ref.read(clockProvider).now().millisecondsSinceEpoch;
+    final action = TimerAlerts.ongoing(
+      state: ref.read(restTimerProvider),
+      nowMillis: now,
+      notificationsAllowed: ref
+          .read(timerAlertStatusProvider)
+          .notificationsAllowed,
+    );
+    final notifier = ref.read(timerNotifierProvider);
+    switch (action) {
+      case ShowOngoing(:final endsAtMillis):
+        final id = ref.read(restTimerProvider.notifier).exerciseId;
+        final name = id == null
+            ? null
+            : ref.read(exerciseByIdProvider(id)).value?.name;
+        // Keep the known title if the stream is not loaded right now.
+        final title = name == null && _lastOngoing is ShowOngoing
+            ? _lastTitle!
+            : Strings.restCountdownTitle(name);
+        if (action == _lastOngoing && title == _lastTitle) return;
+        _lastOngoing = action;
+        _lastTitle = title;
+        await notifier.showOngoing(endsAtMillis, nowMillis: now, title: title);
+      case HideOngoing():
+        if (action == _lastOngoing) return;
+        _lastOngoing = action;
+        await notifier.hideOngoing();
     }
   }
 

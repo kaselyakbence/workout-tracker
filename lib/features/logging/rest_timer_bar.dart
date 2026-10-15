@@ -78,6 +78,7 @@ class _RestTimerBarState extends ConsumerState<RestTimerBar> {
 
     void toggle() => timer.toggle(
       restSeconds: ref.read(exerciseRestSecondsProvider(widget.exerciseId)),
+      exerciseId: widget.exerciseId,
     );
 
     return Row(

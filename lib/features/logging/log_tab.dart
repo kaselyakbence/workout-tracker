@@ -189,6 +189,7 @@ class _LogTabState extends ConsumerState<LogTab> {
           .read(restTimerProvider.notifier)
           .restart(
             restSeconds: ref.read(exerciseRestSecondsProvider(_exerciseId)),
+            exerciseId: _exerciseId,
           );
     }
   }

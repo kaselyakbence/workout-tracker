@@ -25,6 +25,17 @@ abstract interface class TimerNotifier {
   Future<void> schedule(int atMillis, {required bool exact});
 
   Future<void> cancel();
+
+  /// The ongoing countdown to [endsAtMillis] (TIMER-12); [nowMillis] from
+  /// the Clock sets when the system removes it. Posting it again
+  /// replaces it silently.
+  Future<void> showOngoing(
+    int endsAtMillis, {
+    required int nowMillis,
+    required String title,
+  });
+
+  Future<void> hideOngoing();
 }
 
 /// `flutter_local_notifications`: one channel, one notification id, the
@@ -119,6 +130,52 @@ final class LocalTimerNotifier implements TimerNotifier {
   Future<void> cancel() => _safe(() async {
     await init();
     await _plugin.cancel(id: _id);
+  }, null);
+
+  /// Its own id, so the "rest is over" alert (id 1) never replaces or
+  /// cancels it, and its own low-importance channel: no sound, no
+  /// heads-up, just the countdown in the shade.
+  static const _ongoingId = 2;
+
+  @override
+  Future<void> showOngoing(
+    int endsAtMillis, {
+    required int nowMillis,
+    required String title,
+  }) => _safe(() async {
+    await init();
+    final left = endsAtMillis - nowMillis;
+    if (left <= 0) return;
+    await _plugin.show(
+      id: _ongoingId,
+      title: title,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'rest_countdown',
+          Strings.restCountdownChannel,
+          channelDescription: Strings.restCountdownChannelDescription,
+          importance: Importance.low,
+          priority: Priority.low,
+          ongoing: true,
+          autoCancel: false,
+          silent: true,
+          onlyAlertOnce: true,
+          // The system ticks the countdown; nothing runs in the app.
+          when: endsAtMillis,
+          usesChronometer: true,
+          chronometerCountDown: true,
+          // Removed at zero by the system even if the app is frozen or
+          // gone (the alert at zero is the other notification).
+          timeoutAfter: left,
+        ),
+      ),
+    );
+  }, null);
+
+  @override
+  Future<void> hideOngoing() => _safe(() async {
+    await init();
+    await _plugin.cancel(id: _ongoingId);
   }, null);
 }
 

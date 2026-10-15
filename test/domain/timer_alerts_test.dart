@@ -129,4 +129,50 @@ void main() {
       );
     });
   });
+
+  group('ongoing countdown (TIMER-12)', () {
+    OngoingAction ongoing(
+      RestTimerState s, {
+      int now = t0 + 1000,
+      bool notifications = true,
+    }) => TimerAlerts.ongoing(
+      state: s,
+      nowMillis: now,
+      notificationsAllowed: notifications,
+    );
+
+    test('running: shown until endsAt, in the foreground and background', () {
+      expect(ongoing(running), const ShowOngoing(end));
+    });
+
+    test('minus/plus while running: shown with the new end', () {
+      final plus = running.adjust(1, t0 + 1000);
+      expect(ongoing(plus), const ShowOngoing(end + 15000));
+      final minus = running.adjust(-1, t0 + 1000);
+      expect(ongoing(minus), const ShowOngoing(end - 15000));
+    });
+
+    test('resumed after a pause: shown with the end of the resumed run', () {
+      final resumed = running
+          .pause(t0 + 5000)
+          .start(t0 + 9000, restSeconds: 105);
+      expect(ongoing(resumed, now: t0 + 9000), const ShowOngoing(end + 4000));
+    });
+
+    test('paused, reset (or Finish) and idle: hidden', () {
+      expect(ongoing(running.pause(t0 + 5000)), const HideOngoing());
+      expect(ongoing(running.reset()), const HideOngoing());
+      expect(ongoing(const RestTimerState.idle()), const HideOngoing());
+    });
+
+    test('at zero and after: hidden', () {
+      expect(ongoing(running, now: end), const HideOngoing());
+      expect(ongoing(running, now: end + 60000), const HideOngoing());
+      expect(ongoing(running.settle(end), now: end), const HideOngoing());
+    });
+
+    test('notifications denied: nothing shown (TIMER-12, TIMER-7)', () {
+      expect(ongoing(running, notifications: false), const HideOngoing());
+    });
+  });
 }

@@ -45,4 +45,25 @@ class FakeTimerNotifier implements TimerNotifier {
     log.add('cancel');
     pending = null;
   }
+
+  /// The ongoing countdown (TIMER-12): calls in order, `show(endsAt, title)`
+  /// or `hide`, and what is in the shade now.
+  final ongoingLog = <String>[];
+  ({int endsAt, String title})? ongoing;
+
+  @override
+  Future<void> showOngoing(
+    int endsAtMillis, {
+    required int nowMillis,
+    required String title,
+  }) async {
+    ongoingLog.add('show($endsAtMillis, $title)');
+    ongoing = (endsAt: endsAtMillis, title: title);
+  }
+
+  @override
+  Future<void> hideOngoing() async {
+    ongoingLog.add('hide');
+    ongoing = null;
+  }
 }
