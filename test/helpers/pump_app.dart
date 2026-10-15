@@ -32,6 +32,7 @@ Future<ProviderContainer> pumpApp(
   FakeTimerNotifier? notifier,
   String locale = 'en_GB',
   TimeZoneRules? zone,
+  BackgroundRunner? runner,
 }) async {
   // Phone-sized viewport (the wireframe's 390 x 844) unless the test set
   // its own size; the framework default is 800 x 600.
@@ -52,8 +53,9 @@ Future<ProviderContainer> pumpApp(
       alertSoundProvider.overrideWithValue(sound ?? FakeAlertSound()),
       shareServiceProvider.overrideWithValue(share ?? FakeShareService()),
       backupFilesProvider.overrideWithValue(files ?? FakeBackupFiles()),
-      // Backup work runs inline (isolates don't finish in fake async).
-      backgroundRunnerProvider.overrideWithValue(_inline),
+      // Backup work runs inline (isolates don't finish in fake async)
+      // unless a test passes the real runner (see import_export_test).
+      backgroundRunnerProvider.overrideWithValue(runner ?? _inline),
       timerNotifierProvider.overrideWithValue(notifier ?? FakeTimerNotifier()),
       if (location != null) initialLocationProvider.overrideWithValue(location),
     ],

@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/app/services/backup_files.dart';
 import 'package:workoutlog/core/strings.dart';
 
 import '../domain/backup_test.dart' show fixture, fixtureJson;
@@ -18,6 +20,7 @@ Future<Env> openModal(
   WidgetTester tester, {
   Future<void> Function(TestRepos r)? seed,
   FakeBackupFiles? files,
+  BackgroundRunner? runner,
 }) async {
   useTallView(tester);
   final clock = FakeClock(DateTime(2026, 10, 12, 17));
@@ -29,6 +32,7 @@ Future<Env> openModal(
     db: r.db,
     clock: clock,
     files: f,
+    runner: runner,
     location: Routes.tools,
   );
   await settle(tester);
@@ -255,6 +259,44 @@ void main() {
       await openModal(tester, files: FakeBackupFiles(tooLarge: true));
       await tapAndSettle(tester, Strings.chooseFile);
       expect(find.textContaining(Strings.backupTooLarge), findsOneWidget);
+    });
+  });
+
+  // The other tests run backup work inline. These use a real isolate, as
+  // the app does: a task closure that captures `this` or `ref` can't be
+  // sent ("object is unsendable") and froze Import on a phone.
+  group('in a real isolate', () {
+    Future<T> isolate<T>(T Function() work) => Isolate.run(work);
+
+    Future<void> tapAndWait(WidgetTester tester, String label) async {
+      await tester.tap(find.text(label));
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 2)),
+      );
+      await settle(tester);
+    }
+
+    testWidgets('Choose file shows the preview', (tester) async {
+      await openModal(
+        tester,
+        files: FakeBackupFiles(toPick: fixture()),
+        runner: isolate,
+      );
+      await tapAndWait(tester, Strings.chooseFile);
+      expect(find.text(Strings.importBackupTitle), findsOneWidget);
+      expect(find.text(Strings.importFailed), findsNothing);
+    });
+
+    testWidgets('Export backup saves the file', (tester) async {
+      final env = await openModal(
+        tester,
+        seed: seedSampleWorkout,
+        runner: isolate,
+      );
+      await tapAndWait(tester, Strings.exportBackup);
+      expect(env.files.saved, hasLength(1));
+      expect(find.text(Strings.exportFailed), findsNothing);
     });
   });
 }

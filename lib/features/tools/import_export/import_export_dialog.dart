@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/services/backup_files.dart';
+import '../../../app/services/backup_tasks.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/app_info.dart';
@@ -25,7 +26,7 @@ Future<({String name, String text})> buildBackup(WidgetRef ref) async {
       .exportData(settings: settings, exportedAt: now);
   final offset = now.offsetMinutes;
   final text = await ref.read(backgroundRunnerProvider)(
-    () => BackupCodec.encode(
+    encodeBackupTask(
       data,
       createdAtOffsetMinutes: offset,
       appName: Strings.appName,
@@ -114,9 +115,7 @@ class _ImportExportDialogState extends ConsumerState<ImportExportDialog> {
     try {
       final existing = await ref.read(backupRepositoryProvider).existing();
       // Large files: parse, validate and plan off the UI thread.
-      final plan = await run(
-        () => ImportPlanner.plan(BackupCodec.decode(source), existing),
-      );
+      final plan = await run(planImportTask(source, existing));
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -128,6 +127,9 @@ class _ImportExportDialogState extends ConsumerState<ImportExportDialog> {
       _fail(Strings.newerBackup);
     } on InvalidBackupException catch (e) {
       _fail(Strings.invalidBackup, e.problems.take(3).toList());
+    } on Object {
+      // Never leave the dialog stuck in its busy state.
+      _fail(Strings.importFailed);
     }
   }
 
