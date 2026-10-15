@@ -6,11 +6,11 @@ Written 2026-10-15 by the implementing agent, for the agent planning sprint 2. R
 
 - **Status:** all phases of `docs/MVP_PLAN.md` (0–8) are done and committed. The last phase commit is `9a95465` ("phase 8: hardening, accessibility fixes and release readiness"). App version `0.1.0+1`.
 - **Owner testing:** since 2026-10-13 the owner has run the release APK (debug-signed, placeholder package id) on their own phone with their real history imported from the old app (2,545 sessions, 11,320 sets). Seven findings so far, all in `TEST_NOTES.md`.
-- **Uncommitted work in the tree (commit it, or decide, before sprint 2 starts):**
+- **Committed after Phase 8** (`81a30de`..`5c2ca89`; the tree is clean):
 
 | Change | State |
 |---|---|
-| Fix: import froze on a real phone (background-isolate bug, see section 4) | Done, tested, verified on a release build. `lib/app/services/backup_tasks.dart`, dialog, tests, DECISIONS and CLAUDE.md entries |
+| Fix: import froze on a real phone (background-isolate bug, see section 3) | Done, tested, verified on a release build. `lib/app/services/backup_tasks.dart`, dialog, tests, DECISIONS and CLAUDE.md entries |
 | Old-app migration script `tools/old_app_migration/convert.py` + 8 unit tests on synthetic data | Done; used once to produce the owner's import file |
 | `docs/TEST_NOTES.md` | Owner's findings, converted and clarified with the owner |
 | `test/app/navigation_bar_insets_test.dart` | Reproduces TEST_NOTES 5 and 6; skipped (`_skipUntilFixed`) until the fix lands |
