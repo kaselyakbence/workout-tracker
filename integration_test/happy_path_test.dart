@@ -6,6 +6,8 @@
 // Empty app → create an exercise → add sets → finish → visible on Home,
 // History (all) and Calendar. Also: "killing" the app mid-exercise (closing
 // the database and starting again on the same file) loses nothing.
+// Sprint 2 (S9): a routine path: build, run, Finish into the next exercise,
+// a killed app keeps the run, skip, Finish workout and update the routine.
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -15,8 +17,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:workoutlog/app/bootstrap.dart';
+import 'package:workoutlog/core/clock.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/data/database/app_database.dart';
+import 'package:workoutlog/data/repositories/drift_exercise_repository.dart';
 
 Future<void> tapText(WidgetTester tester, String text) async {
   await tester.tap(find.text(text).last);
@@ -101,5 +105,63 @@ void main() {
     await tapText(tester, 'Workout days');
     expect(find.textContaining('Squat'), findsOneWidget);
     expect(find.textContaining('1 exercise · 2 sets'), findsOneWidget);
+  });
+
+  testWidgets('routine: build, run, Finish to the next, survive a restart, '
+      'skip, Finish workout and update', (tester) async {
+    final seed = open();
+    final exercises = DriftExerciseRepository(seed, const SystemClock());
+    for (final n in ['Bench', 'Row', 'Curl']) {
+      await exercises.create(name: n);
+    }
+    await seed.close();
+
+    await tester.pumpWidget(await bootstrap(open));
+    await tester.pumpAndSettle();
+    await tapLabel(tester, Strings.a11yOpenMenu);
+    await tapText(tester, Strings.navRoutines);
+    expect(find.text(Strings.routinesEmptyTitle), findsOneWidget);
+
+    // Build "Push day" from the picker.
+    await tapText(tester, Strings.newRoutine);
+    await tester.enterText(find.byType(EditableText).first, 'Push day');
+    await tapText(tester, Strings.addExercises);
+    for (final n in ['Bench', 'Row', 'Curl']) {
+      await tester.tap(find.text(n).last);
+    }
+    await tester.pumpAndSettle();
+    await tapText(tester, Strings.pickCount(3));
+    await tapText(tester, Strings.saveRoutine);
+    expect(find.text(Strings.exerciseCount(3)), findsOneWidget);
+
+    // Start and log Bench; Finish goes on to Row (D44).
+    await tapLabel(tester, Strings.startRoutineNamed('Push day'));
+    expect(find.text(Strings.runProgress(0, 3, 0)), findsOneWidget);
+    await tapText(tester, 'Bench');
+    await tester.tap(find.bySemanticsLabel(Strings.increaseReps));
+    await tester.pumpAndSettle();
+    await tapText(tester, Strings.addSet);
+    await tapText(tester, Strings.finishExercise);
+    expect(find.text(Strings.runPosition('Push day', 2, 3)), findsOneWidget);
+
+    // "Kill" the app mid-run: the run and its progress are kept (ROUT-10).
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(await bootstrap(open));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.routineInProgressTitle), findsOneWidget);
+    await tapText(tester, Strings.routineInProgressTitle);
+    expect(find.text(Strings.runProgress(1, 3, 0)), findsOneWidget);
+
+    // Skip Row, leave Curl, finish and update: Push day is now Bench only.
+    await tapLabel(tester, Strings.skipNamed('Row'));
+    expect(find.text(Strings.runProgress(1, 3, 1)), findsOneWidget);
+    await tapText(tester, Strings.finishWorkout);
+    await tapText(tester, Strings.finishAndUpdate);
+    expect(find.text(Strings.youLastWorkedOut), findsOneWidget);
+    expect(find.text(Strings.routineInProgressTitle), findsNothing);
+    await tapLabel(tester, Strings.a11yOpenMenu);
+    await tapText(tester, Strings.navRoutines);
+    expect(find.text(Strings.exerciseCount(1)), findsOneWidget);
   });
 }

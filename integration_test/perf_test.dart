@@ -81,5 +81,35 @@ void main() {
     await binding.traceAction(() async {
       await open(Strings.navHome);
     }, reportKey: 'home_load');
+
+    // Sprint 2 (S9): the routines list, then a run of 10 exercises whose
+    // Done states are derived from the 3,000 entries (ROUT-5).
+    await binding.traceAction(() async {
+      await open(Strings.navRoutines);
+      await tester.fling(
+        find.byType(Scrollable).first,
+        const Offset(0, -1500),
+        3000,
+      );
+      await tester.pumpAndSettle();
+    }, reportKey: 'routines_list');
+    await tester.scrollUntilVisible(
+      find.text('Seed routine 1'),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await binding.traceAction(() async {
+      await tester.tap(
+        find.bySemanticsLabel(Strings.startRoutineNamed('Seed routine 1')),
+      );
+      await tester.pumpAndSettle();
+      await tester.fling(
+        find.byType(Scrollable).last,
+        const Offset(0, -800),
+        2000,
+      );
+      await tester.pumpAndSettle();
+    }, reportKey: 'routine_run');
+    expect(find.text(Strings.finishWorkout), findsOneWidget);
   });
 }

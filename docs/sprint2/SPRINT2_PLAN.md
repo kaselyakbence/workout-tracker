@@ -153,15 +153,15 @@ Acceptance: see the checklist below.
 
 ## 3. Definition of done for sprint 2
 
-- [ ] All 13 items in `TEST_NOTES.md` are `fixed`, or explicitly `won't do` with the owner's agreement.
-- [ ] Insets verified on a phone with 3-button navigation.
-- [ ] Rest timer: idle after zero, per-exercise time, auto-start switch, reset on Finish, ongoing notification, all verified on the phone.
-- [ ] Weight unit per exercise works in every place listed in UNIT-11 and totals stay in the Settings unit.
-- [ ] A database and an export from sprint 1 open and import correctly in the new version (tested with fixtures).
-- [ ] Routines work end to end as in the acceptance line of S8. (Cardio and S7: next sprint, D45.)
-- [ ] Every new or changed screen was compared with its wireframe (dark) and checked in light.
-- [ ] `flutter analyze` clean; `flutter test` green; migration, backup round-trip and prefill tests present.
-- [ ] No network permission, analytics, ads or billing added.
+- [x] All 13 items in `TEST_NOTES.md` are `fixed`, or explicitly `won't do` with the owner's agreement. *(All fixed; the owner's phone checks are pending.)*
+- [ ] Insets verified on a phone with 3-button navigation. *(Tests at a 48 dp inset pass; phone check open.)*
+- [ ] Rest timer: idle after zero, per-exercise time, auto-start switch, reset on Finish, ongoing notification, all verified on the phone. *(Tests and emulator pass; phone check open.)*
+- [x] Weight unit per exercise works in every place listed in UNIT-11 and totals stay in the Settings unit.
+- [x] A database and an export from sprint 1 open and import correctly in the new version (tested with fixtures).
+- [x] Routines work end to end as in the acceptance line of S8. (Cardio and S7: next sprint, D45.) *(Widget and on-device integration tests; the owner's walkthrough is pending.)*
+- [x] Every new or changed screen was compared with its wireframe (dark) and checked in light. *(`docs/fidelity/SPRINT2_AUDIT.md`)*
+- [x] `flutter analyze` clean; `flutter test` green; migration, backup round-trip and prefill tests present.
+- [x] No network permission, analytics, ads or billing added.
 
 ## 4. Risks
 

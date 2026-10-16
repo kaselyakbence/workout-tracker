@@ -22,6 +22,7 @@ void main() {
     final result = await seedDemoData(r.db, now: r.clock.now());
     expect(result.entries, 3000);
     expect(result.sets, inInclusiveRange(11000, 13000));
+    expect(result.routines, 10);
   });
 
   Future<T> timed<T>(String label, Future<T> Function() body) async {
@@ -33,6 +34,20 @@ void main() {
     expect(sw.elapsedMilliseconds, lessThan(2000), reason: label);
     return value;
   }
+
+  test('a routine run over 3,000 entries stays fast (S9)', () async {
+    final routines = await timed('routines', () => r.routines.watchAll().first);
+    expect(routines, hasLength(10));
+    await r.runs.start(
+      routines.first.id,
+      at: ZonedInstant.fromDateTime(
+        r.clock.now().subtract(const Duration(days: 400)),
+      ),
+    );
+    final active = await timed('active run (done derived)', r.runs.active);
+    expect(active!.run.items, hasLength(10));
+    expect(active.done, isNotEmpty);
+  });
 
   test('main queries stay fast at target size', () async {
     final counts = await r.db

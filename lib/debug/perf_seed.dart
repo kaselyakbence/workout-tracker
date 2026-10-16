@@ -14,12 +14,14 @@ typedef SeedResult = ({
   int entries,
   int sets,
   int drafts,
+  int routines,
 });
 
 /// **Debug only.** Fills [db] with synthetic data for performance checks
 /// (CLAUDE.md "Seed tool"): about [entryCount] finished entries with ~4
 /// sets each across [exerciseCount] exercises, grouped into workouts of
-/// ~5 entries on distinct days before [now], plus one draft.
+/// ~5 entries on distinct days before [now], plus one draft and
+/// [routineCount] routines of 10 exercises each (sprint 2).
 ///
 /// Names are generic ("Seed exercise 001"); no sample data from the
 /// wireframes is used. Deterministic for a given [seed]. Refuses to run in
@@ -30,6 +32,7 @@ Future<SeedResult> seedDemoData(
   int exerciseCount = 100,
   int categoryCount = 8,
   int entryCount = 3000,
+  int routineCount = 10,
   int seed = 42,
 }) async {
   if (kReleaseMode) throw StateError('The seed tool is debug-only.');
@@ -143,11 +146,36 @@ Future<SeedResult> seedDemoData(
     );
   });
 
+  await db.batch((b) {
+    for (var r = 0; r < routineCount; r++) {
+      final id = newId();
+      b.insert(
+        db.routines,
+        RoutinesCompanion.insert(
+          id: id,
+          name: 'Seed routine ${r + 1}',
+          nameKey: 'seed routine ${r + 1}',
+          createdAt: nowMs - 100 * day + r,
+        ),
+      );
+      b.insertAll(db.routineItems, [
+        for (var k = 0; k < 10; k++)
+          RoutineItemsCompanion.insert(
+            id: newId(),
+            routineId: id,
+            position: k + 1,
+            exerciseId: exercises[(r * 10 + k) % exerciseCount].id,
+          ),
+      ]);
+    }
+  });
+
   return (
     categories: categoryCount,
     exercises: exerciseCount,
     entries: entryCount,
     sets: sets,
     drafts: 1,
+    routines: routineCount,
   );
 }
