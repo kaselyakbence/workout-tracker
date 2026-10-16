@@ -32,13 +32,13 @@ class RoutineRunCard extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
             // `accentText`: the lime when dark, the darker accent when light.
             borderColor: t.accentText,
-            borderWidth: 1.5,
+            borderWidth: AppSize.accentOutline,
             onTap: () => context.push(Routes.routineRun),
             child: Row(
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
+                  width: AppSize.iconBox,
+                  height: AppSize.iconBox,
                   decoration: BoxDecoration(
                     color: t.accent,
                     borderRadius: BorderRadius.circular(AppRadius.iconButton),

@@ -107,7 +107,7 @@ class _RoutineCard extends ConsumerWidget {
     return AppCard(
       radius: AppRadius.tile,
       borderColor: run == null ? null : t.accentText,
-      borderWidth: run == null ? AppSize.border : 1.5,
+      borderWidth: run == null ? AppSize.border : AppSize.accentOutline,
       onTap: () => context.push(
         run == null ? Routes.routine(routine.id) : Routes.routineRun,
       ),
@@ -140,7 +140,7 @@ class _RoutineCard extends ConsumerWidget {
           ),
           const SizedBox(width: AppSpace.md),
           PlayButton(
-            size: 52,
+            size: AppSize.playButton,
             radius: AppRadius.button,
             iconSize: 22,
             semanticLabel: run == null

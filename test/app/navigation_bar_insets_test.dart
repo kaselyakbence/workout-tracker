@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/shared/widgets/app_button.dart';
@@ -136,6 +137,18 @@ void main() {
         expectListsAboveBar(tester, inset, name);
       });
     }
+
+    testWidgets('Exercise picker sheet: its buttons sit above the bar '
+        '($nav)', (tester) async {
+      await open(tester, (ids) => Routes.editRoutine(ids['routine']!), inset);
+      final add = find.text(Strings.addExercises, skipOffstage: false);
+      await tester.ensureVisible(add);
+      await settle(tester);
+      await tester.tap(add);
+      await settle(tester);
+      expectFixedButtonsAboveBar(tester, inset, 'picker');
+      expectListsAboveBar(tester, inset, 'picker');
+    });
 
     testWidgets('Home has no + button and its list ends above the bar '
         '($nav)', (tester) async {

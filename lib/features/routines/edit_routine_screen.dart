@@ -305,7 +305,9 @@ class _ItemCard extends StatelessWidget {
           side: BorderSide(color: t.line),
         ),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 64),
+          constraints: const BoxConstraints(
+            minHeight: AppSize.editRowMinHeight,
+          ),
           // + the 1 dp outline, painted over the padding (border-box).
           padding: const EdgeInsets.all(
             AppSize.border,

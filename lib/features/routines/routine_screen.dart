@@ -158,7 +158,7 @@ class RoutineExerciseCard extends StatelessWidget {
     final t = context.tokens;
     final text = context.text;
     return AppCard(
-      minHeight: 68,
+      minHeight: AppSize.routineRowMinHeight,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.lg,
         vertical: AppSpace.sm,

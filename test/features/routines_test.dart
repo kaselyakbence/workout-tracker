@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
 
 import '../helpers/fake_clock.dart';
@@ -325,6 +326,67 @@ void main() {
       await logAndFinish(tester); // all done → the run screen
       expect(find.text(Strings.runProgress(3, 3, 0)), findsOneWidget);
       expect(find.text(Strings.finishWorkout), findsOneWidget);
+    });
+
+    testWidgets('the run shows each exercise in its own unit (UNIT-11)', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        setup: (r, ids, push) async {
+          await r.settings.setWeightUnit(WeightUnit.lb);
+          await r.exercises.setWeightUnit(ids['Bench']!, WeightUnit.kg);
+          // Incline's last session, finished before the run (Done counts
+          // entries finished since the start): 45.359237 kg = 100 lb.
+          r.clock.set(DateTime.utc(2026, 10, 1, 10));
+          await finished(
+            r,
+            (await r.exercises.byId(ids['Incline']!))!,
+            at(2026, 10, 1, 10),
+            [const SetData(reps: 5, weightKg: 45.359237)],
+          );
+          r.clock.set(DateTime(2026, 10, 12, 17));
+          await r.runs.start(push.id, at: at(2026, 10, 12, 15));
+          await finished(
+            r,
+            (await r.exercises.byId(ids['Bench']!))!,
+            at(2026, 10, 12, 15, 5),
+            [_set],
+          );
+        },
+        route: (_) => Routes.routineRun,
+      );
+      expect(find.text(Strings.doneSummary(1, '8 × 40 kg')), findsOneWidget);
+      expect(
+        find.text('Chest · ${Strings.lastTop('5 × 100 lb')}'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Finish inside a run resets the timer; the next exercise '
+        'opens idle at its own rest time (ROUT-5, TIMER-10, TIMER-11)', (
+      tester,
+    ) async {
+      final env = await open(
+        tester,
+        setup: (r, ids, _) async {
+          await r.settings.setAutoStartRestTimer(true);
+          await r.exercises.setRestSeconds(ids['Incline']!, 150);
+        },
+      );
+      await startPush(tester);
+      await tester.tap(find.text('Bench'));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.increaseReps));
+      await tester.tap(find.text(Strings.addSet));
+      await settle(tester);
+      expect(find.bySemanticsLabel(Strings.pauseRestTimer), findsOneWidget);
+      await tester.tap(find.text(Strings.finishExercise));
+      await settle(tester);
+      expect(find.text(Strings.runPosition('Push day', 2, 3)), findsOneWidget);
+      expect(find.text('02:30'), findsOneWidget);
+      expect(find.bySemanticsLabel(Strings.startRestTimer), findsOneWidget);
+      expect((await active(tester, env))!.done, {env.ids['Bench']});
     });
 
     testWidgets('outside a run, Finish exercise still goes Home (LOG-6)', (

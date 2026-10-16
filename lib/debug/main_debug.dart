@@ -57,7 +57,14 @@ Future<void> main() async {
   final db = AppDatabase(NativeDatabase.createInBackground(file));
   await seedSampleProfile(db, profile);
   final settingsRepo = DriftSettingsRepository(db);
-  final start = await _resolveNamedExercise(db, launch.path);
+  // Other query parameters (e.g. `run=1`) are kept for the app's route.
+  final rest = {...launch.queryParameters}
+    ..remove('profile')
+    ..remove('theme');
+  final path = await _resolveNamed(db, launch.path);
+  final start = rest.isEmpty || path.isEmpty
+      ? path
+      : Uri(path: path, queryParameters: rest).toString();
   await settingsRepo.setTheme(ThemePreference.values.byName(themeName));
 
   runApp(
@@ -76,17 +83,23 @@ Future<void> main() async {
   );
 }
 
-/// `/exercises/@Bench Press/...` → `/exercises/<id>/...`, so screenshots can
-/// open an exercise by name (ids are random UUIDs).
-Future<String> _resolveNamedExercise(AppDatabase db, String path) async {
-  final match = RegExp(r'^/exercises/@([^/]+)(.*)$').firstMatch(path);
+/// `/exercises/@Bench Press/...` → `/exercises/<id>/...` and
+/// `/routines/@Push day/...` → `/routines/<id>/...`, so screenshots can open
+/// an exercise or a routine by name (ids are random UUIDs).
+Future<String> _resolveNamed(AppDatabase db, String path) async {
+  final match = RegExp(
+    r'^/(exercises|routines)/@([^/]+)(.*)$',
+  ).firstMatch(path);
   if (match == null) return path;
-  final name = Uri.decodeComponent(match.group(1)!);
-  final row =
-      await (db.select(db.exercises)
-            ..where((x) => x.nameKey.equals(name.trim().toLowerCase())))
-          .getSingleOrNull();
-  return row == null
-      ? Routes.exercises
-      : '/exercises/${row.id}${match.group(2)}';
+  final name = Uri.decodeComponent(match.group(2)!).trim().toLowerCase();
+  final exercises = match.group(1) == 'exercises';
+  final id = exercises
+      ? (await (db.select(
+          db.exercises,
+        )..where((x) => x.nameKey.equals(name))).getSingleOrNull())?.id
+      : (await (db.select(
+          db.routines,
+        )..where((x) => x.nameKey.equals(name))).getSingleOrNull())?.id;
+  if (id == null) return exercises ? Routes.exercises : Routes.routines;
+  return '/${match.group(1)}/$id${match.group(3)}';
 }

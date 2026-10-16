@@ -143,9 +143,11 @@ class _RunBody extends ConsumerWidget {
                       if (i > 0) const SizedBox(width: AppSpace.xxs),
                       Expanded(
                         child: Container(
-                          height: 6,
+                          height: AppSize.progressBarHeight,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(3),
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.progressBar,
+                            ),
                             color: switch (RunRules.state(run.items[i], done)) {
                               RunItemState.done => t.accent,
                               RunItemState.skipped => t.lineDashed,
@@ -262,10 +264,10 @@ class _ItemCard extends ConsumerWidget {
     final meta = _meta(ref);
     final swapped = original != null && state != RunItemState.done;
     return AppCard(
-      minHeight: 68,
+      minHeight: AppSize.routineRowMinHeight,
       padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
       borderColor: isNext ? t.accentText : null,
-      borderWidth: isNext ? 1.5 : AppSize.border,
+      borderWidth: isNext ? AppSize.accentOutline : AppSize.border,
       onTap: onOpen,
       child: Row(
         children: [
@@ -324,7 +326,7 @@ class _ItemCard extends ConsumerWidget {
               ),
             ),
             RunItemState.done => SizedBox(
-              width: 36,
+              width: AppSize.iconBox,
               height: AppSize.minTouch,
               child: Center(
                 child: AppIcon(AppIcons.chevronRight, size: 20, color: t.muted),
@@ -351,27 +353,27 @@ class _StatusDot extends StatelessWidget {
       RunItemState.done => Semantics(
         label: Strings.doneState,
         child: Container(
-          width: 28,
-          height: 28,
+          width: AppSize.statusDot,
+          height: AppSize.statusDot,
           decoration: BoxDecoration(shape: BoxShape.circle, color: t.accent),
           alignment: Alignment.center,
           child: AppIcon(AppIcons.check, size: 14, color: t.onAccent),
         ),
       ),
       RunItemState.toDo => Container(
-        width: 28,
-        height: 28,
+        width: AppSize.statusDot,
+        height: AppSize.statusDot,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: t.lineStrong, width: 1.5),
+          border: Border.all(color: t.lineStrong, width: AppSize.accentOutline),
         ),
       ),
       RunItemState.skipped => Container(
-        width: 28,
-        height: 28,
+        width: AppSize.statusDot,
+        height: AppSize.statusDot,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: t.lineDashed, width: 1.5),
+          border: Border.all(color: t.lineDashed, width: AppSize.accentOutline),
         ),
         alignment: Alignment.center,
         child: AppIcon(

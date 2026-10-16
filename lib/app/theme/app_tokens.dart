@@ -214,6 +214,9 @@ abstract final class AppRadius {
   static const double dialog = 24;
   static const double emptyIcon = 30;
   static const double switchTrack = 15;
+
+  /// The run screen's progress segments (wireframe 34).
+  static const double progressBar = 3;
 }
 
 /// Fixed sizes from the wireframe markup. Theme-independent.
@@ -246,6 +249,22 @@ abstract final class AppSize {
   static const double switchThumb = 22;
   static const double chipHeight = 44;
   static const double emptyIcon = 96;
+
+  /// Accent outlines: draft banner, active routine, NEXT UP, Home's
+  /// routine card (wireframes 1, 31, 34, 36).
+  static const double accentOutline = 1.5;
+
+  /// The square icon box of the Home banner cards (wireframes 1, 36).
+  static const double iconBox = 36;
+
+  /// Routines (sprint 2, wireframes 31 to 38).
+  static const double playButton = 52;
+  static const double routineRowMinHeight = 68;
+  static const double editRowMinHeight = 64;
+  static const double statusDot = 28;
+  static const double progressBarHeight = 6;
+  static const double stripArrowWidth = 52;
+  static const double pickerSheetHeight = 700;
 }
 
 /// Scrim opacities from the wireframes (DESIGN_TOKENS: 0.62..0.70 dark).

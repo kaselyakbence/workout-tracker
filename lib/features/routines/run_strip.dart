@@ -114,7 +114,7 @@ class _Arrow extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.iconButton),
         onTap: onTap,
         child: SizedBox(
-          width: 52,
+          width: AppSize.stripArrowWidth,
           height: AppSize.minTouch,
           child: Center(
             child: AppIcon(

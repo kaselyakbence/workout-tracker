@@ -16,7 +16,7 @@ class DraftBannerCard extends StatelessWidget {
   final DraftBanner banner;
   final VoidCallback onTap;
 
-  static const _stroke = 1.5;
+  static const _stroke = AppSize.accentOutline;
 
   @override
   Widget build(BuildContext context) {
@@ -47,8 +47,8 @@ class DraftBannerCard extends StatelessWidget {
                 child: Row(
                   children: [
                     Container(
-                      width: 36,
-                      height: 36,
+                      width: AppSize.iconBox,
+                      height: AppSize.iconBox,
                       decoration: BoxDecoration(
                         color: t.raised,
                         borderRadius: BorderRadius.circular(

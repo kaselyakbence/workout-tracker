@@ -137,27 +137,29 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
       child: Text(value.toUpperCase(), style: text.sectionLabel),
     );
 
-    final rows = <Widget>[
+    // Built on demand (ListView.builder): the list can hold every
+    // exercise the user has.
+    final rows = <Widget Function()>[
       if (all.isEmpty)
-        Padding(
+        () => Padding(
           padding: const EdgeInsets.only(top: AppSpace.lg),
           child: Text(Strings.pickNoneLeft, style: text.inlineMuted),
         )
       else if (shown.isEmpty)
-        Padding(
+        () => Padding(
           padding: const EdgeInsets.only(top: AppSpace.lg),
           child: Text(Strings.exercisesNoMatch, style: text.inlineMuted),
         ),
       if (same.isNotEmpty) ...[
-        label(Strings.sameCategory(sameCategory!.name), 14),
-        for (final s in same) row(s),
+        () => label(Strings.sameCategory(sameCategory!.name), 14),
+        for (final s in same) () => row(s),
       ],
       if (others.isNotEmpty) ...[
         if (widget.swapping != null)
-          label(Strings.otherExercises, same.isEmpty ? 14 : 18)
+          () => label(Strings.otherExercises, same.isEmpty ? 14 : 18)
         else
-          const SizedBox(height: AppSpace.xs),
-        for (final s in others) row(s),
+          () => const SizedBox(height: AppSpace.xs),
+        for (final s in others) () => row(s),
       ],
     ];
 
@@ -165,7 +167,7 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: Container(
-        height: 700,
+        height: AppSize.pickerSheetHeight,
         decoration: BoxDecoration(
           color: t.surface,
           borderRadius: const BorderRadius.vertical(
@@ -241,7 +243,11 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
               ),
             const SizedBox(height: AppSpace.xxs),
             Expanded(
-              child: ListView(padding: EdgeInsets.zero, children: rows),
+              child: ListView.builder(
+                padding: EdgeInsets.zero,
+                itemCount: rows.length,
+                itemBuilder: (_, i) => rows[i](),
+              ),
             ),
             const SizedBox(height: AppSpace.md),
             Row(

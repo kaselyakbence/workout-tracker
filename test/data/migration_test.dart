@@ -3,7 +3,18 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as raw;
+import 'package:workoutlog/core/time.dart';
+import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/data/database/app_database.dart';
+import 'package:workoutlog/data/repositories/drift_backup_repository.dart';
+import 'package:workoutlog/data/repositories/drift_entry_repository.dart';
+import 'package:workoutlog/data/repositories/drift_exercise_repository.dart';
+import 'package:workoutlog/data/repositories/drift_routine_repository.dart';
+import 'package:workoutlog/data/repositories/drift_run_repository.dart';
+import 'package:workoutlog/domain/backup/backup_codec.dart';
+import 'package:workoutlog/domain/settings/app_settings.dart';
+
+import '../helpers/fake_clock.dart';
 
 /// Schema v1 to v2 (DATA_MODEL.md, "Migrations"; DATA_MODEL_V2 section 8).
 /// The v1 database is built from `test/fixtures/schema_v1.sql`, the exact
@@ -251,5 +262,59 @@ void main() {
     final rows = await db.customSelect('SELECT COUNT(*) AS n FROM sets').get();
     expect(rows.single.data['n'], 4);
     await db.close();
+  });
+
+  // Review 2: the sprint 2 features work on migrated data, not only on a
+  // fresh v2 database.
+  test('on a migrated v1 database the sprint 2 features work', () async {
+    final db = openV1(seedV1);
+    addTearDown(db.close);
+    final clock = FakeClock(DateTime.utc(2025, 10, 12, 17));
+    final exercises = DriftExerciseRepository(db, clock);
+    final routines = DriftRoutineRepository(db, clock);
+    final runs = DriftRunRepository(db);
+
+    await exercises.setWeightUnit('x1', WeightUnit.kg);
+    await exercises.setRestSeconds('x1', 150);
+    final bench = (await exercises.byId('x1'))!;
+    expect((bench.weightUnit, bench.restSeconds), (WeightUnit.kg, 150));
+
+    // A routine over migrated exercises, hidden x3 included, and a run.
+    final routine = await routines.create(
+      name: 'Old data day',
+      exerciseIds: ['x1', 'x2', 'x3'],
+    );
+    final run = await runs.start(
+      routine.id,
+      at: const ZonedInstant(1760300000000, 120),
+    );
+    expect([for (final i in run.items) i.exerciseId], ['x1', 'x2']);
+    // The migrated draft of x1 shows as "in progress".
+    final active = (await runs.active())!;
+    expect(active.draftSets, {'x1': 1});
+    expect(active.done, isEmpty);
+
+    // A backup of the migrated data is version 2 and holds the routine.
+    final entries = DriftEntryRepository(db, clock);
+    expect(await entries.lastFinishedSets('x1'), hasLength(2));
+    final data = await DriftBackupRepository(db).exportData(
+      settings: const AppSettings(),
+      exportedAt: const ZonedInstant(0, 0),
+    );
+    final text = BackupCodec.encode(
+      data,
+      createdAtOffsetMinutes: 0,
+      appName: 'Workout Tracker',
+      appVersion: '0.1.0',
+    );
+    // (The fixture's short ids are not UUIDs, so the file is not decoded
+    // here; the v2 round trip is in backup_v2_repository_test.)
+    expect(text, contains('"schemaVersion": 2'));
+    final back = data;
+    expect(back.routines.single.name, 'Old data day');
+    expect(
+      back.exercises.firstWhere((e) => e.id == 'x1').weightUnit,
+      WeightUnit.kg,
+    );
   });
 }
