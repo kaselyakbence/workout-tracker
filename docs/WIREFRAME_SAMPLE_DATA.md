@@ -141,6 +141,8 @@ Sprint 2 adds profiles and data on top of the sprint 1 ones. Same fixed context 
 
 ## Profile `routine-run` (screens 31, 34, 35, 36)
 
+*(In the app's debug seeder: `routineRun`; the screen 38 profile below is `routineLog`.)*
+
 `base` plus an active run of **Push day**, started Mon 12 Oct 2026, 17:00 (offset +02:00), with these run items in order:
 
 | # | Exercise | State | Notes |

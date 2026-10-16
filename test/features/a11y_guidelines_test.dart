@@ -56,7 +56,22 @@ void main() {
       ),
     );
     await r.settings.setWeightUnit(WeightUnit.lb);
+    // Sprint 2 (S8): a routine with a hidden exercise and a run of it with
+    // a skipped item.
+    final pullUp = (await r.exercises.watchSummaries().first)
+        .firstWhere((s) => s.exercise.name == 'Pull-up')
+        .exercise;
+    final routine = await r.routines.create(
+      name: 'Push day',
+      exerciseIds: [bench.id, squat.id, pullUp.id, hidden.id],
+    );
+    final run = await r.runs.start(
+      routine.id,
+      at: ZonedInstant.fromDateTime(DateTime(2026, 10, 12, 15)),
+    );
+    await r.runs.setSkipped(run.items[2].id, skipped: true);
     return {
+      'routine': routine.id,
       'body': body.id,
       'bench': bench.id,
       'draft': draft.entry.id,
@@ -116,6 +131,30 @@ void main() {
             (ids) => Routes.home,
             Strings.draftBannerTitle('Bench Press'),
           ),
+          ('Routines', (ids) => Routes.routines, null),
+          ('Routine', (ids) => Routes.routine(ids['routine']!), null),
+          ('Edit routine', (ids) => Routes.editRoutine(ids['routine']!), null),
+          (
+            'Routine picker',
+            (ids) => Routes.editRoutine(ids['routine']!),
+            Strings.addExercises,
+          ),
+          ('Routine run', (ids) => Routes.routineRun, null),
+          (
+            'Add for today sheet',
+            (ids) => Routes.routineRun,
+            Strings.addForToday,
+          ),
+          (
+            'Finish workout dialog',
+            (ids) => Routes.routineRun,
+            Strings.finishWorkout,
+          ),
+          (
+            'Log from a run',
+            (ids) => Routes.exerciseInRun(ids['squat']!),
+            null,
+          ),
         ]) {
       testWidgets('$name meets tap-target, label and contrast guidelines '
           '(${theme.name})', (tester) async {
@@ -149,6 +188,7 @@ void main() {
       ('History (all) empty', Routes.toolsHistory, null),
       ('Calendar empty', Routes.toolsCalendar, null),
       ('Weight history empty', Routes.toolsWeight, Strings.tabHistory),
+      ('Routines empty', Routes.routines, null),
     ]) {
       testWidgets('$name meets tap-target, label and contrast guidelines '
           '(${theme.name})', (tester) async {

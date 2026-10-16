@@ -183,7 +183,7 @@ abstract final class Strings {
   static String swapNamed(String name) => 'Swap $name';
   static String skipNamed(String name) => 'Skip $name';
   static String undoSkipNamed(String name) => 'Undo skip of $name';
-  static String doneNamed(String name) => '$name, done';
+  static const doneState = 'Done';
   static const addForToday = '+ Add exercise for today';
   static const addForTodayTitle = 'Add exercise for today';
   static const addForTodayNote =

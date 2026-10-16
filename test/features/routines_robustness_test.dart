@@ -1,0 +1,126 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/domain/settings/theme_preference.dart';
+
+import '../helpers/fake_clock.dart';
+import '../helpers/pump_app.dart';
+import '../helpers/test_db.dart';
+import 'history_test.dart' show finished;
+
+/// Phase S8 robustness (not fidelity): every routine screen, sheet and
+/// dialog at 360 and 412 dp, 1.0× and 1.3× text, dark and light, with the
+/// longest names, has no overflow.
+void main() {
+  const long = 'Single Arm Cable Crossover Fly High';
+  const routineName = 'Upper body strength and hypertrophy A1';
+
+  Future<Map<String, String>> seed(TestRepos r) async {
+    final chest = await r.categories.create('Shoulders and upper chest');
+    final ids = <String>[];
+    for (var i = 0; i < 6; i++) {
+      ids.add(
+        (await r.exercises.create(name: '$long $i', categoryId: chest.id)).id,
+      );
+    }
+    final hidden = await r.exercises.create(name: '$long hidden');
+    await r.exercises.setHidden(hidden.id, hidden: true);
+    final routine = await r.routines.create(
+      name: routineName,
+      exerciseIds: [...ids.take(5), hidden.id],
+    );
+    final run = await r.runs.start(routine.id, at: at(2026, 10, 12, 14));
+    await finished(
+      r,
+      (await r.exercises.byId(ids[0]))!,
+      at(2026, 10, 12, 14, 5),
+      [const SetData(reps: 12, weightKg: 1000)],
+    );
+    await r.runs.setSkipped(run.items[1].id, skipped: true);
+    await r.runs.swap(run.items[3].id, ids[5]);
+    return {'routine': routine.id, 'first': ids[0], 'last': ids[5]};
+  }
+
+  for (final theme in const [ThemePreference.dark, ThemePreference.light]) {
+    for (final width in const [360.0, 412.0]) {
+      for (final scale in const [1.0, 1.3]) {
+        for (final screen in const [
+          'Routines',
+          'Routine',
+          'Edit routine',
+          'Picker',
+          'Run',
+          'Swap',
+          'Finish dialog',
+          'Conflict dialog',
+          'Log strip',
+          'Home card',
+        ]) {
+          testWidgets(
+            '$screen at ${width.toInt()} dp, ${scale}x text, ${theme.name}',
+            (tester) async {
+              tester.platformDispatcher.textScaleFactorTestValue = scale;
+              addTearDown(
+                tester.platformDispatcher.clearTextScaleFactorTestValue,
+              );
+              tester.view.physicalSize = Size(width * 3, 780 * 3);
+              tester.view.devicePixelRatio = 3;
+              addTearDown(tester.view.reset);
+              final clock = FakeClock(DateTime(2026, 10, 12, 17));
+              final r = TestRepos.over(openTestDb(), clock);
+              final ids = (await tester.runAsync(() async {
+                await r.settings.setTheme(theme);
+                await r.settings.setAutoStartRestTimer(false);
+                final ids = await seed(r);
+                if (screen == 'Conflict dialog') {
+                  await r.routines.create(
+                    name: 'Other',
+                    exerciseIds: [ids['first']!],
+                  );
+                }
+                return ids;
+              }))!;
+              final route = switch (screen) {
+                'Routine' => Routes.routine(ids['routine']!),
+                'Edit routine' ||
+                'Picker' => Routes.editRoutine(ids['routine']!),
+                'Run' || 'Swap' || 'Finish dialog' => Routes.routineRun,
+                'Log strip' => Routes.exerciseInRun(ids['last']!),
+                'Home card' => Routes.home,
+                _ => Routes.routines,
+              };
+              await pumpApp(tester, db: r.db, clock: clock, location: route);
+              await settle(tester);
+              switch (screen) {
+                case 'Picker':
+                  final add = find.text(
+                    Strings.addExercises,
+                    skipOffstage: false,
+                  );
+                  await tester.ensureVisible(add);
+                  await settle(tester);
+                  await tester.tap(add);
+                case 'Swap':
+                  await tester.tap(
+                    find.bySemanticsLabel(Strings.swapNamed('$long 2')),
+                  );
+                case 'Finish dialog':
+                  await tester.tap(find.text(Strings.finishWorkout));
+                case 'Conflict dialog':
+                  await tester.scrollUntilVisible(find.text('Other'), 200);
+                  await settle(tester);
+                  await tester.tap(
+                    find.bySemanticsLabel(Strings.startRoutineNamed('Other')),
+                  );
+              }
+              await settle(tester);
+              expect(tester.takeException(), isNull, reason: screen);
+            },
+          );
+        }
+      }
+    }
+  }
+}

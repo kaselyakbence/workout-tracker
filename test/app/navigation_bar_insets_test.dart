@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/time.dart';
@@ -35,10 +35,21 @@ void main() {
       final entry = await finished(r, bench, at(2026, 10, 10, 16, 30, 120), [
         for (var i = 0; i < 5; i++) const SetData(reps: 8, weightKg: 40),
       ]);
+      final many = <String>[bench.id];
       for (var i = 1; i <= 12; i++) {
-        await r.exercises.create(name: 'Exercise ${i.toString().padLeft(2)}');
+        many.add(
+          (await r.exercises.create(
+            name: 'Exercise ${i.toString().padLeft(2)}',
+          )).id,
+        );
         await r.categories.create('Category $i');
       }
+      // Sprint 2 (S8): long routines and an active run of one of them.
+      for (var k = 1; k <= 8; k++) {
+        await r.routines.create(name: 'Routine $k', exerciseIds: many);
+      }
+      final routine = (await r.routines.watchAll().first).first;
+      await r.runs.start(routine.id, at: at(2026, 10, 12, 14, 0, 120));
       final hidden = await r.exercises.create(name: 'Dips');
       await r.exercises.setHidden(hidden.id, hidden: true);
       final body = await r.body.add(
@@ -47,7 +58,12 @@ void main() {
           weightKg: 80,
         ),
       );
-      return {'bench': bench.id, 'entry': entry, 'body': body.id};
+      return {
+        'bench': bench.id,
+        'entry': entry,
+        'body': body.id,
+        'routine': routine.id,
+      };
     }))!;
     return r;
   }
@@ -107,6 +123,20 @@ void main() {
       expectListsAboveBar(tester, inset, 'Exercises list');
     });
 
+    for (final (name, String Function(Map<String, String>) route) in [
+      ('Routines', (_) => Routes.routines),
+      ('Routine', (ids) => Routes.routine(ids['routine']!)),
+    ]) {
+      testWidgets('$name: the button sits 28 dp above the safe area ($nav)', (
+        tester,
+      ) async {
+        await open(tester, route, inset);
+        final fab = tester.getRect(find.byType(FloatingActionButton));
+        expect(fab.bottom, moreOrLessEquals(height - inset - 28));
+        expectListsAboveBar(tester, inset, name);
+      });
+    }
+
     testWidgets('Home has no + button and its list ends above the bar '
         '($nav)', (tester) async {
       await open(tester, (_) => Routes.home, inset);
@@ -137,6 +167,9 @@ void main() {
 
     for (final (name, String Function(Map<String, String>) route) in [
       ('Log (Finish exercise)', (ids) => Routes.exercise(ids['bench']!)),
+      ('Log from a run (strip)', (ids) => Routes.exerciseInRun(ids['bench']!)),
+      ('Routine run (Finish workout)', (_) => Routes.routineRun),
+      ('Edit routine', (ids) => Routes.editRoutine(ids['routine']!)),
       ('Weight (Save entry)', (_) => Routes.toolsWeight),
       ('Edit exercise', (ids) => Routes.editExercise(ids['bench']!)),
       ('Edit session', (ids) => Routes.editEntry(ids['entry']!)),

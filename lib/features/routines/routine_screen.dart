@@ -77,20 +77,7 @@ class _Body extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 104),
       itemCount: ids.length + 1,
       itemBuilder: (context, i) {
-        if (i == 0) {
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.screen,
-              0,
-              AppSpace.screen,
-              AppSpace.md,
-            ),
-            child: Text(
-              Strings.routineHint(ids.length),
-              style: context.text.inlineMuted,
-            ),
-          );
-        }
+        if (i == 0) return _Hint(count: ids.length);
         final summary = summaries[ids[i - 1]];
         if (summary == null) return const SizedBox.shrink();
         return Padding(
@@ -116,6 +103,25 @@ class _Body extends ConsumerWidget {
       },
     );
   }
+}
+
+/// Its own widget so it reads the theme from its own context (a list
+/// builder's context keeps stale colours after a theme switch).
+class _Hint extends StatelessWidget {
+  const _Hint({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpace.screen,
+      0,
+      AppSpace.screen,
+      AppSpace.md,
+    ),
+    child: Text(Strings.routineHint(count), style: context.text.inlineMuted),
+  );
 }
 
 /// `{category} · last completed {relative}` or `{category} · never logged`

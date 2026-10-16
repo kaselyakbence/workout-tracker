@@ -114,30 +114,28 @@ class _RoutineCard extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: MergeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(routine.name, style: text.entryTitle),
-                  const SizedBox(height: 3),
-                  Text(
-                    progress == null
-                        ? Strings.exerciseCount(routine.exerciseIds.length)
-                        : Strings.routineInProgress(
-                            progress.done,
-                            progress.total,
-                          ),
-                    style: text.secondary.copyWith(
-                      color: progress == null ? t.muted : t.accentText,
-                    ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(routine.name, style: text.entryTitle),
+                const SizedBox(height: 3),
+                Text(
+                  progress == null
+                      ? Strings.exerciseCount(routine.exerciseIds.length)
+                      : Strings.routineInProgress(
+                          progress.done,
+                          progress.total,
+                        ),
+                  style: text.secondary.copyWith(
+                    color: progress == null ? t.muted : t.accentText,
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    names.where((n) => n.isNotEmpty).join(', '),
-                    style: text.secondary.copyWith(height: 1.4),
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  names.where((n) => n.isNotEmpty).join(', '),
+                  style: text.secondary.copyWith(height: 1.4),
+                ),
+              ],
             ),
           ),
           const SizedBox(width: AppSpace.md),

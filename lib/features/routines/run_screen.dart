@@ -272,38 +272,31 @@ class _ItemCard extends ConsumerWidget {
           _StatusDot(state: state),
           const SizedBox(width: AppSpace.md),
           Expanded(
-            child: MergeSemantics(
-              child: Semantics(
-                label: state == RunItemState.done
-                    ? Strings.doneNamed(name)
-                    : null,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (isNext) ...[
-                      Text(
-                        Strings.nextUp.toUpperCase(),
-                        style: text.drawerSection.copyWith(color: t.accentText),
-                      ),
-                      const SizedBox(height: 2),
-                    ],
-                    Text(
-                      name,
-                      style: text.rowTitle.copyWith(
-                        color: state == RunItemState.skipped ? t.muted : t.text,
-                      ),
-                    ),
-                    if (meta.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(meta, style: text.secondary),
-                    ],
-                    if (swapped) ...[
-                      const SizedBox(height: 2),
-                      Text(Strings.insteadOf(original!), style: text.hint),
-                    ],
-                  ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (isNext) ...[
+                  Text(
+                    Strings.nextUp.toUpperCase(),
+                    style: text.drawerSection.copyWith(color: t.accentText),
+                  ),
+                  const SizedBox(height: 2),
+                ],
+                Text(
+                  name,
+                  style: text.rowTitle.copyWith(
+                    color: state == RunItemState.skipped ? t.muted : t.text,
+                  ),
                 ),
-              ),
+                if (meta.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(meta, style: text.secondary),
+                ],
+                if (swapped) ...[
+                  const SizedBox(height: 2),
+                  Text(Strings.insteadOf(original!), style: text.hint),
+                ],
+              ],
             ),
           ),
           switch (state) {
@@ -355,12 +348,15 @@ class _StatusDot extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return switch (state) {
-      RunItemState.done => Container(
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: t.accent),
-        alignment: Alignment.center,
-        child: AppIcon(AppIcons.check, size: 14, color: t.onAccent),
+      RunItemState.done => Semantics(
+        label: Strings.doneState,
+        child: Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: t.accent),
+          alignment: Alignment.center,
+          child: AppIcon(AppIcons.check, size: 14, color: t.onAccent),
+        ),
       ),
       RunItemState.toDo => Container(
         width: 28,

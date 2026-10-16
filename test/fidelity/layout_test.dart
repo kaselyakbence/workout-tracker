@@ -98,6 +98,13 @@ void _at(
   }
 }
 
+Future<String> _routine(AppDatabase db, String name) async => (await (db.select(
+  db.routines,
+)..where((x) => x.name.equals(name))).getSingle()).id;
+
+Finder _card(String text) =>
+    find.ancestor(of: find.text(text), matching: find.byType(AppCard)).first;
+
 Finder _material(String text) =>
     find.ancestor(of: find.text(text), matching: find.byType(Material)).first;
 
@@ -130,6 +137,138 @@ void main() {
     expect(tester.getSize(find.byType(AppSwitch)), const Size(56, 44));
     _at(tester, find.text('DATA'), top: 773.8);
     _at(tester, cards.at(3), top: 798.2, height: 123);
+  });
+
+  // Sprint 2 (S8): routines, from the RoutineRun/Detail/Edit markup.
+  testWidgets('Routines (31)', (tester) async {
+    await _open(tester, SampleProfile.routineRun, (_) async => Routes.routines);
+    // 64 app bar + 8; cards 12 apart; 52 play buttons; FAB 28 above.
+    final push = tester.getRect(_card('Push day'));
+    final pull = tester.getRect(_card('Pull day'));
+    expect(push.top, closeTo(72, 0.5));
+    expect(pull.top - push.bottom, closeTo(12, 0.5));
+    expect(
+      tester.getSize(
+        find.bySemanticsLabel(Strings.resumeRoutineNamed('Push day')),
+      ),
+      const Size(52, 52),
+    );
+    // Name 17/700, meta 3 below, preview 6 below the meta.
+    final name = tester.getRect(find.text('Push day'));
+    final meta = tester.getRect(find.text(Strings.routineInProgress(2, 5)));
+    expect(name.top - push.top, closeTo(16 + 1.5, 0.5));
+    expect(meta.top - name.bottom, closeTo(3, 0.5));
+    _at(tester, find.byType(FloatingActionButton), top: 844 - 28 - 60);
+  });
+
+  testWidgets('Routine in progress (34)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.routineRun,
+      (_) async => Routes.routineRun,
+    );
+    // Progress 14/600 at 64; bars 8 below, 6 high; cards 12 below, 68 min
+    // high, 10 apart.
+    final progress = tester.getRect(find.text(Strings.runProgress(2, 5, 1)));
+    expect(progress.top, closeTo(64, 0.5));
+    final bench = tester.getRect(_card('Bench Press'));
+    expect(bench.top, closeTo(progress.bottom + 8 + 6 + 12, 0.5));
+    expect(bench.height, closeTo(68, 0.5));
+    final incline = tester.getRect(_card('Incline Press'));
+    expect(incline.top - bench.bottom, closeTo(10, 0.5));
+    // NEXT UP card: 1.5 accent outline; swap and skip 44 square.
+    expect(
+      tester.getSize(find.bySemanticsLabel(Strings.swapNamed('Rope Pushdown'))),
+      const Size(44, 44),
+    );
+    expect(
+      tester
+          .getSize(find.bySemanticsLabel(Strings.undoSkipNamed('Cable Fly')))
+          .height,
+      44,
+    );
+  });
+
+  testWidgets('Routine (37)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.base,
+      (db) async => Routes.routine(await _routine(db, 'Pull day')),
+    );
+    final hint = tester.getRect(find.text(Strings.routineHint(4)));
+    expect(hint.top, closeTo(64, 0.5));
+    final first = tester.getRect(_card('Batwing Row'));
+    expect(first.top - hint.bottom, closeTo(12, 0.5));
+    expect(first.height, closeTo(68, 0.5));
+    final second = tester.getRect(_card('Lat Pulldown'));
+    expect(second.top - first.bottom, closeTo(10, 0.5));
+    _at(tester, find.byType(FloatingActionButton), top: 844 - 28 - 60);
+  });
+
+  testWidgets('Edit routine (33)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.base,
+      (db) async => Routes.editRoutine(await _routine(db, 'Push day')),
+    );
+    // EXERCISES 20 below the field; cards 6 below it, 64 high, 8 apart.
+    final field = tester.getRect(find.byType(TextField));
+    final label = tester.getRect(find.text('EXERCISES'));
+    expect(label.top - field.bottom, closeTo(20, 0.5));
+    final bench = tester.getRect(
+      find
+          .ancestor(
+            of: find.text('Bench Press'),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(bench.top - label.bottom, closeTo(6, 0.5));
+    expect(bench.height, closeTo(64, 0.5));
+    final incline = tester.getRect(
+      find
+          .ancestor(
+            of: find.text('Incline Press'),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(incline.top - bench.bottom, closeTo(8, 0.5));
+    expect(
+      tester.getSize(find.bySemanticsLabel(Strings.removeNamed('Bench Press'))),
+      const Size(44, 44),
+    );
+  });
+
+  testWidgets('Home with a routine in progress (36)', (tester) async {
+    await _open(tester, SampleProfile.routineRun, (_) async => Routes.home);
+    // 64 + 6; 12 above the draft banner.
+    final card = tester.getRect(_card(Strings.routineInProgressTitle));
+    expect(card.top, closeTo(70, 0.5));
+    final banner = tester.getRect(
+      find
+          .ancestor(
+            of: find.text(Strings.draftBannerTitle('Bench Press')),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(banner.top - card.bottom, closeTo(12, 0.5));
+  });
+
+  testWidgets('Log from a routine (38)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.routineLog,
+      (db) async => Routes.exerciseInRun(await _exercise(db, 'Bench Press')),
+    );
+    // The strip: 52 x 44 arrows, then 8 + 1 hairline + 8 above the timer.
+    final prev = tester.getRect(
+      find.bySemanticsLabel(Strings.previousExercise(null)),
+    );
+    expect(prev.size, const Size(52, 44));
+    final timer = tester.getRect(find.bySemanticsLabel(Strings.resetRestTimer));
+    expect(timer.top - prev.bottom, closeTo(8 + 1 + 8, 0.5));
   });
 
   testWidgets('Exercises (3)', (tester) async {
