@@ -89,6 +89,13 @@ Future<String> _exerciseId(AppDatabase db, String name) async {
   return row.id;
 }
 
+Future<String> _routineId(AppDatabase db, String name) async {
+  final row = await (db.select(
+    db.routines,
+  )..where((x) => x.name.equals(name))).getSingle();
+  return row.id;
+}
+
 void main() {
   setUpAll(_loadFonts);
   final skip = _outDir == null ? 'Set CAPTURE_DIR to capture screens' : null;
@@ -352,6 +359,94 @@ void main() {
         ),
       );
       await _shot(tester, '24b-import-preview-$th');
+    });
+
+    testWidgets('routines 31 to 38 ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.routineRun,
+        theme,
+        (_) async => Routes.routines,
+      );
+      await _shot(tester, '31-routines-$th');
+      await tester.tap(find.text('Push day'));
+      await settle(tester);
+      await _shot(tester, '34-run-$th');
+      await tester.tap(
+        find.bySemanticsLabel(Strings.swapNamed('Rope Pushdown')),
+      );
+      await settle(tester);
+      await _shot(tester, '35-swap-$th');
+      await tester.tap(find.text(Strings.cancel));
+      await settle(tester);
+      await tester.tap(find.text(Strings.finishWorkout));
+      await settle(tester);
+      await _shot(tester, '34b-finish-$th');
+    });
+
+    testWidgets('routines: home, empty ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.routineRun,
+        theme,
+        (_) async => Routes.home,
+      );
+      await _shot(tester, '36-home-routine-$th');
+    });
+
+    testWidgets('routines empty ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.empty,
+        theme,
+        (_) async => Routes.routines,
+      );
+      await _shot(tester, '32-routines-empty-$th');
+    });
+
+    testWidgets('routine, editor, picker ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (db) async => Routes.routine(await _routineId(db, 'Pull day')),
+      );
+      await _shot(tester, '37-routine-$th');
+    });
+
+    testWidgets('routine editor, picker ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (db) async => Routes.editRoutine(await _routineId(db, 'Push day')),
+      );
+      await _shot(tester, '33-editroutine-$th');
+      await tester.tap(find.text(Strings.addExercises));
+      await settle(tester);
+      await _shot(tester, '33c-picker-$th');
+      await tester.tap(find.text(Strings.cancel));
+      await settle(tester);
+      await tester.tap(find.text(Strings.deleteRoutine));
+      await settle(tester);
+      await _shot(tester, '33b-delete-$th');
+    });
+
+    testWidgets('log from a routine ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.routineLog,
+        theme,
+        (db) async =>
+            Routes.exerciseInRun(await _exerciseId(db, 'Bench Press')),
+      );
+      await _shot(tester, '38-log-routine-$th');
     });
 
     testWidgets('log empty ($th)', skip: skip != null, (tester) async {

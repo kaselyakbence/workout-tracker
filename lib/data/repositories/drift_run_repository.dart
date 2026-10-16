@@ -74,6 +74,29 @@ class DriftRunRepository implements RunRepository {
     for (final f in finished) {
       if (last == null || f.finishedAt! > last) last = f.finishedAt;
     }
+    // The latest finished entry per exercise, for the done card's sets.
+    final latest = <String, EntryRow>{};
+    for (final f in finished) {
+      final seen = latest[f.exerciseId];
+      if (seen == null || f.finishedAt! > seen.finishedAt!) {
+        latest[f.exerciseId] = f;
+      }
+    }
+    final setRows = latest.isEmpty
+        ? const <WorkoutSetRow>[]
+        : await (_db.select(_db.workoutSets)
+                ..where(
+                  (x) => x.entryId.isIn([for (final l in latest.values) l.id]),
+                )
+                ..orderBy([(x) => OrderingTerm.asc(x.position)]))
+              .get();
+    final exerciseOf = {for (final l in latest.values) l.id: l.exerciseId};
+    final doneSets = <String, List<SetData>>{};
+    for (final r in setRows) {
+      (doneSets[exerciseOf[r.entryId]!] ??= []).add(
+        SetData(reps: r.reps, weightKg: r.weightKg),
+      );
+    }
 
     final s = _db.workoutSets;
     final count = s.id.count();
@@ -94,6 +117,7 @@ class DriftRunRepository implements RunRepository {
         for (final d in drafts) d.read(e.exerciseId)!: d.read(count)!,
       },
       lastFinishedAtMillis: last,
+      doneSets: doneSets,
     );
   }
 

@@ -51,26 +51,19 @@ void main() {
     }
   });
 
-  testWidgets('drawer highlights the active item and Routines is disabled', (
-    tester,
-  ) async {
+  testWidgets('drawer highlights the active item; Routines opens its '
+      'screen (sprint 2)', (tester) async {
     await pumpApp(tester);
     await openDrawer(tester);
-
-    expect(inDrawer(Strings.navSoon), findsOneWidget);
-    await tester.tap(inDrawer(Strings.navRoutines));
-    await tester.pumpAndSettle();
-    // Still open: the disabled item does nothing.
-    expect(find.byType(AppDrawer), findsOneWidget);
 
     expect(
       tester.getSemantics(inDrawer(Strings.navHome)),
       isSemantics(isSelected: true, isButton: true),
     );
-    expect(
-      tester.getSemantics(inDrawer(Strings.navRoutines)),
-      isSemantics(isEnabled: false),
-    );
+    await tester.tap(inDrawer(Strings.navRoutines));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppDrawer), findsNothing);
+    expect(titleText(Strings.navRoutines), findsOneWidget);
   });
 
   testWidgets('scrim tap closes the drawer', (tester) async {

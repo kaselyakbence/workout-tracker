@@ -12,8 +12,19 @@ abstract final class Routes {
   static const toolsWeight = '/tools/weight';
   static const settings = '/settings';
   static const settingsHidden = '/settings/hidden';
+  static const routines = '/routines';
+  static const newRoutine = '/routines/new';
+
+  /// The active run (34).
+  static const routineRun = '/routines/run';
 
   static String exercise(String id) => '/exercises/$id';
+
+  /// An exercise opened from a routine or its run: the Log screen shows
+  /// the previous/next strip and Finish follows the run (ROUT-5, ROUT-15).
+  static String exerciseInRun(String id) => '/exercises/$id?run=1';
+  static String routine(String id) => '/routines/$id';
+  static String editRoutine(String id) => '/routines/$id/edit';
   static String editExercise(String id) => '/exercises/$id/edit';
   static String editEntry(String id) => '/entries/$id/edit';
 

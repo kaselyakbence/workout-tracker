@@ -9,8 +9,9 @@ import 'theme/app_tokens.dart';
 
 /// The navigation drawer (wireframe 2, PRODUCT_SPEC SET-8).
 ///
-/// Home, Exercises, Categories, Tools; a "Later" group with the disabled
-/// Routines item; Settings pinned at the bottom below a divider.
+/// Home, Exercises, Routines, Categories, Tools (sprint 2: Routines is
+/// enabled and second, as drawn); Settings pinned at the bottom below a
+/// divider.
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
@@ -18,6 +19,7 @@ class AppDrawer extends StatelessWidget {
   static String sectionFor(String location) {
     for (final r in const [
       Routes.exercises,
+      Routes.routines,
       Routes.categories,
       Routes.tools,
       Routes.settings,
@@ -59,17 +61,11 @@ class AppDrawer extends StatelessWidget {
                 const SizedBox(height: AppSpace.xxs),
                 item(Routes.exercises, AppIcons.barbell, Strings.navExercises),
                 const SizedBox(height: AppSpace.xxs),
+                item(Routes.routines, AppIcons.routines, Strings.navRoutines),
+                const SizedBox(height: AppSpace.xxs),
                 item(Routes.categories, AppIcons.grid, Strings.navCategories),
                 const SizedBox(height: AppSpace.xxs),
                 item(Routes.tools, AppIcons.tools, Strings.navTools),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 20, 14, 8),
-                  child: Text(
-                    Strings.navLater.toUpperCase(),
-                    style: context.text.drawerSection,
-                  ),
-                ),
-                const _RoutinesItem(),
                 const Spacer(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
@@ -175,50 +171,6 @@ class _DrawerItem extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RoutinesItem extends StatelessWidget {
-  const _RoutinesItem();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Semantics(
-      button: true,
-      enabled: false,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(
-            children: [
-              AppIcon(
-                AppIcons.routines,
-                size: 22,
-                strokeWidth: 1.9,
-                color: t.muted,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  Strings.navRoutines,
-                  style: context.text.body.copyWith(color: t.muted),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(AppRadius.soonTag),
-                  border: Border.all(color: t.line),
-                ),
-                child: Text(Strings.navSoon, style: context.text.caption),
-              ),
-            ],
           ),
         ),
       ),

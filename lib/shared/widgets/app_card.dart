@@ -13,6 +13,8 @@ class AppCard extends StatelessWidget {
     this.radius = AppRadius.card,
     this.minHeight = 0,
     this.onTap,
+    this.borderColor,
+    this.borderWidth = AppSize.border,
   });
 
   final Widget child;
@@ -21,18 +23,23 @@ class AppCard extends StatelessWidget {
   final double minHeight;
   final VoidCallback? onTap;
 
+  /// Defaults to `line`; the accent outline is 1.5 wide (wireframes 31,
+  /// 34, 36).
+  final Color? borderColor;
+  final double borderWidth;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
-      side: BorderSide(color: t.line),
+      side: BorderSide(color: borderColor ?? t.line, width: borderWidth),
     );
     final content = ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeight),
-      // + the 1 dp outline, which takes layout space in the wireframes.
+      // + the outline, which takes layout space in the wireframes.
       child: Padding(
-        padding: padding.add(const EdgeInsets.all(AppSize.border)),
+        padding: padding.add(EdgeInsets.all(borderWidth)),
         child: child,
       ),
     );

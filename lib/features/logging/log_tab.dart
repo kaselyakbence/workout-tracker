@@ -25,6 +25,8 @@ import '../../shared/widgets/notes_field.dart';
 import '../../shared/widgets/number_entry_dialog.dart';
 import '../../shared/widgets/set_row.dart';
 import '../../shared/widgets/stepper_card.dart';
+import '../routines/run_flow.dart';
+import '../routines/run_strip.dart';
 import 'exercise_rest_time.dart';
 import 'log_providers.dart';
 import 'rest_timer_bar.dart';
@@ -384,10 +386,17 @@ class _LogTabState extends ConsumerState<LogTab> {
 }
 
 /// The Log screen's bottom bar: rest timer and Finish exercise (LOG-6).
+/// Opened from a routine or its run, it starts with the previous/next
+/// strip, and Finish goes on to the next exercise to do (D44, ROUT-5).
 class LogBottomBar extends ConsumerWidget {
-  const LogBottomBar({super.key, required this.exerciseId});
+  const LogBottomBar({
+    super.key,
+    required this.exerciseId,
+    this.fromRun = false,
+  });
 
   final String exerciseId;
+  final bool fromRun;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -397,6 +406,7 @@ class LogBottomBar extends ConsumerWidget {
       top: 12,
       bottom: 20,
       children: [
+        if (fromRun) RunStrip(exerciseId: exerciseId),
         const _AlertHint(),
         RestTimerBar(exerciseId: exerciseId),
         const SizedBox(height: AppSpace.sm),
@@ -410,7 +420,16 @@ class LogBottomBar extends ConsumerWidget {
                       .finishDraft(draft.entry.id);
                   // TIMER-11: Finish exercise stops the timer (N13).
                   ref.read(restTimerProvider.notifier).reset();
-                  if (context.mounted) context.go(Routes.home);
+                  if (!context.mounted) return;
+                  if (fromRun) {
+                    await continueRunAfterFinish(
+                      GoRouter.of(context),
+                      ref,
+                      exerciseId,
+                    );
+                  } else {
+                    context.go(Routes.home);
+                  }
                 }
               : null,
         ),

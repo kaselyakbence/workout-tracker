@@ -110,6 +110,25 @@ abstract final class AppIcons {
     ['M8.5 9.5a4.5 4.5 0 0 1 7 0M12 9.5l1.6-2'],
     rects: [(4, 4, 16, 16, 4)],
   );
+  // Routines (sprint 2, wireframes 33 to 38).
+  static const check = AppIconData(['M5 12.5l4.5 4.5L19 7.5'], strokeWidth: 3);
+  static const swap = AppIconData([
+    'M7 4l-3 3 3 3M4 7h13M17 14l3 3-3 3M20 17H7',
+  ]);
+  static const skip = AppIconData(['M5 5l9 7-9 7zM19 5v14']);
+  static const forward = AppIconData(['M9 5l7 7-7 7'], strokeWidth: 2.2);
+  static const grip = AppIconData(
+    [],
+    circles: [
+      (9, 6, 1.6),
+      (15, 6, 1.6),
+      (9, 12, 1.6),
+      (15, 12, 1.6),
+      (9, 18, 1.6),
+      (15, 18, 1.6),
+    ],
+    filled: true,
+  );
   static const importExport = AppIconData([
     'M8 4v14M4 14l4 4 4-4M16 20V6M12 10l4-4 4 4',
   ]);

@@ -404,6 +404,7 @@ final class ActiveRun {
     required this.done,
     required this.draftSets,
     required this.lastFinishedAtMillis,
+    this.doneSets = const {},
   });
 
   final RoutineRun run;
@@ -420,4 +421,8 @@ final class ActiveRun {
 
   /// The latest `finishedAt` of those entries (ROUT-10 expiry).
   final int? lastFinishedAtMillis;
+
+  /// For each done exercise, the sets of its latest entry finished since
+  /// the start ("5 sets · top 8 × 88 lb").
+  final Map<String, List<SetData>> doneSets;
 }

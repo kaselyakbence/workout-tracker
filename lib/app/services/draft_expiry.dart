@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../providers.dart';
 
 /// Deletes expired drafts (DRAFT-4) with the stored retention setting.
 /// Runs on launch and on resume ([DraftExpiryWatcher]) and when Home loads.
@@ -13,8 +14,16 @@ Future<int> purgeExpiredDrafts(WidgetRef ref) async {
   return entries.purgeExpiredDrafts(retentionDays: settings.draftRetentionDays);
 }
 
-/// Runs [purgeExpiredDrafts] when the app starts and whenever it returns
-/// from the background (DRAFT-4). No background job is needed.
+/// Discards a routine run left for 12 hours (ROUT-10); its entries stay.
+Future<bool> discardExpiredRun(WidgetRef ref) => ref
+    .read(runRepositoryProvider)
+    .discardIfExpired(
+      nowMillis: ref.read(clockProvider).now().millisecondsSinceEpoch,
+    );
+
+/// Runs [purgeExpiredDrafts] and [discardExpiredRun] when the app starts
+/// and whenever it returns from the background (DRAFT-4, ROUT-10). No
+/// background job is needed.
 class DraftExpiryWatcher extends ConsumerStatefulWidget {
   const DraftExpiryWatcher({super.key, required this.child});
 
@@ -30,7 +39,12 @@ class _DraftExpiryWatcherState extends ConsumerState<DraftExpiryWatcher>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _purge();
+  }
+
+  void _purge() {
     purgeExpiredDrafts(ref);
+    discardExpiredRun(ref);
   }
 
   @override
@@ -41,7 +55,7 @@ class _DraftExpiryWatcherState extends ConsumerState<DraftExpiryWatcher>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) purgeExpiredDrafts(ref);
+    if (state == AppLifecycleState.resumed) _purge();
   }
 
   @override

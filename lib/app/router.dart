@@ -8,6 +8,10 @@ import '../features/exercises/exercise_detail_screen.dart';
 import '../features/exercises/exercises_screen.dart';
 import '../features/history/edit_session_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/routines/edit_routine_screen.dart';
+import '../features/routines/routine_screen.dart';
+import '../features/routines/routines_screen.dart';
+import '../features/routines/run_screen.dart';
 import '../features/settings/hidden_items_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/tools/calendar/calendar_screen.dart';
@@ -50,13 +54,35 @@ final appRoutes = <RouteBase>[
         routes: [
           GoRoute(
             path: ':id',
-            builder: (_, s) =>
-                ExerciseDetailScreen(exerciseId: s.pathParameters['id']!),
+            builder: (_, s) => ExerciseDetailScreen(
+              exerciseId: s.pathParameters['id']!,
+              fromRun: s.uri.queryParameters['run'] == '1',
+            ),
             routes: [
               GoRoute(
                 path: 'edit',
                 builder: (_, s) =>
                     EditExerciseScreen(exerciseId: s.pathParameters['id']!),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: 'routines',
+        builder: (_, _) => const RoutinesScreen(),
+        routes: [
+          GoRoute(path: 'new', builder: (_, _) => const EditRoutineScreen()),
+          GoRoute(path: 'run', builder: (_, _) => const RunScreen()),
+          GoRoute(
+            path: ':id',
+            builder: (_, s) =>
+                RoutineScreen(routineId: s.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (_, s) =>
+                    EditRoutineScreen(routineId: s.pathParameters['id']!),
               ),
             ],
           ),

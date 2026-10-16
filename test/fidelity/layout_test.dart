@@ -146,7 +146,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(AppDrawer)).width, 304);
     _at(tester, _material(Strings.navHome), top: 96, height: 52);
-    _at(tester, find.text('LATER'), top: 336);
+    // Sprint 2: Routines is enabled and second (no "LATER" group).
+    _at(tester, _material(Strings.navRoutines), top: 208, height: 52);
+    _at(tester, _material(Strings.navTools), top: 320, height: 52);
     _at(tester, _material(Strings.navSettings), top: 768, height: 52);
   });
 

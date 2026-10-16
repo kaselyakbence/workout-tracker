@@ -1,0 +1,518 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/router.dart';
+import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/domain/models/models.dart';
+
+import '../helpers/fake_clock.dart';
+import '../helpers/pump_app.dart';
+import '../helpers/test_db.dart';
+import 'history_test.dart' show finished;
+
+/// Phase S8: routines and runs end to end (ROUT-1 to ROUT-15).
+typedef Env = ({
+  TestRepos r,
+  ProviderContainer container,
+  Map<String, String> ids,
+  Routine push,
+});
+
+const _set = SetData(reps: 8, weightKg: 40);
+
+/// Exercises Bench, Incline, Fly (Chest), Pushdown (Triceps), Curl
+/// (Biceps); routine "Push day" = Bench, Incline, Fly. Auto-start is off,
+/// so no rest timer runs.
+Future<Env> open(
+  WidgetTester tester, {
+  String Function(Env e)? route,
+  Future<void> Function(TestRepos r, Map<String, String> ids, Routine push)?
+  setup,
+  DateTime? now,
+}) async {
+  useTallView(tester);
+  final clock = FakeClock(now ?? DateTime(2026, 10, 12, 17));
+  final r = TestRepos.over(openTestDb(), clock);
+  final data = (await tester.runAsync(() async {
+    await r.settings.setAutoStartRestTimer(false);
+    final chest = await r.categories.create('Chest');
+    final triceps = await r.categories.create('Triceps');
+    final biceps = await r.categories.create('Biceps');
+    final ids = <String, String>{};
+    for (final (n, c) in [
+      ('Bench', chest),
+      ('Incline', chest),
+      ('Fly', chest),
+      ('Pushdown', triceps),
+      ('Curl', biceps),
+    ]) {
+      ids[n] = (await r.exercises.create(name: n, categoryId: c.id)).id;
+    }
+    final push = await r.routines.create(
+      name: 'Push day',
+      exerciseIds: [ids['Bench']!, ids['Incline']!, ids['Fly']!],
+    );
+    await setup?.call(r, ids, push);
+    return (ids: ids, push: push);
+  }))!;
+  final container = await pumpApp(tester, db: r.db, clock: clock);
+  final env = (r: r, container: container, ids: data.ids, push: data.push);
+  container.read(routerProvider).go(route?.call(env) ?? Routes.routines);
+  await settle(tester);
+  return env;
+}
+
+Future<void> go(WidgetTester tester, Env env, String location) async {
+  env.container.read(routerProvider).go(location);
+  await settle(tester);
+}
+
+Future<ActiveRun?> active(WidgetTester tester, Env env) =>
+    db(tester, env.r.runs.active);
+
+Future<void> startPush(WidgetTester tester) async {
+  await tester.tap(
+    find.bySemanticsLabel(Strings.startRoutineNamed('Push day')),
+  );
+  await settle(tester);
+}
+
+/// Adds one set on the open Log screen and finishes the exercise.
+Future<void> logAndFinish(WidgetTester tester) async {
+  await tester.tap(find.bySemanticsLabel(Strings.increaseReps));
+  await tester.tap(find.text(Strings.addSet));
+  await settle(tester);
+  await tester.tap(find.text(Strings.finishExercise));
+  await settle(tester);
+}
+
+void main() {
+  group('Routines list and editor (31 to 33)', () {
+    testWidgets('empty state, then a new routine from the picker', (
+      tester,
+    ) async {
+      final env = await open(
+        tester,
+        setup: (r, _, push) => r.routines.delete(push.id),
+      );
+      expect(find.text(Strings.routinesEmptyTitle), findsOneWidget);
+      await tester.tap(find.text(Strings.newRoutine));
+      await settle(tester);
+      await tester.enterText(find.byType(EditableText).first, 'Arms');
+      await tester.tap(find.text(Strings.addExercises));
+      await settle(tester);
+      await tester.tap(find.text('Curl'));
+      await tester.tap(find.text('Pushdown'));
+      await tester.pump();
+      await tester.tap(find.text(Strings.pickCount(2)));
+      await settle(tester);
+      expect(find.text(Strings.inOrder(2)), findsOneWidget);
+      await tester.tap(find.text(Strings.saveRoutine));
+      await settle(tester);
+      expect(find.text('Arms'), findsOneWidget);
+      expect(find.text(Strings.exerciseCount(2)), findsOneWidget);
+      expect(find.text('Curl, Pushdown'), findsOneWidget);
+      final all = await db(tester, () => env.r.routines.watchAll().first);
+      expect(all.single.exerciseIds, [env.ids['Curl'], env.ids['Pushdown']]);
+    });
+
+    testWidgets('the picker leaves out exercises already in the routine', (
+      tester,
+    ) async {
+      await open(tester, route: (e) => Routes.editRoutine(e.push.id));
+      await tester.tap(find.text(Strings.addExercises));
+      await settle(tester);
+      expect(find.text('Curl'), findsOneWidget);
+      // Bench is in the list behind the sheet, not in the sheet.
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Bench'),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a routine needs an exercise and a unique name', (
+      tester,
+    ) async {
+      await open(tester, route: (_) => Routes.newRoutine);
+      await tester.enterText(find.byType(EditableText).first, 'Push day');
+      await tester.tap(find.text(Strings.saveRoutine));
+      await settle(tester);
+      expect(find.text(Strings.routineNeedsExercise), findsOneWidget);
+      await tester.tap(find.text(Strings.addExercises));
+      await settle(tester);
+      await tester.tap(find.text('Curl'));
+      await tester.pump();
+      await tester.tap(find.text(Strings.pickCount(1)));
+      await settle(tester);
+      await tester.tap(find.text(Strings.saveRoutine));
+      await settle(tester);
+      expect(find.text(Strings.duplicateName(hidden: false)), findsOneWidget);
+    });
+
+    testWidgets('remove an exercise and save; delete asks first and keeps '
+        'history', (tester) async {
+      final env = await open(
+        tester,
+        route: (e) => Routes.editRoutine(e.push.id),
+        setup: (r, ids, _) async {
+          await finished(
+            r,
+            (await r.exercises.byId(ids['Bench']!))!,
+            at(2026, 10, 10, 10),
+            [_set],
+          );
+        },
+      );
+      await tester.tap(find.bySemanticsLabel(Strings.removeNamed('Fly')));
+      await tester.pump();
+      expect(find.text(Strings.inOrder(2)), findsOneWidget);
+      await tester.tap(find.text(Strings.saveRoutine));
+      await settle(tester);
+      var push = await db<Routine?>(
+        tester,
+        () => env.r.routines.byId(env.push.id),
+      );
+      expect(push!.exerciseIds, [env.ids['Bench'], env.ids['Incline']]);
+
+      await go(tester, env, Routes.editRoutine(env.push.id));
+      await tester.tap(find.text(Strings.deleteRoutine));
+      await settle(tester);
+      expect(find.text(Strings.deleteRoutineTitle('Push day')), findsOneWidget);
+      await tester.tap(find.text(Strings.delete));
+      await settle(tester);
+      push = await db<Routine?>(tester, () => env.r.routines.byId(env.push.id));
+      expect(push, isNull);
+      expect(find.text(Strings.routinesEmptyTitle), findsOneWidget);
+      expect(
+        await db(
+          tester,
+          () => env.r.entries.lastFinishedSets(env.ids['Bench']!),
+        ),
+        [_set],
+      );
+    });
+
+    testWidgets('reorder by dragging the handle', (tester) async {
+      final env = await open(
+        tester,
+        route: (e) => Routes.editRoutine(e.push.id),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.bySemanticsLabel(Strings.reorderNamed('Fly'))),
+      );
+      for (var k = 0; k < 9; k++) {
+        await gesture.moveBy(const Offset(0, -10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.saveRoutine));
+      await settle(tester);
+      final push = await db<Routine?>(
+        tester,
+        () => env.r.routines.byId(env.push.id),
+      );
+      expect(push!.exerciseIds, [
+        env.ids['Bench'],
+        env.ids['Fly'],
+        env.ids['Incline'],
+      ]);
+    });
+  });
+
+  group('Running a routine (34 to 38)', () {
+    testWidgets('Start opens the run; Home and the list show it (ROUT-11)', (
+      tester,
+    ) async {
+      final env = await open(tester);
+      await startPush(tester);
+      expect(find.text(Strings.runProgress(0, 3, 0)), findsOneWidget);
+      expect(find.text(Strings.nextUp.toUpperCase()), findsOneWidget);
+      await go(tester, env, Routes.home);
+      expect(find.text(Strings.routineInProgressTitle), findsOneWidget);
+      expect(
+        find.text(Strings.routineProgressLine('Push day', 0, 3)),
+        findsOneWidget,
+      );
+      await go(tester, env, Routes.routines);
+      expect(find.text(Strings.routineInProgress(0, 3)), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(Strings.resumeRoutineNamed('Push day')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('skip and undo (ROUT-6)', (tester) async {
+      await open(tester);
+      await startPush(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.skipNamed('Bench')));
+      await settle(tester);
+      expect(find.text(Strings.skippedState), findsOneWidget);
+      expect(find.text(Strings.runProgress(0, 3, 1)), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(Strings.undoSkipNamed('Bench')));
+      await settle(tester);
+      expect(find.text(Strings.skippedState), findsNothing);
+    });
+
+    testWidgets('swap: same category first, "Instead of" after (ROUT-7)', (
+      tester,
+    ) async {
+      final env = await open(tester);
+      await startPush(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.swapNamed('Fly')));
+      await settle(tester);
+      expect(
+        find.text(Strings.sameCategory('Chest').toUpperCase()),
+        findsNothing,
+        reason: 'Bench and Incline are in the run, so no other Chest',
+      );
+      expect(find.text(Strings.otherExercises.toUpperCase()), findsOneWidget);
+      await tester.tap(find.text('Curl'));
+      await tester.pump();
+      await tester.tap(find.text(Strings.swap));
+      await settle(tester);
+      expect(find.text(Strings.insteadOf('Fly')), findsOneWidget);
+      final run = (await active(tester, env))!.run;
+      expect(run.items.last.exerciseId, env.ids['Curl']);
+    });
+
+    testWidgets('add an exercise for today (ROUT-8)', (tester) async {
+      final env = await open(tester);
+      await startPush(tester);
+      await tester.tap(find.text(Strings.addForToday));
+      await settle(tester);
+      await tester.tap(find.text('Pushdown'));
+      await tester.pump();
+      await tester.tap(find.text(Strings.add));
+      await settle(tester);
+      expect(find.text('Pushdown'), findsOneWidget);
+      expect(find.text(Strings.runProgress(0, 4, 0)), findsOneWidget);
+      final run = (await active(tester, env))!.run;
+      expect(run.items.last.source, RunItemSource.added);
+    });
+
+    testWidgets('Finish exercise goes to the next to do, then the run '
+        'screen (D44); the strip moves without finishing (ROUT-15)', (
+      tester,
+    ) async {
+      final env = await open(tester);
+      await startPush(tester);
+      await tester.tap(find.text('Bench'));
+      await settle(tester);
+      expect(find.text(Strings.runPosition('Push day', 1, 3)), findsOneWidget);
+      expect(find.text(Strings.runNext('Incline')), findsOneWidget);
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel(Strings.previousExercise(null)),
+        ),
+        isSemantics(isEnabled: false, isButton: true),
+      );
+      // › moves on; nothing becomes done.
+      await tester.tap(find.bySemanticsLabel(Strings.nextExercise('Incline')));
+      await settle(tester);
+      expect(find.text(Strings.runPosition('Push day', 2, 3)), findsOneWidget);
+      expect((await active(tester, env))!.done, isEmpty);
+
+      await logAndFinish(tester); // Incline done → Fly (next after it)
+      expect(find.text(Strings.runPosition('Push day', 3, 3)), findsOneWidget);
+      expect(find.text(Strings.runLast), findsOneWidget);
+      await logAndFinish(tester); // Fly done → back to Bench (earlier)
+      expect(find.text(Strings.runPosition('Push day', 1, 3)), findsOneWidget);
+      await logAndFinish(tester); // all done → the run screen
+      expect(find.text(Strings.runProgress(3, 3, 0)), findsOneWidget);
+      expect(find.text(Strings.finishWorkout), findsOneWidget);
+    });
+
+    testWidgets('outside a run, Finish exercise still goes Home (LOG-6)', (
+      tester,
+    ) async {
+      final env = await open(tester);
+      await startPush(tester);
+      await go(tester, env, Routes.exercise(env.ids['Bench']!));
+      expect(find.text(Strings.runPosition('Push day', 1, 3)), findsNothing);
+      await logAndFinish(tester);
+      expect(find.text(Strings.routineInProgressTitle), findsOneWidget);
+    });
+
+    testWidgets('the Routine screen: a card starts the run there '
+        '(ROUT-14, A29)', (tester) async {
+      final env = await open(tester, route: (e) => Routes.routine(e.push.id));
+      expect(find.text(Strings.routineHint(3)), findsOneWidget);
+      expect(find.text('Chest · never logged'), findsNWidgets(3));
+      await tester.tap(find.text('Incline'));
+      await settle(tester);
+      expect(find.text(Strings.runPosition('Push day', 2, 3)), findsOneWidget);
+      expect(await active(tester, env), isNotNull);
+      // Back from Log lands on the run screen.
+      await tester.tap(find.bySemanticsLabel(Strings.backToRoutine));
+      await settle(tester);
+      expect(find.text(Strings.finishWorkout), findsOneWidget);
+    });
+  });
+
+  group('Finish workout (ROUT-9)', () {
+    testWidgets('as planned: no dialog, straight Home', (tester) async {
+      final env = await open(
+        tester,
+        setup: (r, ids, push) async {
+          await r.runs.start(push.id, at: at(2026, 10, 12, 15));
+          for (final n in ['Bench', 'Incline', 'Fly']) {
+            await finished(
+              r,
+              (await r.exercises.byId(ids[n]!))!,
+              at(2026, 10, 12, 15, 5),
+              [_set],
+            );
+          }
+        },
+        route: (_) => Routes.routineRun,
+      );
+      await tester.tap(find.text(Strings.finishWorkout));
+      await settle(tester);
+      expect(find.text(Strings.finishWorkoutTitle), findsNothing);
+      expect(await active(tester, env), isNull);
+      expect(find.text(Strings.routineInProgressTitle), findsNothing);
+    });
+
+    Future<Env> differing(WidgetTester tester) => open(
+      tester,
+      setup: (r, ids, push) async {
+        final run = await r.runs.start(push.id, at: at(2026, 10, 12, 15));
+        await finished(
+          r,
+          (await r.exercises.byId(ids['Bench']!))!,
+          at(2026, 10, 12, 15, 5),
+          [_set],
+        );
+        await r.runs.setSkipped(run.items[1].id, skipped: true);
+        await r.runs.swap(run.items[2].id, ids['Curl']!);
+        await finished(
+          r,
+          (await r.exercises.byId(ids['Curl']!))!,
+          at(2026, 10, 12, 15, 10),
+          [_set],
+        );
+      },
+      route: (_) => Routes.routineRun,
+    );
+
+    testWidgets('differs: update replaces the routine', (tester) async {
+      final env = await differing(tester);
+      await tester.tap(find.text(Strings.finishWorkout));
+      await settle(tester);
+      expect(
+        find.text(
+          Strings.finishWorkoutMessage('Push day', [
+            Strings.diffSkipped(1),
+            Strings.diffSwapped(1),
+          ]),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(Strings.finishAndUpdate));
+      await settle(tester);
+      final push = await db<Routine?>(
+        tester,
+        () => env.r.routines.byId(env.push.id),
+      );
+      expect(push!.exerciseIds, [env.ids['Bench'], env.ids['Curl']]);
+      expect(await active(tester, env), isNull);
+    });
+
+    testWidgets('differs: keep leaves the routine; Keep training stays', (
+      tester,
+    ) async {
+      final env = await differing(tester);
+      await tester.tap(find.text(Strings.finishWorkout));
+      await settle(tester);
+      await tester.tap(find.text(Strings.keepTraining));
+      await settle(tester);
+      expect(await active(tester, env), isNotNull);
+      await tester.tap(find.text(Strings.finishWorkout));
+      await settle(tester);
+      await tester.tap(find.text(Strings.finishKeep));
+      await settle(tester);
+      final push = await db<Routine?>(
+        tester,
+        () => env.r.routines.byId(env.push.id),
+      );
+      expect(push!.exerciseIds, env.push.exerciseIds);
+      expect(await active(tester, env), isNull);
+    });
+
+    testWidgets('nothing done: no update offered', (tester) async {
+      await open(
+        tester,
+        setup: (r, _, push) => r.runs.start(push.id, at: at(2026, 10, 12, 15)),
+        route: (_) => Routes.routineRun,
+      );
+      await tester.tap(find.text(Strings.finishWorkout));
+      await settle(tester);
+      expect(find.text(Strings.finishKeep), findsOneWidget);
+      expect(find.text(Strings.finishAndUpdate), findsNothing);
+    });
+  });
+
+  group('Starting with a run active (ROUT-4) and expiry (ROUT-10)', () {
+    Future<Env> withArmsRunning(WidgetTester tester) => open(
+      tester,
+      setup: (r, ids, _) async {
+        final arms = await r.routines.create(
+          name: 'Arms',
+          exerciseIds: [ids['Curl']!],
+        );
+        await r.runs.start(arms.id, at: at(2026, 10, 12, 15));
+      },
+    );
+
+    testWidgets('Resume current opens the running one', (tester) async {
+      final env = await withArmsRunning(tester);
+      await startPush(tester);
+      expect(find.text(Strings.runConflictTitle), findsOneWidget);
+      await tester.tap(find.text(Strings.resumeCurrent));
+      await settle(tester);
+      expect(find.text('Curl'), findsOneWidget);
+      final run = (await active(tester, env))!;
+      expect(run.routineName, 'Arms');
+    });
+
+    testWidgets('Finish it and start replaces the run', (tester) async {
+      final env = await withArmsRunning(tester);
+      await startPush(tester);
+      await tester.tap(find.text(Strings.finishAndStart));
+      await settle(tester);
+      final run = (await active(tester, env))!;
+      expect(run.routineName, 'Push day');
+      expect(find.text(Strings.runProgress(0, 3, 0)), findsOneWidget);
+    });
+
+    testWidgets('a hidden exercise: tagged in the routine, left out of the '
+        'run (ROUT-3)', (tester) async {
+      final env = await open(
+        tester,
+        setup: (r, ids, _) => r.exercises.setHidden(ids['Fly']!, hidden: true),
+        route: (e) => Routes.routine(e.push.id),
+      );
+      expect(find.text(Strings.hiddenTag), findsOneWidget);
+      await tester.tap(find.byTooltip(Strings.startRoutine));
+      await settle(tester);
+      expect(find.text(Strings.runProgress(0, 2, 0)), findsOneWidget);
+      expect((await active(tester, env))!.run.items, hasLength(2));
+    });
+
+    testWidgets('a run idle for 12 hours is gone on launch', (tester) async {
+      final env = await open(
+        tester,
+        now: DateTime.utc(2026, 10, 13, 4),
+        setup: (r, _, push) => r.runs.start(push.id, at: at(2026, 10, 12, 15)),
+        route: (_) => Routes.home,
+      );
+      expect(await active(tester, env), isNull);
+      expect(find.text(Strings.routineInProgressTitle), findsNothing);
+    });
+  });
+}

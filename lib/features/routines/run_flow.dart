@@ -1,0 +1,227 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/providers.dart';
+import '../../app/routes.dart';
+import '../../core/strings.dart';
+import '../../core/time.dart';
+import '../../data/providers.dart';
+import '../../domain/errors.dart';
+import '../../domain/models/models.dart';
+import '../../domain/routine_run.dart';
+import '../../shared/widgets/app_button.dart';
+import '../../shared/widgets/confirm_dialog.dart';
+
+/// Navigation and dialogs around a routine run (ROUT-4, ROUT-5, ROUT-9).
+/// (React analogy: the action creators the run screens call.)
+
+/// Starts [routine] (ROUT-4) and opens its run screen, or the Log screen
+/// of [atExerciseId] on top of it (ROUT-14). If this routine is already
+/// running it resumes it; if another one is, it asks first.
+Future<void> startRoutine(
+  BuildContext context,
+  WidgetRef ref,
+  Routine routine, {
+  String? atExerciseId,
+}) async {
+  final router = GoRouter.of(context);
+  final runs = ref.read(runRepositoryProvider);
+  final current = await runs.active();
+  if (current != null && current.run.routineId != routine.id) {
+    if (!context.mounted) return;
+    final choice = await _askConflict(
+      context,
+      current.routineName ?? Strings.workoutFallback,
+    );
+    if (choice == null) return;
+    if (choice == _Conflict.resume) {
+      router.go(Routes.routineRun);
+      return;
+    }
+    // "Finish it and start": the current run ends as it is; its routine
+    // keeps its list (no update question in this shortcut).
+    await runs.finish();
+  }
+  if (current == null || current.run.routineId != routine.id) {
+    try {
+      await runs.start(
+        routine.id,
+        at: ZonedInstant.fromDateTime(ref.read(clockProvider).now()),
+      );
+    } on InvalidRoutineException {
+      if (context.mounted) await _tellAllHidden(context);
+      return;
+    }
+  }
+  router.go(Routes.routineRun);
+  if (atExerciseId != null) {
+    final run = (await runs.active())?.run;
+    final inRun = run?.items.any((i) => i.exerciseId == atExerciseId) ?? false;
+    if (inRun) unawaitedPush(router, Routes.exerciseInRun(atExerciseId));
+  }
+}
+
+/// `router.push` returns a future that completes when the page pops; the
+/// run flow never waits for it.
+void unawaitedPush(GoRouter router, String location) {
+  router.push<void>(location).ignore();
+}
+
+enum _Conflict { resume, finishAndStart }
+
+Future<_Conflict?> _askConflict(BuildContext context, String current) =>
+    showDialog<_Conflict>(
+      context: context,
+      builder: (context) => StackedDialog(
+        title: Strings.runConflictTitle,
+        message: Strings.runConflictMessage(current),
+        actions: [
+          AppButton.primary(
+            label: Strings.resumeCurrent,
+            compact: true,
+            onPressed: () => Navigator.of(context).pop(_Conflict.resume),
+          ),
+          AppButton.secondary(
+            label: Strings.finishAndStart,
+            compact: true,
+            onPressed: () =>
+                Navigator.of(context).pop(_Conflict.finishAndStart),
+          ),
+        ],
+        textAction: (
+          label: Strings.cancel,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
+    );
+
+Future<void> _tellAllHidden(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (context) => AppDialog(
+    title: Strings.allHiddenTitle,
+    body: const Padding(
+      padding: EdgeInsets.only(top: 8),
+      child: DialogMessage(Strings.allHiddenMessage),
+    ),
+    actions: [
+      AppButton.secondary(
+        label: Strings.ok,
+        compact: true,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+    ],
+  ),
+);
+
+/// After Finish exercise on a Log screen opened from the run (D44): the
+/// next exercise to do, else the run screen. The finished entry is
+/// already saved, so the run's Done states include it.
+Future<void> continueRunAfterFinish(
+  GoRouter router,
+  WidgetRef ref,
+  String exerciseId,
+) async {
+  final active = await ref.read(runRepositoryProvider).active();
+  if (active == null) {
+    router.go(Routes.home);
+    return;
+  }
+  final next = RunRules.nextToDoAfter(active.run, exerciseId, active.done);
+  if (next == null) {
+    router.go(Routes.routineRun);
+  } else {
+    router
+        .pushReplacement<void>(Routes.exerciseInRun(next.exerciseId))
+        .ignore();
+  }
+}
+
+/// Finish workout (ROUT-9): no dialog when the run matches its routine
+/// (or the routine is gone); otherwise update, keep, or keep training.
+Future<void> finishWorkout(
+  BuildContext context,
+  WidgetRef ref,
+  ActiveRun active,
+) async {
+  final router = GoRouter.of(context);
+  final runs = ref.read(runRepositoryProvider);
+  final diff = RunRules.differences(active.run, active.done);
+  final name = active.routineName;
+  if (!diff.any || name == null) {
+    await runs.finish();
+    router.go(Routes.home);
+    return;
+  }
+  final routine = await ref
+      .read(routineRepositoryProvider)
+      .byId(active.run.routineId!);
+  final updated = RunRules.updatedExerciseIds(
+    active.run,
+    active.done,
+    routineExerciseIds: routine?.exerciseIds ?? const [],
+  );
+  if (!context.mounted) return;
+  final parts = [
+    if (diff.skipped > 0) Strings.diffSkipped(diff.skipped),
+    if (diff.notDone > 0) Strings.diffNotDone(diff.notDone),
+    if (diff.swapped > 0) Strings.diffSwapped(diff.swapped),
+    if (diff.added > 0) Strings.diffAdded(diff.added),
+  ];
+  final choice = await showDialog<_Finish>(
+    context: context,
+    builder: (context) => FinishWorkoutDialog(
+      message: Strings.finishWorkoutMessage(name, parts),
+      canUpdate: updated.isNotEmpty,
+    ),
+  );
+  switch (choice) {
+    case _Finish.update:
+      await runs.finish(updateRoutineTo: updated);
+    case _Finish.keep:
+      await runs.finish();
+    case null:
+      return; // Keep training
+  }
+  router.go(Routes.home);
+}
+
+enum _Finish { update, keep }
+
+/// The Finish workout dialog (wireframe 34): stacked buttons, the update
+/// one only when something was done (a routine needs an exercise).
+class FinishWorkoutDialog extends StatelessWidget {
+  const FinishWorkoutDialog({
+    super.key,
+    required this.message,
+    required this.canUpdate,
+  });
+
+  final String message;
+  final bool canUpdate;
+
+  @override
+  Widget build(BuildContext context) {
+    return StackedDialog(
+      title: Strings.finishWorkoutTitle,
+      message: message,
+      actions: [
+        if (canUpdate)
+          AppButton.primary(
+            label: Strings.finishAndUpdate,
+            compact: true,
+            onPressed: () => Navigator.of(context).pop(_Finish.update),
+          ),
+        AppButton.secondary(
+          label: Strings.finishKeep,
+          compact: true,
+          onPressed: () => Navigator.of(context).pop(_Finish.keep),
+        ),
+      ],
+      textAction: (
+        label: Strings.keepTraining,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+    );
+  }
+}

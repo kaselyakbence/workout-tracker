@@ -25,6 +25,7 @@ import '../exercises/new_exercise_sheet.dart';
 import '../tools/import_export/show_import_export.dart';
 import 'draft_banner_card.dart';
 import 'home_providers.dart';
+import 'routine_run_card.dart';
 import 'unfinished_sheet.dart';
 
 /// Home (wireframes 1 and 15, PRODUCT_SPEC HOME-1 to HOME-9): the draft
@@ -158,6 +159,7 @@ class _Summary extends ConsumerWidget {
           ),
           sliver: SliverList.list(
             children: [
+              const RoutineRunCard(),
               if (banner != null) ...[
                 DraftBannerCard(
                   banner: banner!,
@@ -370,6 +372,7 @@ class _FirstRun extends StatelessWidget {
         AppSpace.screen,
       ),
       children: [
+        const RoutineRunCard(),
         if (banner != null) ...[
           DraftBannerCard(banner: banner!, onTap: () => onBanner(banner!)),
           const SizedBox(height: 18),

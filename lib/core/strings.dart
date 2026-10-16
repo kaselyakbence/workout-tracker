@@ -28,8 +28,6 @@ abstract final class Strings {
   static const navTools = 'Tools';
   static const navRoutines = 'Routines';
   static const navSettings = 'Settings';
-  static const navLater = 'Later';
-  static const navSoon = 'Soon';
 
   // Screen titles
   static const titleHistory = 'History';
@@ -128,6 +126,117 @@ abstract final class Strings {
   static const fieldCategoryOptional = 'Category (optional)';
   static const metaSeparator = ' · ';
 
+  // Routines (31 to 38, ROUT-1 to ROUT-15)
+  static const routinesEmptyTitle = 'No routines yet';
+  static const routinesEmptyBody =
+      'A routine is a list of exercises you go through in one workout. You '
+      'can skip or swap exercises while you train.';
+  static const newRoutine = 'New routine';
+  static const editRoutine = 'Edit routine';
+  static String routineInProgress(int done, int total) =>
+      'In progress · $done of $total done';
+  static String startRoutineNamed(String name) => 'Start $name';
+  static String resumeRoutineNamed(String name) => 'Resume $name';
+  static const startRoutine = 'Start routine';
+  static String routineHint(int n) =>
+      '${exerciseCount(n)}. Start the routine and go through them in order, '
+      'or in any order you like.';
+  static String lastCompleted(String relative) => 'last completed $relative';
+  static const neverLogged = 'never logged';
+  static const hiddenTag = 'Hidden';
+  static const routineExercises = 'Exercises';
+  static String inOrder(int n) => '$n in order';
+  static String reorderNamed(String name) => 'Reorder $name';
+  static String removeNamed(String name) => 'Remove $name';
+  static const moveUp = 'Move up';
+  static const moveDown = 'Move down';
+  static const addExercises = '+ Add exercises';
+  static const routineNeedsExercise = 'Add at least one exercise.';
+  static const saveRoutine = 'Save routine';
+  static const deleteRoutine = 'Delete routine';
+  static String deleteRoutineTitle(String name) => 'Delete $name?';
+  static const deleteRoutineMessage =
+      'The routine is removed. Your logged exercises and history are not '
+      'affected.';
+  static const routineNamePlaceholder = 'e.g. Push day';
+
+  // Exercise picker (not wireframed, ROUT-3, ROUT-8)
+  static const pickExercisesTitle = 'Add exercises';
+  static const pickNothing = 'Add';
+  static String pickCount(int n) => 'Add $n';
+  static const pickNoneLeft = 'Every exercise is already in the list.';
+
+  // Routine run (34, 35)
+  static String runProgress(int done, int total, int skipped) =>
+      '$done of $total done${skipped > 0 ? ' · $skipped skipped' : ''}';
+  static String runStarted(String time) => 'Started $time';
+  static const nextUp = 'Next up';
+  static String insteadOf(String name) => 'Instead of $name';
+  static const skippedState = 'Skipped';
+  static const undo = 'Undo';
+  static String inProgressSets(int n) =>
+      'In progress · ${n == 1 ? '1 set' : '$n sets'}';
+  static String doneSummary(int sets, String top) =>
+      '${sets == 1 ? '1 set' : '$sets sets'} · top $top';
+  static String lastTop(String top) => 'last $top';
+  static String lastAgo(String relative) => 'last $relative';
+  static String swapNamed(String name) => 'Swap $name';
+  static String skipNamed(String name) => 'Skip $name';
+  static String undoSkipNamed(String name) => 'Undo skip of $name';
+  static String doneNamed(String name) => '$name, done';
+  static const addForToday = '+ Add exercise for today';
+  static const addForTodayTitle = 'Add exercise for today';
+  static const addForTodayNote =
+      'For this workout only. To keep it, update the routine when you '
+      'finish.';
+  static const add = 'Add';
+  static const finishWorkout = 'Finish workout';
+  static const finishWorkoutTitle = 'Finish workout?';
+  static String finishWorkoutMessage(String routine, List<String> parts) =>
+      '${parts.isEmpty ? '' : 'This workout differs from $routine: '
+                '${parts.join(', ')}. '}'
+      'Update $routine to match, or keep it as it was?';
+  static String diffSkipped(int n) => '$n skipped';
+  static String diffNotDone(int n) => '$n not done';
+  static String diffSwapped(int n) => '$n swapped';
+  static String diffAdded(int n) => '$n added';
+  static const finishAndUpdate = 'Finish and update routine';
+  static const finishKeep = 'Finish, keep routine as it was';
+  static const keepTraining = 'Keep training';
+  static const workoutFallback = 'Workout';
+  static const swap = 'Swap';
+  static const swapNote =
+      'For this workout only. The routine stays as it is until you finish.';
+  static String sameCategory(String category) => 'Same category · $category';
+  static const otherExercises = 'Other exercises';
+
+  // Start conflict (not wireframed, ROUT-4)
+  static const runConflictTitle = 'Finish the current workout first?';
+  static String runConflictMessage(String current) =>
+      '$current is in progress. Only one routine can run at a time.';
+  static const resumeCurrent = 'Resume current';
+  static const finishAndStart = 'Finish it and start';
+  static const allHiddenTitle = "Can't start this routine";
+  static const allHiddenMessage =
+      'All its exercises are hidden. Restore one in Settings under Hidden '
+      'items, or edit the routine.';
+
+  // Home card (36) and the Log strip (38)
+  static const routineInProgressTitle = 'Routine in progress';
+  static String routineProgressLine(String name, int done, int total) =>
+      '$name · $done of $total done';
+  static String runPosition(String name, int index, int total) =>
+      '$name · $index of $total';
+  static String runNext(String name) => 'Next: $name';
+  static const runLast = 'Last exercise';
+  static String previousExercise(String? name) => name == null
+      ? 'Previous exercise (none, this is the first)'
+      : 'Previous exercise: $name';
+  static String nextExercise(String? name) => name == null
+      ? 'Next exercise (none, this is the last)'
+      : 'Next exercise: $name';
+  static const openRun = 'Open the routine';
+
   // Edit exercise (26)
   static const closeWithoutSaving = 'Close without saving';
   static const renameHint =
@@ -170,6 +279,7 @@ abstract final class Strings {
   static const tabGraph = 'Graph';
   static const editExercise = 'Edit exercise';
   static const backToExercises = 'Back to exercises';
+  static const backToRoutine = 'Back to the routine';
   static const fieldReps = 'Reps';
   static String fieldWeight(WeightUnit unit) => 'Weight (${unitLabel(unit)})';
   static const decreaseReps = 'Decrease reps';

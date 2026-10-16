@@ -98,6 +98,7 @@ class SearchField extends StatelessWidget {
     required this.semanticLabel,
     required this.leading,
     this.onChanged,
+    this.sunken = false,
   });
 
   final TextEditingController controller;
@@ -105,6 +106,9 @@ class SearchField extends StatelessWidget {
   final String semanticLabel;
   final Widget leading;
   final ValueChanged<String>? onChanged;
+
+  /// `bg` fill inside a sheet (wireframe 35) instead of `surface`.
+  final bool sunken;
 
   @override
   Widget build(BuildContext context) {
@@ -114,7 +118,7 @@ class SearchField extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: AppSize.searchHeight),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: t.surface,
+        color: sunken ? t.bg : t.surface,
         borderRadius: BorderRadius.circular(AppRadius.input),
         border: Border.all(color: t.line),
       ),

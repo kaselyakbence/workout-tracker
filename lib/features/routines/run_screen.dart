@@ -1,0 +1,467 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/app_scaffold.dart';
+import '../../app/providers.dart';
+import '../../app/routes.dart';
+import '../../app/theme/app_theme.dart';
+import '../../app/theme/app_tokens.dart';
+import '../../core/strings.dart';
+import '../../data/providers.dart';
+import '../../domain/exercise_settings.dart';
+import '../../domain/metrics.dart';
+import '../../domain/models/models.dart';
+import '../../domain/routine_run.dart';
+import '../../shared/widgets/app_button.dart';
+import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_icon.dart';
+import '../../shared/widgets/bottom_action_bar.dart';
+import '../../shared/widgets/dashed_button.dart';
+import 'exercise_picker_sheet.dart';
+import 'routine_providers.dart';
+import 'run_flow.dart';
+
+/// Routine in progress (wireframe 34, ROUT-5 to ROUT-9): progress, one
+/// card per item (Done, To do with swap and skip, Skipped with Undo),
+/// "+ Add exercise for today" and Finish workout.
+class RunScreen extends ConsumerWidget {
+  const RunScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final active = ref.watch(activeRunProvider).value;
+    final summaries = ref.watch(exerciseSummariesProvider);
+    return AppScaffold(
+      title: active?.routineName ?? Strings.workoutFallback,
+      leading: AppBarLeading.back,
+      detailTitle: true,
+      bottomBar: active == null
+          ? null
+          : BottomActionBar(
+              children: [
+                AppButton.primary(
+                  label: Strings.finishWorkout,
+                  onPressed: () =>
+                      unawaited(finishWorkout(context, ref, active)),
+                ),
+              ],
+            ),
+      body: active == null || summaries == null
+          ? const SizedBox.shrink()
+          : _RunBody(active: active, summaries: summaries),
+    );
+  }
+}
+
+class _RunBody extends ConsumerWidget {
+  const _RunBody({required this.active, required this.summaries});
+
+  final ActiveRun active;
+  final Map<String, ExerciseSummary> summaries;
+
+  Set<String> get _inRun => {for (final i in active.run.items) i.exerciseId};
+
+  Future<void> _swap(
+    BuildContext context,
+    WidgetRef ref,
+    RunItem item,
+    ExerciseSummary current,
+  ) async {
+    final picked = await showExercisePicker(
+      context: context,
+      title: Strings.swapNamed(current.exercise.name),
+      note: Strings.swapNote,
+      confirmLabel: Strings.swap,
+      exclude: _inRun,
+      swapping: current,
+    );
+    if (picked == null || picked.isEmpty) return;
+    await ref.read(runRepositoryProvider).swap(item.id, picked.single);
+  }
+
+  Future<void> _add(BuildContext context, WidgetRef ref) async {
+    final picked = await showExercisePicker(
+      context: context,
+      title: Strings.addForTodayTitle,
+      note: Strings.addForTodayNote,
+      confirmLabel: Strings.add,
+      exclude: _inRun,
+    );
+    if (picked == null || picked.isEmpty) return;
+    await ref.read(runRepositoryProvider).add(picked.single);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final text = context.text;
+    final run = active.run;
+    final done = active.done;
+    final progress = RunRules.progress(run, done);
+    final next = RunRules.nextUp(run, done);
+    final started = ref.watch(dateFormatterProvider).time(run.startedAt);
+    final runs = ref.read(runRepositoryProvider);
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: AppSpace.xxl),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.screen,
+            0,
+            AppSpace.screen,
+            AppSpace.md,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Expanded(
+                    child: Text(
+                      Strings.runProgress(
+                        progress.done,
+                        progress.total,
+                        progress.skipped,
+                      ),
+                      style: text.buttonSmall,
+                    ),
+                  ),
+                  Text(Strings.runStarted(started), style: text.monoSmall),
+                ],
+              ),
+              const SizedBox(height: AppSpace.xs),
+              ExcludeSemantics(
+                child: Row(
+                  children: [
+                    for (var i = 0; i < run.items.length; i++) ...[
+                      if (i > 0) const SizedBox(width: AppSpace.xxs),
+                      Expanded(
+                        child: Container(
+                          height: 6,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(3),
+                            color: switch (RunRules.state(run.items[i], done)) {
+                              RunItemState.done => t.accent,
+                              RunItemState.skipped => t.lineDashed,
+                              RunItemState.toDo => t.line,
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        for (var i = 0; i < run.items.length; i++)
+          if (summaries[run.items[i].exerciseId] case final summary?)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpace.screen,
+                i == 0 ? 0 : AppSpace.sm,
+                AppSpace.screen,
+                0,
+              ),
+              child: _ItemCard(
+                item: run.items[i],
+                summary: summary,
+                original:
+                    summaries[run.items[i].originalExerciseId]?.exercise.name,
+                state: RunRules.state(run.items[i], done),
+                isNext: identical(run.items[i], next),
+                doneSets: active.doneSets[run.items[i].exerciseId],
+                draftSets: active.draftSets[run.items[i].exerciseId],
+                onOpen: () =>
+                    context.push(Routes.exerciseInRun(run.items[i].exerciseId)),
+                onSwap: () =>
+                    unawaited(_swap(context, ref, run.items[i], summary)),
+                onSkip: (skipped) => unawaited(
+                  runs.setSkipped(run.items[i].id, skipped: skipped),
+                ),
+              ),
+            ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.screen,
+            AppSpace.sm,
+            AppSpace.screen,
+            0,
+          ),
+          child: DashedButton(
+            label: Strings.addForToday,
+            onPressed: () => unawaited(_add(context, ref)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One run item (wireframe 34).
+class _ItemCard extends ConsumerWidget {
+  const _ItemCard({
+    required this.item,
+    required this.summary,
+    required this.original,
+    required this.state,
+    required this.isNext,
+    required this.doneSets,
+    required this.draftSets,
+    required this.onOpen,
+    required this.onSwap,
+    required this.onSkip,
+  });
+
+  final RunItem item;
+  final ExerciseSummary summary;
+  final String? original;
+  final RunItemState state;
+  final bool isNext;
+  final List<SetData>? doneSets;
+  final int? draftSets;
+  final VoidCallback onOpen;
+  final VoidCallback onSwap;
+  final ValueChanged<bool> onSkip;
+
+  String _meta(WidgetRef ref) {
+    final numbers = ref.watch(numberFormatterProvider);
+    final unit = summary.exercise.effectiveWeightUnit(
+      ref.watch(currentSettingsProvider),
+    );
+    String top(SetData s) => numbers.topSet(s.reps, s.weightKg, unit);
+    switch (state) {
+      case RunItemState.skipped:
+        return Strings.skippedState;
+      case RunItemState.done:
+        final sets = doneSets ?? const <SetData>[];
+        final best = topSet(sets, summary.exercise.type);
+        return best == null ? '' : Strings.doneSummary(sets.length, top(best));
+      case RunItemState.toDo:
+        if (draftSets case final n?) return Strings.inProgressSets(n);
+        final last = summary.topSet;
+        return [
+          ?summary.category?.name,
+          if (last == null) Strings.neverLogged else Strings.lastTop(top(last)),
+        ].join(Strings.metaSeparator);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final text = context.text;
+    final name = summary.exercise.name;
+    final meta = _meta(ref);
+    final swapped = original != null && state != RunItemState.done;
+    return AppCard(
+      minHeight: 68,
+      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+      borderColor: isNext ? t.accentText : null,
+      borderWidth: isNext ? 1.5 : AppSize.border,
+      onTap: onOpen,
+      child: Row(
+        children: [
+          _StatusDot(state: state),
+          const SizedBox(width: AppSpace.md),
+          Expanded(
+            child: MergeSemantics(
+              child: Semantics(
+                label: state == RunItemState.done
+                    ? Strings.doneNamed(name)
+                    : null,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (isNext) ...[
+                      Text(
+                        Strings.nextUp.toUpperCase(),
+                        style: text.drawerSection.copyWith(color: t.accentText),
+                      ),
+                      const SizedBox(height: 2),
+                    ],
+                    Text(
+                      name,
+                      style: text.rowTitle.copyWith(
+                        color: state == RunItemState.skipped ? t.muted : t.text,
+                      ),
+                    ),
+                    if (meta.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(meta, style: text.secondary),
+                    ],
+                    if (swapped) ...[
+                      const SizedBox(height: 2),
+                      Text(Strings.insteadOf(original!), style: text.hint),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          switch (state) {
+            RunItemState.toDo => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _IconAction(
+                  icon: AppIcons.swap,
+                  label: Strings.swapNamed(name),
+                  onTap: onSwap,
+                ),
+                const SizedBox(width: 2),
+                _IconAction(
+                  icon: AppIcons.skip,
+                  label: Strings.skipNamed(name),
+                  onTap: () => onSkip(true),
+                ),
+              ],
+            ),
+            RunItemState.skipped => Padding(
+              padding: const EdgeInsets.only(right: AppSpace.xxs),
+              child: _UndoPill(
+                label: Strings.undoSkipNamed(name),
+                onTap: () => onSkip(false),
+              ),
+            ),
+            RunItemState.done => SizedBox(
+              width: 36,
+              height: AppSize.minTouch,
+              child: Center(
+                child: AppIcon(AppIcons.chevronRight, size: 20, color: t.muted),
+              ),
+            ),
+          },
+        ],
+      ),
+    );
+  }
+}
+
+/// 28 dp status dot: accent with a check (Done), a `lineStrong` ring (To
+/// do), a `lineDashed` ring with a dash (Skipped).
+class _StatusDot extends StatelessWidget {
+  const _StatusDot({required this.state});
+
+  final RunItemState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return switch (state) {
+      RunItemState.done => Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: t.accent),
+        alignment: Alignment.center,
+        child: AppIcon(AppIcons.check, size: 14, color: t.onAccent),
+      ),
+      RunItemState.toDo => Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: t.lineStrong, width: 1.5),
+        ),
+      ),
+      RunItemState.skipped => Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: t.lineDashed, width: 1.5),
+        ),
+        alignment: Alignment.center,
+        child: AppIcon(
+          AppIcons.minus,
+          size: 12,
+          strokeWidth: 3,
+          color: t.muted,
+        ),
+      ),
+    };
+  }
+}
+
+class _IconAction extends StatelessWidget {
+  const _IconAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final AppIconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppRadius.iconButton);
+    return Semantics(
+      container: true,
+      button: true,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: SizedBox.square(
+          dimension: AppSize.minTouch,
+          child: Center(
+            child: AppIcon(icon, size: 20, color: context.tokens.text),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UndoPill extends StatelessWidget {
+  const _UndoPill({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final radius = BorderRadius.circular(AppRadius.chip);
+    return Semantics(
+      container: true,
+      button: true,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: t.lineStrong),
+        ),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSize.minTouch),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.lg + AppSize.border,
+              ),
+              child: Center(
+                widthFactor: 1,
+                child: Text(Strings.undo, style: context.text.buttonSmall),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

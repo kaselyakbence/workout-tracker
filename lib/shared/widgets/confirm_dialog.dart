@@ -48,6 +48,68 @@ class AppDialog extends StatelessWidget {
   }
 }
 
+/// A dialog with full-width buttons stacked (wireframe 34, Finish
+/// workout): message, buttons with a gap of 10 (18 above), and an optional
+/// muted text button (48 high, 6 above).
+class StackedDialog extends StatelessWidget {
+  const StackedDialog({
+    super.key,
+    required this.title,
+    required this.message,
+    required this.actions,
+    this.textAction,
+  });
+
+  final String title;
+  final String message;
+  final List<Widget> actions;
+  final ({String label, VoidCallback onPressed})? textAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final textAction = this.textAction;
+    return Dialog(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.xl + AppSize.border),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(title, style: context.text.dialogTitle),
+            ),
+            const SizedBox(height: AppSpace.xs),
+            DialogMessage(message),
+            for (var i = 0; i < actions.length; i++) ...[
+              SizedBox(height: i == 0 ? 18 : AppSpace.sm),
+              actions[i],
+            ],
+            if (textAction != null) ...[
+              const SizedBox(height: 6),
+              SizedBox(
+                height: 48,
+                child: TextButton(
+                  onPressed: textAction.onPressed,
+                  style: TextButton.styleFrom(
+                    foregroundColor: t.muted,
+                    textStyle: context.text.buttonCompact,
+                  ),
+                  child: Text(
+                    textAction.label,
+                    style: context.text.buttonCompact.copyWith(color: t.muted),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Muted dialog body text (14, line-height 1.5).
 class DialogMessage extends StatelessWidget {
   const DialogMessage(this.message, {super.key});

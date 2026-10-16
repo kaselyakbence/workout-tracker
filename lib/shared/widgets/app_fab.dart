@@ -3,16 +3,19 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_theme.dart';
 import 'app_icon.dart';
 
-/// The 60×60 rounded-square "+" button (radius 20, accent).
+/// The 60×60 rounded-square "+" button (radius 20, accent), or a play
+/// button ([icon] [AppIcons.play], wireframe 37).
 class AppFab extends StatelessWidget {
   const AppFab({
     super.key,
     required this.semanticLabel,
     required this.onPressed,
+    this.icon = AppIcons.plus,
   });
 
   final String semanticLabel;
   final VoidCallback onPressed;
+  final AppIconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +23,7 @@ class AppFab extends StatelessWidget {
       onPressed: onPressed,
       tooltip: semanticLabel,
       child: AppIcon(
-        AppIcons.plus,
+        icon,
         size: 26,
         strokeWidth: 2.4,
         color: context.tokens.onAccent,

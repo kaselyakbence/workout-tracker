@@ -76,6 +76,9 @@ void main() {
     final a = (await r.runs.active())!;
     expect(a.done, {id('bench')});
     expect(a.draftSets, {id('fly'): 1});
+    expect(a.doneSets, {
+      id('bench'): [set, set],
+    });
     expect(
       a.lastFinishedAtMillis,
       DateTime.utc(2026, 10, 12, 15, 10).millisecondsSinceEpoch,

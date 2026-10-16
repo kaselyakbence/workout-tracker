@@ -7,6 +7,8 @@ import '../data/repositories/drift_body_measurement_repository.dart';
 import '../data/repositories/drift_category_repository.dart';
 import '../data/repositories/drift_entry_repository.dart';
 import '../data/repositories/drift_exercise_repository.dart';
+import '../data/repositories/drift_routine_repository.dart';
+import '../data/repositories/drift_run_repository.dart';
 import '../data/repositories/drift_settings_repository.dart';
 import '../domain/models/models.dart';
 import '../domain/settings/app_settings.dart';
@@ -17,7 +19,18 @@ import 'perf_seed.dart';
 /// Seeder profiles from docs/WIREFRAME_SAMPLE_DATA.md, plus `logEmpty`
 /// (`empty` with the "Incline Dumbbell Press" exercise that screen 18 asks
 /// to create in the app) and `perf`.
-enum SampleProfile { base, log, graph, empty, logEmpty, perf }
+/// `routineRun` is the appendix's "routine-run" (screens 31, 34 to 36);
+/// `routineLog` is `log` with an all-To-do Push day run (screen 38).
+enum SampleProfile {
+  base,
+  log,
+  graph,
+  empty,
+  logEmpty,
+  perf,
+  routineRun,
+  routineLog,
+}
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
 final sampleNow = DateTime(2026, 10, 12, 17);
@@ -79,7 +92,11 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
       await settings.setWeightUnit(WeightUnit.kg);
       await seedDemoData(db, now: sampleNow);
       return;
-    case SampleProfile.base || SampleProfile.log || SampleProfile.graph:
+    case SampleProfile.base ||
+        SampleProfile.log ||
+        SampleProfile.graph ||
+        SampleProfile.routineRun ||
+        SampleProfile.routineLog:
       await _Seeder(db).run(profile);
   }
 }
@@ -92,6 +109,8 @@ class _Seeder {
     exercises = DriftExerciseRepository(db, clock);
     entries = DriftEntryRepository(db, clock);
     body = DriftBodyMeasurementRepository(db);
+    routines = DriftRoutineRepository(db, clock);
+    runs = DriftRunRepository(db);
   }
 
   final AppDatabase db;
@@ -101,6 +120,8 @@ class _Seeder {
   late final DriftExerciseRepository exercises;
   late final DriftEntryRepository entries;
   late final DriftBodyMeasurementRepository body;
+  late final DriftRoutineRepository routines;
+  late final DriftRunRepository runs;
 
   final _ids = <String, String>{};
 
@@ -293,8 +314,24 @@ class _Seeder {
       }
     }
 
+    // Profile `routineRun`: the two Done items of the Push day run,
+    // finished at 17:00 (the run's start), before the draft below.
+    final runStart = _at(2026, 10, 12, 17, 0);
+    if (profile == SampleProfile.routineRun) {
+      await _entry('Bench Press', runStart, [
+        ...repeat(2, 8, 88),
+        ...repeat(3, 6, 85),
+      ]);
+      await _entry('Incline Press', runStart, [
+        ...repeat(2, 10, 75),
+        ...repeat(2, 8, 70),
+      ]);
+    }
+
     // The Bench Press draft (created "yesterday", or now for `log`).
-    final draftAt = profile == SampleProfile.log
+    final logLike =
+        profile == SampleProfile.log || profile == SampleProfile.routineLog;
+    final draftAt = logLike
         ? _at(2026, 10, 12, 17, 0)
         : _at(2026, 10, 11, 17, 0);
     await _entry(
@@ -321,6 +358,42 @@ class _Seeder {
           bodyFatPercent: fat,
         ),
       );
+    }
+
+    // Sprint 2 appendix: routines.
+    final push = await routines.create(
+      name: 'Push day',
+      exerciseIds: [
+        for (final n in const [
+          'Bench Press',
+          'Incline Press',
+          'Cable Fly',
+          'Rope Pushdown',
+          'Skull Crusher',
+        ])
+          _ids[n]!,
+      ],
+    );
+    for (final (name, list) in const [
+      (
+        'Pull day',
+        ['Batwing Row', 'Lat Pulldown', 'Face Pull', 'Biceps Cable Curl'],
+      ),
+      ('Leg day', ['Squat', 'Leg Press', 'Leg Curl', 'Calf Raise']),
+    ]) {
+      await routines.create(
+        name: name,
+        exerciseIds: [for (final n in list) _ids[n]!],
+      );
+    }
+    if (profile == SampleProfile.routineRun ||
+        profile == SampleProfile.routineLog) {
+      final run = await runs.start(push.id, at: runStart);
+      if (profile == SampleProfile.routineRun) {
+        // Cable Fly skipped; Skull Crusher swapped for Dips.
+        await runs.setSkipped(run.items[2].id, skipped: true);
+        await runs.swap(run.items[4].id, _ids['Dips']!);
+      }
     }
   }
 }

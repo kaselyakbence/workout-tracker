@@ -26,9 +26,16 @@ enum ExerciseTab { log, history, graph }
 /// Graph, a drag on a scrollable chart scrolls the chart; elsewhere it
 /// changes the tab (NAV-3).
 class ExerciseDetailScreen extends ConsumerStatefulWidget {
-  const ExerciseDetailScreen({super.key, required this.exerciseId});
+  const ExerciseDetailScreen({
+    super.key,
+    required this.exerciseId,
+    this.fromRun = false,
+  });
 
   final String exerciseId;
+
+  /// Opened from a routine or its run (ROUT-5, ROUT-15).
+  final bool fromRun;
 
   @override
   ConsumerState<ExerciseDetailScreen> createState() =>
@@ -60,7 +67,9 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
       // Blank while loading (no flicker); "Exercise" if the id is unknown.
       title: exercise?.name ?? (async.hasValue ? Strings.titleExercise : ''),
       leading: AppBarLeading.back,
-      leadingSemanticLabel: Strings.backToExercises,
+      leadingSemanticLabel: widget.fromRun
+          ? Strings.backToRoutine
+          : Strings.backToExercises,
       detailTitle: true,
       actions: [
         IconSquareButton(
@@ -71,7 +80,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
         ),
       ],
       bottomBar: exercise != null && _tab == ExerciseTab.log
-          ? LogBottomBar(exerciseId: widget.exerciseId)
+          ? LogBottomBar(exerciseId: widget.exerciseId, fromRun: widget.fromRun)
           : null,
       body: exercise == null
           ? const SizedBox.shrink()
