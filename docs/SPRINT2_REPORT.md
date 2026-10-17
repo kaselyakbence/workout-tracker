@@ -1,6 +1,6 @@
 # Sprint 2 report: test notes and routines (for sprint 3 planning)
 
-Written 2026-10-16 by the implementing agent, for the agent planning sprint 3 and for the owner. Read it with:
+Written 2026-10-16 and updated 2026-10-18 (after Review 2) by the implementing agent, for the agent planning sprint 3 and for the owner. It is the technical half; **`SPRINT2_PRODUCT_SUMMARY.md`** is the product half (what changed for the user, decisions, ideas). Read it with:
 
 - `docs/TEST_NOTES.md`: the owner's findings, all 13 now `fixed`;
 - `docs/DECISIONS.md`: every deviation and decision, D32 to D45 and the S0–S9 log;
@@ -11,10 +11,10 @@ The sprint 1 report (`SPRINT1_REPORT.md`) describes the MVP; this one covers onl
 ## 1. Where things stand
 
 - **Status:** phases S0 to S6, S8 and S9 of `docs/sprint2/SPRINT2_PLAN.md` are done and committed. **S7 (Cardio) was not built**: the owner moved cardio as a whole to the next sprint because its specification is to be redone (D45, 2026-10-16).
-- **Last phase commit:** "phase S9: hardening and regression". App version `0.1.0+1`, database schema **v2**, backup format **v2** (reads v1 and v2).
+- **Last commits:** "phase S9: hardening and regression", then "test: sprint 2 review 2" (`5357907`). App version `0.1.0+1`, database schema **v2**, backup format **v2** (reads v1 and v2).
 - **Owner testing:** the owner tests release APKs (arm64, debug-signed, placeholder package id) on their own phone with their real history. Each phase report lists its phone checks. **None has been reported back yet**, so every TEST_NOTES item reads "fixed … owner's phone check pending".
 - **Checks:**
-  - `dart format`, `flutter analyze` and `flutter test` are clean and green (985 passed, 46 skipped; the skipped ones are the capture harness, which runs only with `CAPTURE_DIR`);
+  - `dart format`, `flutter analyze` and `flutter test` are clean and green (990 passed, 46 skipped; the skipped ones are the capture harness, which runs only with `CAPTURE_DIR`);
   - both on-device integration paths pass on the emulator (MVP path and routine path);
   - the profile-mode performance run passes.
 - **Size:** about 21,800 lines of Dart in `lib/` (141 files, excluding generated code) and 13,000 lines of tests (64 test files plus 2 on-device tests). Sprint 2 changed 115 files, adding about 15,600 lines and removing 2,100.
@@ -36,6 +36,7 @@ Rule ids refer to `PRODUCT_SPEC.md`; sprint 2 changes are merged into it (S0).
 | — | Cardio deferred (D45); "Distance and speed" hidden | — |
 | S8 | **Routines:** list, routine screen, editor with drag reorder and a picker, the run (skip, swap, add for today, Finish workout with "update routine"), Home card, previous/next strip on Log, Finish exercise → next exercise to do (D44), 12-hour expiry | new feature |
 | S9 | Fidelity audit (`docs/fidelity/SPRINT2_AUDIT.md`), routine path in the integration test, perf with routines, KNOWN_ISSUES, this report | — |
+| Review 2 | Fidelity and behaviour review of S4 to S9 on the emulator in both themes (`docs/fidelity/SPRINT2_REVIEW_2.md`). No product problems. Fixed: literal sizes became tokens, the exercise picker list became lazy, the debug resolver opens routines by name. Added tests: sprint 2 features on a migrated v1 database, run metas in each exercise's unit, Finish inside a run resetting the timer, the picker above a 48 dp inset | — |
 
 **Architecture added in sprint 2** (all following the sprint 1 layering):
 
@@ -102,7 +103,8 @@ All are in `DECISIONS.md` (sprint 2 log entries S0 to S9) and `docs/fidelity/SPR
   - Done wins over Skipped;
   - "update routine" keeps only done items and is not offered if nothing was done;
   - hidden exercises stay in the routine;
-  - "Finish it and start" ends the old run without the update question.
+  - "Finish it and start" ends the old run without the update question;
+  - **Done is decided by `finishedAt`** (DATA_MODEL): an entry finished during the run counts even if back-dated, e.g. "Save as finished" on an old draft. Unchanged; listed for the owner in Review 2.
 - **The ongoing countdown can be swiped away** on Android 14+ (accepted in TIMER-12).
 - **Not wireframed and built minimally:**
   - the routine exercise picker;
@@ -159,4 +161,9 @@ Unchanged from sprint 1 (`SPRINT1_REPORT.md` section 7):
   - uses gesture navigation and has no audio;
   - is quiet enough to use about 3–5 minutes after boot.
 - **Gradle:** stop the daemon after builds.
-- **Emulator installs:** it holds builds up to versionCode 5400, so emulator builds need a higher `--build-number` or a `pm uninstall`. Phone builds stay at 2001 (arm64).
+- **Emulator installs:** it holds builds up to versionCode 5500, so emulator builds need a higher `--build-number` or a `pm uninstall`. Phone builds stay at 2001 (arm64).
+- **The low-RAM AVD** sometimes shows "System UI isn't responding" during long screenshot runs; tap Wait and retake.
+
+## 7. Installing on the owner's phone
+
+The current phone build is `build/WorkoutTracker-S8-arm64.apk` (S9 and Review 2 changed only tests, debug tools and docs). It installs over the sprint 1 app without data loss: the same package id and signing key (debug key, no `key.properties`) and the same versionCode 2001. The first launch migrates the database to v2. The sprint 1 app can't open a v2 database or import a v2 backup, so **export a backup in the sprint 1 app first**. To go back: uninstall, reinstall `WorkoutTracker-0.1.0-arm64.apk`, and import that backup.
