@@ -208,6 +208,10 @@ void main() {
       await tester.tap(find.text(Strings.resume));
       await settle(tester);
       expect(find.text('6 reps × 88 lb'), findsOneWidget);
+      // LOG-8: the draft's own time (unchanged, so no marker, LOG-12).
+      expect(find.text('THIS SESSION'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(Strings.changeDateTime));
+      await tester.pumpAndSettle();
       expect(find.text('11/10/2026'), findsOneWidget);
     });
 

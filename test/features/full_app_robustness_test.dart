@@ -51,6 +51,7 @@ void main() {
         'Settings',
         'Hidden items',
         'Exercise',
+        'Date and time modal',
         'Edit exercise',
         'Edit session',
       ]) {
@@ -70,7 +71,8 @@ void main() {
             'Categories' => Routes.categories,
             'Settings' => Routes.settings,
             'Hidden items' => Routes.settingsHidden,
-            'Exercise' => Routes.exercise(ids.exercise),
+            'Exercise' ||
+            'Date and time modal' => Routes.exercise(ids.exercise),
             'Edit exercise' => Routes.editExercise(ids.exercise),
             'Edit session' => Routes.editEntry(ids.entry),
             _ => Routes.home,
@@ -80,6 +82,19 @@ void main() {
           if (screen == 'Drawer') {
             await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
             await settle(tester);
+          }
+          if (screen == 'Date and time modal') {
+            // Sprint 3 (wireframe 41): fields, Reset and the buttons.
+            await tester.tap(find.bySemanticsLabel(Strings.changeDateTime));
+            await settle(tester);
+            await tester.tap(
+              find.bySemanticsLabel(Strings.dateChip('12/10/2026')),
+            );
+            await settle(tester);
+            await tester.tap(find.text('10'));
+            await tester.tap(find.text('OK'));
+            await settle(tester);
+            expect(find.text(Strings.resetToNow), findsOneWidget);
           }
           if (screen == 'New exercise sheet') {
             // Sprint 2: three-option Weight unit control (wireframe 4).

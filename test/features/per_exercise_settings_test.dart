@@ -116,7 +116,10 @@ void main() {
       tester,
     ) async {
       final env = await open(tester, (e) => Routes.exercise(e.bench));
-      expect(find.text(Strings.fieldWeight(WeightUnit.kg)), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(Strings.useKg)),
+        isSemantics(isSelected: true),
+      );
       expect(find.text('3 reps × 40 kg'), findsOneWidget); // the draft's set
       // + steps 1 in the exercise's unit: 40 → 41 kg.
       await tester.tap(find.bySemanticsLabel(Strings.increaseWeight));

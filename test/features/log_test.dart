@@ -60,8 +60,11 @@ void main() {
     expect(find.text('0'), findsNWidgets(2));
     expect(find.text(Strings.noSetsTitle), findsOneWidget);
     expect(find.text(Strings.noSetsBody), findsOneWidget);
-    expect(find.text('12/10/2026'), findsOneWidget);
-    expect(find.text('17:00'), findsOneWidget);
+    // LOG-1': no date/time chips; the button has no dot (LOG-12).
+    expect(find.text('12/10/2026'), findsNothing);
+    expect(find.bySemanticsLabel(Strings.changeDateTime), findsOneWidget);
+    expect(find.byKey(const ValueKey('dateTimeChangedDot')), findsNothing);
+    expect(find.text('THIS SESSION'), findsOneWidget);
     expect(find.text('01:45'), findsOneWidget);
     expect(
       tester.getSemantics(find.text(Strings.finishExercise)),
@@ -174,7 +177,8 @@ void main() {
       expect(find.text('3 sets'), findsOneWidget);
       expect(find.text('6'), findsOneWidget); // Q8: the draft's last set
       expect(find.text('88'), findsOneWidget);
-      expect(find.text('11/10/2026'), findsOneWidget);
+      // Done yesterday, created today: the changed time shows (LOG-12).
+      expect(find.text('THIS SESSION · 11/10 17:00'), findsOneWidget);
       expect(find.text('heavy'), findsOneWidget);
       expect(
         tester.getSemantics(find.text(Strings.finishExercise)),
@@ -190,7 +194,8 @@ void main() {
           r.exercises.create(name: 'Pull-up', type: ExerciseType.repsOnly),
     );
     expect(find.text(Strings.fieldReps), findsOneWidget);
-    expect(find.text(Strings.fieldWeight(WeightUnit.lb)), findsNothing);
+    expect(find.text(Strings.fieldWeightPlain), findsNothing);
+    expect(find.bySemanticsLabel(Strings.useKg), findsNothing);
     for (var i = 0; i < 5; i++) {
       await tester.tap(find.bySemanticsLabel(Strings.increaseReps));
     }
@@ -227,7 +232,11 @@ void main() {
     await db(tester, () => env.r.settings.setWeightUnit(WeightUnit.kg));
     await settle(tester);
     expect(find.text('8 reps × 39.92 kg'), findsOneWidget);
-    expect(find.text(Strings.fieldWeight(WeightUnit.kg)), findsOneWidget);
+    // The switch follows the Settings unit (the exercise has none).
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(Strings.useKg)),
+      isSemantics(isSelected: true),
+    );
     final after = (await db(
       tester,
       () => env.r.entries.watchDrafts().first,

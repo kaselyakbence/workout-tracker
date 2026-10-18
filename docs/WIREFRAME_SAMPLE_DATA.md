@@ -231,7 +231,7 @@ The Statistics wireframe shows **placeholder numbers**. Compare layout, typograp
 ## Profile `log` additions (screens 7, 41, 42)
 
 - **Screen 7:** the Weight card shows `88` with the **lb** side of the switch selected; Reps card `8`.
-- **Screen 42 (date changed):** the Bench Press draft has `performedAt` Sat 10 Oct 2026 09:00 and `createdAt` Mon 12 Oct 2026 17:00 (so the dot and `THIS SESSION · 10/10 09:00` appear).
+- **Screen 42 (date changed):** *(debug profile `logChanged`)* the Bench Press draft has `performedAt` Sat 10 Oct 2026 09:00 and `createdAt` Mon 12 Oct 2026 17:00 (so the dot and `THIS SESSION · 10/10 09:00` appear).
 - **Screen 41 (modal):** opened from that draft, the fields show `10/10/2026` and `09:00` with "Reset to now"; after Reset: `12/10/2026` and `17:00` and the button disappears.
 
 ## Profile `routine-fresh` (screen 43)

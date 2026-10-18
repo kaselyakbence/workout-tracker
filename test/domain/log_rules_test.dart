@@ -54,6 +54,65 @@ void main() {
     });
   });
 
+  group('kg | lb switch (UNIT-13)', () {
+    // The steppers hold kg; a switch changes only the unit shown, so the
+    // weight stays the same and switching back restores the number.
+    final kg88lb = UnitConverter.displayToKg(88, WeightUnit.lb);
+
+    test('88 lb shows as 39.92 kg, and back as 88 lb', () {
+      expect(LogRules.displayWeight(kg88lb, WeightUnit.kg), 39.92);
+      expect(LogRules.displayWeight(kg88lb, WeightUnit.lb), 88);
+    });
+
+    test('a typed kg value round-trips through lb', () {
+      final kg = LogRules.typedWeightKg(40, WeightUnit.kg);
+      expect(LogRules.displayWeight(kg, WeightUnit.lb), 88.18);
+      expect(LogRules.displayWeight(kg, WeightUnit.kg), 40);
+    });
+
+    test('many switches never drift', () {
+      for (final start in [88.0, 112.5, 63.55, 0.0, 9999.0]) {
+        final kg = LogRules.typedWeightKg(start, WeightUnit.lb);
+        var shown = 0.0;
+        for (var i = 0; i < 10; i++) {
+          final unit = i.isEven ? WeightUnit.kg : WeightUnit.lb;
+          shown = LogRules.displayWeight(kg, unit);
+        }
+        expect(shown, start, reason: '$start lb');
+      }
+    });
+
+    test('after a switch the steppers step in the new unit', () {
+      final up = LogRules.stepWeightKg(kg88lb, 1, WeightUnit.kg);
+      expect(LogRules.displayWeight(up, WeightUnit.kg), 40.92);
+    });
+  });
+
+  group('session time marker (LOG-12, A58)', () {
+    final created = DateTime.utc(2026, 10, 12, 15).millisecondsSinceEpoch;
+    ZonedInstant at(int offsetSeconds) =>
+        ZonedInstant(created + offsetSeconds * 1000, 120);
+
+    test('less than a minute from the reference is not changed', () {
+      expect(LogRules.isTimeChanged(at(0), created), isFalse);
+      expect(LogRules.isTimeChanged(at(59), created), isFalse);
+      expect(LogRules.isTimeChanged(at(-59), created), isFalse);
+    });
+
+    test('a minute or more, earlier or later, is changed', () {
+      expect(LogRules.isTimeChanged(at(60), created), isTrue);
+      expect(LogRules.isTimeChanged(at(-60), created), isTrue);
+      expect(LogRules.isTimeChanged(at(-2 * 86400), created), isTrue);
+    });
+
+    test('the offset does not matter, only the instant', () {
+      expect(
+        LogRules.isTimeChanged(ZonedInstant(created, -300), created),
+        isFalse,
+      );
+    });
+  });
+
   group('date/time chips (TIME-4, TIME-5)', () {
     const zone = FixedOffsetZone(120);
     // Now: 12 Oct 2026 17:00 at +02:00.

@@ -11,20 +11,23 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 import '../../core/time.dart';
+import '../../core/units.dart';
 import '../../data/providers.dart';
 import '../../domain/exercise_settings.dart';
 import '../../domain/log_rules.dart';
 import '../../domain/models/models.dart';
 import '../../domain/timer_alerts.dart';
+import '../../shared/date_time_modal.dart';
 import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/dashed_border.dart';
-import '../../shared/widgets/date_time_chips.dart';
+import '../../shared/widgets/date_time_button.dart';
 import '../../shared/widgets/notes_field.dart';
 import '../../shared/widgets/number_entry_dialog.dart';
 import '../../shared/widgets/set_row.dart';
 import '../../shared/widgets/stepper_card.dart';
+import '../../shared/widgets/unit_switch.dart';
 import '../routines/run_flow.dart';
 import '../routines/run_strip.dart';
 import 'exercise_rest_time.dart';
@@ -32,7 +35,7 @@ import 'log_providers.dart';
 import 'rest_timer_bar.dart';
 import 'rest_timer_controller.dart';
 
-/// The Log tab (wireframes 7 and 18, PRODUCT_SPEC LOG-1..10).
+/// The Log tab (wireframes 7, 18 and 42, PRODUCT_SPEC LOG-1..12).
 ///
 /// Every Add set is written to the exercise's draft straight away (LOG-9);
 /// leaving the screen never discards anything (LOG-7).
@@ -52,10 +55,10 @@ class _LogTabState extends ConsumerState<LogTab> {
   /// pre-fill (LOG-3'). Loaded once when the tab opens.
   List<SetData> _lastSession = const [];
 
-  /// Date/time for a draft that doesn't exist yet (LOG-1 default: now).
-  late ZonedInstant _pendingAt = ZonedInstant.fromDateTime(
-    ref.read(clockProvider).now(),
-  );
+  /// The time picked for a session that has no draft yet; `null` while
+  /// unchanged, and the first Add set then stamps the draft with "now", so
+  /// its time equals its `createdAt` and it doesn't read as changed (A58).
+  ZonedInstant? _pickedAt;
   final _notes = TextEditingController();
   bool _notesLoaded = false;
   Timer? _notesDebounce;
@@ -93,26 +96,56 @@ class _LogTabState extends ConsumerState<LogTab> {
 
   void _snack(String message) => showAppSnack(context, message);
 
-  // ---- date and time (LOG-1, TIME-4, TIME-5) ----
+  // ---- date and time (LOG-11, LOG-12, TIME-4, TIME-5) ----
 
-  Future<void> _setPerformedAt(EntryDetail? draft, ZonedInstant at) async {
+  /// Opens the Date and time modal. Without a draft the choice is kept for
+  /// the first Add set; with one it is saved to the draft at once, so it
+  /// survives leaving and resuming (DRAFT-2). "Reset to now" goes back to
+  /// now, or to the draft's `createdAt`, the time an unchanged draft has.
+  Future<void> _openDateTime(EntryDetail? draft) async {
+    final now = zonedNow(ref);
     if (draft == null) {
-      setState(() => _pendingAt = at);
-    } else {
+      final picked = await showDateTimeModal(
+        context,
+        initial: _pickedAt ?? now,
+        resetTo: now,
+        referenceMillis: now.utcMillis,
+      );
+      if (picked == null || !mounted) return;
+      setState(
+        () => _pickedAt = LogRules.isTimeChanged(picked, now.utcMillis)
+            ? picked
+            : null,
+      );
+      return;
+    }
+    final created = draft.entry.createdAtMillis;
+    final picked = await showDateTimeModal(
+      context,
+      initial: draft.entry.performedAt,
+      resetTo: ZonedInstant.fromDateTime(
+        DateTime.fromMillisecondsSinceEpoch(created),
+      ),
+      referenceMillis: created,
+    );
+    if (picked == null || !mounted) return;
+    if (picked != draft.entry.performedAt) {
       await ref
           .read(entryRepositoryProvider)
-          .setDraftPerformedAt(draft.entry.id, at);
+          .setDraftPerformedAt(draft.entry.id, picked);
     }
   }
 
-  Future<void> _pickDate(EntryDetail? draft, ZonedInstant current) async {
-    final at = await pickEntryDate(context, ref, current);
-    if (at != null && mounted) await _setPerformedAt(draft, at);
-  }
+  // ---- kg | lb switch (UNIT-13) ----
 
-  Future<void> _pickTime(EntryDetail? draft, ZonedInstant current) async {
-    final at = await pickEntryTime(context, ref, current);
-    if (at != null && mounted) await _setPerformedAt(draft, at);
+  /// Sets the exercise's own unit, as Edit exercise would. The steppers
+  /// hold kg, so the number shown converts and the weight stays the same.
+  /// Tapping the unit already in use changes nothing.
+  Future<void> _switchUnit(WeightUnit current, WeightUnit chosen) async {
+    if (chosen == current) return;
+    await ref
+        .read(exerciseRepositoryProvider)
+        .setWeightUnit(_exerciseId, chosen);
   }
 
   // ---- steppers (LOG-2) ----
@@ -170,7 +203,7 @@ class _LogTabState extends ConsumerState<LogTab> {
         .addDraftSet(
           exerciseId: _exerciseId,
           set: set,
-          performedAt: draft?.entry.performedAt ?? _pendingAt,
+          performedAt: draft?.entry.performedAt ?? _pickedAt ?? zonedNow(ref),
           notes: _notes.text,
         );
     // The next set starts from the last session's set k+1, not from what
@@ -240,10 +273,19 @@ class _LogTabState extends ConsumerState<LogTab> {
     );
     final numbers = ref.watch(numberFormatterProvider);
     final dates = ref.watch(dateFormatterProvider);
-    final at = draft?.entry.performedAt ?? _pendingAt;
-    final force24h = MediaQuery.alwaysUse24HourFormatOf(context);
-    final dateText = dates.shortDate(at.localDate);
-    final timeText = dates.time(at, force24h: force24h);
+    // LOG-12: the marker and the header time when the time was changed.
+    final changedAt = draft == null
+        ? _pickedAt
+        : LogRules.isTimeChanged(
+            draft.entry.performedAt,
+            draft.entry.createdAtMillis,
+          )
+        ? draft.entry.performedAt
+        : null;
+    final changedText = changedAt == null
+        ? null
+        : '${dates.dayMonth(changedAt.localDate)} '
+              '${dates.time(changedAt, force24h: MediaQuery.alwaysUse24HourFormatOf(context))}';
     final sets = draft?.sets ?? const <WorkoutSet>[];
     final hasWeight = widget.exercise.type.hasWeight;
 
@@ -266,7 +308,11 @@ class _LogTabState extends ConsumerState<LogTab> {
     );
     final weightText = numbers.weight(values.weightKg, unit);
     final weight = StepperCard(
-      label: Strings.fieldWeight(unit),
+      label: Strings.fieldWeightPlain,
+      headerTrailing: UnitSwitch(
+        unit: unit,
+        onChanged: (chosen) => _switchUnit(unit, chosen),
+      ),
       value: weightText,
       dimmed: values.weightKg == 0 && values.reps == 0,
       decreaseLabel: Strings.decreaseWeight,
@@ -297,15 +343,6 @@ class _LogTabState extends ConsumerState<LogTab> {
         AppSpace.xxl,
       ),
       children: [
-        DateTimeChips(
-          date: dateText,
-          time: timeText,
-          dateSemanticLabel: Strings.dateChip(dateText),
-          timeSemanticLabel: Strings.timeChip(timeText),
-          onPickDate: () => _pickDate(draft, at),
-          onPickTime: () => _pickTime(draft, at),
-        ),
-        const SizedBox(height: AppSpace.md),
         if (hasWeight)
           IntrinsicHeight(
             child: Row(
@@ -320,10 +357,25 @@ class _LogTabState extends ConsumerState<LogTab> {
         else
           reps,
         const SizedBox(height: AppSpace.md),
-        AppButton.primary(
-          label: Strings.addSet,
-          expand: true,
-          onPressed: () => _addSet(draft),
+        Row(
+          children: [
+            Expanded(
+              child: AppButton.primary(
+                label: Strings.addSet,
+                expand: true,
+                onPressed: () => _addSet(draft),
+              ),
+            ),
+            const SizedBox(width: AppSpace.sm),
+            DateTimeButton(
+              changed: changedText != null,
+              semanticLabel: Strings.changeDateTime,
+              semanticValue: changedText == null
+                  ? null
+                  : Strings.sessionTimeChanged(changedText),
+              onPressed: () => _openDateTime(draft),
+            ),
+          ],
         ),
         const SizedBox(height: 18),
         Row(
@@ -332,7 +384,10 @@ class _LogTabState extends ConsumerState<LogTab> {
               child: Semantics(
                 header: true,
                 child: Text(
-                  Strings.thisSession.toUpperCase(),
+                  (changedText == null
+                          ? Strings.thisSession
+                          : Strings.thisSessionAt(changedText))
+                      .toUpperCase(),
                   style: text.sectionLabel,
                 ),
               ),

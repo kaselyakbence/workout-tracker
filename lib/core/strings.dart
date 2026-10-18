@@ -302,6 +302,20 @@ abstract final class Strings {
   static String dateChip(String date) => 'Date, $date';
   static String timeChip(String time) => 'Time, $time';
 
+  // Log screen, sprint 3: date/time button and modal (7, 41, 42; LOG-11,
+  // LOG-12) and the kg | lb switch (UNIT-13).
+  static const fieldWeightPlain = 'Weight';
+  static const useKg = 'Use kilograms for this exercise';
+  static const useLb = 'Use pounds for this exercise';
+  static const changeDateTime = 'Change date and time';
+  static String sessionTimeChanged(String when) => 'Changed to $when';
+  static String thisSessionAt(String when) => '$thisSession · $when';
+  static const dateTimeTitle = 'Date and time';
+  static const dateTimeNote =
+      "When you did this session. It can't be in the future.";
+  static const resetToNow = 'Reset to now';
+  static const done = 'Done';
+
   // Home (1, 15) and the Unfinished sheet (14)
   static const logAnExercise = 'Log an exercise';
   static const youLastWorkedOut = 'YOU LAST WORKED OUT';

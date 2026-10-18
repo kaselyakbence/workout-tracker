@@ -91,6 +91,15 @@ abstract final class LogRules {
     );
   }
 
+  /// Whether a session time counts as changed (LOG-12, A58): it is at
+  /// least a minute away from [referenceMillis], earlier or later. The
+  /// reference is a draft's `createdAt`, or "now" for a session that has no
+  /// draft yet.
+  static bool isTimeChanged(ZonedInstant at, int referenceMillis) =>
+      (at.utcMillis - referenceMillis).abs() >= _minuteMillis;
+
+  static const _minuteMillis = 60 * 1000;
+
   /// Whether [picked] would be in the future (to tell the user).
   static bool isFuture(ZonedInstant picked, ZonedInstant now) =>
       picked.utcMillis > now.utcMillis;

@@ -128,6 +128,61 @@ abstract final class AppIcons {
   static const importExport = AppIconData([
     'M8 4v14M4 14l4 4 4-4M16 20V6M12 10l4-4 4 4',
   ]);
+  // Log screen date/time (sprint 3, wireframes 7 and 41).
+  static const clock = AppIconData(['M12 8v4l3 2'], circles: [(12, 12, 8)]);
+
+  /// The date/time button's calendar-clock, in three layers drawn on top of
+  /// each other ([CalendarClockIcon]): the calendar, a filled disc that
+  /// masks the calendar's corner, and the clock.
+  static const calendarClockBack = AppIconData(
+    ['M3 9.5h13M7 3v4M12 3v4'],
+    rects: [(3, 5, 13, 13, 3)],
+  );
+  static const calendarClockMask = AppIconData(
+    [],
+    circles: [(17, 17, 4.5)],
+    filled: true,
+  );
+  static const calendarClockFace = AppIconData(
+    ['M17 14.8V17l1.6 1'],
+    circles: [(17, 17, 4.5)],
+  );
+}
+
+/// The calendar-clock icon (wireframe 7): a calendar whose corner is
+/// covered by a clock face filled with [maskColor].
+class CalendarClockIcon extends StatelessWidget {
+  const CalendarClockIcon({
+    super.key,
+    required this.maskColor,
+    this.size = 22,
+    this.strokeWidth = 1.9,
+    this.color,
+  });
+
+  final Color maskColor;
+  final double size;
+  final double strokeWidth;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      AppIcon(
+        AppIcons.calendarClockBack,
+        size: size,
+        strokeWidth: strokeWidth,
+        color: color,
+      ),
+      AppIcon(AppIcons.calendarClockMask, size: size, color: maskColor),
+      AppIcon(
+        AppIcons.calendarClockFace,
+        size: size,
+        strokeWidth: strokeWidth,
+        color: color,
+      ),
+    ],
+  );
 }
 
 /// Draws an [AppIconData] at [size] in [color] (default: the ambient

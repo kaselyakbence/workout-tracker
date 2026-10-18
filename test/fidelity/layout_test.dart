@@ -28,6 +28,7 @@ import 'package:workoutlog/shared/widgets/app_switch.dart';
 import 'package:workoutlog/shared/widgets/bottom_action_bar.dart';
 import 'package:workoutlog/shared/widgets/dashed_button.dart';
 import 'package:workoutlog/shared/widgets/date_range_chips.dart';
+import 'package:workoutlog/shared/widgets/date_time_button.dart';
 import 'package:workoutlog/shared/widgets/date_time_chips.dart';
 import 'package:workoutlog/shared/widgets/lolli_chart.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
@@ -318,12 +319,78 @@ void main() {
       SampleProfile.log,
       (db) async => Routes.exercise(await _exercise(db, 'Bench Press')),
     );
-    _at(tester, find.byType(DateTimeChips), top: 132, height: 44);
-    _at(tester, find.byType(StepperCard).first, top: 188, height: 172.5);
-    _at(tester, _material(Strings.addSet), top: 372.5, height: 54);
-    _at(tester, find.byType(SetRow).first, top: 466.9, height: 45);
-    _at(tester, find.byType(TextField), top: 613.9, height: 48);
+    // Sprint 3 (LOG-1', N15): no date/time chips; the cards start the
+    // content, and Add set shares its row with the 54 x 54 date/time button.
+    expect(find.byType(DateTimeChips), findsNothing);
+    _at(tester, find.byType(StepperCard).first, top: 132, height: 172.5);
+    _at(tester, _material(Strings.addSet), top: 316.5, height: 54);
+    final button = tester.getRect(find.byType(DateTimeButton));
+    expect(button.left, closeTo(316, 0.5));
+    expect(button.size, const Size(54, 54));
+    expect(tester.getRect(_material(Strings.addSet)).right, closeTo(306, 0.5));
+    expect(find.byKey(const ValueKey('dateTimeChangedDot')), findsNothing);
+    _at(tester, find.byType(SetRow).first, top: 410.9, height: 45);
+    _at(tester, find.byType(TextField), top: 557.9, height: 48);
     _at(tester, _material(Strings.finishExercise), top: 770, height: 54);
+    // The kg | lb switch (UNIT-13): 44 x 44 targets, the lb pill centred
+    // where the markup has it (x 343, 23 below the card's top edge).
+    final lb = tester.getRect(find.bySemanticsLabel(Strings.useLb));
+    expect(lb.size, const Size(44, 44));
+    expect(lb.center.dx, closeTo(343, 0.5));
+    expect(lb.center.dy, closeTo(132 + 1 + 22, 0.5));
+    expect(find.text(Strings.fieldWeightPlain), findsOneWidget);
+  });
+
+  testWidgets('Log, date changed (42) and the Date and time modal (41)', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      SampleProfile.logChanged,
+      (db) async => Routes.exercise(await _exercise(db, 'Bench Press')),
+    );
+    final dot = tester.getRect(
+      find.byKey(const ValueKey('dateTimeChangedDot')),
+    );
+    // Markup: 9 x 9, right 9 and top 9 inside the 1 dp border.
+    expect(dot.size, const Size(9, 9));
+    expect(dot.right, closeTo(370 - 10, 0.5));
+    expect(dot.top, closeTo(316.5 + 10, 0.5));
+    expect(find.text('THIS SESSION · 10/10 09:00'), findsOneWidget);
+
+    await tester.tap(find.byType(DateTimeButton));
+    await tester.pumpAndSettle();
+    final dialog = tester.getRect(
+      find
+          .descendant(of: find.byType(Dialog), matching: find.byType(Material))
+          .first,
+    );
+    expect(dialog.left, 20);
+    expect(dialog.width, 350);
+    _at(
+      tester,
+      find.text(Strings.dateTimeNote),
+      top: dialog.top + 21 + 27.3 + 4,
+    );
+    final date = tester.getRect(
+      find.bySemanticsLabel(Strings.dateChip('10/10/2026')),
+    );
+    final time = tester.getRect(
+      find.bySemanticsLabel(Strings.timeChip('09:00')),
+    );
+    expect(date.height, 56);
+    expect(time.size, const Size(124, 56));
+    expect(time.right, closeTo(349, 0.5));
+    expect(time.left - date.right, closeTo(10, 0.5));
+    final reset = tester.getRect(find.text(Strings.resetToNow));
+    expect(reset.center.dx, closeTo(195, 0.5));
+    _at(
+      tester,
+      _material(Strings.done),
+      top: date.bottom + 10 + 44 + 14,
+      height: 52,
+    );
+    expect(dialog.bottom - tester.getRect(_material(Strings.done)).bottom, 21);
   });
 
   testWidgets('Edit exercise (26)', (tester) async {

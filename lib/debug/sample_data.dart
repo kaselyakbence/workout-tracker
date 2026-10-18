@@ -21,9 +21,11 @@ import 'perf_seed.dart';
 /// to create in the app) and `perf`.
 /// `routineRun` is the appendix's "routine-run" (screens 31, 34 to 36);
 /// `routineLog` is `log` with an all-To-do Push day run (screen 38).
+/// `logChanged` is `log` with the draft's time changed (screens 41, 42).
 enum SampleProfile {
   base,
   log,
+  logChanged,
   graph,
   empty,
   logEmpty,
@@ -94,6 +96,7 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
       return;
     case SampleProfile.base ||
         SampleProfile.log ||
+        SampleProfile.logChanged ||
         SampleProfile.graph ||
         SampleProfile.routineRun ||
         SampleProfile.routineLog:
@@ -330,7 +333,9 @@ class _Seeder {
 
     // The Bench Press draft (created "yesterday", or now for `log`).
     final logLike =
-        profile == SampleProfile.log || profile == SampleProfile.routineLog;
+        profile == SampleProfile.log ||
+        profile == SampleProfile.logChanged ||
+        profile == SampleProfile.routineLog;
     final draftAt = logLike
         ? _at(2026, 10, 12, 17, 0)
         : _at(2026, 10, 11, 17, 0);
@@ -344,6 +349,14 @@ class _Seeder {
       ]),
       finish: false,
     );
+    if (profile == SampleProfile.logChanged) {
+      // Screen 42: created now, but done on Sat 10 Oct at 09:00 (LOG-12).
+      final draft = await entries.draftFor(_ids['Bench Press']!);
+      await entries.setDraftPerformedAt(
+        draft!.entry.id,
+        _at(2026, 10, 10, 9, 0),
+      );
+    }
 
     // Body measurements (entered in lb).
     for (final (m, d, h, min, w, fat) in const [

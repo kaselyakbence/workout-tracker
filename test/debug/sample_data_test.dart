@@ -91,6 +91,19 @@ void main() {
     expect(draft.entry.performedAt.localDate, LocalDate(2026, 10, 11));
   });
 
+  test('logChanged: the draft was created now but done on 10 Oct 09:00 '
+      '(screens 41, 42)', () async {
+    await seed(SampleProfile.logChanged);
+    final draft = (await r.entries.watchDrafts().first).single;
+    expect(draft.exercise.name, 'Bench Press');
+    final w = draft.entry.performedAt.wallClock;
+    expect((w.day, w.month, w.hour, w.minute), (10, 10, 9, 0));
+    expect(
+      draft.entry.createdAtMillis,
+      const BerlinZone().fromWallClock(DateTime(2026, 10, 12, 17)).utcMillis,
+    );
+  });
+
   test('graph profile adds five Bench Press entries in range', () async {
     await seed(SampleProfile.graph);
     final bench = (await r.exercises.watchSummaries().first).firstWhere(

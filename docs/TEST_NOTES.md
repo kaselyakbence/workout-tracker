@@ -137,7 +137,7 @@ Sprint 3 additions (items 14 to 24, from the owner's phone testing 2026-10-16 to
 - Where: an exercise's Log tab, the date and time chips above the steppers
 - What: the chips take too much height; after a few sets the list no longer fits. Make "Add set" narrower and put a button beside it that opens a date/time picker modal.
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-10-18, phase T2): no date/time chips on the Log tab; Add set shares its row with a date/time button that opens the Date and time modal (Date, Time, Reset to now, Cancel, Done). A changed time shows an accent dot and `THIS SESSION · dd/MM HH:mm`, and is kept with the draft. Six sets fit above the bottom bar at 390 x 844. Edit session keeps its chips.
 - Spec impact: LOG-1' replaces the chips; new LOG-11, LOG-12; wireframes 7, 41, 42 (SPEC_CHANGES A2). Edit session keeps its chips.
 
 ## 16. Extra navigation swipes
@@ -175,7 +175,7 @@ Sprint 3 additions (items 14 to 24, from the owner's phone testing 2026-10-16 to
 - Where: Log tab, Weight input
 - What: with the app set to kg, a user meets equipment that is only in lb. They should be able to switch to lb quickly while adding a set, type the value in lb and let the app convert.
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-10-18, phase T2): the Weight card has a `kg | lb` switch. Choosing a unit sets the exercise's own unit (History, Graph and the rest follow) and the number shown converts (88 lb ↔ 39.92 kg); stored kg and the Settings unit are unchanged.
 - Spec impact: UNIT-13 (SPEC_CHANGES A6): a `kg | lb` switch on the Weight card that sets the exercise's unit and converts the number shown.
 
 ## 20. Streaks
