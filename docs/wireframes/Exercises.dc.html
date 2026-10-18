@@ -31,12 +31,11 @@ a{color:#ECEDEF}
 </div>
 </div>
 
-<div style="flex: none; display: flex; gap: 8px; padding: 14px 20px 6px 20px; overflow: hidden">
-<button style="flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: {{accent}}; color: #0E0F11; font-family: inherit; font-size: 14px; font-weight: 700">All</button>
-<button style="flex: none; min-height: 44px; padding: 0 18px; border: 1px solid #2A2F36; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px; font-weight: 500">Abs</button>
-<button style="flex: none; min-height: 44px; padding: 0 18px; border: 1px solid #2A2F36; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px; font-weight: 500">Back</button>
-<button style="flex: none; min-height: 44px; padding: 0 18px; border: 1px solid #2A2F36; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px; font-weight: 500">Chest</button>
-<button style="flex: none; min-height: 44px; padding: 0 18px; border: 1px solid #2A2F36; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px; font-weight: 500">Legs</button>
+<div style="flex: none; padding: 12px 20px 6px 20px">
+<a href="CategoryFilterSheet.dc.html" aria-label="Filter by category: {{pillText}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 12px 0 16px; border: 1px solid {{pillBorder}}; border-radius: 22px; background: {{pillBg}}; color: {{pillColor}}; text-decoration: none; font-size: 14px; font-weight: {{pillWeight}}">
+<span>{{pillText}}</span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{pillColor}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+</a>
 </div>
 
 <div style="flex: 1; min-height: 0; overflow: hidden; padding: 6px 20px 0 20px; display: flex; flex-direction: column; gap: 10px">
@@ -66,24 +65,35 @@ a{color:#ECEDEF}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"category":{"editor":"text","default":""},"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
+    const accent = this.props.accent ?? '#C8F25C';
+    const cat = this.props.category || '';
     const open = !!(this.state && this.state.menuOpen);
+    const all = [
+      { name: 'Landmine 180', cat: 'Abs', meta: 'Abs · today', last: '8 × 11 lb', cap: 'top set' },
+      { name: 'Kettlebell Halo', cat: 'Shoulders', meta: 'Shoulders · today', last: '8 × 18 lb', cap: 'top set' },
+      { name: 'Ab Machine', cat: 'Abs', meta: 'Abs · today', last: '12 × 125 lb', cap: 'top set' },
+      { name: 'Biceps Cable Curl', cat: 'Biceps', meta: 'Biceps · 1 month ago', last: '10 × 40 lb', cap: 'top set' },
+      { name: 'Bench Press', cat: 'Chest', meta: 'Chest · 10 months ago', last: '8 × 88 lb', cap: 'top set' },
+      { name: 'Batwing Row', cat: 'Back', meta: 'Back · 3 years ago', last: '10 × 60 lb', cap: 'top set' },
+      { name: 'Cable Fly', cat: 'Chest', meta: 'Chest · never logged', last: '', cap: '' },
+      { name: 'Dips', cat: 'Chest', meta: 'Chest · never logged', last: '', cap: '' },
+      { name: 'Incline Press', cat: 'Chest', meta: 'Chest · never logged', last: '', cap: '' },
+      { name: 'Pec Deck', cat: 'Chest', meta: 'Chest · never logged', last: '', cap: '' }
+    ];
     return {
-      accent: this.props.accent ?? '#C8F25C',
+      accent,
       menuOpen: open,
       openMenu: () => this.setState({ menuOpen: true }),
       closeMenu: () => this.setState({ menuOpen: false }),
-      exercises: [
-        { name: 'Landmine 180', meta: 'Abs · today', last: '8 × 11 lb', cap: 'top set' },
-        { name: 'Kettlebell Halo', meta: 'Shoulders · today', last: '8 × 18 lb', cap: 'top set' },
-        { name: 'Ab Machine', meta: 'Abs · today', last: '12 × 125 lb', cap: 'top set' },
-        { name: 'Stairmaster', meta: 'Legs · yesterday', last: '25:00', cap: 'last session' },
-        { name: 'Biceps Cable Curl', meta: 'Biceps · 1 month ago', last: '10 × 40 lb', cap: 'top set' },
-        { name: 'Bench Press', meta: 'Chest · 10 months ago', last: '8 × 88 lb', cap: 'top set' },
-        { name: 'Batwing Row', meta: 'Back · 3 years ago', last: '10 × 60 lb', cap: 'top set' }
-      ]
+      pillText: cat ? cat : 'Category: All',
+      pillBg: cat ? accent : 'transparent',
+      pillColor: cat ? '#0E0F11' : '#ECEDEF',
+      pillBorder: cat ? accent : '#3A4048',
+      pillWeight: cat ? '700' : '500',
+      exercises: cat ? all.filter((e) => e.cat === cat) : all
     };
   }
 }

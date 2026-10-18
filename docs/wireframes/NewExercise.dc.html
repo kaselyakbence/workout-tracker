@@ -36,13 +36,11 @@ a{color:#ECEDEF}
 
 <div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 16px 0 6px 0">Type</div>
 <div style="display: flex; padding: 4px; gap: 4px; border-radius: 14px; background: #0E0F11; border: 1px solid #2A2F36">
-<sc-for list="{{typeOpts}}" as="o" hint-placeholder-count="3">
+<sc-for list="{{typeOpts}}" as="o" hint-placeholder-count="2">
 <button onClick="{{o.pick}}" style="flex: 1; height: 44px; border: 0; border-radius: 10px; background: {{o.bg}}; color: {{o.color}}; font-family: inherit; font-size: 14px; font-weight: {{o.weight}}">{{o.label}}</button>
 </sc-for>
 </div>
 
-<sc-if value="{{isStrength}}" hint-placeholder-val="{{ true }}">
-<div>
 <div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 16px 0 6px 0">Weight unit</div>
 <div style="display: flex; padding: 4px; gap: 4px; border-radius: 14px; background: #0E0F11; border: 1px solid #2A2F36">
 <sc-for list="{{unitOpts}}" as="o" hint-placeholder-count="3">
@@ -50,32 +48,32 @@ a{color:#ECEDEF}
 </sc-for>
 </div>
 <div style="font-size: 12px; color: #9BA1AA; margin-top: 6px">Follow the Settings unit, or use this exercise's own (for equipment labelled differently).</div>
-</div>
-</sc-if>
 
-<sc-if value="{{isCardio}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; justify-content: space-between; margin: 4px 0 -2px 0">
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA">Category (optional)</div>
+<button onClick="{{toggleRename}}" style="min-height: 44px; margin-right: -8px; padding: 0 8px; border: 0; background: transparent; color: {{accent}}; font-family: inherit; font-size: 13px; font-weight: 700">{{renameLabel}}</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{catChips}}" as="c" hint-placeholder-count="5">
 <div>
-<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 16px 0 6px 0">Fields to log</div>
-<div style="display: flex; flex-wrap: wrap; gap: 8px">
-<div style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid #3A4048; border-radius: 22px; background: #222629; color: #9BA1AA; font-size: 14px">
-<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9BA1AA" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-Duration
-</div>
-<sc-for list="{{metricChips}}" as="m" hint-placeholder-count="6">
-<button onClick="{{m.toggle}}" aria-pressed="{{m.pressed}}" style="min-height: 44px; padding: 0 14px; border: 1px solid {{m.border}}; border-radius: 22px; background: transparent; color: {{m.color}}; font-family: inherit; font-size: 14px; font-weight: {{m.weight}}">{{m.label}}</button>
-</sc-for>
-</div>
-<div style="font-size: 12px; color: #9BA1AA; margin-top: 6px">Duration is always logged. Pick what this machine or activity shows.</div>
-</div>
+<sc-if value="{{c.plain}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="min-height: 44px; padding: 0 16px; border: 1px solid {{c.border}}; border-radius: 22px; background: transparent; color: {{c.color}}; font-family: inherit; font-size: 14px; font-weight: {{c.weight}}">{{c.label}}</button>
 </sc-if>
-
-<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 16px 0 6px 0">Category (optional)</div>
-<div style="display: flex; flex-wrap: wrap; gap: 8px">
-<button style="min-height: 44px; padding: 0 16px; border: 1px solid {{accent}}; border-radius: 22px; background: transparent; color: {{accent}}; font-family: inherit; font-size: 14px; font-weight: 700">{{catSel}}</button>
-<button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Abs</button>
-<button style="min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">Back</button>
-<button style="min-height: 44px; padding: 0 16px; border: 1px dashed #5A626C; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">+ New</button>
+<sc-if value="{{c.renaming}}" hint-placeholder-val="{{ false }}">
+<a href="RenameCategoryDialog.dc.html" aria-label="Rename {{c.label}}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px 0 16px; border: 1px dashed {{accent}}; border-radius: 22px; color: #ECEDEF; text-decoration: none; font-size: 14px">
+{{c.label}}
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>
+</a>
+</sc-if>
 </div>
+</sc-for>
+<sc-if value="{{showNew}}" hint-placeholder-val="{{ true }}">
+<a href="NewCategoryDialog.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px dashed #5A626C; border-radius: 22px; color: #ECEDEF; text-decoration: none; font-size: 14px">+ New</a>
+</sc-if>
+</div>
+<sc-if value="{{renameMode}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 12px; color: #9BA1AA; margin-top: 8px">Tap a category to rename it.</div>
+</sc-if>
 
 <div style="display: flex; gap: 12px; margin-top: 24px">
 <a href="Exercises.dc.html" style="flex: 1; box-sizing: border-box; height: 54px; display: flex; align-items: center; justify-content: center; border: 1px solid #3A4048; border-radius: 16px; text-decoration: none; font-size: 16px; font-weight: 600">Cancel</a>
@@ -92,7 +90,8 @@ class Component extends DCLogic {
     const st = this.state || {};
     const type = st.type || 'weight';
     const unit = st.unit || 'settings';
-    const metrics = st.metrics || { distance: true };
+    const rename = !!st.rename;
+    const sel = st.cat || 'None';
     const opt = (key, current, label, field) => ({
       label,
       pick: () => this.setState({ [field]: key }),
@@ -100,25 +99,24 @@ class Component extends DCLogic {
       color: current === key ? '#0E0F11' : '#ECEDEF',
       weight: current === key ? '700' : '500'
     });
-    const defs = [['distance', 'Distance'], ['speed', 'Speed'], ['incline', 'Incline'], ['level', 'Level'], ['heart', 'Heart rate'], ['calories', 'Calories']];
     return {
       accent,
-      isStrength: type !== 'cardio',
-      isCardio: type === 'cardio',
-      typeOpts: [opt('weight', type, 'Reps & weight', 'type'), opt('reps', type, 'Reps only', 'type'), opt('cardio', type, 'Cardio', 'type')],
-      unitOpts: [opt('settings', unit, 'Settings (lb)', 'unit'), opt('kg', unit, 'kg', 'unit'), opt('lb', unit, 'lb', 'unit')],
-      metricChips: defs.map(([k, label]) => {
-        const on = !!metrics[k];
-        return {
-          label,
-          pressed: on ? 'true' : 'false',
-          toggle: () => this.setState({ metrics: Object.assign({}, metrics, { [k]: !on }) }),
-          border: on ? accent : '#3A4048',
-          color: on ? accent : '#ECEDEF',
-          weight: on ? '700' : '500'
-        };
-      }),
-      catSel: 'None'
+      typeOpts: [opt('weight', type, 'Reps & weight', 'type'), opt('reps', type, 'Reps only', 'type')],
+      renameMode: rename,
+      showNew: !rename,
+      renameLabel: rename ? 'Done' : 'Rename',
+      toggleRename: () => this.setState({ rename: !rename }),
+      catChips: ['None', 'Abs', 'Back', 'Chest', 'Legs'].map((name) => ({
+        label: name,
+        plain: !(rename && name !== 'None'),
+        renaming: rename && name !== 'None',
+        pressed: sel === name ? 'true' : 'false',
+        pick: () => this.setState({ cat: name }),
+        border: sel === name ? accent : '#3A4048',
+        color: sel === name ? accent : '#ECEDEF',
+        weight: sel === name ? '700' : '500'
+      })),
+      unitOpts: [opt('settings', unit, 'Settings (lb)', 'unit'), opt('kg', unit, 'kg', 'unit'), opt('lb', unit, 'lb', 'unit')]
     };
   }
 }

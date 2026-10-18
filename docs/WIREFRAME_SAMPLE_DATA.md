@@ -117,7 +117,7 @@ Sprint 2 adds profiles and data on top of the sprint 1 ones. Same fixed context 
 
 ## Additions to profile `base`
 
-**Cardio exercise** *(not seeded until cardio arrives in the next sprint, D45)*: Stairmaster, type Cardio, category Legs (so Legs now has 5 visible exercises), tracked fields **Level** and **Calories**. Entries (durations as `MM:SS`):
+**Cardio exercise** *(sprint 2 draft, never seeded; superseded by the sprint 3 appendix below)*: Stairmaster, type Cardio, category Legs (so Legs now has 5 visible exercises), tracked fields **Level** and **Calories**. Entries (durations as `MM:SS`):
 
 | Date, time | Intervals | Session totals |
 |---|---|---|
@@ -181,3 +181,79 @@ Routines empty state (32): empty database. Cardio has no separate empty variant.
 - The wireframe controls are interactive (tabs, chips, switches, dialogs). Compare each state they can show: New exercise with each of the three types and with Distance/other chips toggled; the cardio exercise's three tabs and metric chips; the Settings switch on and off; the routine run with Skip then Undo and with the Finish dialog open.
 - Sample numbers in the routine run (top sets) are placeholders; compare layout.
 - The ongoing rest notification is system UI and has no wireframe.
+
+
+---
+
+# Sprint 3 appendix
+
+Same fixed context (Clock Mon 12 Oct 2026, 17:00; theme dark; weight unit lb; distance and speed km; rest timer 01:45; unfinished sets 3 days; week starts Monday). **This appendix supersedes the sprint 2 cardio data and the category data** (cardio is now its own area with one set of values per session; the Categories page is gone).
+
+## Changes to profile `base`
+
+**Categories (8, all visible):** Abs 4, Back 6, Biceps 3, Chest 5, Forearm 2, Legs 4, Shoulders 3, Triceps 2 (29 exercises). Forearm is **not hidden** any more (Wrist Curl and Reverse Curl). The category filter sheet shows "All exercises 29" and these eight alphabetically. Cardio activities have no category.
+
+**Exercises list (screen 3):** shows only exercises, no cardio: Landmine 180, Kettlebell Halo, Ab Machine (all today), Biceps Cable Curl (1 month ago), Bench Press (10 months ago, top set 8 x 88 lb), Batwing Row (3 years ago), then never-logged ones by name (Cable Fly, Dips, Incline Press, Pec Deck, ...). With the Chest filter (screen 48): Bench Press first, then the never-logged Chest exercises.
+
+**Hidden items (screen 28):** hidden **exercises only**: Decline Pushup (Chest; last logged 14 Mar 2023) and Triceps Arm Extension (Triceps; last logged 2 Feb 2022).
+
+**Cardio area (screens 45, 29):** three cardio activities, none with a category:
+- **Stairmaster:** fields in this order: **Level** (preset), **Calories** (preset), **Floors** (custom: unit `floors`, step 1). Sessions, each a single set of values:
+
+  | Date, time | Duration | Level | Calories | Floors |
+  |---|---|---|---|---|
+  | Mon 21 Sep 2026, 07:40 | 25:00 | 5 | 230 | 42 |
+  | Mon 28 Sep 2026, 07:40 | 30:00 | 5 | 260 | 50 |
+  | Fri 2 Oct 2026, 07:40 | 30:00 | 6 | 280 | 55 |
+  | Wed 7 Oct 2026, 07:40 | 30:00 | 5 | 260 | 48 |
+  | Sun 11 Oct 2026, 18:05 | 25:00 | 8 | 280 | 52 |
+- **Treadmill:** fields Speed and Incline; one session on Sat 3 Oct 2026 07:30, 40:00, 8.5 km/h, 2 % (shows "9 days ago", `40:00`).
+- **Rowing machine:** field Distance; never logged ("No sessions yet").
+
+Expected: the Cardio list shows Stairmaster "Yesterday / 25:00 / last session", Treadmill "9 days ago / 40:00", Rowing machine "No sessions yet"; the Stairmaster History shows the 11 Oct card with rows Duration 25:00, Level 8, Calories 280 kcal, Floors 52 floors, then the 7 Oct card (30:00, 5, 260 kcal, 48 floors); its Graph plots 25, 30, 30, 30, 25 minutes (Best 30 min), Level 5, 5, 6, 5, 8 (Best 8), Calories 230, 260, 280, 260, 280 (Best 280 kcal), Floors 42, 50, 55, 48, 52 (Best 55 floors) for 21/09, 28/09, 02/10, 07/10, 11/10; the Log screen opens with the last session's values (25:00, 8, 280, 52). The dates 28 Sep, 2 Oct, 7 Oct, 11 Oct and 3 Oct already carry Calendar markers (3 Oct from the sprint 1 data), so the Calendar wireframe is unaffected.
+
+**Routine completion:** a completion named **Core day** (its routine has since been deleted, so no routine id), started Mon 12 Oct 2026 09:50 (+02:00), finished 10:40. Today's three entries (09:56 to 10:22) fall inside its window. Expected: Home shows the text line "Routine  Core day" in place of the "DETAILS" label; the Calendar card for 12 Oct shows the same text line.
+
+**Streak:** with the base data every week from the one starting 21 Sep to the current one has at least one workout (21 Sep Stairmaster, 28 Sep to 4 Oct, 5 to 11 Oct, 12 Oct), so the current streak is **4 weeks**. The Statistics card shows "Best 9 weeks" as a placeholder.
+
+## Profile `plain-home` (screen 53)
+
+`base` without the Core day completion. Expected: no routine line; the "DETAILS" label on the left above the cards.
+
+## Profile `streak` (screen 40)
+
+`base`, plus the "streak banner pending" state for the week starting 12 Oct (the seeder sets `streakBannerWeek` to a value other than that week and marks the first qualifying exercise as just finished). Expected: the floating card "4-week streak / You've trained at least once a week for 4 weeks." 28 dp above the bottom edge; it disappears by itself after 5 seconds; tapping dismisses it.
+
+## Profile `stats` (screen 39)
+
+The Statistics wireframe shows **placeholder numbers**. Compare layout, typography and states (each range chip, Exercises | Categories). For realistic data use the 3,000-entry performance seed. The later button is disabled (current window); the earlier button is disabled for All time.
+
+## Profile `log` additions (screens 7, 41, 42)
+
+- **Screen 7:** the Weight card shows `88` with the **lb** side of the switch selected; Reps card `8`.
+- **Screen 42 (date changed):** the Bench Press draft has `performedAt` Sat 10 Oct 2026 09:00 and `createdAt` Mon 12 Oct 2026 17:00 (so the dot and `THIS SESSION · 10/10 09:00` appear).
+- **Screen 41 (modal):** opened from that draft, the fields show `10/10/2026` and `09:00` with "Reset to now"; after Reset: `12/10/2026` and `17:00` and the button disappears.
+
+## Profile `routine-fresh` (screen 43)
+
+`base` **without the Bench Press draft** and with an active run of **Push day** started Mon 12 Oct 2026 17:00 where every exercise is To do (no finished entry since the start, no draft on any run exercise). Expected: "0 of 5 done", first card NEXT UP, bottom button **Discard workout** with its note and confirmation dialog.
+
+## Profile `empty` additions
+
+Cardio (screen 46) and Routines (screen 32) empty states: empty database. The category filter with no categories is not wireframed.
+
+## Screen to profile map (sprint 3)
+
+| Screens | Profile |
+|---|---|
+| 1 Home, 6 Tools, 10 Calendar, 2 Menu | `base` |
+| 3 Exercises, 49 Category filter sheet, 4 New exercise, 26 Edit exercise, 50 New category, 51 Rename category, 52 Settings: Categories, 28 Hidden items, 13 Settings | `base` |
+| 48 Exercises (filter on) | `base` with the Chest filter applied |
+| 45 Cardio list, 29 Cardio activity, 30 Edit cardio activity, 47 New cardio activity, 44 Custom field sheet | `base` |
+| 7 Log sets, 41 Date and time modal, 42 Log sets (date changed) | `log` |
+| 34 Routine in progress (new Finish dialog) | `routine-run` |
+| 43 Routine in progress (nothing done) | `routine-fresh` |
+| 39 Statistics | `stats` |
+| 40 Home (streak banner) | `streak` |
+| 53 Home (no routine) | `plain-home` |
+| 46 Cardio (empty) | `empty` |

@@ -34,12 +34,7 @@ a{color:#ECEDEF}
 
 <div style="flex: 1; min-height: 0; overflow: hidden; padding: 14px 20px 0 20px">
 
-<div style="display: flex; gap: 8px">
-<button style="flex: 1; min-height: 44px; border: 1px solid #2A2F36; border-radius: 12px; background: #17191C; color: #ECEDEF; font-family: 'JetBrains Mono', monospace; font-size: 14px">12/10/2026</button>
-<button style="flex: none; width: 96px; min-height: 44px; border: 1px solid #2A2F36; border-radius: 12px; background: #17191C; color: #ECEDEF; font-family: 'JetBrains Mono', monospace; font-size: 14px">17:00</button>
-</div>
-
-<div style="display: flex; gap: 12px; margin-top: 12px">
+<div style="display: flex; gap: 12px; margin-top: 0">
 <div style="flex: 1; box-sizing: border-box; padding: 14px; background: #17191C; border: 1px solid #2A2F36; border-radius: 18px">
 <div style="font-size: 12px; font-weight: 600; color: #9BA1AA">Reps</div>
 <div style="font-family: 'JetBrains Mono', monospace; font-size: 44px; text-align: center; padding: 8px 0 12px 0">8</div>
@@ -49,8 +44,14 @@ a{color:#ECEDEF}
 </div>
 </div>
 <div style="flex: 1; box-sizing: border-box; padding: 14px; background: #17191C; border: 1px solid #2A2F36; border-radius: 18px">
-<div style="font-size: 12px; font-weight: 600; color: #9BA1AA">Weight (lb)</div>
-<div style="font-family: 'JetBrains Mono', monospace; font-size: 44px; text-align: center; padding: 8px 0 12px 0">88</div>
+<div style="display: flex; align-items: center; justify-content: space-between; height: 44px; margin: -14px 0 -14px 0">
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA">Weight</div>
+<div style="display: flex; margin-right: -8px">
+<button onClick="{{setKg}}" aria-pressed="{{kgOn}}" aria-label="Use kilograms for this exercise" style="min-width: 40px; height: 44px; border: 0; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center"><span style="padding: 3px 8px; border-radius: 12px; background: {{kgBg}}; color: {{kgColor}}; font-size: 12px; font-weight: 700">kg</span></button>
+<button onClick="{{setLb}}" aria-pressed="{{lbOn}}" aria-label="Use pounds for this exercise" style="min-width: 40px; height: 44px; border: 0; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center"><span style="padding: 3px 8px; border-radius: 12px; background: {{lbBg}}; color: {{lbColor}}; font-size: 12px; font-weight: 700">lb</span></button>
+</div>
+</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 44px; text-align: center; padding: 8px 0 12px 0">{{wVal}}</div>
 <div style="display: flex; gap: 8px">
 <button aria-label="Decrease weight" style="flex: 1; height: 48px; border: 1px solid #3A4048; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
 <button aria-label="Increase weight" style="flex: 1; height: 48px; border: 1px solid #3A4048; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -58,10 +59,16 @@ a{color:#ECEDEF}
 </div>
 </div>
 
-<button style="width: 100%; margin-top: 12px; height: 54px; border: 0; border-radius: 16px; background: {{accent}}; color: #0E0F11; font-family: inherit; font-size: 16px; font-weight: 700">Add set</button>
+<div style="display: flex; gap: 10px; margin-top: 12px">
+<button style="flex: 1; height: 54px; border: 0; border-radius: 16px; background: {{accent}}; color: #0E0F11; font-family: inherit; font-size: 16px; font-weight: 700">Add set</button>
+<a href="DateTimeModal.dc.html" aria-label="Change date and time" style="flex: none; position: relative; width: 54px; height: 54px; box-sizing: border-box; border: 1px solid #3A4048; border-radius: 16px; display: flex; align-items: center; justify-content: center; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="13" height="13" rx="3"/><path d="M3 9.5h13M7 3v4M12 3v4"/><circle cx="17" cy="17" r="4.5" fill="#14161A"/><path d="M17 14.8V17l1.6 1"/></svg>
+<sc-if value="{{customTime}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; right: 9px; top: 9px; width: 9px; height: 9px; border-radius: 5px; background: {{accent}}"></span></sc-if>
+</a>
+</div>
 
 <div style="display: flex; align-items: center; justify-content: space-between; margin: 18px 0 6px 0">
-<div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #9BA1AA">THIS SESSION</div>
+<div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #9BA1AA">{{sessionLabel}}</div>
 <div style="font-size: 12px; color: #9BA1AA">3 sets</div>
 </div>
 <sc-for list="{{sets}}" as="s" hint-placeholder-count="3">
@@ -102,12 +109,25 @@ a{color:#ECEDEF}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"routine":{"editor":"boolean","default":false},"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"customTime":{"editor":"boolean","default":false},"routine":{"editor":"boolean","default":false},"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
+    const unit = (this.state && this.state.unit) || 'lb';
+    const acc = this.props.accent ?? '#C8F25C';
     return {
       accent: this.props.accent ?? '#C8F25C',
       inRoutine: !!this.props.routine,
+      customTime: !!this.props.customTime,
+      sessionLabel: this.props.customTime ? 'THIS SESSION · 10/10 09:00' : 'THIS SESSION',
+      wVal: unit === 'lb' ? '88' : '39.92',
+      setKg: () => this.setState({ unit: 'kg' }),
+      setLb: () => this.setState({ unit: 'lb' }),
+      kgOn: unit === 'kg' ? 'true' : 'false',
+      lbOn: unit === 'lb' ? 'true' : 'false',
+      kgBg: unit === 'kg' ? acc : 'transparent',
+      kgColor: unit === 'kg' ? '#0E0F11' : '#ECEDEF',
+      lbBg: unit === 'lb' ? acc : 'transparent',
+      lbColor: unit === 'lb' ? '#0E0F11' : '#ECEDEF',
       sets: [
         { n: 1, text: '8 reps × 88 lb' },
         { n: 2, text: '8 reps × 88 lb' },

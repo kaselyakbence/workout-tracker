@@ -77,7 +77,13 @@ a{color:#ECEDEF}
 </div>
 
 <div style="flex: none; box-sizing: border-box; padding: 14px 20px 22px 20px; background: #14161A; border-top: 1px solid #2A2F36; border-radius: 22px 22px 0 0">
+<sc-if value="{{canFinish}}" hint-placeholder-val="{{ true }}">
 <button onClick="{{askFinish}}" style="width: 100%; height: 54px; border: 0; border-radius: 16px; background: {{accent}}; color: #0E0F11; font-family: inherit; font-size: 16px; font-weight: 700">Finish workout</button>
+</sc-if>
+<sc-if value="{{canDiscard}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{askDiscard}}" style="width: 100%; height: 54px; border: 1px solid #5A3B3B; border-radius: 16px; background: transparent; color: #FF9A8F; font-family: inherit; font-size: 16px; font-weight: 700">Discard workout</button>
+<div style="font-size: 12px; color: #9BA1AA; text-align: center; margin-top: 8px">Nothing is done yet. Once you log an exercise, use Finish workout.</div>
+</sc-if>
 </div>
 
 <sc-if value="{{confirming}}" hint-placeholder-val="{{ false }}">
@@ -85,23 +91,36 @@ a{color:#ECEDEF}
 <div role="alertdialog" aria-label="Finish workout" style="position: absolute; left: 20px; right: 20px; top: 230px; z-index: 11; box-sizing: border-box; padding: 20px; background: #17191C; border: 1px solid #2A2F36; border-radius: 24px">
 <h2 style="margin: 0; font-size: 20px; font-weight: 700">Finish workout?</h2>
 <p style="margin: 8px 0 0 0; font-size: 14px; line-height: 1.5; color: #9BA1AA">{{finishText}}</p>
-<a href="Main.dc.html" style="margin-top: 18px; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 15px; font-weight: 700">Finish and update routine</a>
-<a href="Main.dc.html" style="margin-top: 10px; box-sizing: border-box; height: 52px; display: flex; align-items: center; justify-content: center; border: 1px solid #3A4048; border-radius: 16px; text-decoration: none; font-size: 15px; font-weight: 600">Finish, keep routine as it was</a>
+<a href="Main.dc.html" style="margin-top: 18px; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 15px; font-weight: 700">Finish, keep routine as it was</a>
+<a href="Main.dc.html" style="margin-top: 10px; box-sizing: border-box; height: 52px; display: flex; align-items: center; justify-content: center; border: 1px solid #3A4048; border-radius: 16px; text-decoration: none; font-size: 15px; font-weight: 600">Finish and update routine</a>
 <button onClick="{{cancelFinish}}" style="margin-top: 6px; width: 100%; height: 48px; border: 0; background: transparent; color: #9BA1AA; font-family: inherit; font-size: 15px; font-weight: 600">Keep training</button>
+</div>
+</sc-if>
+
+<sc-if value="{{discarding}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: rgba(0,0,0,0.7); z-index: 10"></div>
+<div role="alertdialog" aria-label="Discard workout" style="position: absolute; left: 20px; right: 20px; top: 280px; z-index: 11; box-sizing: border-box; padding: 20px; background: #17191C; border: 1px solid #2A2F36; border-radius: 24px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">Discard this workout?</h2>
+<p style="margin: 8px 0 0 0; font-size: 14px; line-height: 1.5; color: #9BA1AA">You haven't logged anything in it yet, so nothing is lost. The routine itself stays as it is.</p>
+<div style="display: flex; gap: 10px; margin-top: 18px">
+<button onClick="{{cancelDiscard}}" style="flex: 1; height: 52px; border: 1px solid #3A4048; border-radius: 16px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 15px; font-weight: 600">Cancel</button>
+<a href="Routines.dc.html" style="flex: 1; box-sizing: border-box; height: 52px; display: flex; align-items: center; justify-content: center; border: 1px solid #5A3B3B; border-radius: 16px; color: #FF9A8F; text-decoration: none; font-size: 15px; font-weight: 700">Discard</a>
+</div>
 </div>
 </sc-if>
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"fresh":{"editor":"boolean","default":false},"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     const accent = this.props.accent ?? '#C8F25C';
     const st = this.state || {};
-    const skippedMap = st.skipped || { cable: true };
+    const fresh = !!this.props.fresh;
+    const skippedMap = st.skipped || (fresh ? {} : { cable: true });
     const base = [
-      { id: 'bench', name: 'Bench Press', done: true, meta: '5 sets · top 8 × 88 lb' },
-      { id: 'incline', name: 'Incline Press', done: true, meta: '4 sets · top 10 × 75 lb' },
+      { id: 'bench', name: 'Bench Press', done: !fresh, meta: '5 sets · top 8 × 88 lb' },
+      { id: 'incline', name: 'Incline Press', done: !fresh, meta: '4 sets · top 10 × 75 lb' },
       { id: 'cable', name: 'Cable Fly', meta: 'Chest · last 12 × 30 lb' },
       { id: 'rope', name: 'Rope Pushdown', meta: 'Triceps · last 12 × 50 lb' },
       { id: 'dips', name: 'Dips', meta: 'Chest · last 10 × 0 lb', original: 'Skull Crusher' }
@@ -141,6 +160,11 @@ class Component extends DCLogic {
       bars: items.map((i) => ({ color: i.isDone ? accent : (i.isSkipped ? '#5A626C' : '#2A2F36') })),
       progressText: doneCount + ' of ' + items.length + ' done' + (skipCount ? ' · ' + skipCount + ' skipped' : ''),
       finishText: (parts.length ? 'This workout differs from Push day: ' + parts.join(', ') + '. ' : '') + 'Update Push day to match, or keep it as it was?',
+      canFinish: !fresh,
+      canDiscard: fresh,
+      discarding: !!st.discarding,
+      askDiscard: () => this.setState({ discarding: true }),
+      cancelDiscard: () => this.setState({ discarding: false }),
       confirming: !!st.confirming,
       askFinish: () => this.setState({ confirming: true }),
       cancelFinish: () => this.setState({ confirming: false })

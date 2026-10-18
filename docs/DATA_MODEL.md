@@ -4,11 +4,13 @@ SQLite via drift. This is the logical schema; translate it to drift `Table` clas
 
 **Schema version 2** (sprint 2, D43): `docs/sprint2/DATA_MODEL_V2.md` is merged here (phase S0) and stays as the change record. Version 2 is additive: no v1 column is changed or removed and no existing row is rewritten. **Never edit the shipped v1 definition**; changes go in migration steps (see "Migrations").
 
+**Schema version 3** (sprint 3, D57): `docs/sprint3/DATA_MODEL_V3.md` is merged here (phase T0) and stays as the change record. Version 3 is the app's second migration (v2 to v3): additive except for one table that was never used (`cardio_intervals`, dropped). **Never edit the shipped v1 or v2 definitions**: add a migration step, bump `schemaVersion` to 3, and add migration tests.
+
 ## Conventions
 
 - **Primary keys:** `TEXT` UUID v4, generated client-side (`uuid`). They make export/import idempotent.
 - **Instants:** `INTEGER` UTC epoch milliseconds, always paired with `utc_offset_minutes INTEGER` (see PRODUCT_SPEC TIME-1/2).
-- **Weights:** `REAL` kilograms. **Lengths:** `REAL` centimetres. **Distances:** `REAL` metres; **speeds:** `REAL` km/h (v2).
+- **Weights:** `REAL` kilograms. **Lengths:** `REAL` centimetres. **Distances:** `REAL` metres; **speeds:** `REAL` km/h (v2). **Cardio field values (v3):** canonical units for presets (metres, km/h, percent, number, bpm, kcal); custom field values as typed.
 - **Booleans:** `INTEGER` 0/1 (drift `BoolColumn`).
 - **Enums:** `TEXT` with a drift `TypeConverter` (store the stable string, never the index).
 - **Foreign keys:** enable `PRAGMA foreign_keys = ON` in `beforeOpen`.
@@ -35,14 +37,16 @@ SQLite via drift. This is the logical schema; translate it to drift `Table` clas
 | `name` | TEXT NOT NULL | 1 to 60 chars, trimmed |
 | `name_key` | TEXT NOT NULL UNIQUE | lower-cased, trimmed |
 | `type` | TEXT NOT NULL | `repsWeight` or `repsOnly`; **v2** adds `cardio`. Immutable after insert (enforce in the repository). **v2:** check how v1 defines this column. If v1 has a SQL `CHECK` listing the allowed values, SQLite cannot alter it in place; rebuild the table in the migration (create new, copy, drop, rename) and re-create indexes and the type-immutability trigger. If there is no CHECK, nothing to change. |
-| `category_id` | TEXT NULL | FK `categories(id)` ON DELETE SET NULL (categories are never deleted in the app; this is a safety net) |
+| `category_id` | TEXT NULL | FK `categories(id)` ON DELETE SET NULL (categories are never deleted in the app; this is a safety net). **v3:** always `NULL` for cardio activities (repository rule). |
 | `hidden` | INTEGER NOT NULL DEFAULT 0 | |
 | `created_at` | INTEGER NOT NULL | |
 | `rest_seconds` | INTEGER NULL (v2) | custom rest time, 15 to 600 (`CHECK (rest_seconds IS NULL OR rest_seconds BETWEEN 15 AND 600)`); `NULL` = use the Settings default (EX-14). Meaningless for cardio; keep `NULL`. |
 | `weight_unit` | TEXT NULL (v2) | `kg`, `lb` or `NULL` = follow Settings (UNIT-10). Keep `NULL` for cardio. |
-| `cardio_metrics` | TEXT NULL (v2) | JSON array of metric keys in catalog order, for example `["level","calories"]`; non-null only when `type = 'cardio'` (repository enforces). Allowed keys: `distance`, `speed`, `incline`, `level`, `heart`, `calories`. Duration is implicit and never listed. |
+| `cardio_metrics` | TEXT NULL (v2) | **Deprecated in v3: left in place, unused, always `NULL`** (avoids a table rebuild just to drop a column; document it as deprecated in code). Cardio fields live in `cardio_fields` (v3). *v2 meaning, never used:* JSON array of metric keys in catalog order, for example `["level","calories"]`. |
 
 Existing rows after the v2 migration: `rest_seconds`, `weight_unit`, `cardio_metrics` are all `NULL`. That preserves sprint 1 behaviour exactly (every exercise follows the Settings default). The v1 trigger that prevents changing `type` must keep working after the migration (re-create it if the table is rebuilt).
+
+**Cardio activities (v3)** are exercise rows of type `cardio` that belong to the separate Cardio area of the app: they never appear in the Exercises list, **`category_id` is always NULL** for them (repository rule), and exercise and cardio-activity names share one unique namespace (`name_key`).
 
 ### `entries` (an exercise performed once)
 
@@ -56,6 +60,9 @@ Existing rows after the v2 migration: `rest_seconds`, `weight_unit`, `cardio_met
 | `notes` | TEXT NULL | |
 | `created_at` | INTEGER NOT NULL | when the draft was created; drives expiry (DRAFT-4) |
 | `finished_at` | INTEGER NULL | set when finished |
+| `duration_seconds` | INTEGER NULL (v3) | `CHECK (duration_seconds IS NULL OR duration_seconds >= 1)`. Non-null for cardio entries, `NULL` for all others (repository enforces by exercise type). Existing rows: `NULL`. |
+
+A cardio entry (v3) lives in `entries` like any other (status, `performed_at`, offset, notes, draft rules, indexes). It has **no rows in `sets`**; its values are in `cardio_values`.
 
 Constraints and indexes:
 
@@ -75,26 +82,40 @@ Constraints and indexes:
 
 `INDEX sets_entry (entry_id)`.
 
-### `cardio_intervals` (v2)
+### `cardio_intervals` (v2, **dropped in v3**)
 
-> Created by the v2 migration (shipped in S4) but **unused until cardio arrives in the next sprint (D45)**. The re-specification may change it through a v3 migration; never edit v2 once shipped.
+> Created by the v2 migration (shipped in S4) and **never populated** (cardio was not built in sprint 2, D45). The v3 migration checks it is empty, then drops it (see "Migrations"). Its v2 definition (in the v2 code and `docs/sprint2/DATA_MODEL_V2.md`) is never edited.
+
+Repository rule (v3): an entry's exercise type decides where its values live: `sets` for strength and reps-only, `entries.duration_seconds` plus `cardio_values` for cardio. An entry never has both.
+
+### `cardio_fields` (v3)
 
 | Column | Type | Notes |
 |---|---|---|
 | `id` | TEXT PK | |
+| `exercise_id` | TEXT NOT NULL | FK `exercises(id)` ON DELETE RESTRICT |
+| `kind` | TEXT NOT NULL | `preset` or `custom` |
+| `preset_key` | TEXT NULL | for presets: `distance`, `speed`, `incline`, `level`, `heart`, `calories` |
+| `name` | TEXT NULL | custom only, 1 to 30 chars |
+| `name_key` | TEXT NULL | custom only: lower-cased, trimmed name |
+| `unit` | TEXT NULL | custom only, up to 12 chars, optional |
+| `step` | REAL NULL | custom only: 0.1, 1, 5 or 10 (presets take their step from the catalog) |
+| `position` | INTEGER NOT NULL | display order within the exercise |
+| `hidden` | INTEGER NOT NULL DEFAULT 0 | hidden fields keep their values |
+
+Constraints: `UNIQUE(exercise_id, preset_key)` (rows with a non-null `preset_key`); `UNIQUE(exercise_id, name_key)` (rows with a non-null `name_key`). A preset row has `preset_key` set and the custom columns `NULL`; a custom row the opposite (repository enforces; add `CHECK` constraints if convenient).
+
+`INDEX cardio_fields_exercise (exercise_id, position)`.
+
+### `cardio_values` (v3)
+
+| Column | Type | Notes |
+|---|---|---|
 | `entry_id` | TEXT NOT NULL | FK `entries(id)` ON DELETE CASCADE |
-| `position` | INTEGER NOT NULL | 1-based, contiguous; `UNIQUE(entry_id, position)` |
-| `duration_seconds` | INTEGER NOT NULL | `CHECK (duration_seconds >= 1)` |
-| `distance_m` | REAL NULL | metres |
-| `speed_kmh` | REAL NULL | km/h |
-| `incline_percent` | REAL NULL | |
-| `level` | REAL NULL | unitless machine level |
-| `heart_rate_bpm` | INTEGER NULL | |
-| `calories_kcal` | REAL NULL | |
+| `field_id` | TEXT NOT NULL | FK `cardio_fields(id)` ON DELETE RESTRICT |
+| `value` | REAL NOT NULL | canonical units for presets (metres, km/h, percent, number, bpm, kcal); as typed for custom fields |
 
-`INDEX cardio_intervals_entry (entry_id)`.
-
-A cardio entry lives in `entries` exactly like a strength entry (status, `performed_at`, offset, notes, draft rules, indexes). Its children are `cardio_intervals` instead of `sets`. Repository rule: an entry's exercise type decides which child table is used; an entry never has both.
+`PRIMARY KEY (entry_id, field_id)`. A missing row means "no value" (null). Fields are never deleted in the app (only hidden), which is why RESTRICT is safe.
 
 ### `body_measurements`
 
@@ -167,6 +188,19 @@ At most one row: enforce in the repository (and optionally with a unique express
 
 **Done is derived, never stored:** an item is Done when a finished entry of its `exercise_id` exists with `finished_at >= run.started_at`. Draft in progress is derived from the draft table the same way.
 
+### `routine_completions` (v3)
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | TEXT PK | |
+| `routine_id` | TEXT NULL | FK `routines(id)` ON DELETE SET NULL |
+| `routine_name` | TEXT NOT NULL | name as typed when the workout was finished |
+| `started_at` | INTEGER NOT NULL | UTC ms (the run's start) |
+| `finished_at` | INTEGER NOT NULL | UTC ms (Finish workout) |
+| `utc_offset_minutes` | INTEGER NOT NULL | offset at `finished_at` (used for the local date) |
+
+`INDEX routine_completions_finished (finished_at)`.
+
 ### `settings`
 
 Key/value store: `key TEXT PK`, `value TEXT NOT NULL`. Keys: `theme` (`dark|light|system`), `weightUnit` (`kg|lb`), `restSeconds`, `draftRetentionDays`, `weekStart` (`mon|sun`). Wrap in a typed `SettingsRepository` with defaults; a missing key means "use the default".
@@ -180,13 +214,22 @@ v2 adds two keys (typed accessors with defaults; a missing key means the default
 
 Existing keys unchanged. `weightUnit` default is `kg` (already the case since D18).
 
+v3 adds one key:
+
+| Key | Values | Default |
+|---|---|---|
+| `streakBannerWeek` | text `YYYY-MM-DD`, the start date of the week the streak banner was last shown | none |
+
+Existing keys unchanged. The `distanceUnit` key (added in v2, previously hidden) is now used and visible.
+
 ## Relationships
 
 ```
-categories 1 ── 0..n exercises 1 ── 0..n entries 1 ── 1..n sets               (strength)
-                                             entries 1 ── 1..n cardio_intervals   (cardio, v2)
-routines 1 ── 1..n routine_items n ── 1 exercises                               (v2)
-routine_runs 0..1 ── 1..n routine_run_items n ── 1 exercises                    (v2)
+categories 1 ── 0..n exercises 1 ── 0..n entries 1 ── 1..n sets                 (strength)
+exercises (cardio) 1 ── 0..n cardio_fields 1 ── 0..n cardio_values n ── 1 entries (cardio, v3)
+routines 1 ── 1..n routine_items n ── 1 exercises                                 (v2)
+routine_runs 0..1 ── 1..n routine_run_items n ── 1 exercises                      (v2)
+routines 0..1 ── 0..n routine_completions                                         (v3, SET NULL)
 body_measurements 1 ── 0..n body_measurement_values
 ```
 
@@ -203,14 +246,22 @@ Compute in `domain/` from plain objects; fetch only what is needed.
 | **Local date of an entry** | `date(performed_at + utc_offset_minutes)`. |
 | **Calendar days with workouts** | Distinct local dates of finished entries in the visible range. |
 | **Draft expiry** | `created_at + draftRetentionDays`. |
-| **Cardio interval metric totals/maxima** | Additive (duration, distance, calories): sum over the entry's intervals, ignoring nulls. Others (speed, incline, level, heart rate): max over the intervals, ignoring nulls. Used by the Graph (CARD-10). |
-| **Cardio entry summary** | `{n} interval(s) · {sum of durations}`. |
-| **Exercises list right column (cardio)** | Sum of durations of the last finished entry. |
 | **Effective weight unit** | `exercise.weight_unit ?? settings.weightUnit`. |
 | **Effective rest time** | `exercise.rest_seconds ?? settings.restSeconds`. |
 | **Run item state** | Skipped if `skipped`; else Done / To do as above. Next up = first To do in position order. |
 | **Run expiry** | `now - max(started_at, latest finished_at among entries after started_at) > 12 h` (ROUT-10). |
 | **Update routine** | New item list = run items in position order, excluding skipped, with `exercise_id` (the substitute) in place; added items last (ROUT-9). |
+| **Week** (v3) | Local-date week starting on the `weekStart` setting. |
+| **Workouts per week** (v3) | Workouts (HOME-1 groups) assigned to the week of their **last entry's local date**. |
+| **Qualifying week** (v3) | At least `MIN_WORKOUTS_PER_WEEK` (1) workouts. |
+| **Current / best streak** (v3) | STREAK-2 and STREAK-3 over the weekly counts. |
+| **Statistics window** (v3) | Whole weeks, months or years ending with the current one (STATS-3). |
+| **Totals** (v3) | Sum over strength and reps-only entries in the window (sets, reps, volume in kg converted for display); workouts from groups with at least one entry in the window. |
+| **Ranking** (v3) | Count of finished entries per exercise (cardio activities included, by name) or per category (entries without a category, including all cardio, are left out) in the window. |
+| **Completion for a workout** (v3) | The completion whose `[started_at, finished_at]` contains the workout's latest entry `finished_at`; most recent wins. |
+| **Completions for a day** (v3) | Completions whose local finish date (`finished_at + offset`) is that day. |
+| **Cardio entry rows** (v3) | Duration, then the exercise's fields in position order with their value (if any). |
+| **Cardio last-session duration** (v3) | `duration_seconds` of the exercise's most recent finished entry. |
 
 ## Queries to implement (repository level)
 
@@ -231,12 +282,23 @@ v2 adds or changes:
 - Delete entry: cascades remove sets or intervals.
 - Export/import for the new columns and tables (`EXPORT_FORMAT_V2.md`).
 
+v3 adds or changes:
+
+- Weekly workout counts for the whole history (streaks) and for a window (statistics chart); bucket counts by week, month or year.
+- Totals and rankings for a window, in one or two queries each; avoid loading every set into memory.
+- Latest completion matching a workout; completions for a day.
+- Cardio: history by exercise (entries + values + fields), graph series per field, last session duration, prefill from the last finished session.
+- Entries by exercise type now join `sets` or `cardio_values`.
+- Export and import for the new columns and tables (`EXPORT_FORMAT.md`, version 3).
+- *(The v2 items above that mention cardio intervals are superseded by these.)*
+
 All list queries should be streams (`watch`) so screens update when data changes.
 
 ## Migrations
 
 - `schemaVersion = 1` for the first release. Never edit a shipped migration; add a new version with a step.
-- **Current: `schemaVersion = 2`** (sprint 2). Never edit the shipped v1 definition.
+- `schemaVersion = 2` (sprint 2). Never edit the shipped v1 definition.
+- **Current: `schemaVersion = 3`** (sprint 3, built in phase T5). Never edit the shipped v1 or v2 definitions.
 - When version 2 is introduced, add drift schema-migration tests (drift's `schema` tooling and generated test helpers).
 
 ### v1 to v2
@@ -255,6 +317,26 @@ In order, inside one migration step:
 - Seeded performance fixture (about 3,000 entries) migrates in a reasonable time.
 - A sprint 1 export file (`schemaVersion` 1) imports into a v2 database (see `EXPORT_FORMAT_V2.md`).
 - The export format has its own `schemaVersion` (see `EXPORT_FORMAT.md`); the two evolve independently.
+
+### v2 to v3
+
+Inside one migration step:
+
+1. `ALTER TABLE entries ADD COLUMN duration_seconds INTEGER NULL ...`.
+2. `CREATE TABLE cardio_fields`, `cardio_values`, `routine_completions` and their indexes.
+3. Verify `cardio_intervals` is empty, then `DROP TABLE cardio_intervals`. If it unexpectedly holds rows, the migration must not drop it silently; fail the migration test and report.
+4. No data conversion; no settings rows written.
+
+`exercises.cardio_metrics` stays (unused, always `NULL`; see the `exercises` table).
+
+### Migration tests for v3 (mandatory)
+
+- A **v2 database fixture** (generate it with drift's schema tooling from the shipped v2 schema, or from a seeded database at the sprint 2 commit) migrates with every row of every v2 table unchanged; new columns `NULL`; new tables empty; `PRAGMA foreign_key_check` passes; the draft partial unique index and the type-immutability trigger still work.
+- A **v1 fixture** migrates through v2 to v3 in one run.
+- A fresh v3 database has the same schema as a migrated one.
+- A v2 database with a (hypothetical) non-empty `cardio_intervals` makes the migration test fail loudly instead of dropping data.
+- The seeded 3,000-entry database migrates in reasonable time.
+- Sprint 1 and sprint 2 export files import into a v3 database (`EXPORT_FORMAT.md`, version 3).
 
 ## Size and performance expectations
 

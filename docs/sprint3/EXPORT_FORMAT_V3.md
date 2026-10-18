@@ -1,0 +1,84 @@
+# Backup file format, version 3
+
+**This file is meant to replace `docs/EXPORT_FORMAT.md`** (which holds `EXPORT_FORMAT_V2.md`'s content after sprint 2). The owner copies it over; the agent does not edit the format document.
+
+Why version 3: cardio has a new shape (fields and one set of values per session instead of the unused sprint 2 intervals) and routine completions are new. The app **exports version 3** and **imports versions 1, 2 and 3**.
+
+General rules (unchanged): UTF-8 JSON; weights in kilograms, lengths in centimetres, distances in metres, speeds in km/h for preset cardio fields (custom field values as typed); instants as ISO 8601 with a numeric offset; **drafts and active routine runs are never exported**.
+
+## What changed from version 2
+
+**exercises:** the sprint 2 `cardioMetrics` field is **removed** (it was always `null`). A cardio exercise (`type: "cardio"`) gets a new array:
+
+```json
+"cardioFields": [
+  { "id": "…", "kind": "preset", "presetKey": "level",    "name": null, "unit": null, "step": null, "position": 1, "hidden": false },
+  { "id": "…", "kind": "preset", "presetKey": "calories", "name": null, "unit": null, "step": null, "position": 2, "hidden": false },
+  { "id": "…", "kind": "custom", "presetKey": null, "name": "Floors", "unit": "floors", "step": 1, "position": 3, "hidden": false }
+]
+```
+
+| Field | Rule |
+|---|---|
+| `kind` | `preset` or `custom` |
+| `presetKey` | one of `distance`, `speed`, `incline`, `level`, `heart`, `calories` for presets; `null` for custom |
+| `name` | custom only, 1 to 30 characters, unique within the exercise (case-insensitive); `null` for presets |
+| `unit` | custom only, up to 12 characters or `null` |
+| `step` | custom only: 0.1, 1, 5 or 10; `null` for presets |
+| `position` | integer, display order |
+| `hidden` | boolean |
+
+Non-cardio exercises have `cardioFields: []` (or omit it). A cardio exercise (a **cardio activity** in the app) always has `categoryId: null`; a file that gives one a category is invalid.
+
+**entries:** a cardio entry has **no `sets`**. It has:
+
+```json
+{ "id": "…", "exerciseId": "…", "performedAt": "2026-10-11T18:05:00+02:00",
+  "finishedAt": "2026-10-11T18:30:00+02:00", "notes": null,
+  "durationSeconds": 1500,
+  "values": [ { "fieldId": "…", "value": 8 }, { "fieldId": "…", "value": 280 }, { "fieldId": "…", "value": 52 } ] }
+```
+
+`durationSeconds` is an integer >= 1 (required for cardio entries, absent otherwise). `values` lists only the fields that have a value; each `fieldId` must exist in the exercise's `cardioFields`. Preset values are in canonical units. A strength or reps-only entry keeps `sets` and has neither `durationSeconds` nor `values`.
+
+**routineCompletions** (new top-level array, may be empty):
+
+```json
+"routineCompletions": [
+  { "id": "…", "routineId": "…or null", "routineName": "Core day",
+    "startedAt": "2026-10-12T09:50:00+02:00", "finishedAt": "2026-10-12T10:40:00+02:00" }
+]
+```
+
+`routineId` may be `null` (the routine was deleted); if it is set and the routine is not in the file or the app, it is stored as `null`. `routineName` is required.
+
+**settings** (informational): unchanged; `distanceUnit` is now meaningful.
+
+**Unchanged:** categories, bodyMeasurements, routines and their rules.
+
+## Import algorithm
+
+1. Parse; wrong `format` or invalid JSON: "This is not a Workout Log backup."
+2. `schemaVersion` greater than 3: refuse ("This backup was made by a newer version of the app."). Versions 1, 2 and 3 are accepted. A version 1 or 2 file is read as version 3 with every new field absent. **Version 2 files cannot contain cardio data** (the sprint 2 app never created any); if a version 2 file has `type: "cardio"` exercises or `intervals`, refuse with a clear message rather than guessing.
+3. **Validate everything first** (required fields, types, UUID shapes, ranges, referential integrity inside the file, `sets` for non-cardio and `durationSeconds` plus `values` for cardio, `fieldId`s resolve, unique custom names per exercise, cardio exercises have no category). Collect errors; if any, abort showing the first few.
+4. **Preview** the counts split into new and already present: exercises, categories, logged exercises (entries), sets, cardio sessions, body measurements, routines, routine completions.
+5. **Apply in one transaction**, never updating or deleting existing rows:
+   - Items whose `id` exists are skipped.
+   - **Merge by name** (as in version 2, D23 and D31): an exercise matching an existing one by name (case-insensitive) **and type** is merged: its entries attach to the existing exercise and the existing exercise's own settings are kept. A match with a different type is imported separately with a `" (2)"` suffix.
+   - **Cardio fields on a merged exercise:** incoming values are mapped to the existing exercise's fields by `presetKey`, or by custom name (case-insensitive). A field the existing exercise lacks is **added to it as a hidden field**, so no value is lost.
+   - Routine completions: matched by id; `routineId` is remapped through the routine merge map.
+   - Imported entries are `finished`.
+6. Report "Imported N new items, skipped M that were already there."
+
+Properties that MUST hold and be tested:
+- Importing the same file twice is a no-op the second time.
+- Export, then import into an empty database, reproduces all data (round trip), including cardio fields (preset and custom, hidden), cardio sessions with their values, routine completions, per-exercise units and rest times, hidden items, routines.
+- **Version 1 and version 2 fixtures** (unmodified sprint 1 and sprint 2 exports) import into a v3 database with all data intact.
+- A failed import leaves the database unchanged.
+- Merging never overwrites an existing exercise's rest time, unit or fields.
+
+## Versioning
+
+- Additive optional fields keep `schemaVersion`; older importers ignore unknown fields.
+- Breaking changes bump `schemaVersion` and keep importers for every version the app has exported.
+- Keep fixtures in `test/fixtures/`: one real-shaped file per schema version (versions 1, 2 and 3).

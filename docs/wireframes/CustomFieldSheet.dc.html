@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Custom field</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0}
+a{color:#ECEDEF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #0E0F11; color: #ECEDEF; font-family: 'Manrope', system-ui, sans-serif">
+
+<div style="height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px">
+<div style="width: 44px; height: 44px; border-radius: 12px; background: #17191C"></div>
+<div style="font-size: 22px; font-weight: 700">Edit exercise</div>
+</div>
+<div style="padding: 8px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="height: 52px; border-radius: 14px; background: #17191C; border: 1px solid #2A2F36"></div>
+<div style="height: 52px; border-radius: 14px; background: #14161A; border: 1px solid #2A2F36"></div>
+<div style="height: 120px; border-radius: 14px; background: #17191C; border: 1px solid #2A2F36"></div>
+</div>
+
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: rgba(0,0,0,0.66)"></div>
+
+<div style="position: absolute; left: 0; bottom: 0; width: 390px; box-sizing: border-box; padding: 14px 20px 28px 20px; background: #17191C; border-top: 1px solid #2A2F36; border-radius: 24px 24px 0 0">
+<div style="width: 40px; height: 4px; border-radius: 2px; background: #3A4048; margin: 0 auto 16px auto"></div>
+<h2 style="margin: 0 0 16px 0; font-size: 22px; font-weight: 700">Custom field</h2>
+
+<label for="fname" style="display: block; font-size: 12px; font-weight: 600; color: #9BA1AA; margin-bottom: 6px">Name</label>
+<input id="fname" type="text" value="Floors" style="width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border: 1px solid #3A4048; border-radius: 14px; background: #0E0F11; color: #ECEDEF; font-family: inherit; font-size: 16px">
+
+<label for="funit" style="display: block; font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 16px 0 6px 0">Unit (optional)</label>
+<input id="funit" type="text" value="floors" style="width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border: 1px solid #3A4048; border-radius: 14px; background: #0E0F11; color: #ECEDEF; font-family: inherit; font-size: 16px">
+<div style="font-size: 12px; color: #9BA1AA; margin-top: 6px">Shown next to the value. The app does not convert custom units.</div>
+
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA; margin: 16px 0 6px 0">Step of the plus and minus buttons</div>
+<div style="display: flex; padding: 4px; gap: 4px; border-radius: 14px; background: #0E0F11; border: 1px solid #2A2F36">
+<sc-for list="{{stepOpts}}" as="o" hint-placeholder-count="4">
+<button onClick="{{o.pick}}" style="flex: 1; height: 44px; border: 0; border-radius: 10px; background: {{o.bg}}; color: {{o.color}}; font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: {{o.weight}}">{{o.label}}</button>
+</sc-for>
+</div>
+<div style="font-size: 12px; color: #9BA1AA; margin-top: 6px">Values are numbers. You can also type them directly.</div>
+
+<div style="display: flex; gap: 12px; margin-top: 22px">
+<a href="ExerciseEditCardio.dc.html" style="flex: 1; box-sizing: border-box; height: 54px; display: flex; align-items: center; justify-content: center; border: 1px solid #3A4048; border-radius: 16px; text-decoration: none; font-size: 16px; font-weight: 600">Cancel</a>
+<a href="ExerciseEditCardio.dc.html" style="flex: 1; box-sizing: border-box; height: 54px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 16px; font-weight: 700">Save</a>
+</div>
+
+<div style="height: 1px; background: #2A2F36; margin: 20px 0 14px 0"></div>
+<a href="ExerciseEditCardio.dc.html" style="height: 52px; display: flex; align-items: center; justify-content: center; border: 1px solid #3A4048; border-radius: 16px; text-decoration: none; font-size: 15px; font-weight: 600">Hide field</a>
+<div style="font-size: 12px; line-height: 1.45; color: #9BA1AA; margin-top: 8px">A hidden field disappears from the Log screen. Values you saved with it are kept in History.</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#C8F25C';
+    const step = (this.state && this.state.step) || '1';
+    return {
+      accent,
+      stepOpts: ['0.1', '1', '5', '10'].map((k) => ({
+        label: k,
+        pick: () => this.setState({ step: k }),
+        bg: step === k ? accent : 'transparent',
+        color: step === k ? '#0E0F11' : '#ECEDEF',
+        weight: step === k ? '700' : '500'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

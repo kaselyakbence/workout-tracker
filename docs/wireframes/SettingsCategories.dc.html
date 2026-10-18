@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Categories (settings)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0}
+a{color:#ECEDEF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #0E0F11; color: #ECEDEF; font-family: 'Manrope', system-ui, sans-serif">
+
+<div style="flex: none; height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px">
+<a href="Settings.dc.html" aria-label="Back to settings" style="width: 44px; height: 44px; border-radius: 12px; background: #17191C; display: flex; align-items: center; justify-content: center; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+</a>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700; flex: 1; letter-spacing: -0.01em">Categories</h1>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow: hidden; padding: 0 20px">
+
+<p style="margin: 0 0 14px 0; font-size: 14px; line-height: 1.5; color: #9BA1AA">Hidden categories disappear from the filter and from the pickers. Their exercises keep working and keep their history. Create and rename categories when you add or edit an exercise.</p>
+
+<div style="box-sizing: border-box; padding: 0 16px; background: #17191C; border: 1px solid #2A2F36; border-radius: 18px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; border-top: {{r.border}}">
+<div style="min-width: 0">
+<div style="font-size: 16px; font-weight: 600; color: {{r.nameColor}}">{{r.name}}</div>
+<div style="font-size: 13px; color: #9BA1AA; margin-top: 2px">{{r.meta}}</div>
+</div>
+<button role="switch" aria-checked="{{r.checked}}" aria-label="Show {{r.name}}" onClick="{{r.toggle}}" style="flex: none; width: 56px; height: 44px; border: 0; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center">
+<div style="width: 52px; height: 30px; box-sizing: border-box; padding: 3px; border-radius: 15px; background: {{r.trackBg}}; border: 1px solid {{r.trackBorder}}; display: flex; align-items: center; justify-content: {{r.side}}">
+<div style="width: 22px; height: 22px; border-radius: 11px; background: {{r.thumb}}"></div>
+</div>
+</button>
+</div>
+</sc-for>
+</div>
+
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#C8F25C';
+    const hiddenMap = (this.state && this.state.hidden) || {};
+    const data = [['Abs', 4], ['Back', 6], ['Biceps', 3], ['Chest', 5], ['Forearm', 2], ['Legs', 4], ['Shoulders', 3], ['Triceps', 2]];
+    return {
+      rows: data.map(([name, n], i) => {
+        const hidden = !!hiddenMap[name];
+        return {
+          name,
+          meta: n + ' exercises' + (hidden ? ' · hidden' : ''),
+          nameColor: hidden ? '#9BA1AA' : '#ECEDEF',
+          border: i === 0 ? '0' : '1px solid #1F2328',
+          checked: hidden ? 'false' : 'true',
+          trackBg: hidden ? '#222629' : accent,
+          trackBorder: hidden ? '#3A4048' : accent,
+          side: hidden ? 'flex-start' : 'flex-end',
+          thumb: hidden ? '#9BA1AA' : '#0E0F11',
+          toggle: () => this.setState({ hidden: Object.assign({}, hiddenMap, { [name]: !hidden }) })
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

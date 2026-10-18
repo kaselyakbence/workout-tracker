@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New category</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0}
+a{color:#ECEDEF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #0E0F11; color: #ECEDEF; font-family: 'Manrope', system-ui, sans-serif">
+
+<div style="height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px">
+<div style="width: 44px; height: 44px; border-radius: 12px; background: #17191C"></div>
+<div style="font-size: 24px; font-weight: 700">Exercises</div>
+</div>
+<div style="padding: 4px 20px 0 20px">
+<div style="height: 48px; border-radius: 14px; background: #17191C; border: 1px solid #2A2F36"></div>
+<div style="margin-top: 12px; width: 150px; height: 44px; border-radius: 22px; border: 1px solid #3A4048"></div>
+</div>
+
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: rgba(0,0,0,0.7)"></div>
+
+<div role="dialog" aria-label="New category" style="position: absolute; left: 20px; right: 20px; top: 280px; box-sizing: border-box; padding: 20px; background: #17191C; border: 1px solid #2A2F36; border-radius: 24px">
+<h2 style="margin: 0 0 16px 0; font-size: 20px; font-weight: 700">New category</h2>
+<label for="catname" style="display: block; font-size: 12px; font-weight: 600; color: #9BA1AA; margin-bottom: 6px">Name</label>
+<input id="catname" type="text" placeholder="e.g. Shoulders" style="width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border: 1px solid #3A4048; border-radius: 14px; background: #0E0F11; color: #ECEDEF; font-family: inherit; font-size: 16px">
+<div style="display: flex; gap: 10px; margin-top: 18px">
+<a href="NewExercise.dc.html" style="flex: 1; box-sizing: border-box; height: 52px; display: flex; align-items: center; justify-content: center; border: 1px solid #3A4048; border-radius: 16px; text-decoration: none; font-size: 15px; font-weight: 600">Cancel</a>
+<a href="NewExercise.dc.html" style="flex: 1; box-sizing: border-box; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 15px; font-weight: 700">Save</a>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#C8F25C' };
+  }
+}
+</script>
+</body>
+</html>

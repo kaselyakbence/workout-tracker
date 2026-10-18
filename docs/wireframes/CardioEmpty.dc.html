@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Categories – empty</title>
+<title>Cardio – empty</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -20,24 +20,24 @@ a{color:#ECEDEF}
 <button onClick="{{openMenu}}" aria-label="Open menu" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: #17191C; display: flex; align-items: center; justify-content: center; padding: 0">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
 </button>
-<h1 style="margin: 0; font-size: 24px; font-weight: 700; flex: 1; letter-spacing: -0.01em">Categories</h1>
+<h1 style="margin: 0; font-size: 24px; font-weight: 700; flex: 1; letter-spacing: -0.01em">Cardio</h1>
 </div>
 
 <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 36px 80px 36px; text-align: center">
 <div style="width: 96px; height: 96px; border-radius: 30px; background: #17191C; border: 1px solid #2A2F36; display: flex; align-items: center; justify-content: center">
-<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#9BA1AA" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>
+<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#9BA1AA" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>
 </div>
-<h2 style="margin: 24px 0 0 0; font-size: 22px; font-weight: 700">No categories yet</h2>
-<p style="margin: 8px 0 0 0; font-size: 15px; line-height: 1.5; color: #9BA1AA">Categories are optional. They let you filter your exercises, for example by muscle group.</p>
-<button style="margin-top: 24px; box-sizing: border-box; width: 100%; height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 16px; background: {{accent}}; color: #0E0F11; font-family: inherit; font-size: 16px; font-weight: 700">
+<h2 style="margin: 24px 0 0 0; font-size: 22px; font-weight: 700">No cardio yet</h2>
+<p style="margin: 8px 0 0 0; font-size: 15px; line-height: 1.5; color: #9BA1AA">Add the machines or activities you do, such as a treadmill or a rowing machine, and choose what to log for each.</p>
+<a href="NewCardio.dc.html" style="margin-top: 24px; box-sizing: border-box; width: 100%; height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 16px; font-weight: 700">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E0F11" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-New category
-</button>
+Add cardio activity
+</a>
 </div>
 
 <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
 <div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; z-index: 20">
-<dc-import name="Drawer" open="{{menuOpen}}" close-menu="{{closeMenu}}" active="categories" hint-size="390px,844px"></dc-import>
+<dc-import name="Drawer" open="{{menuOpen}}" close-menu="{{closeMenu}}" active="cardio" hint-size="390px,844px"></dc-import>
 </div>
 </sc-if>
 

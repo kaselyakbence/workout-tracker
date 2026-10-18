@@ -25,7 +25,7 @@ a{color:#ECEDEF}
 
 <div style="flex: 1; min-height: 0; overflow: hidden; padding: 0 20px">
 
-<p style="margin: 0 0 4px 0; font-size: 14px; line-height: 1.5; color: #9BA1AA">Hidden items don't show up in lists or pickers. Their history is kept.</p>
+<p style="margin: 0 0 4px 0; font-size: 14px; line-height: 1.5; color: #9BA1AA">Hidden exercises don't show up in lists or pickers. Their history is kept. Hide or show categories in Settings under Categories.</p>
 
 <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #9BA1AA; margin: 20px 0 8px 4px">EXERCISES</div>
 <div style="display: flex; flex-direction: column; gap: 10px">
@@ -40,18 +40,6 @@ a{color:#ECEDEF}
 </sc-for>
 </div>
 
-<div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #9BA1AA; margin: 24px 0 8px 4px">CATEGORIES</div>
-<div style="display: flex; flex-direction: column; gap: 10px">
-<sc-for list="{{categories}}" as="it" hint-placeholder-count="1">
-<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; min-height: 72px; padding: 0 12px 0 16px; background: #17191C; border: 1px solid #2A2F36; border-radius: 16px">
-<div style="min-width: 0">
-<div style="font-size: 16px; font-weight: 600">{{it.name}}</div>
-<div style="font-size: 13px; color: #9BA1AA; margin-top: 3px">{{it.meta}}</div>
-</div>
-<button onClick="{{it.pick}}" style="flex: none; min-height: 44px; padding: 0 16px; border: 1px solid {{it.border}}; border-radius: 22px; background: {{it.bg}}; color: {{it.color}}; font-family: inherit; font-size: 14px; font-weight: 700">{{it.label}}</button>
-</div>
-</sc-for>
-</div>
 
 </div>
 
@@ -79,9 +67,6 @@ class Component extends DCLogic {
       exercises: [
         make('e1', 'Decline Pushup', 'Chest · last logged 14 Mar 2023'),
         make('e2', 'Triceps Arm Extension', 'Triceps · last logged 02 Feb 2022')
-      ],
-      categories: [
-        make('c1', 'Forearm', '2 exercises')
       ]
     };
   }
