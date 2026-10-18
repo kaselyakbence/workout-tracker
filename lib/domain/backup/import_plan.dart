@@ -2,6 +2,15 @@ import '../models/models.dart';
 import '../validation/names.dart';
 import 'backup_codec.dart';
 
+/// A stored cardio field as import matching needs it (schema v3).
+typedef ExistingField = ({
+  String id,
+  String exerciseId,
+  CardioPreset? preset,
+  String? name,
+  int position,
+});
+
 /// What the database already holds, as far as import matching needs it
 /// (ids and name keys of every row, hidden included).
 final class ExistingData {
@@ -11,6 +20,8 @@ final class ExistingData {
     this.entryIds = const {},
     this.measurementIds = const {},
     this.routines = const [],
+    this.cardioFields = const [],
+    this.completionIds = const {},
   });
 
   final List<({String id, String name})> categories;
@@ -20,6 +31,12 @@ final class ExistingData {
 
   /// Routines (schema v2): id and name.
   final List<({String id, String name})> routines;
+
+  /// Every cardio field (schema v3).
+  final List<ExistingField> cardioFields;
+
+  /// Routine completion ids (schema v3).
+  final Set<String> completionIds;
 }
 
 /// Preview numbers for one collection (IO-3): how many the file holds and
@@ -41,8 +58,11 @@ final class ImportPlan {
     required this.measurementCount,
     required this.renamed,
     this.routines = const [],
-    this.intervalCount = (total: 0, fresh: 0),
+    this.cardioFields = const [],
+    this.completions = const [],
+    this.cardioCount = (total: 0, fresh: 0),
     this.routineCount = (total: 0, fresh: 0),
+    this.completionCount = (total: 0, fresh: 0),
   });
 
   final List<Category> categories;
@@ -50,7 +70,8 @@ final class ImportPlan {
   /// With `categoryId` remapped and, for type clashes, a suffixed name.
   final List<Exercise> exercises;
 
-  /// With `exerciseId` remapped to the exercise the sessions belong to.
+  /// With `exerciseId` (and cardio value field ids) remapped to where the
+  /// sessions belong.
   final List<BackupEntry> entries;
   final List<BodyMeasurement> measurements;
 
@@ -58,36 +79,50 @@ final class ImportPlan {
   /// through the merge (ROUT-13).
   final List<Routine> routines;
 
+  /// New cardio fields: those of new activities as in the file, plus the
+  /// fields a merged activity lacked, added hidden (EXPORT_FORMAT v3).
+  final List<CardioField> cardioFields;
+
+  /// New routine completions, `routineId` remapped (or `null`).
+  final List<RoutineCompletion> completions;
+
   final ImportCount categoryCount;
   final ImportCount exerciseCount;
+
+  /// Strength and reps-only sessions ("Logged exercises").
   final ImportCount entryCount;
   final ImportCount setCount;
   final ImportCount measurementCount;
 
-  /// Cardio intervals (counted like sets) and routines (EXPORT_FORMAT v2
+  /// Cardio sessions, routines and routine completions (EXPORT_FORMAT v3
   /// import step 4).
-  final ImportCount intervalCount;
+  final ImportCount cardioCount;
   final ImportCount routineCount;
+  final ImportCount completionCount;
 
   /// Exercises imported under a new name (D31): file name → stored name.
   final List<({String from, String to})> renamed;
 
   /// "Imported N new items, skipped M that were already there." Items are
-  /// categories, exercises, sessions, body measurements and routines (not
-  /// sets or intervals).
+  /// categories, exercises, sessions (strength and cardio), body
+  /// measurements, routines and routine completions (not sets or fields).
   int get newItems =>
       categoryCount.fresh +
       exerciseCount.fresh +
       entryCount.fresh +
+      cardioCount.fresh +
       measurementCount.fresh +
-      routineCount.fresh;
+      routineCount.fresh +
+      completionCount.fresh;
 
   int get skippedItems =>
       categoryCount.total +
       exerciseCount.total +
       entryCount.total +
+      cardioCount.total +
       measurementCount.total +
-      routineCount.total -
+      routineCount.total +
+      completionCount.total -
       newItems;
 
   bool get isEmpty => newItems == 0;
@@ -102,11 +137,19 @@ final class ImportPlan {
 /// - A new exercise whose name matches one of a different type is
 ///   imported with a ` (2)`, ` (3)`… suffix instead (D31).
 /// - Matching also applies between new rows of the same file.
-/// - A merged exercise keeps its own rest time, unit and metrics; a new one
-///   brings the file's (EXPORT_FORMAT v2).
+/// - A merged exercise keeps its own rest time, unit and fields; a new one
+///   brings the file's (EXPORT_FORMAT v2, v3).
+/// - Cardio fields of a merged activity map by id, then by preset key, then
+///   by custom name (case-insensitive); a field it lacks is added hidden,
+///   so no value is lost (EXPORT_FORMAT v3).
 /// - Routines: skipped by id; a name clash with a different id gets
 ///   ` (2)`, ` (3)`…; their exercises go through the exercise merge.
+/// - Routine completions: skipped by id; a `routineId` that is neither in
+///   the file nor in the app becomes `null`.
 abstract final class ImportPlanner {
+  /// Throws [InvalidBackupException] when a cardio field id of the file is
+  /// already used by another activity in the app (only a hand-edited file
+  /// can do that).
   static ImportPlan plan(BackupData file, ExistingData existing) {
     // ---- categories ----
     final categoryIds = {for (final c in existing.categories) c.id};
@@ -173,16 +216,21 @@ abstract final class ImportPlanner {
           createdAtMillis: x.createdAtMillis,
           restSeconds: x.restSeconds,
           weightUnit: x.weightUnit,
-          cardioMetrics: x.cardioMetrics,
         ),
       );
     }
+
+    // ---- cardio fields ----
+    final fieldMap = _planFields(file, existing, exerciseMap);
 
     // ---- entries and body measurements ----
     final newEntries = [
       for (final e in file.entries)
         if (!existing.entryIds.contains(e.id))
-          e.withExercise(exerciseMap[e.exerciseId] ?? e.exerciseId),
+          e.withExercise(
+            exerciseMap[e.exerciseId] ?? e.exerciseId,
+            fieldIds: fieldMap.ids,
+          ),
     ];
     final newMeasurements = [
       for (final m in file.bodyMeasurements)
@@ -220,10 +268,27 @@ abstract final class ImportPlanner {
       );
     }
 
+    // ---- routine completions ----
+    // Routines keep their ids (new or skipped), so the "merge map" is the
+    // identity for every routine in the file or the app (routineIds now
+    // holds both); any other id is stored as null.
+    final newCompletions = [
+      for (final c in file.routineCompletions)
+        if (!existing.completionIds.contains(c.id))
+          RoutineCompletion(
+            id: c.id,
+            routineId: routineIds.contains(c.routineId) ? c.routineId : null,
+            routineName: c.routineName,
+            startedAtMillis: c.startedAtMillis,
+            finishedAt: c.finishedAt,
+          ),
+    ];
+
     int setsOf(Iterable<BackupEntry> es) =>
         es.fold(0, (sum, e) => sum + e.sets.length);
-    int intervalsOf(Iterable<BackupEntry> es) =>
-        es.fold(0, (sum, e) => sum + e.intervals.length);
+    int strength(Iterable<BackupEntry> es) =>
+        es.where((e) => !e.isCardio).length;
+    int cardio(Iterable<BackupEntry> es) => es.where((e) => e.isCardio).length;
     return ImportPlan(
       categories: newCategories,
       exercises: newExercises,
@@ -234,7 +299,7 @@ abstract final class ImportPlanner {
         fresh: newCategories.length,
       ),
       exerciseCount: (total: file.exercises.length, fresh: newExercises.length),
-      entryCount: (total: file.entries.length, fresh: newEntries.length),
+      entryCount: (total: strength(file.entries), fresh: strength(newEntries)),
       setCount: (total: setsOf(file.entries), fresh: setsOf(newEntries)),
       measurementCount: (
         total: file.bodyMeasurements.length,
@@ -242,12 +307,91 @@ abstract final class ImportPlanner {
       ),
       renamed: renamed,
       routines: newRoutines,
-      intervalCount: (
-        total: intervalsOf(file.entries),
-        fresh: intervalsOf(newEntries),
-      ),
+      cardioFields: fieldMap.added,
+      completions: newCompletions,
+      cardioCount: (total: cardio(file.entries), fresh: cardio(newEntries)),
       routineCount: (total: file.routines.length, fresh: newRoutines.length),
+      completionCount: (
+        total: file.routineCompletions.length,
+        fresh: newCompletions.length,
+      ),
     );
+  }
+
+  /// Maps every file field to the field its values go to, and lists the
+  /// fields to add. A new activity brings its fields as they are; a merged
+  /// one (by id or name) gets only the fields it lacks, hidden, after its
+  /// own.
+  static ({Map<String, String> ids, List<CardioField> added}) _planFields(
+    BackupData file,
+    ExistingData existing,
+    Map<String, String> exerciseMap,
+  ) {
+    // Known fields per activity: the app's, then the ones planned here
+    // (two file activities can merge into one).
+    final byExercise = <String, List<ExistingField>>{};
+    final exerciseOfField = <String, String>{};
+    for (final f in existing.cardioFields) {
+      (byExercise[f.exerciseId] ??= []).add(f);
+      exerciseOfField[f.id] = f.exerciseId;
+    }
+    final ids = <String, String>{};
+    final added = <CardioField>[];
+    final existingExercises = {for (final x in existing.exercises) x.id};
+    for (final f in file.cardioFields) {
+      final target = exerciseMap[f.exerciseId] ?? f.exerciseId;
+      final owner = exerciseOfField[f.id];
+      if (owner != null) {
+        if (owner != target) {
+          throw const InvalidBackupException([
+            'exercises: a cardio field id is already used by another '
+                'activity',
+          ]);
+        }
+        ids[f.id] = f.id;
+        continue;
+      }
+      final known = byExercise[target] ?? const <ExistingField>[];
+      final match = known.where(
+        (k) => f.isCustom
+            ? k.preset == null &&
+                  k.name != null &&
+                  NameRules.key(k.name!) == NameRules.key(f.name!)
+            : k.preset == f.preset,
+      );
+      if (match.isNotEmpty) {
+        ids[f.id] = match.first.id;
+        continue;
+      }
+      // Merged into an activity of the app, or into one planned earlier
+      // from this file: add the field hidden after the others.
+      final merged =
+          existingExercises.contains(target) || target != f.exerciseId;
+      final position = merged
+          ? known.fold(0, (m, k) => k.position > m ? k.position : m) + 1
+          : f.position;
+      final field = CardioField(
+        id: f.id,
+        exerciseId: target,
+        preset: f.preset,
+        name: f.name,
+        unit: f.unit,
+        step: f.step,
+        position: position,
+        hidden: merged || f.hidden,
+      );
+      added.add(field);
+      ids[f.id] = f.id;
+      exerciseOfField[f.id] = target;
+      (byExercise[target] ??= []).add((
+        id: f.id,
+        exerciseId: target,
+        preset: f.preset,
+        name: f.name,
+        position: position,
+      ));
+    }
+    return (ids: ids, added: added);
   }
 
   /// `Name (2)`, `Name (3)`… : the first whose key is free, trimmed so it

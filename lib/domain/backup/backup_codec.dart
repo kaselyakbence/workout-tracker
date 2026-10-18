@@ -3,17 +3,19 @@ import 'dart:convert';
 import '../../core/time.dart';
 import '../../core/units.dart';
 import '../draft_policy.dart';
+import '../errors.dart';
 import '../models/models.dart';
 import '../settings/app_settings.dart';
 import '../settings/theme_preference.dart';
+import '../validation/cardio_rules.dart';
 import '../validation/names.dart';
 import '../validation/number_input.dart';
 import '../validation/set_rules.dart';
 import 'iso_time.dart';
 
 /// A finished entry as it travels in a backup: its own fields plus the
-/// sets (strength) or intervals (cardio, version 2) in position order
-/// (EXPORT_FORMAT "entries"). An entry never has both.
+/// sets (strength, in position order) or, for a cardio activity (version
+/// 3), the duration and values (EXPORT_FORMAT "entries"). Never both.
 final class BackupEntry {
   const BackupEntry({
     required this.id,
@@ -22,7 +24,8 @@ final class BackupEntry {
     required this.finishedAt,
     required this.notes,
     required this.sets,
-    this.intervals = const [],
+    this.durationSeconds,
+    this.values = const {},
   });
 
   final String id;
@@ -31,21 +34,34 @@ final class BackupEntry {
   final ZonedInstant finishedAt;
   final String? notes;
   final List<SetData> sets;
-  final List<IntervalData> intervals;
 
-  BackupEntry withExercise(String exerciseId) => BackupEntry(
+  /// Cardio only: at least 1 s.
+  final int? durationSeconds;
+
+  /// Cardio only: field id to value (fields without a value are absent).
+  final Map<String, double> values;
+
+  bool get isCardio => durationSeconds != null;
+
+  /// The entry moved to [exerciseId], with value keys mapped through
+  /// [fieldIds] (a merged activity's fields, EXPORT_FORMAT import step 5).
+  BackupEntry withExercise(
+    String exerciseId, {
+    Map<String, String> fieldIds = const {},
+  }) => BackupEntry(
     id: id,
     exerciseId: exerciseId,
     performedAt: performedAt,
     finishedAt: finishedAt,
     notes: notes,
     sets: sets,
-    intervals: intervals,
+    durationSeconds: durationSeconds,
+    values: {for (final v in values.entries) fieldIds[v.key] ?? v.key: v.value},
   );
 }
 
-/// The contents of a backup file (EXPORT_FORMAT, schema version 2; a
-/// version 1 file reads as version 2 with the new fields absent).
+/// The contents of a backup file (EXPORT_FORMAT, schema version 3; version
+/// 1 and 2 files read as version 3 with the new fields absent).
 final class BackupData {
   const BackupData({
     required this.categories,
@@ -53,6 +69,8 @@ final class BackupData {
     required this.entries,
     required this.bodyMeasurements,
     this.routines = const [],
+    this.cardioFields = const [],
+    this.routineCompletions = const [],
     this.settings,
     this.exportedAt,
   });
@@ -64,6 +82,12 @@ final class BackupData {
 
   /// Routines with their exercise ids in order (ROUT-13).
   final List<Routine> routines;
+
+  /// The cardio activities' fields, hidden included (version 3, CARDIO-15).
+  final List<CardioField> cardioFields;
+
+  /// Version 3 (ROUT-16).
+  final List<RoutineCompletion> routineCompletions;
 
   /// Exported for a future restore; ignored on import in the MVP.
   final AppSettings? settings;
@@ -97,8 +121,9 @@ final class InvalidBackupException extends BackupException {
 abstract final class BackupCodec {
   static const format = 'workoutlog-backup';
 
-  /// The version this app writes. It reads 1 and 2 (EXPORT_FORMAT v2, D42).
-  static const schemaVersion = 2;
+  /// The version this app writes. It reads 1, 2 and 3 (EXPORT_FORMAT v3,
+  /// D57).
+  static const schemaVersion = 3;
 
   /// Suggested file name (IO-2): `workoutlog-backup-YYYYMMDD-HHmm.json`.
   static String fileName(ZonedInstant at) {
@@ -122,10 +147,13 @@ abstract final class BackupCodec {
     String created(int ms) =>
         IsoTime.format(ZonedInstant(ms, createdAtOffsetMinutes));
     final s = data.settings;
-    // A cardio entry is written with `intervals`, never `sets`.
-    final cardio = {
-      for (final x in data.exercises)
-        if (x.type == ExerciseType.cardio) x.id,
+    final fieldsByExercise = <String, List<CardioField>>{};
+    for (final f in data.cardioFields) {
+      (fieldsByExercise[f.exerciseId] ??= []).add(f);
+    }
+    final ordered = {
+      for (final e in fieldsByExercise.entries)
+        e.key: CardioFieldOrder.sorted(e.value),
     };
     final map = <String, Object?>{
       'format': format,
@@ -164,9 +192,19 @@ abstract final class BackupCodec {
             'createdAt': created(x.createdAtMillis),
             'restSeconds': x.restSeconds,
             'weightUnit': x.weightUnit?.name,
-            'cardioMetrics': x.cardioMetrics == null
-                ? null
-                : [for (final m in x.cardioMetrics!) m.name],
+            'cardioFields': [
+              for (final f in ordered[x.id] ?? const <CardioField>[])
+                {
+                  'id': f.id,
+                  'kind': f.kind.name,
+                  'presetKey': f.preset?.name,
+                  'name': f.name,
+                  'unit': f.unit,
+                  'step': _number(f.step),
+                  'position': f.position,
+                  'hidden': f.hidden,
+                },
+            ],
           },
       ],
       'entries': [
@@ -177,20 +215,15 @@ abstract final class BackupCodec {
             'performedAt': IsoTime.format(e.performedAt),
             'finishedAt': IsoTime.format(e.finishedAt),
             'notes': e.notes,
-            if (cardio.contains(e.exerciseId))
-              'intervals': [
-                for (final i in e.intervals)
-                  {
-                    'durationSeconds': i.durationSeconds,
-                    'distanceM': _number(i.distanceM),
-                    'speedKmh': _number(i.speedKmh),
-                    'inclinePercent': _number(i.inclinePercent),
-                    'level': _number(i.level),
-                    'heartRateBpm': i.heartRateBpm,
-                    'caloriesKcal': _number(i.caloriesKcal),
-                  },
-              ]
-            else
+            if (e.isCardio) ...{
+              'durationSeconds': e.durationSeconds,
+              // In the activity's field order, so files diff cleanly.
+              'values': [
+                for (final f in ordered[e.exerciseId] ?? const <CardioField>[])
+                  if (e.values[f.id] != null)
+                    {'fieldId': f.id, 'value': _number(e.values[f.id])},
+              ],
+            } else
               'sets': [
                 for (final s in e.sets)
                   {'reps': s.reps, 'weightKg': _number(s.weightKg)},
@@ -223,6 +256,19 @@ abstract final class BackupCodec {
             'name': r.name,
             'createdAt': created(r.createdAtMillis),
             'exerciseIds': r.exerciseIds,
+          },
+      ],
+      'routineCompletions': [
+        for (final c in data.routineCompletions)
+          {
+            'id': c.id,
+            'routineId': c.routineId,
+            'routineName': c.routineName,
+            // Only the finish time has a stored offset; the start uses it.
+            'startedAt': IsoTime.format(
+              ZonedInstant(c.startedAtMillis, c.finishedAt.offsetMinutes),
+            ),
+            'finishedAt': IsoTime.format(c.finishedAt),
           },
       ],
     };
@@ -266,11 +312,13 @@ abstract final class BackupCodec {
 class _Validator {
   _Validator(this.version);
 
-  /// The file's `schemaVersion` (1 or 2). Version 1 has no cardio, no
-  /// per-exercise settings and no routines; those fields are ignored.
+  /// The file's `schemaVersion` (1, 2 or 3). Version 1 has no per-exercise
+  /// settings and no routines; only version 3 has cardio activities, their
+  /// fields and routine completions. Absent fields are ignored.
   final int version;
 
   bool get _v2 => version >= 2;
+  bool get _v3 => version >= 3;
 
   final problems = <String>[];
 
@@ -390,6 +438,9 @@ class _Validator {
     final exerciseIds = <String>{};
     final exerciseTypes = <String, ExerciseType>{};
     final exercises = <Exercise>[];
+    final fieldIds = <String>{};
+    final fields = <CardioField>[];
+    final fieldsByExercise = <String, Map<String, CardioField>>{};
     final exs = _list(json, 'exercises');
     for (var i = 0; i < exs.length; i++) {
       final o = exs[i];
@@ -397,24 +448,36 @@ class _Validator {
       final id = _id(o, p, exerciseIds);
       final typeName = o['type'];
       final type = ExerciseType.values
-          .where((t) => t.name == typeName && (_v2 || t != ExerciseType.cardio))
+          .where((t) => t.name == typeName && (_v3 || t != ExerciseType.cardio))
           .firstOrNull;
       if (type == null) {
         _fail(
           '$p.type',
-          _v2
+          _v3
               ? 'must be repsWeight, repsOnly or cardio'
+              : typeName == ExerciseType.cardio.name && _v2
+              // EXPORT_FORMAT v3 step 2: the sprint 2 app never wrote
+              // cardio, so a version 2 file with it is refused, not guessed.
+              ? 'cardio from a version 2 backup cannot be imported'
               : 'must be repsWeight or repsOnly',
         );
       }
+      final cardio = type == ExerciseType.cardio;
       final settings = _v2
-          ? _exerciseSettings(o, p, type)
-          : (rest: null, unit: null, metrics: null);
+          ? _exerciseSettings(o, p, cardio: cardio)
+          : (rest: null, unit: null);
       final categoryId = o['categoryId'];
       if (categoryId != null &&
           (categoryId is! String ||
               !categoryIds.contains(categoryId.toLowerCase()))) {
         _fail('$p.categoryId', 'must be null or a category in this file');
+      } else if (categoryId != null && cardio) {
+        _fail('$p.categoryId', 'must be null for a cardio activity');
+      }
+      if (_v3) {
+        final own = _cardioFields(o, p, id, cardio: cardio, seen: fieldIds);
+        fields.addAll(own);
+        fieldsByExercise[id] = {for (final f in own) f.id: f};
       }
       exerciseTypes[id] = type ?? ExerciseType.repsWeight;
       exercises.add(
@@ -422,12 +485,13 @@ class _Validator {
           id: id,
           name: _name(o, p, NameRules.exerciseMaxLength),
           type: type ?? ExerciseType.repsWeight,
-          categoryId: categoryId is String ? categoryId.toLowerCase() : null,
+          categoryId: categoryId is String && !cardio
+              ? categoryId.toLowerCase()
+              : null,
           hidden: _bool(o, 'hidden', p),
           createdAtMillis: _time(o, 'createdAt', p).utcMillis,
           restSeconds: settings.rest,
           weightUnit: settings.unit,
-          cardioMetrics: settings.metrics,
         ),
       );
     }
@@ -440,23 +504,36 @@ class _Validator {
       final p = 'entries[$i]';
       final id = _id(o, p, entryIds);
       final exerciseId = o['exerciseId'];
-      final type = exerciseId is String
-          ? exerciseTypes[exerciseId.toLowerCase()]
-          : null;
+      final exerciseKey = exerciseId is String ? exerciseId.toLowerCase() : '';
+      final type = exerciseTypes[exerciseKey];
       if (type == null) {
         _fail('$p.exerciseId', 'must be an exercise in this file');
       }
       final setsJson = o['sets'];
       final sets = <SetData>[];
-      final intervals = <IntervalData>[];
-      if (type == ExerciseType.cardio) {
-        // CARD-3: a cardio entry has intervals instead of sets.
+      int? duration;
+      var values = const <String, double>{};
+      if (o['intervals'] != null) {
+        _fail(
+          '$p.intervals',
+          _v2 && !_v3
+              ? 'cardio from a version 2 backup cannot be imported'
+              : 'is not part of this backup format',
+        );
+      } else if (type == ExerciseType.cardio) {
+        // CARDIO-6: one duration and a value per field, no sets.
         if (setsJson != null) {
-          _fail('$p.sets', 'must be absent for a cardio exercise');
+          _fail('$p.sets', 'must be absent for a cardio activity');
         }
-        intervals.addAll(_intervals(o['intervals'], '$p.intervals'));
-      } else if (o['intervals'] != null) {
-        _fail('$p.intervals', 'must be absent for a strength exercise');
+        duration = _duration(o['durationSeconds'], '$p.durationSeconds');
+        values = _values(
+          o['values'],
+          '$p.values',
+          fieldsByExercise[exerciseKey] ?? const {},
+        );
+      } else if (o['durationSeconds'] != null || o['values'] != null) {
+        final key = o['durationSeconds'] != null ? 'durationSeconds' : 'values';
+        _fail('$p.$key', 'must be absent for a strength exercise');
       } else if (setsJson is! List || setsJson.isEmpty) {
         _fail('$p.sets', 'must list at least one set');
       } else {
@@ -488,12 +565,13 @@ class _Validator {
       entries.add(
         BackupEntry(
           id: id,
-          exerciseId: exerciseId is String ? exerciseId.toLowerCase() : '',
+          exerciseId: exerciseKey,
           performedAt: _time(o, 'performedAt', p),
           finishedAt: _time(o, 'finishedAt', p),
           notes: _optText(o, 'notes', p),
           sets: sets,
-          intervals: intervals,
+          durationSeconds: duration,
+          values: values,
         ),
       );
     }
@@ -569,6 +647,7 @@ class _Validator {
     }
 
     final routines = _v2 ? _routines(json, exerciseIds) : const <Routine>[];
+    final completions = _v3 ? _completions(json) : const <RoutineCompletion>[];
 
     return BackupData(
       categories: categories,
@@ -576,18 +655,22 @@ class _Validator {
       entries: entries,
       bodyMeasurements: measurements,
       routines: routines,
+      cardioFields: fields,
+      routineCompletions: completions,
       exportedAt: IsoTime.parse(json['exportedAt']),
       settings: _settings(json['settings']),
     );
   }
 
   /// Version 2 exercise fields (EXPORT_FORMAT v2): `restSeconds` (15..600 or
-  /// null), `weightUnit` (kg, lb or null), `cardioMetrics` (a list for
-  /// cardio, null otherwise). Absent means null. Strength-only fields must
-  /// be null for cardio (CARD-14).
-  ({int? rest, WeightUnit? unit, List<CardioMetric>? metrics})
-  _exerciseSettings(Map<String, Object?> o, String p, ExerciseType? type) {
-    final cardio = type == ExerciseType.cardio;
+  /// null) and `weightUnit` (kg, lb or null); absent means null. Both must
+  /// be null for a cardio activity (CARDIO-10). Sprint 2's `cardioMetrics`
+  /// was always null and is ignored (removed in version 3).
+  ({int? rest, WeightUnit? unit}) _exerciseSettings(
+    Map<String, Object?> o,
+    String p, {
+    required bool cardio,
+  }) {
     int? rest;
     final r = o['restSeconds'];
     if (r != null) {
@@ -596,7 +679,7 @@ class _Validator {
           r > RestTimerLimits.maxSeconds) {
         _fail('$p.restSeconds', 'must be null or 15 to 600 seconds');
       } else if (cardio) {
-        _fail('$p.restSeconds', 'must be null for a cardio exercise');
+        _fail('$p.restSeconds', 'must be null for a cardio activity');
       } else {
         rest = r;
       }
@@ -608,85 +691,217 @@ class _Validator {
       if (unit == null) {
         _fail('$p.weightUnit', 'must be null, kg or lb');
       } else if (cardio) {
-        _fail('$p.weightUnit', 'must be null for a cardio exercise');
+        _fail('$p.weightUnit', 'must be null for a cardio activity');
         unit = null;
       }
     }
-    List<CardioMetric>? metrics;
-    final m = o['cardioMetrics'];
-    if (cardio) {
-      if (m is! List) {
-        _fail('$p.cardioMetrics', 'must be a list for a cardio exercise');
-        metrics = const [];
-      } else {
-        final names = CardioMetric.values.map((c) => c.name).toSet();
-        for (final k in m) {
-          if (k is! String || !names.contains(k)) {
-            _fail('$p.cardioMetrics', 'has an unknown metric: $k');
-          }
-        }
-        metrics = CardioMetric.ordered(m.whereType<String>());
-      }
-    } else if (m != null) {
-      _fail('$p.cardioMetrics', 'must be null for a strength exercise');
-    }
-    return (rest: rest, unit: unit, metrics: metrics);
+    return (rest: rest, unit: unit);
   }
 
-  /// A cardio entry's intervals (CARD-3): at least one; duration required
-  /// (1 s to 24 h); metric values optional, within sanity limits.
-  List<IntervalData> _intervals(Object? json, String p) {
-    if (json is! List || json.isEmpty) {
-      _fail(p, 'must list at least one interval');
+  /// A cardio activity's `cardioFields` (version 3, CARDIO-3): presets at
+  /// most once each, custom names unique within the activity. A strength
+  /// exercise has none (absent, null or empty).
+  List<CardioField> _cardioFields(
+    Map<String, Object?> o,
+    String p,
+    String exerciseId, {
+    required bool cardio,
+    required Set<String> seen,
+  }) {
+    final raw = o['cardioFields'];
+    if (!cardio) {
+      if (raw != null && (raw is! List || raw.isNotEmpty)) {
+        _fail('$p.cardioFields', 'must be empty for a strength exercise');
+      }
       return const [];
     }
-    final out = <IntervalData>[];
-    for (var j = 0; j < json.length; j++) {
-      final i = json[j];
-      final ip = '$p[$j]';
-      if (i is! Map<String, Object?>) {
-        _fail(ip, 'must be an object');
+    if (raw is! List) {
+      _fail('$p.cardioFields', 'must be a list for a cardio activity');
+      return const [];
+    }
+    final out = <CardioField>[];
+    final presets = <CardioPreset>{};
+    final nameKeys = <String>{};
+    for (var j = 0; j < raw.length; j++) {
+      final f = raw[j];
+      final fp = '$p.cardioFields[$j]';
+      if (f is! Map<String, Object?>) {
+        _fail(fp, 'must be an object');
         continue;
       }
-      final d = i['durationSeconds'];
-      if (d is! int || d < 1 || d > _maxIntervalSeconds) {
-        _fail('$ip.durationSeconds', 'must be a whole number from 1 to 86400');
+      final id = _id(f, fp, seen);
+      final kind = CardioFieldKind.values
+          .where((k) => k.name == f['kind'])
+          .firstOrNull;
+      final position = f['position'];
+      if (position is! int) _fail('$fp.position', 'must be a whole number');
+      final hidden = _bool(f, 'hidden', fp);
+      CardioPreset? preset;
+      String? name;
+      String? unit;
+      double? step;
+      switch (kind) {
+        case null:
+          _fail('$fp.kind', 'must be preset or custom');
+        case CardioFieldKind.preset:
+          preset = CardioPreset.values
+              .where((c) => c.name == f['presetKey'])
+              .firstOrNull;
+          if (preset == null) {
+            _fail('$fp.presetKey', 'is not a known preset');
+          } else if (!presets.add(preset)) {
+            _fail('$fp.presetKey', 'is used twice in this activity');
+          }
+          for (final key in ['name', 'unit', 'step']) {
+            if (f[key] != null) _fail('$fp.$key', 'must be null for a preset');
+          }
+        case CardioFieldKind.custom:
+          if (f['presetKey'] != null) {
+            _fail('$fp.presetKey', 'must be null for a custom field');
+          }
+          final rawName = f['name'];
+          final rawUnit = f['unit'];
+          final rawStep = f['step'];
+          if (rawUnit != null && rawUnit is! String) {
+            _fail('$fp.unit', 'must be text or null');
+          }
+          try {
+            final spec = CardioRules.custom(
+              name: rawName is String ? rawName : '',
+              unit: rawUnit is String ? rawUnit : null,
+              step: rawStep is num ? rawStep.toDouble() : double.nan,
+              takenNameKeys: nameKeys,
+            );
+            name = spec.name;
+            unit = spec.unit;
+            step = spec.step;
+            nameKeys.add(NameRules.key(spec.name!));
+          } on InvalidCardioFieldException catch (e) {
+            final key = e.reason == 'duplicate' ? 'name' : e.reason;
+            _fail('$fp.$key', _fieldRule(e.reason));
+          }
       }
-      int? wholeOrNull(String key, int max) {
-        final v = i[key];
-        if (v == null) return null;
-        if (v is! int || v < 0 || v > max) {
-          _fail('$ip.$key', 'must be null or a whole number from 0 to $max');
-          return null;
-        }
-        return v;
-      }
-
       out.add(
-        IntervalData(
-          durationSeconds: d is int ? d : 1,
-          distanceM: _number(i['distanceM'], '$ip.distanceM', max: 1000000),
-          speedKmh: _number(i['speedKmh'], '$ip.speedKmh'),
-          inclinePercent: _number(
-            i['inclinePercent'],
-            '$ip.inclinePercent',
-            min: -100,
-            max: 100,
-          ),
-          level: _number(i['level'], '$ip.level'),
-          heartRateBpm: wholeOrNull('heartRateBpm', NumberInput.maxValue),
-          caloriesKcal: _number(
-            i['caloriesKcal'],
-            '$ip.caloriesKcal',
-            max: 99999,
-          ),
+        CardioField(
+          id: id,
+          exerciseId: exerciseId,
+          preset: preset,
+          name: name,
+          unit: unit,
+          step: step,
+          position: position is int ? position : 0,
+          hidden: hidden,
         ),
       );
     }
     return out;
   }
 
-  static const _maxIntervalSeconds = 24 * 60 * 60;
+  static String _fieldRule(String reason) => switch (reason) {
+    'name' => 'must be 1 to 30 characters',
+    'duplicate' => 'is used twice in this activity',
+    'unit' => 'must be at most 12 characters',
+    'step' => 'must be 0.1, 1, 5 or 10',
+    _ => 'is not valid',
+  };
+
+  /// A cardio session's duration: a whole number of seconds, 1 to 24 h.
+  int _duration(Object? v, String p) {
+    if (v is! int || v < 1 || v > CardioRules.maxDurationSeconds) {
+      _fail(p, 'must be a whole number from 1 to 86400');
+      return 1;
+    }
+    return v;
+  }
+
+  /// A cardio session's `values` against its activity's [fields].
+  Map<String, double> _values(
+    Object? json,
+    String p,
+    Map<String, CardioField> fields,
+  ) {
+    if (json is! List) {
+      _fail(p, 'must be a list');
+      return const {};
+    }
+    final out = <String, double>{};
+    for (var j = 0; j < json.length; j++) {
+      final v = json[j];
+      final vp = '$p[$j]';
+      if (v is! Map<String, Object?>) {
+        _fail(vp, 'must be an object');
+        continue;
+      }
+      final rawId = v['fieldId'];
+      final field = rawId is String ? fields[rawId.toLowerCase()] : null;
+      if (field == null) {
+        _fail('$vp.fieldId', "must be one of the activity's fields");
+        continue;
+      }
+      if (out.containsKey(field.id)) {
+        _fail('$vp.fieldId', 'is used twice in this session');
+        continue;
+      }
+      final value = v['value'];
+      if (value is! num) {
+        _fail('$vp.value', 'must be a number');
+        continue;
+      }
+      try {
+        CardioRules.checkValue(field, value.toDouble());
+        out[field.id] = value.toDouble();
+      } on InvalidCardioValueException catch (e) {
+        _fail(
+          '$vp.value',
+          e.reason == 'whole'
+              ? 'must be a whole number'
+              : 'must be between 0 and '
+                    '${_n(CardioRules.maxStored(field.preset))}',
+        );
+      }
+    }
+    return out;
+  }
+
+  /// Routine completions (version 3, ROUT-16). `routineId` may be null or
+  /// name a routine that is in neither the file nor the app (the importer
+  /// then stores null).
+  List<RoutineCompletion> _completions(Map<String, Object?> json) {
+    final ids = <String>{};
+    final out = <RoutineCompletion>[];
+    final list = _list(json, 'routineCompletions');
+    for (var i = 0; i < list.length; i++) {
+      final o = list[i];
+      final p = 'routineCompletions[$i]';
+      final id = _id(o, p, ids);
+      final routineId = o['routineId'];
+      if (routineId != null &&
+          (routineId is! String || !_uuid.hasMatch(routineId))) {
+        _fail('$p.routineId', 'must be null or a UUID');
+      }
+      final raw = o['routineName'];
+      if (raw is! String ||
+          NameRules.validate(raw, maxLength: NameRules.routineMaxLength) !=
+              null) {
+        _fail('$p.routineName', 'must be 1 to 40 characters');
+      }
+      final started = _time(o, 'startedAt', p);
+      final finished = _time(o, 'finishedAt', p);
+      if (finished.utcMillis < started.utcMillis) {
+        _fail('$p.finishedAt', 'must not be before startedAt');
+      }
+      out.add(
+        RoutineCompletion(
+          id: id,
+          routineId: routineId is String ? routineId.toLowerCase() : null,
+          routineName: raw is String ? NameRules.normalize(raw) : '',
+          startedAtMillis: started.utcMillis,
+          finishedAt: finished,
+        ),
+      );
+    }
+    return out;
+  }
 
   /// Routines (ROUT-13, version 2): never missing; names 1 to 40
   /// characters; at least one exercise of this file, none twice.

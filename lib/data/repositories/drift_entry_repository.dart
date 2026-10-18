@@ -7,6 +7,7 @@ import '../../domain/draft_policy.dart';
 import '../../domain/errors.dart';
 import '../../domain/models/models.dart';
 import '../../domain/repositories.dart';
+import '../../domain/validation/cardio_rules.dart';
 import '../../domain/validation/set_rules.dart';
 import '../../domain/workout_grouper.dart';
 import '../database/app_database.dart';
@@ -25,7 +26,8 @@ final class DriftEntryRepository implements EntryRepository {
   List<ResultSetImplementation<dynamic, dynamic>> get _entryTables => [
     _e,
     _s,
-    _db.cardioIntervals,
+    _db.cardioValues,
+    _db.cardioFields,
     _db.exercises,
   ];
 
@@ -50,14 +52,23 @@ final class DriftEntryRepository implements EntryRepository {
         x.id: x.toModel(),
     };
     final sets = await loadSetsByEntry(_db, ids);
-    final intervals = await loadIntervalsByEntry(_db, ids);
+    final cardioIds = [
+      for (final r in rows)
+        if (r.durationSeconds != null) r.id,
+    ];
+    final values = await loadCardioValuesByEntry(_db, cardioIds);
+    final fields = await loadCardioFieldsByExercise(_db, [
+      for (final x in exercises.values)
+        if (x.type == ExerciseType.cardio) x.id,
+    ]);
     return [
       for (final r in rows)
         EntryDetail(
           entry: r.toModel(),
           exercise: exercises[r.exerciseId]!,
           sets: sets[r.id] ?? const [],
-          intervals: intervals[r.id] ?? const [],
+          cardioValues: values[r.id] ?? const {},
+          cardioFields: fields[r.exerciseId] ?? const [],
         ),
     ];
   }
@@ -449,4 +460,114 @@ final class DriftEntryRepository implements EntryRepository {
     )..where((e) => e.id.equals(entryId))).go();
     if (deleted == 0) throw NotFoundException('entry', entryId);
   }
+
+  // ---------------------------------------------------------------- cardio
+
+  /// The cardio activity [exerciseId] and its fields; throws
+  /// [InvalidCardioValueException] (`type`) for a strength exercise.
+  Future<List<CardioField>> _requireCardioFields(String exerciseId) async {
+    final exercise = await _requireExercise(exerciseId);
+    if (exercise.type != ExerciseType.cardio) {
+      throw const InvalidCardioValueException('type');
+    }
+    final fields = await loadCardioFieldsByExercise(_db, [exerciseId]);
+    return fields[exerciseId] ?? const [];
+  }
+
+  /// Writes [data] onto [entryId]: the duration and exactly its values.
+  Future<void> _writeCardio(String entryId, CardioData data) async {
+    await (_db.update(_e)..where((e) => e.id.equals(entryId))).write(
+      EntriesCompanion(durationSeconds: Value(data.durationSeconds)),
+    );
+    await (_db.delete(
+      _db.cardioValues,
+    )..where((v) => v.entryId.equals(entryId))).go();
+    await _db.batch((b) {
+      b.insertAll(_db.cardioValues, [
+        for (final v in data.values.entries)
+          CardioValuesCompanion.insert(
+            entryId: entryId,
+            fieldId: v.key,
+            value: v.value,
+          ),
+      ]);
+    });
+  }
+
+  @override
+  Future<EntryDetail> saveCardioDraft({
+    required String exerciseId,
+    required CardioData data,
+    required ZonedInstant performedAt,
+    String? notes,
+  }) async {
+    final entryId = await _db.transaction(() async {
+      CardioRules.checkSession(data, await _requireCardioFields(exerciseId));
+      final draft =
+          await _draftRow(exerciseId) ??
+          await _db
+              .into(_e)
+              .insertReturning(
+                EntriesCompanion.insert(
+                  id: newId(),
+                  exerciseId: exerciseId,
+                  status: EntryStatus.draft,
+                  performedAt: performedAt.utcMillis,
+                  utcOffsetMinutes: performedAt.offsetMinutes,
+                  notes: Value(_normalizeNotes(notes)),
+                  createdAt: _nowMillis,
+                  durationSeconds: Value(data.durationSeconds),
+                ),
+              );
+      await _writeCardio(draft.id, data);
+      return draft.id;
+    });
+    return (await _detailById(entryId))!;
+  }
+
+  @override
+  Future<CardioData?> lastFinishedCardio(String exerciseId) async {
+    final entry =
+        await (_db.select(_e)
+              ..where(
+                (e) =>
+                    e.exerciseId.equals(exerciseId) &
+                    e.status.equalsValue(EntryStatus.finished) &
+                    e.durationSeconds.isNotNull(),
+              )
+              ..orderBy([
+                (e) => OrderingTerm.desc(e.performedAt),
+                (e) => OrderingTerm.desc(e.id),
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+    if (entry == null) return null;
+    final values = await loadCardioValuesByEntry(_db, [entry.id]);
+    return CardioData(
+      durationSeconds: entry.durationSeconds!,
+      values: values[entry.id] ?? const {},
+    );
+  }
+
+  @override
+  Future<void> updateFinishedCardio(
+    String entryId, {
+    required ZonedInstant performedAt,
+    required String? notes,
+    required CardioData data,
+  }) => _db.transaction(() async {
+    final entry = await _requireEntry(entryId, EntryStatus.finished);
+    CardioRules.checkSession(
+      data,
+      await _requireCardioFields(entry.exerciseId),
+    );
+    await (_db.update(_e)..where((e) => e.id.equals(entryId))).write(
+      EntriesCompanion(
+        performedAt: Value(performedAt.utcMillis),
+        utcOffsetMinutes: Value(performedAt.offsetMinutes),
+        notes: Value(_normalizeNotes(notes)),
+      ),
+    );
+    await _writeCardio(entryId, data);
+  });
 }

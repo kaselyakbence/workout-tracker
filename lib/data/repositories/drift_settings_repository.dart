@@ -1,3 +1,4 @@
+import '../../core/time.dart';
 import '../../core/units.dart';
 import '../../domain/draft_policy.dart';
 import '../../domain/repositories.dart';
@@ -19,6 +20,10 @@ final class DriftSettingsRepository implements SettingsRepository {
   static const _weekStart = 'weekStart';
   static const _autoStartRestTimer = 'autoStartRestTimer';
   static const _distanceUnit = 'distanceUnit';
+
+  /// Schema v3 (STREAK-4). Not part of [AppSettings]: it is app state, not
+  /// a preference, and is never exported.
+  static const _streakBannerWeek = 'streakBannerWeek';
 
   static T _enum<T extends Enum>(List<T> values, String? raw, T fallback) {
     for (final v in values) {
@@ -92,4 +97,16 @@ final class DriftSettingsRepository implements SettingsRepository {
   @override
   Future<void> setDistanceUnit(DistanceUnit value) =>
       _put(_distanceUnit, value.name);
+
+  @override
+  Future<LocalDate?> streakBannerWeek() async {
+    final row = await (_db.select(
+      _db.settings,
+    )..where((s) => s.key.equals(_streakBannerWeek))).getSingleOrNull();
+    return LocalDate.tryParse(row?.value);
+  }
+
+  @override
+  Future<void> setStreakBannerWeek(LocalDate weekStart) =>
+      _put(_streakBannerWeek, weekStart.toString());
 }

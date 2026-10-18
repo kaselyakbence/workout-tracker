@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/core/units.dart';
+import 'package:workoutlog/domain/backup/backup_codec.dart';
 import 'package:workoutlog/domain/backup/import_plan.dart';
 import 'package:workoutlog/domain/models/models.dart';
 
@@ -8,32 +9,49 @@ import '../domain/backup_v2_test.dart';
 import '../helpers/test_db.dart';
 import 'backup_repository_test.dart' show counts, exportText, planFor;
 
-/// Backup version 2 against the database (EXPORT_FORMAT v2 "Properties
-/// that MUST hold").
+/// Version 2 backups against the version 3 database (EXPORT_FORMAT v3:
+/// version 1 and 2 files keep importing).
 void main() {
-  test('the version 2 fixture imports with everything intact', () async {
+  test('the sprint 2 export imports into a v3 database intact', () async {
     final r = TestRepos();
     await r.backup.apply(await planFor(r, fixtureV2()));
 
     final b = (await r.exercises.byId(bench))!;
-    expect((b.restSeconds, b.weightUnit), (120, WeightUnit.lb));
-    final s = (await r.exercises.byId(stairs))!;
-    expect(s.type, ExerciseType.cardio);
-    expect(s.cardioMetrics, [CardioMetric.level, CardioMetric.calories]);
-
-    final cardio = (await r.entries.byId(
-      '7a2d0c6e-1b4e-4a0e-9d57-3f1f4b6a0202',
-    ))!;
-    expect(cardio.sets, isEmpty);
-    expect(
-      [for (final i in cardio.intervals) i.data.durationSeconds],
-      [1200, 300],
-    );
-    expect(cardio.intervals.last.data.heartRateBpm, 142);
+    expect((b.restSeconds, b.weightUnit), (150, WeightUnit.lb));
+    expect((await r.exercises.byId(wrist))!.hidden, isTrue);
+    final c = await counts(r.db);
+    expect(c, {
+      'categories': 2,
+      'exercises': 3,
+      'entries': 3,
+      'sets': 5,
+      'body_measurements': 1,
+      'body_measurement_values': 2,
+      'routines': 1,
+      'routine_items': 3,
+      'cardio_fields': 0,
+      'cardio_values': 0,
+      'routine_completions': 0,
+    });
+    final session =
+        (await r.entries.watchFinishedForExercise(bench).first).single;
+    expect(session.entry.notes, 'Felt strong');
+    expect(session.entry.durationSeconds, isNull);
+    expect(session.setData, const [
+      SetData(reps: 8, weightKg: 39.916128),
+      SetData(reps: 6, weightKg: 0),
+    ]);
 
     final routine = (await r.routines.byId(push))!;
     expect(routine.name, 'Push day');
-    expect(routine.exerciseIds, [bench, stairs]);
+    expect(routine.exerciseIds, [bench, pullUp, wrist]);
+  });
+
+  test('the sprint 2 cardio fixture is refused and nothing is written', () {
+    expect(
+      () => BackupCodec.decode(fixtureV2Cardio()),
+      throwsA(isA<InvalidBackupException>()),
+    );
   });
 
   test(
@@ -49,40 +67,36 @@ void main() {
     },
   );
 
-  test('export then import into an empty database reproduces the data '
-      '(round trip)', () async {
+  test('a v2 file exported again as v3 round-trips', () async {
     final a = TestRepos();
     await a.backup.apply(await planFor(a, fixtureV2()));
     final text = await exportText(a);
+    expect(text, contains('"schemaVersion": 3'));
     final b = TestRepos();
     await b.backup.apply(await planFor(b, text));
     expect(await counts(b.db), await counts(a.db));
     expect(await exportText(b), text);
   });
 
-  test('a merge by name never overwrites rest time, unit or metrics', () async {
+  test('a merge by name never overwrites rest time or unit', () async {
     final r = TestRepos();
     final mine = await r.exercises.create(
       name: 'bench press',
       restSeconds: 60,
       weightUnit: WeightUnit.kg,
     );
-    final rower = await r.exercises.create(
-      name: 'Stairmaster',
-      type: ExerciseType.cardio,
-      cardioMetrics: const [CardioMetric.distance],
-    );
     await r.backup.apply(await planFor(r, fixtureV2()));
     final b = (await r.exercises.byId(mine.id))!;
     expect((b.restSeconds, b.weightUnit), (60, WeightUnit.kg));
-    expect((await r.exercises.byId(rower.id))!.cardioMetrics, [
-      CardioMetric.distance,
+    // The routine points at the merged exercise.
+    expect((await r.routines.byId(push))!.exerciseIds, [
+      mine.id,
+      pullUp,
+      wrist,
     ]);
-    // The routine points at the merged exercises.
-    expect((await r.routines.byId(push))!.exerciseIds, [mine.id, rower.id]);
   });
 
-  test('a version 1 export imports into a version 2 database', () async {
+  test('a version 1 export imports into a version 3 database', () async {
     final r = TestRepos();
     await r.backup.apply(await planFor(r, fixture()));
     final all = await r.db.select(r.db.exercises).get();
@@ -94,6 +108,8 @@ void main() {
       );
     }
     expect(await r.db.select(r.db.routines).get(), isEmpty);
+    final entries = await r.db.select(r.db.entries).get();
+    expect(entries.map((e) => e.durationSeconds), everyElement(isNull));
   });
 
   test('a failed import leaves the database unchanged', () async {

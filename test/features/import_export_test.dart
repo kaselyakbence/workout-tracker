@@ -5,9 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/app/services/backup_files.dart';
 import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/domain/backup/backup_codec.dart';
 
 import '../domain/backup_test.dart' show fixture, fixtureJson;
-import '../domain/backup_v2_test.dart' show fixtureV2;
+import '../domain/backup_v3_test.dart' show fixtureV3;
 import '../helpers/fake_backup_files.dart';
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -126,14 +127,16 @@ void main() {
   });
 
   group('import (IO-3..7)', () {
-    testWidgets('a version 2 file previews intervals and routines; a '
-        'version 1 file shows the five drawn rows', (tester) async {
-      await openModal(tester, files: FakeBackupFiles(toPick: fixtureV2()));
+    testWidgets('a version 3 file previews cardio sessions, routines and '
+        'completions', (tester) async {
+      await openModal(tester, files: FakeBackupFiles(toPick: fixtureV3()));
       await tapAndSettle(tester, Strings.chooseFile);
       for (final (label, value) in [
-        (Strings.previewIntervals, '2'),
-        (Strings.previewRoutines, '1'),
+        (Strings.previewEntries, '1'),
         (Strings.previewSets, '2'),
+        (Strings.previewCardioSessions, '2'),
+        (Strings.previewRoutines, '1'),
+        (Strings.previewCompletions, '3'),
       ]) {
         expect(
           find.bySemanticsLabel('$label\n$value'),
@@ -142,17 +145,19 @@ void main() {
         );
       }
       await tapAndSettle(tester, Strings.import);
-      // 2 categories, 3 exercises, 2 sessions, 1 measurement, 1 routine.
-      expect(find.text(Strings.importDone(9, 0)), findsOneWidget);
+      // 2 categories, 4 exercises, 1 strength and 2 cardio sessions,
+      // 1 measurement, 1 routine, 3 completions.
+      expect(find.text(Strings.importDone(14, 0)), findsOneWidget);
     });
 
-    testWidgets('a version 1 preview has no intervals or routines rows', (
+    testWidgets('a version 1 preview shows only the five drawn rows', (
       tester,
     ) async {
       await openModal(tester, files: FakeBackupFiles(toPick: fixture()));
       await tapAndSettle(tester, Strings.chooseFile);
-      expect(find.text(Strings.previewIntervals), findsNothing);
+      expect(find.text(Strings.previewCardioSessions), findsNothing);
       expect(find.text(Strings.previewRoutines), findsNothing);
+      expect(find.text(Strings.previewCompletions), findsNothing);
       expect(find.text(Strings.previewMeasurements), findsOneWidget);
     });
 
@@ -237,7 +242,9 @@ void main() {
       await tapAndSettle(tester, Strings.chooseFile);
       expect(find.textContaining(Strings.notABackup), findsOneWidget);
 
-      files.toPick = jsonEncode(fixtureJson()..['schemaVersion'] = 3);
+      files.toPick = jsonEncode(
+        fixtureJson()..['schemaVersion'] = BackupCodec.schemaVersion + 1,
+      );
       await tapAndSettle(tester, Strings.chooseFile);
       expect(find.textContaining(Strings.newerBackup), findsOneWidget);
 

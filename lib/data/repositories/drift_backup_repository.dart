@@ -49,9 +49,16 @@ class DriftBackupRepository implements BackupRepository {
           .putIfAbsent(s.entryId, () => [])
           .add(SetData(reps: s.reps, weightKg: s.weightKg));
     }
-    final intervalsByEntry = await loadIntervalsByEntry(_db, [
-      for (final e in entries) e.id,
+    final valuesByEntry = await loadCardioValuesByEntry(_db, [
+      for (final e in entries)
+        if (e.durationSeconds != null) e.id,
     ]);
+    final fields = await (_db.select(
+      _db.cardioFields,
+    )..orderBy([(f) => OrderingTerm.asc(f.position)])).get();
+    final completions = await (_db.select(
+      _db.routineCompletions,
+    )..orderBy([(c) => OrderingTerm.asc(c.finishedAt)])).get();
     final routines = await (_db.select(
       _db.routines,
     )..orderBy([(r) => OrderingTerm.asc(r.createdAt)])).get();
@@ -105,13 +112,12 @@ class DriftBackupRepository implements BackupRepository {
             ),
             notes: e.notes,
             sets: setsByEntry[e.id] ?? const [],
-            intervals: [
-              for (final i
-                  in intervalsByEntry[e.id] ?? const <CardioInterval>[])
-                i.data,
-            ],
+            durationSeconds: e.durationSeconds,
+            values: valuesByEntry[e.id] ?? const {},
           ),
       ],
+      cardioFields: [for (final f in fields) f.toModel()],
+      routineCompletions: [for (final c in completions) c.toModel()],
       routines: [
         for (final r in routines)
           Routine(
@@ -148,6 +154,12 @@ class DriftBackupRepository implements BackupRepository {
             .map((r) => r.read(_db.bodyMeasurements.id)!)
             .get();
     final routines = await _db.select(_db.routines).get();
+    final fields = await _db.select(_db.cardioFields).get();
+    final completionIds =
+        await (_db.selectOnly(_db.routineCompletions)
+              ..addColumns([_db.routineCompletions.id]))
+            .map((r) => r.read(_db.routineCompletions.id)!)
+            .get();
     return ExistingData(
       categories: [for (final c in categories) (id: c.id, name: c.name)],
       exercises: [
@@ -156,6 +168,17 @@ class DriftBackupRepository implements BackupRepository {
       entryIds: entryIds.toSet(),
       measurementIds: measurementIds.toSet(),
       routines: [for (final r in routines) (id: r.id, name: r.name)],
+      cardioFields: [
+        for (final f in fields)
+          (
+            id: f.id,
+            exerciseId: f.exerciseId,
+            preset: f.presetKey,
+            name: f.name,
+            position: f.position,
+          ),
+      ],
+      completionIds: completionIds.toSet(),
     );
   });
 
@@ -184,7 +207,21 @@ class DriftBackupRepository implements BackupRepository {
             createdAt: x.createdAtMillis,
             restSeconds: Value(x.restSeconds),
             weightUnit: Value(x.weightUnit),
-            cardioMetrics: Value(encodeCardioMetrics(x.cardioMetrics)),
+          ),
+      ]);
+      b.insertAll(_db.cardioFields, [
+        for (final f in plan.cardioFields)
+          CardioFieldsCompanion.insert(
+            id: f.id,
+            exerciseId: f.exerciseId,
+            kind: f.kind,
+            presetKey: Value(f.preset),
+            name: Value(f.name),
+            nameKey: Value(f.name == null ? null : NameRules.key(f.name!)),
+            unit: Value(f.unit),
+            step: Value(f.step),
+            position: f.position,
+            hidden: Value(f.hidden),
           ),
       ]);
       b.insertAll(_db.entries, [
@@ -198,6 +235,7 @@ class DriftBackupRepository implements BackupRepository {
             notes: Value(_notes(e.notes)),
             createdAt: e.finishedAt.utcMillis,
             finishedAt: Value(e.finishedAt.utcMillis),
+            durationSeconds: Value(e.durationSeconds),
           ),
       ]);
       b.insertAll(_db.workoutSets, [
@@ -211,20 +249,13 @@ class DriftBackupRepository implements BackupRepository {
               weightKg: Value(e.sets[i].weightKg),
             ),
       ]);
-      b.insertAll(_db.cardioIntervals, [
+      b.insertAll(_db.cardioValues, [
         for (final e in plan.entries)
-          for (var i = 0; i < e.intervals.length; i++)
-            CardioIntervalsCompanion.insert(
-              id: newId(),
+          for (final v in e.values.entries)
+            CardioValuesCompanion.insert(
               entryId: e.id,
-              position: i + 1,
-              durationSeconds: e.intervals[i].durationSeconds,
-              distanceM: Value(e.intervals[i].distanceM),
-              speedKmh: Value(e.intervals[i].speedKmh),
-              inclinePercent: Value(e.intervals[i].inclinePercent),
-              level: Value(e.intervals[i].level),
-              heartRateBpm: Value(e.intervals[i].heartRateBpm),
-              caloriesKcal: Value(e.intervals[i].caloriesKcal),
+              fieldId: v.key,
+              value: v.value,
             ),
       ]);
       b.insertAll(_db.routines, [
@@ -245,6 +276,17 @@ class DriftBackupRepository implements BackupRepository {
               position: i + 1,
               exerciseId: r.exerciseIds[i],
             ),
+      ]);
+      b.insertAll(_db.routineCompletions, [
+        for (final c in plan.completions)
+          RoutineCompletionsCompanion.insert(
+            id: c.id,
+            routineId: Value(c.routineId),
+            routineName: c.routineName,
+            startedAt: c.startedAtMillis,
+            finishedAt: c.finishedAt.utcMillis,
+            utcOffsetMinutes: c.finishedAt.offsetMinutes,
+          ),
       ]);
       b.insertAll(_db.bodyMeasurements, [
         for (final m in plan.measurements)

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/time.dart';
 import '../../domain/models/models.dart';
+import '../../domain/validation/cardio_rules.dart';
 import '../database/app_database.dart';
 import '../mappers.dart';
 
@@ -44,28 +45,40 @@ Future<Map<String, List<WorkoutSet>>> loadSetsByEntry(
   return map;
 }
 
-/// Cardio intervals of [entryIds] (schema v2), grouped by entry and ordered
-/// by position.
-Future<Map<String, List<CardioInterval>>> loadIntervalsByEntry(
+/// Cardio values of [entryIds] (schema v3): entry id to field id to value.
+Future<Map<String, Map<String, double>>> loadCardioValuesByEntry(
   AppDatabase db,
   List<String> entryIds,
 ) async {
   final rows = await selectInChunks(
     entryIds,
     (chunk) =>
-        (db.select(db.cardioIntervals)
-              ..where((i) => i.entryId.isIn(chunk))
-              ..orderBy([
-                (i) => OrderingTerm.asc(i.entryId),
-                (i) => OrderingTerm.asc(i.position),
-              ]))
-            .get(),
+        (db.select(db.cardioValues)..where((v) => v.entryId.isIn(chunk))).get(),
   );
-  final map = <String, List<CardioInterval>>{};
+  final map = <String, Map<String, double>>{};
   for (final r in rows) {
-    (map[r.entryId] ??= []).add(r.toModel());
+    (map[r.entryId] ??= {})[r.fieldId] = r.value;
   }
   return map;
+}
+
+/// Cardio fields of [exerciseIds], hidden included, grouped by exercise in
+/// display order (`CardioFieldOrder`).
+Future<Map<String, List<CardioField>>> loadCardioFieldsByExercise(
+  AppDatabase db,
+  List<String> exerciseIds,
+) async {
+  final rows = await selectInChunks(
+    exerciseIds,
+    (chunk) => (db.select(
+      db.cardioFields,
+    )..where((f) => f.exerciseId.isIn(chunk))).get(),
+  );
+  final map = <String, List<CardioField>>{};
+  for (final r in rows) {
+    (map[r.exerciseId] ??= []).add(r.toModel());
+  }
+  return {for (final e in map.entries) e.key: CardioFieldOrder.sorted(e.value)};
 }
 
 /// Wall-clock milliseconds of an entry (`performed_at + offset`), used to

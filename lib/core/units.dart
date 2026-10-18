@@ -27,6 +27,11 @@ abstract final class UnitConverter {
   static const kgPerLb = 0.45359237;
   static const cmPerInch = 2.54;
 
+  /// International mile (CARDIO-14): distance is stored in metres, speed
+  /// in km/h.
+  static const metresPerMile = 1609.344;
+  static const kmPerMile = 1.609344;
+
   static double kgToDisplay(double kg, WeightUnit unit) =>
       unit == WeightUnit.kg ? kg : kg / kgPerLb;
 

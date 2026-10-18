@@ -6,35 +6,134 @@ enum ExerciseType {
   repsWeight,
   repsOnly,
 
-  /// Duration plus optional metrics, logged as intervals (CARD-1, sprint 2).
+  /// A cardio activity (CARDIO-1, sprint 3): a duration plus one value per
+  /// field, in the separate Cardio area.
   cardio;
 
   bool get hasWeight => this == repsWeight;
 
-  /// Logged as sets (reps, maybe weight); cardio is logged as intervals.
+  /// Logged as sets (reps, maybe weight); cardio logs one set of values.
   bool get isStrength => this != cardio;
 }
 
-/// The cardio metric catalog in its fixed order (CARD-2). Stored and
-/// exported by [name]; never rename the values. Duration is always logged
-/// and is not part of the catalog.
-enum CardioMetric {
-  distance,
-  speed,
-  incline,
-  level,
-  heart,
-  calories;
+/// The preset cardio fields in catalog order (CARDIO-3). Stored and
+/// exported by [name] (`presetKey`); never rename the values. Duration is
+/// always logged and is not a field.
+enum CardioPreset {
+  /// Stored in metres; shown in km or mi.
+  distance(0.1),
 
-  /// [keys] parsed and put in catalog order; unknown keys and repeats are
-  /// dropped.
-  static List<CardioMetric> ordered(Iterable<String> keys) {
-    final set = keys.toSet();
-    return [
-      for (final m in values)
-        if (set.contains(m.name)) m,
-    ];
-  }
+  /// Stored in km/h; shown in km/h or mph.
+  speed(0.5),
+
+  /// Percent.
+  incline(0.5),
+  level(1),
+
+  /// Beats per minute, a whole number.
+  heart(1),
+
+  /// kcal.
+  calories(10);
+
+  const CardioPreset(this.step);
+
+  /// The stepper step, in the display unit.
+  final double step;
+
+  bool get isWholeNumber => this == heart;
+}
+
+/// Whether a cardio field is a preset or a custom field (CARDIO-3). Stored
+/// by [name].
+enum CardioFieldKind { preset, custom }
+
+/// One value a cardio activity logs besides its duration (CARDIO-3,
+/// CARDIO-4). A preset has [preset] and no name, unit or step; a custom
+/// field the opposite.
+final class CardioField {
+  const CardioField({
+    required this.id,
+    required this.exerciseId,
+    required this.position,
+    required this.hidden,
+    this.preset,
+    this.name,
+    this.unit,
+    this.step,
+  });
+
+  final String id;
+  final String exerciseId;
+  final CardioPreset? preset;
+
+  /// Custom only: 1 to 30 characters, unique within the activity.
+  final String? name;
+
+  /// Custom only: up to 12 characters, or `null`.
+  final String? unit;
+
+  /// Custom only: 0.1, 1, 5 or 10.
+  final double? step;
+
+  /// Display order among custom fields (presets follow the catalog,
+  /// `CardioFieldOrder`).
+  final int position;
+
+  /// Hidden fields keep their values (CARDIO-4).
+  final bool hidden;
+
+  CardioFieldKind get kind =>
+      preset == null ? CardioFieldKind.custom : CardioFieldKind.preset;
+  bool get isCustom => preset == null;
+}
+
+/// What a caller asks for when adding a field (New cardio activity, the
+/// Custom field sheet): a preset, or a custom name, unit and step.
+final class CardioFieldSpec {
+  const CardioFieldSpec.preset(CardioPreset this.preset)
+    : name = null,
+      unit = null,
+      step = null;
+
+  const CardioFieldSpec.custom({
+    required String this.name,
+    this.unit,
+    required double this.step,
+  }) : preset = null;
+
+  final CardioPreset? preset;
+  final String? name;
+  final String? unit;
+  final double? step;
+}
+
+/// One cardio session's values, without identity (CARDIO-6): a duration of
+/// at least 1 second and a value per field id (absent = no value). Preset
+/// values are in canonical units (metres, km/h, %, number, bpm, kcal).
+final class CardioData {
+  const CardioData({required this.durationSeconds, this.values = const {}});
+
+  final int durationSeconds;
+  final Map<String, double> values;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CardioData &&
+      other.durationSeconds == durationSeconds &&
+      other.values.length == values.length &&
+      values.entries.every((e) => other.values[e.key] == e.value);
+
+  @override
+  int get hashCode => Object.hash(
+    durationSeconds,
+    Object.hashAllUnordered([
+      for (final e in values.entries) Object.hash(e.key, e.value),
+    ]),
+  );
+
+  @override
+  String toString() => 'CardioData(${durationSeconds}s, $values)';
 }
 
 /// Entry lifecycle (glossary). Stored by [name]; never rename the values.
@@ -67,7 +166,6 @@ final class Exercise {
     required this.createdAtMillis,
     this.restSeconds,
     this.weightUnit,
-    this.cardioMetrics,
   });
 
   final String id;
@@ -84,9 +182,6 @@ final class Exercise {
   /// Own weight unit, or `null` to follow Settings (UNIT-10). Always `null`
   /// for cardio.
   final WeightUnit? weightUnit;
-
-  /// Tracked metrics in catalog order (CARD-2); non-null only for cardio.
-  final List<CardioMetric>? cardioMetrics;
 }
 
 /// Reps and weight of one set, without identity. `weightKg` is null for
@@ -128,70 +223,6 @@ final class WorkoutSet {
   double? get weightKg => data.weightKg;
 }
 
-/// Duration and metric values of one cardio interval, without identity
-/// (CARD-3). Metric values are optional; stored metric (metres, km/h).
-final class IntervalData {
-  const IntervalData({
-    required this.durationSeconds,
-    this.distanceM,
-    this.speedKmh,
-    this.inclinePercent,
-    this.level,
-    this.heartRateBpm,
-    this.caloriesKcal,
-  });
-
-  final int durationSeconds;
-  final double? distanceM;
-  final double? speedKmh;
-  final double? inclinePercent;
-  final double? level;
-  final int? heartRateBpm;
-  final double? caloriesKcal;
-
-  @override
-  bool operator ==(Object other) =>
-      other is IntervalData &&
-      other.durationSeconds == durationSeconds &&
-      other.distanceM == distanceM &&
-      other.speedKmh == speedKmh &&
-      other.inclinePercent == inclinePercent &&
-      other.level == level &&
-      other.heartRateBpm == heartRateBpm &&
-      other.caloriesKcal == caloriesKcal;
-
-  @override
-  int get hashCode => Object.hash(
-    durationSeconds,
-    distanceM,
-    speedKmh,
-    inclinePercent,
-    level,
-    heartRateBpm,
-    caloriesKcal,
-  );
-
-  @override
-  String toString() => 'IntervalData(${durationSeconds}s)';
-}
-
-/// A stored cardio interval.
-final class CardioInterval {
-  const CardioInterval({
-    required this.id,
-    required this.entryId,
-    required this.position,
-    required this.data,
-  });
-
-  final String id;
-  final String entryId;
-
-  /// 1-based, contiguous within the entry.
-  final int position;
-  final IntervalData data;
-}
-
 /// One exercise performed once (a "session" in the UI).
 final class Entry {
   const Entry({
@@ -202,6 +233,7 @@ final class Entry {
     required this.notes,
     required this.createdAtMillis,
     required this.finishedAtMillis,
+    this.durationSeconds,
   });
 
   final String id;
@@ -214,25 +246,45 @@ final class Entry {
   final int createdAtMillis;
   final int? finishedAtMillis;
 
+  /// A cardio session's duration (at least 1 s); `null` for strength
+  /// entries (schema v3).
+  final int? durationSeconds;
+
   bool get isDraft => status == EntryStatus.draft;
 }
 
 /// An entry with its exercise and sets (ordered by position). A cardio
-/// entry has [intervals] instead and no sets.
+/// entry has no sets; its duration is on [entry] and its values are in
+/// [cardioValues] (CARDIO-6).
 final class EntryDetail {
   const EntryDetail({
     required this.entry,
     required this.exercise,
     required this.sets,
-    this.intervals = const [],
+    this.cardioValues = const {},
+    this.cardioFields = const [],
   });
 
   final Entry entry;
   final Exercise exercise;
   final List<WorkoutSet> sets;
-  final List<CardioInterval> intervals;
+
+  /// Field id to value; a field without a value is absent.
+  final Map<String, double> cardioValues;
+
+  /// A cardio entry's exercise fields, hidden included, in display order
+  /// (`CardioFieldOrder`); empty for strength.
+  final List<CardioField> cardioFields;
 
   List<SetData> get setData => [for (final s in sets) s.data];
+
+  /// A cardio entry's duration and values; `null` for strength.
+  CardioData? get cardio => entry.durationSeconds == null
+      ? null
+      : CardioData(
+          durationSeconds: entry.durationSeconds!,
+          values: cardioValues,
+        );
 }
 
 /// One row of the Exercises list (EX-8).
@@ -425,4 +477,28 @@ final class ActiveRun {
   /// For each done exercise, the sets of its latest entry finished since
   /// the start ("5 sets · top 8 × 88 lb").
   final Map<String, List<SetData>> doneSets;
+}
+
+/// The stored record of a finished routine run with at least one exercise
+/// done (ROUT-16, schema v3). Keeps the routine's name as it was.
+final class RoutineCompletion {
+  const RoutineCompletion({
+    required this.id,
+    required this.routineId,
+    required this.routineName,
+    required this.startedAtMillis,
+    required this.finishedAt,
+  });
+
+  final String id;
+
+  /// `null` once the routine was deleted.
+  final String? routineId;
+  final String routineName;
+
+  /// The run's start (UTC ms). Only the finish time carries an offset.
+  final int startedAtMillis;
+
+  /// Finish workout; its offset gives the local date (CAL-4').
+  final ZonedInstant finishedAt;
 }

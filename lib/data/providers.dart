@@ -7,9 +7,11 @@ import '../domain/settings/app_settings.dart';
 import 'database/app_database.dart';
 import 'repositories/drift_backup_repository.dart';
 import 'repositories/drift_body_measurement_repository.dart';
+import 'repositories/drift_cardio_field_repository.dart';
 import 'repositories/drift_category_repository.dart';
 import 'repositories/drift_entry_repository.dart';
 import 'repositories/drift_exercise_repository.dart';
+import 'repositories/drift_routine_completion_repository.dart';
 import 'repositories/drift_routine_repository.dart';
 import 'repositories/drift_run_repository.dart';
 import 'repositories/drift_settings_repository.dart';
@@ -44,6 +46,17 @@ final entryRepositoryProvider = Provider<EntryRepository>(
     ref.watch(clockProvider),
   ),
 );
+
+/// A cardio activity's fields (sprint 3, CARDIO-3).
+final cardioFieldRepositoryProvider = Provider<CardioFieldRepository>(
+  (ref) => DriftCardioFieldRepository(ref.watch(appDatabaseProvider)),
+);
+
+/// Routine completions (sprint 3, ROUT-16).
+final routineCompletionRepositoryProvider =
+    Provider<RoutineCompletionRepository>(
+      (ref) => DriftRoutineCompletionRepository(ref.watch(appDatabaseProvider)),
+    );
 
 /// Routines (sprint 2, ROUT-1 to ROUT-3).
 final routineRepositoryProvider = Provider<RoutineRepository>(

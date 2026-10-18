@@ -49,8 +49,9 @@ class Exercises extends Table {
   /// Own weight unit; `NULL` = follow Settings (UNIT-10).
   TextColumn get weightUnit => textEnum<WeightUnit>().nullable()();
 
-  /// JSON array of [CardioMetric] names in catalog order; non-null only for
-  /// cardio (CARD-2). Converted in the repository.
+  /// **Deprecated (schema v3): unused, always `NULL`.** Sprint 2's planned
+  /// cardio metrics; kept to avoid a table rebuild. Cardio fields live in
+  /// [CardioFields].
   TextColumn get cardioMetrics => text().nullable()();
 
   @override
@@ -77,6 +78,14 @@ class Entries extends Table {
   TextColumn get notes => text().nullable()();
   IntColumn get createdAt => integer()();
   IntColumn get finishedAt => integer().nullable()();
+
+  // ---- schema v3 (sprint 3): added by the v2 to v3 migration; keep last.
+
+  /// A cardio session's duration, at least 1 s; `NULL` for strength
+  /// entries (repository rule by exercise type).
+  IntColumn get durationSeconds =>
+      // ignore: recursive_getters
+      integer().nullable().check(durationSeconds.isBiggerOrEqualValue(1))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -106,32 +115,78 @@ class WorkoutSets extends Table {
   ];
 }
 
-/// A cardio entry's intervals (schema v2, CARD-3). An entry has sets or
-/// intervals, never both (the exercise type decides; repository rule).
-@DataClassName('CardioIntervalRow')
-@TableIndex(name: 'cardio_intervals_entry', columns: {#entryId})
-class CardioIntervals extends Table {
+/// A cardio activity's fields (schema v3, CARDIO-3). A preset row has
+/// [presetKey] and no custom columns; a custom row the opposite. Fields are
+/// never deleted, only hidden (CARDIO-4).
+@DataClassName('CardioFieldRow')
+@TableIndex(name: 'cardio_fields_exercise', columns: {#exerciseId, #position})
+class CardioFields extends Table {
   TextColumn get id => text()();
-  TextColumn get entryId =>
-      text().references(Entries, #id, onDelete: KeyAction.cascade)();
+  TextColumn get exerciseId =>
+      text().references(Exercises, #id, onDelete: KeyAction.restrict)();
+  TextColumn get kind => textEnum<CardioFieldKind>()();
+  TextColumn get presetKey => textEnum<CardioPreset>().nullable()();
+  TextColumn get name => text().nullable()();
+  TextColumn get nameKey => text().nullable()();
+  TextColumn get unit => text().nullable()();
+  RealColumn get step => real().nullable()();
   IntColumn get position => integer()();
-  IntColumn get durationSeconds =>
-      // ignore: recursive_getters
-      integer().check(durationSeconds.isBiggerOrEqualValue(1))();
-  RealColumn get distanceM => real().nullable()();
-  RealColumn get speedKmh => real().nullable()();
-  RealColumn get inclinePercent => real().nullable()();
-  RealColumn get level => real().nullable()();
-  IntColumn get heartRateBpm => integer().nullable()();
-  RealColumn get caloriesKcal => real().nullable()();
+  BoolColumn get hidden => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
 
+  // SQLite treats NULLs as distinct, so each key only binds the rows of
+  // its own kind.
   @override
   List<Set<Column<Object>>> get uniqueKeys => [
-    {entryId, position},
+    {exerciseId, presetKey},
+    {exerciseId, nameKey},
   ];
+
+  @override
+  List<String> get customConstraints => [
+    "CHECK ((kind = 'preset' AND preset_key IS NOT NULL AND name IS NULL "
+        'AND name_key IS NULL AND unit IS NULL AND step IS NULL) OR '
+        "(kind = 'custom' AND preset_key IS NULL AND name IS NOT NULL "
+        'AND name_key IS NOT NULL AND step IS NOT NULL))',
+  ];
+}
+
+/// One value of a cardio session (schema v3, CARDIO-6). A missing row means
+/// no value.
+@DataClassName('CardioValueRow')
+class CardioValues extends Table {
+  TextColumn get entryId =>
+      text().references(Entries, #id, onDelete: KeyAction.cascade)();
+  TextColumn get fieldId =>
+      text().references(CardioFields, #id, onDelete: KeyAction.restrict)();
+  RealColumn get value => real()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {entryId, fieldId};
+}
+
+/// A finished routine run with at least one exercise done (schema v3,
+/// ROUT-16). Keeps the routine's name as it was.
+@DataClassName('RoutineCompletionRow')
+@TableIndex(name: 'routine_completions_finished', columns: {#finishedAt})
+class RoutineCompletions extends Table {
+  TextColumn get id => text()();
+  TextColumn get routineId => text().nullable().references(
+    Routines,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  TextColumn get routineName => text()();
+  IntColumn get startedAt => integer()();
+  IntColumn get finishedAt => integer()();
+
+  /// The offset at [finishedAt] (its local date).
+  IntColumn get utcOffsetMinutes => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
 }
 
 /// Routines (schema v2, ROUT-1).

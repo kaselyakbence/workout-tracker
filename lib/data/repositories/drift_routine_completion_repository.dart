@@ -1,0 +1,87 @@
+import 'package:drift/drift.dart';
+
+import '../../core/ids.dart';
+import '../../core/time.dart';
+import '../../domain/models/models.dart';
+import '../../domain/repositories.dart';
+import '../database/app_database.dart';
+import '../mappers.dart';
+import 'query_helpers.dart';
+
+/// Drift implementation of [RoutineCompletionRepository].
+final class DriftRoutineCompletionRepository
+    implements RoutineCompletionRepository {
+  DriftRoutineCompletionRepository(this._db);
+
+  final AppDatabase _db;
+
+  $RoutineCompletionsTable get _c => _db.routineCompletions;
+
+  @override
+  Future<RoutineCompletion> add({
+    required String? routineId,
+    required String routineName,
+    required int startedAtMillis,
+    required ZonedInstant finishedAt,
+  }) async {
+    final row = await _db
+        .into(_c)
+        .insertReturning(
+          RoutineCompletionsCompanion.insert(
+            id: newId(),
+            routineId: Value(routineId),
+            routineName: routineName,
+            startedAt: startedAtMillis,
+            finishedAt: finishedAt.utcMillis,
+            utcOffsetMinutes: finishedAt.offsetMinutes,
+          ),
+        );
+    return row.toModel();
+  }
+
+  @override
+  Stream<List<RoutineCompletion>> watchForLocalDates(
+    LocalDate from,
+    LocalDate to,
+  ) => _db.watchTables([_c], () async {
+    final start = from.wallStartMillis;
+    final end = to.addDays(1).wallStartMillis;
+    final wall = _c.finishedAt + _c.utcOffsetMinutes * const Constant(60000);
+    final rows =
+        await (_db.select(_c)
+              ..where(
+                (c) =>
+                    // The index pre-filters; the wall clock decides.
+                    c.finishedAt.isBiggerOrEqualValue(
+                      start - offsetMarginMillis,
+                    ) &
+                    c.finishedAt.isSmallerThanValue(end + offsetMarginMillis) &
+                    wall.isBiggerOrEqualValue(start) &
+                    wall.isSmallerThanValue(end),
+              )
+              ..orderBy([
+                (c) => OrderingTerm.desc(c.finishedAt),
+                (c) => OrderingTerm.desc(c.id),
+              ]))
+            .get();
+    return [for (final r in rows) r.toModel()];
+  });
+
+  @override
+  Future<RoutineCompletion?> latestContaining(int millis) async {
+    final row =
+        await (_db.select(_c)
+              ..where(
+                (c) =>
+                    c.finishedAt.isBiggerOrEqualValue(millis) &
+                    c.startedAt.isSmallerOrEqualValue(millis),
+              )
+              ..orderBy([
+                (c) => OrderingTerm.desc(c.finishedAt),
+                (c) => OrderingTerm.desc(c.id),
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+    return row?.toModel();
+  }
+}

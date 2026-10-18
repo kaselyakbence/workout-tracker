@@ -378,6 +378,31 @@ void main() {
         ),
       );
       await _shot(tester, '24b-import-preview-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.a11yClose));
+      await tester.pumpAndSettle();
+      // A version 3 file (T5): the rows that show only when present.
+      const v3Plan = ImportPlan(
+        categories: [],
+        exercises: [],
+        entries: [],
+        measurements: [],
+        exerciseCount: (total: 106, fresh: 106),
+        categoryCount: (total: 8, fresh: 8),
+        entryCount: (total: 2545, fresh: 2545),
+        setCount: (total: 11294, fresh: 11294),
+        cardioCount: (total: 12, fresh: 12),
+        measurementCount: (total: 3, fresh: 3),
+        routineCount: (total: 4, fresh: 4),
+        completionCount: (total: 9, fresh: 9),
+        renamed: [],
+      );
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.byType(Scaffold).first),
+          builder: (_) => const ImportExportDialog(initialPlan: v3Plan),
+        ),
+      );
+      await _shot(tester, '24c-import-preview-v3-$th');
     });
 
     testWidgets('routines 31 to 38 ($th)', skip: skip != null, (tester) async {

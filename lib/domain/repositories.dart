@@ -54,18 +54,22 @@ abstract interface class ExerciseRepository {
   Future<Exercise?> byId(String id);
 
   /// Creates an exercise (EX-1, EX-2). Sprint 2: optional own rest time
-  /// and weight unit (strength), tracked metrics (cardio); checked by
-  /// `ExerciseRules` (throws `InvalidExerciseSettingsException`).
+  /// and weight unit (strength); checked by `ExerciseRules` (throws
+  /// `InvalidExerciseSettingsException`). Sprint 3: a cardio activity
+  /// (CARDIO-1) has no category and is created with its [cardioFields]
+  /// (CARDIO-3; presets in catalog order, then custom fields in the given
+  /// order); strength exercises take none.
   Future<Exercise> create({
     required String name,
     ExerciseType type = ExerciseType.repsWeight,
     String? categoryId,
     int? restSeconds,
     WeightUnit? weightUnit,
-    List<CardioMetric>? cardioMetrics,
+    List<CardioFieldSpec> cardioFields = const [],
   });
 
   /// Renames and/or re-categorises (EX-4). The type cannot change (EX-3).
+  /// A cardio activity's category must stay `null` (CARDIO-1).
   Future<void> update(
     String id, {
     required String name,
@@ -80,10 +84,44 @@ abstract interface class ExerciseRepository {
 
   /// Own weight unit, or `null` to follow Settings (UNIT-10).
   Future<void> setWeightUnit(String id, WeightUnit? unit);
+}
 
-  /// Tracked metrics of a cardio exercise (CARD-2). Values already saved
-  /// for a metric that is turned off are kept (CARD-9).
-  Future<void> setCardioMetrics(String id, List<CardioMetric> metrics);
+/// A cardio activity's fields (CARDIO-3, CARDIO-4, CARDIO-10; schema v3).
+/// Fields are never deleted: turning one off hides it and keeps its values.
+abstract interface class CardioFieldRepository {
+  /// The activity's fields, hidden included, in display order
+  /// (`CardioFieldOrder`), live.
+  Stream<List<CardioField>> watchFields(String exerciseId);
+
+  Future<List<CardioField>> fields(String exerciseId);
+
+  /// Turns a preset on (adds it, or shows it again) or off (hides it).
+  Future<void> setPresetEnabled(
+    String exerciseId,
+    CardioPreset preset, {
+    required bool enabled,
+  });
+
+  /// Adds a custom field after the existing ones. Throws
+  /// [InvalidCardioFieldException].
+  Future<CardioField> addCustom(
+    String exerciseId, {
+    required String name,
+    String? unit,
+    required double step,
+  });
+
+  /// Changes a custom field's name, unit and step (the Custom field sheet).
+  /// Saved values are kept as they are (never converted).
+  Future<void> updateCustom(
+    String fieldId, {
+    required String name,
+    String? unit,
+    required double step,
+  });
+
+  /// Hide or show any field (CARDIO-4).
+  Future<void> setHidden(String fieldId, {required bool hidden});
 }
 
 abstract interface class EntryRepository {
@@ -162,9 +200,35 @@ abstract interface class EntryRepository {
     required List<SetData> sets,
   });
 
-  /// Hard-deletes an entry and its sets (HIST-4). Confirmation is the UI's
-  /// job.
+  /// Hard-deletes an entry and its sets or cardio values (HIST-4).
+  /// Confirmation is the UI's job.
   Future<void> deleteEntry(String entryId);
+
+  // ---- Cardio sessions (CARDIO-6 to CARDIO-8, schema v3) ----
+
+  /// Creates or replaces the activity's draft values (CARDIO-7: a draft
+  /// exists once the duration is at least 1 s). A new draft gets
+  /// [performedAt] and [notes]; an existing one keeps its own. Throws
+  /// [InvalidCardioValueException] (`type` for a strength exercise).
+  Future<EntryDetail> saveCardioDraft({
+    required String exerciseId,
+    required CardioData data,
+    required ZonedInstant performedAt,
+    String? notes,
+  });
+
+  /// Duration and values of the activity's most recent finished session,
+  /// for the prefill (CARDIO-6); `null` if it has none. Drafts never count.
+  Future<CardioData?> lastFinishedCardio(String exerciseId);
+
+  /// Replaces a finished cardio session's time, notes, duration and values
+  /// (CARDIO-8, Edit session).
+  Future<void> updateFinishedCardio(
+    String entryId, {
+    required ZonedInstant performedAt,
+    required String? notes,
+    required CardioData data,
+  });
 }
 
 abstract interface class BodyMeasurementRepository {
@@ -200,15 +264,22 @@ abstract interface class SettingsRepository {
   /// SET-9 (TIMER-1').
   Future<void> setAutoStartRestTimer(bool value);
 
-  /// CARD-4.
+  /// CARDIO-14.
   Future<void> setDistanceUnit(DistanceUnit value);
+
+  /// The start date of the week the streak banner was last shown
+  /// (STREAK-4, schema v3); `null` if never.
+  Future<LocalDate?> streakBannerWeek();
+
+  Future<void> setStreakBannerWeek(LocalDate weekStart);
 }
 
 /// Backup export and import (IO-2..7, EXPORT_FORMAT).
 abstract interface class BackupRepository {
   /// Everything a backup holds: all categories and exercises (hidden
-  /// included), finished entries with their sets, body measurements.
-  /// Drafts are never included (IO-2).
+  /// included) with cardio fields, finished entries with their sets or
+  /// cardio values, body measurements, routines and routine completions.
+  /// Drafts and runs are never included (IO-2).
   Future<BackupData> exportData({
     required AppSettings settings,
     required ZonedInstant exportedAt,
@@ -279,4 +350,26 @@ abstract interface class RunRepository {
   /// Deletes the run if it had no activity for 12 hours (ROUT-10); its
   /// entries stay. Returns whether it did.
   Future<bool> discardIfExpired({required int nowMillis});
+}
+
+/// Routine completions (ROUT-16, schema v3): the record of a finished run
+/// with at least one exercise done.
+abstract interface class RoutineCompletionRepository {
+  Future<RoutineCompletion> add({
+    required String? routineId,
+    required String routineName,
+    required int startedAtMillis,
+    required ZonedInstant finishedAt,
+  });
+
+  /// Completions whose local finish date is in `[from, to]`, newest first
+  /// (CAL-4'), live.
+  Stream<List<RoutineCompletion>> watchForLocalDates(
+    LocalDate from,
+    LocalDate to,
+  );
+
+  /// The most recent completion whose window `[startedAt, finishedAt]`
+  /// contains [millis] (HOME-2', A44); `null` if none.
+  Future<RoutineCompletion?> latestContaining(int millis);
 }

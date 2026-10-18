@@ -387,8 +387,9 @@ abstract final class Strings {
   static const previewEntries = 'Logged exercises';
   static const previewSets = 'Sets';
   static const previewMeasurements = 'Body measurements';
-  static const previewIntervals = 'Intervals';
+  static const previewCardioSessions = 'Cardio sessions';
   static const previewRoutines = 'Routines';
+  static const previewCompletions = 'Routine completions';
   static const previewNote =
       'Items you already have are skipped, so importing the same file twice '
       'is safe.';

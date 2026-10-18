@@ -117,10 +117,13 @@ Future<Map<String, int>> counts(AppDatabase db) async {
       'sets',
       'body_measurements',
       'body_measurement_values',
-      // schema v2
-      'cardio_intervals',
+      // schema v2 (`cardio_intervals` was dropped in v3)
       'routines',
       'routine_items',
+      // schema v3
+      'cardio_fields',
+      'cardio_values',
+      'routine_completions',
     ])
       t: await n(t),
   };

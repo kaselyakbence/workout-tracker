@@ -1,15 +1,14 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/core/units.dart';
-import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/domain/errors.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/validation/exercise_rules.dart';
 
 import '../helpers/test_db.dart';
 
-/// Schema v2 repositories (phase S4): per-exercise settings, cardio
-/// intervals in entry details, routines.
+/// Schema v2 repositories (phase S4): per-exercise settings and routines.
+/// (Sprint 2's cardio intervals and metrics were replaced in schema v3; see
+/// schema_v3_repository_test.dart.)
 void main() {
   late TestRepos r;
 
@@ -17,13 +16,12 @@ void main() {
 
   final badSettings = throwsA(isA<InvalidExerciseSettingsException>());
 
-  group('exercise settings (EX-14, UNIT-10, CARD-2)', () {
+  group('exercise settings (EX-14, UNIT-10, CARDIO-10)', () {
     test('a new exercise follows Settings (all null)', () async {
       final x = await r.exercises.create(name: 'Bench');
       final read = (await r.exercises.byId(x.id))!;
       expect(read.restSeconds, isNull);
       expect(read.weightUnit, isNull);
-      expect(read.cardioMetrics, isNull);
     });
 
     test('rest time and unit are stored and can go back to null', () async {
@@ -46,10 +44,6 @@ void main() {
     test('rules: rest-time range, nothing strength-only on cardio', () async {
       final bench = await r.exercises.create(name: 'Bench');
       await expectLater(r.exercises.setRestSeconds(bench.id, 5), badSettings);
-      await expectLater(
-        r.exercises.setCardioMetrics(bench.id, const [CardioMetric.level]),
-        badSettings,
-      );
       final stairs = await r.exercises.create(
         name: 'Stairmaster',
         type: ExerciseType.cardio,
@@ -59,27 +53,6 @@ void main() {
         r.exercises.setWeightUnit(stairs.id, WeightUnit.lb),
         badSettings,
       );
-    });
-
-    test('cardio metrics are kept in catalog order', () async {
-      final x = await r.exercises.create(
-        name: 'Stairmaster',
-        type: ExerciseType.cardio,
-        cardioMetrics: const [CardioMetric.calories, CardioMetric.level],
-      );
-      expect((await r.exercises.byId(x.id))!.cardioMetrics, [
-        CardioMetric.level,
-        CardioMetric.calories,
-      ]);
-      await r.exercises.setCardioMetrics(x.id, const [CardioMetric.heart]);
-      expect((await r.exercises.byId(x.id))!.cardioMetrics, [
-        CardioMetric.heart,
-      ]);
-      final plain = await r.exercises.create(
-        name: 'Rower',
-        type: ExerciseType.cardio,
-      );
-      expect((await r.exercises.byId(plain.id))!.cardioMetrics, isEmpty);
     });
 
     test('the type stays immutable for cardio too (EX-3)', () async {
@@ -93,49 +66,6 @@ void main() {
         ),
         throwsA(anything),
       );
-    });
-  });
-
-  group('cardio intervals in entry details (CARD-3)', () {
-    test('a cardio entry loads its intervals in order, and no sets', () async {
-      final x = await r.exercises.create(
-        name: 'Stairmaster',
-        type: ExerciseType.cardio,
-        cardioMetrics: const [CardioMetric.level, CardioMetric.calories],
-      );
-      await r.db
-          .into(r.db.entries)
-          .insert(
-            EntriesCompanion.insert(
-              id: 'e1',
-              exerciseId: x.id,
-              status: EntryStatus.finished,
-              performedAt: at(2026, 10, 11, 16, 5, 120).utcMillis,
-              utcOffsetMinutes: 120,
-              createdAt: 0,
-            ),
-          );
-      for (final (pos, seconds, level) in [(2, 300, 8.0), (1, 1200, 6.0)]) {
-        await r.db
-            .into(r.db.cardioIntervals)
-            .insert(
-              CardioIntervalsCompanion.insert(
-                id: 'i$pos',
-                entryId: 'e1',
-                position: pos,
-                durationSeconds: seconds,
-                level: Value(level),
-              ),
-            );
-      }
-      final detail = (await r.entries.byId('e1'))!;
-      expect(detail.sets, isEmpty);
-      expect(
-        [for (final i in detail.intervals) i.data.durationSeconds],
-        [1200, 300],
-      );
-      expect(detail.intervals.first.data.level, 6);
-      expect(detail.intervals.first.data.caloriesKcal, isNull);
     });
   });
 

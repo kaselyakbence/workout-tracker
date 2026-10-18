@@ -92,3 +92,27 @@ final class InvalidMeasurementException extends DomainException {
   @override
   String toString() => 'InvalidMeasurementException($reason)';
 }
+
+/// A cardio field breaks CARDIO-3: [reason] is `name` (1 to 30
+/// characters), `duplicate` (name used in the activity), `unit` (over 12
+/// characters), `step` (not 0.1, 1, 5 or 10) or `kind` (a preset given
+/// custom values, or the reverse).
+final class InvalidCardioFieldException extends DomainException {
+  const InvalidCardioFieldException(this.reason);
+  final String reason;
+
+  @override
+  String toString() => 'InvalidCardioFieldException($reason)';
+}
+
+/// A cardio session breaks CARDIO-6: [reason] is `duration` (1 s to 24 h),
+/// `range` (negative, not finite or over the limit), `whole` (heart rate
+/// with decimals), `field` (a field of another activity) or `type` (cardio
+/// values for a strength exercise, or the reverse).
+final class InvalidCardioValueException extends DomainException {
+  const InvalidCardioValueException(this.reason);
+  final String reason;
+
+  @override
+  String toString() => 'InvalidCardioValueException($reason)';
+}

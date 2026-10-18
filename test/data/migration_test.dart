@@ -15,11 +15,14 @@ import 'package:workoutlog/domain/backup/backup_codec.dart';
 import 'package:workoutlog/domain/settings/app_settings.dart';
 
 import '../helpers/fake_clock.dart';
+import '../helpers/schema_structure.dart';
 
-/// Schema v1 to v2 (DATA_MODEL.md, "Migrations"; DATA_MODEL_V2 section 8).
-/// The v1 database is built from `test/fixtures/schema_v1.sql`, the exact
-/// schema the shipped sprint 1 app creates, then opened by the current app,
-/// which migrates it.
+/// Schema v1 to the current version (DATA_MODEL.md, "Migrations";
+/// DATA_MODEL_V2 section 8, DATA_MODEL_V3 section 9: "a v1 fixture migrates
+/// through v2 to v3 in one run"). The v1 database is built from
+/// `test/fixtures/schema_v1.sql`, the exact schema the shipped sprint 1 app
+/// creates, then opened by the current app, which migrates it. The v2 to v3
+/// step has its own tests in migration_v3_test.dart.
 void main() {
   final v1Schema = File('test/fixtures/schema_v1.sql').readAsStringSync();
 
@@ -32,13 +35,14 @@ void main() {
     'body_measurement_values',
     'settings',
   ];
+  // v2's `cardio_intervals` is created and dropped again on the way.
   const v2Tables = [
-    'cardio_intervals',
     'routines',
     'routine_items',
     'routine_runs',
     'routine_run_items',
   ];
+  const v3Tables = ['cardio_fields', 'cardio_values', 'routine_completions'];
 
   /// Sample v1 data covering every table and the awkward cases (hidden
   /// items, a draft, reps-only, null weights, bodyweight 0, extras).
@@ -106,38 +110,53 @@ void main() {
     ),
   );
 
-  test('a v1 database migrates with every row intact', () async {
-    final before = <String, List<Map<String, Object?>>>{};
-    final db = openV1(seedV1, before: before);
-    addTearDown(db.close);
+  test(
+    'a v1 database migrates through v2 to v3 with every row intact',
+    () async {
+      final before = <String, List<Map<String, Object?>>>{};
+      final db = openV1(seedV1, before: before);
+      addTearDown(db.close);
 
-    // Opening runs the migration.
-    final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 2);
+      // Opening runs the migration.
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.data.values.single, 3);
 
-    for (final t in v1Tables) {
-      final columns = before[t]!.first.keys.toList();
-      expect(await dump(db, t, columns: columns), before[t], reason: t);
-    }
+      for (final t in v1Tables) {
+        final columns = before[t]!.first.keys.toList();
+        expect(await dump(db, t, columns: columns), before[t], reason: t);
+      }
 
-    // New exercise columns are NULL, so every exercise behaves as in v1.
-    final extras = await dump(
-      db,
-      'exercises',
-      columns: ['rest_seconds', 'weight_unit', 'cardio_metrics'],
-    );
-    expect(extras, hasLength(3));
-    for (final e in extras) {
-      expect(e.values, everyElement(isNull));
-    }
+      // New exercise columns are NULL, so every exercise behaves as in v1.
+      final extras = await dump(
+        db,
+        'exercises',
+        columns: ['rest_seconds', 'weight_unit', 'cardio_metrics'],
+      );
+      expect(extras, hasLength(3));
+      for (final e in extras) {
+        expect(e.values, everyElement(isNull));
+      }
 
-    for (final t in v2Tables) {
-      expect(await dump(db, t), isEmpty, reason: t);
-    }
+      for (final t in [...v2Tables, ...v3Tables]) {
+        expect(await dump(db, t), isEmpty, reason: t);
+      }
+      final durations = await dump(
+        db,
+        'entries',
+        columns: ['duration_seconds'],
+      );
+      expect(durations.map((d) => d['duration_seconds']), everyElement(isNull));
+      final dropped = await db
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE name LIKE 'cardio_interval%'",
+          )
+          .get();
+      expect(dropped, isEmpty);
 
-    final fk = await db.customSelect('PRAGMA foreign_key_check').get();
-    expect(fk, isEmpty);
-  });
+      final fk = await db.customSelect('PRAGMA foreign_key_check').get();
+      expect(fk, isEmpty);
+    },
+  );
 
   test('after the migration the draft index and the type trigger still '
       'hold', () async {
@@ -173,40 +192,18 @@ void main() {
   });
 
   test(
-    'a fresh v2 database and a migrated one have the same structure',
+    'a fresh v3 database and one migrated from v1 have the same structure',
     () async {
       final fresh = AppDatabase(NativeDatabase.memory());
       final migrated = openV1((_) {});
       addTearDown(fresh.close);
       addTearDown(migrated.close);
 
-      Future<Map<String, Object?>> structure(AppDatabase db) async {
-        Future<List<Map<String, Object?>>> q(String sql) async => [
-          for (final r in await db.customSelect(sql).get()) Map.of(r.data),
-        ];
-        final objects = await q(
-          'SELECT type, name, tbl_name FROM sqlite_master '
-          "WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name",
-        );
-        final out = <String, Object?>{'objects': objects};
-        for (final t in [...v1Tables, ...v2Tables]) {
-          out['$t.columns'] = await q("PRAGMA table_info('$t')");
-          out['$t.fks'] = await q("PRAGMA foreign_key_list('$t')");
-          // Creation order differs between fresh and migrated; compare by name.
-          final indexes = await q("PRAGMA index_list('$t')")
-            ..sort((a, b) => '${a['name']}'.compareTo('${b['name']}'))
-            ..forEach((i) => i.remove('seq'));
-          out['$t.indexes'] = indexes;
-          for (final i in indexes) {
-            out['$t.${i['name']}'] = await q(
-              "PRAGMA index_info('${i['name']}')",
-            );
-          }
-        }
-        return out;
-      }
-
-      expect(await structure(migrated), await structure(fresh));
+      const tables = [...v1Tables, ...v2Tables, ...v3Tables];
+      expect(
+        await schemaStructure(migrated, tables),
+        await schemaStructure(fresh, tables),
+      );
     },
   );
 
@@ -294,7 +291,7 @@ void main() {
     expect(active.draftSets, {'x1': 1});
     expect(active.done, isEmpty);
 
-    // A backup of the migrated data is version 2 and holds the routine.
+    // A backup of the migrated data is version 3 and holds the routine.
     final entries = DriftEntryRepository(db, clock);
     expect(await entries.lastFinishedSets('x1'), hasLength(2));
     final data = await DriftBackupRepository(db).exportData(
@@ -308,8 +305,8 @@ void main() {
       appVersion: '0.1.0',
     );
     // (The fixture's short ids are not UUIDs, so the file is not decoded
-    // here; the v2 round trip is in backup_v2_repository_test.)
-    expect(text, contains('"schemaVersion": 2'));
+    // here; the round trips are in backup_v2/v3_repository_test.)
+    expect(text, contains('"schemaVersion": 3'));
     final back = data;
     expect(back.routines.single.name, 'Old data day');
     expect(

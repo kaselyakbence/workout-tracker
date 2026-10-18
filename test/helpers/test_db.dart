@@ -5,9 +5,11 @@ import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/data/repositories/drift_backup_repository.dart';
 import 'package:workoutlog/data/repositories/drift_body_measurement_repository.dart';
+import 'package:workoutlog/data/repositories/drift_cardio_field_repository.dart';
 import 'package:workoutlog/data/repositories/drift_category_repository.dart';
 import 'package:workoutlog/data/repositories/drift_entry_repository.dart';
 import 'package:workoutlog/data/repositories/drift_exercise_repository.dart';
+import 'package:workoutlog/data/repositories/drift_routine_completion_repository.dart';
 import 'package:workoutlog/data/repositories/drift_routine_repository.dart';
 import 'package:workoutlog/data/repositories/drift_run_repository.dart';
 import 'package:workoutlog/data/repositories/drift_settings_repository.dart';
@@ -38,6 +40,8 @@ class TestRepos {
     backup = DriftBackupRepository(db);
     routines = DriftRoutineRepository(db, clock);
     runs = DriftRunRepository(db);
+    cardioFields = DriftCardioFieldRepository(db);
+    completions = DriftRoutineCompletionRepository(db);
   }
 
   final AppDatabase db;
@@ -50,6 +54,8 @@ class TestRepos {
   late final DriftBackupRepository backup;
   late final DriftRoutineRepository routines;
   late final DriftRunRepository runs;
+  late final DriftCardioFieldRepository cardioFields;
+  late final DriftRoutineCompletionRepository completions;
 }
 
 /// An instant at the given UTC wall time with an offset (default UTC).

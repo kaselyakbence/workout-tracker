@@ -8,23 +8,15 @@ import 'package:workoutlog/domain/validation/exercise_rules.dart';
 void main() {
   final bad = throwsA(isA<InvalidExerciseSettingsException>());
 
-  group('ExerciseRules.check (EX-14, UNIT-10, CARD-2, CARD-14)', () {
-    test('strength: rest time and unit allowed, no metrics', () {
-      expect(
-        ExerciseRules.check(
-          type: ExerciseType.repsWeight,
-          restSeconds: 120,
-          weightUnit: WeightUnit.lb,
-        ),
-        isNull,
+  group('ExerciseRules.check (EX-14, UNIT-10, CARDIO-1, CARDIO-10)', () {
+    test('strength: rest time, unit and category allowed', () {
+      ExerciseRules.check(
+        type: ExerciseType.repsWeight,
+        restSeconds: 120,
+        weightUnit: WeightUnit.lb,
+        categoryId: 'c1',
       );
-      expect(
-        () => ExerciseRules.check(
-          type: ExerciseType.repsOnly,
-          cardioMetrics: const [CardioMetric.level],
-        ),
-        bad,
-      );
+      ExerciseRules.check(type: ExerciseType.repsOnly, categoryId: 'c1');
     });
 
     test('rest time is 0:15 to 10:00 on the 15 s grid', () {
@@ -43,15 +35,8 @@ void main() {
       }
     });
 
-    test('cardio: metrics in catalog order, no rest time or unit', () {
-      expect(
-        ExerciseRules.check(
-          type: ExerciseType.cardio,
-          cardioMetrics: const [CardioMetric.calories, CardioMetric.level],
-        ),
-        [CardioMetric.level, CardioMetric.calories],
-      );
-      expect(ExerciseRules.check(type: ExerciseType.cardio), isEmpty);
+    test('cardio: no rest time, unit or category', () {
+      ExerciseRules.check(type: ExerciseType.cardio);
       expect(
         () => ExerciseRules.check(type: ExerciseType.cardio, restSeconds: 60),
         bad,
@@ -61,6 +46,10 @@ void main() {
           type: ExerciseType.cardio,
           weightUnit: WeightUnit.kg,
         ),
+        bad,
+      );
+      expect(
+        () => ExerciseRules.check(type: ExerciseType.cardio, categoryId: 'c1'),
         bad,
       );
     });
@@ -88,12 +77,5 @@ void main() {
       expect(x().effectiveRestSeconds(settings), 90);
       expect(x(rest: 120).effectiveRestSeconds(settings), 120);
     });
-  });
-
-  test('CardioMetric.ordered drops unknown keys and repeats', () {
-    expect(CardioMetric.ordered(['heart', 'distance', 'floors', 'heart']), [
-      CardioMetric.distance,
-      CardioMetric.heart,
-    ]);
   });
 }
