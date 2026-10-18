@@ -100,6 +100,26 @@ abstract final class CalendarRules {
     );
   }
 
+  /// A soft swipe on the Calendar (NAV-14, A46): the previous ([later]
+  /// false) or next month within the pills ([months], CAL-1), selecting
+  /// today in the current month and the 1st otherwise. Null at either end.
+  static ({CalendarMonth month, LocalDate selected})? swipe({
+    required List<CalendarMonth> months,
+    required CalendarMonth current,
+    required bool later,
+    required LocalDate today,
+  }) {
+    final i = months.indexOf(current);
+    final j = i + (later ? 1 : -1);
+    if (i < 0 || j < 0 || j >= months.length) return null;
+    final month = months[j];
+    final isCurrent = month.year == today.year && month.month == today.month;
+    return (
+      month: month,
+      selected: isCurrent ? today : LocalDate(month.year, month.month, 1),
+    );
+  }
+
   static int _isoWeekday(LocalDate d) => d.toDateTime().weekday;
 }
 
@@ -110,4 +130,21 @@ abstract final class HistoryRange {
 
   static ({LocalDate from, LocalDate to}) defaultFor(LocalDate today) =>
       (from: today.addDays(-defaultDays), to: today);
+
+  /// Days a soft swipe moves the range (NAV-14).
+  static const swipeDays = 7;
+
+  /// A soft swipe (NAV-14, A45): both dates move a week earlier, or a
+  /// week later ([later]) but never past [today], keeping the length.
+  /// Null when the range already ends today and [later] is asked.
+  static ({LocalDate from, LocalDate to})? shift({
+    required LocalDate from,
+    required LocalDate to,
+    required bool later,
+    required LocalDate today,
+  }) {
+    final days = later ? to.daysUntil(today).clamp(0, swipeDays) : -swipeDays;
+    if (days == 0) return null;
+    return (from: from.addDays(days), to: to.addDays(days));
+  }
 }

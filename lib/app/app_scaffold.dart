@@ -6,6 +6,9 @@ import '../shared/widgets/app_fab.dart';
 import '../shared/widgets/app_icon.dart';
 import '../shared/widgets/icon_square_button.dart';
 import 'app_drawer.dart';
+import 'gestures/main_pager.dart';
+import 'gestures/page_type.dart';
+import 'gestures/swipe_detectors.dart';
 import 'routes.dart';
 import 'theme/app_theme.dart';
 import 'theme/app_tokens.dart';
@@ -28,6 +31,13 @@ enum AppBarLeading {
 /// position and the bottom area: an optional per-screen [bottomBar] above a
 /// reserved banner slot that is empty in the MVP but keeps room for a future
 /// ad banner without touching every screen.
+///
+/// Sprint 3: it is also where the swipe convention meets every page
+/// (NAV-10 to NAV-18). A menu page opens the drawer on a hard right; any
+/// other page goes back on a hard right, through the same action as its
+/// back arrow or X (so edit screens ask first exactly when Close does). A
+/// page with a period passes [periodSwipe]. In debug builds it checks the
+/// page against the [PageType] its route declared.
 class AppScaffold extends StatelessWidget {
   const AppScaffold({
     super.key,
@@ -40,6 +50,7 @@ class AppScaffold extends StatelessWidget {
     this.floatingActionButton,
     this.bottomBar,
     this.detailTitle = false,
+    this.periodSwipe,
   });
 
   final String title;
@@ -59,10 +70,45 @@ class AppScaffold extends StatelessWidget {
   /// Uses the 22 dp detail-screen title.
   final bool detailTitle;
 
+  /// Soft swipes that move the page's period (NAV-14). Only for pages
+  /// declared [PageType.period].
+  final PeriodSwipe? periodSwipe;
+
+  /// Back to where the user came from, or Home when there is nothing to
+  /// pop (a screen opened directly).
+  static void popOrHome(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(Routes.home);
+    }
+  }
+
+  bool _matchesDeclaredType(BuildContext context) {
+    final type = PageTypeScope.maybeOf(context);
+    if (type == null) return true; // built outside the router (tests)
+    return (type == PageType.main) == (leading == AppBarLeading.menu) &&
+        (type == PageType.period) == (periodSwipe != null);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      drawer: leading == AppBarLeading.menu ? const AppDrawer() : null,
+    assert(
+      _matchesDeclaredType(context),
+      "AppScaffold does not match its route's PageType "
+      '(${PageTypeScope.maybeOf(context)}): main pages use the menu, '
+      'period pages pass periodSwipe.',
+    );
+    final isMain = leading == AppBarLeading.menu;
+    final back = onLeadingPressed ?? () => popOrHome(context);
+    final periodSwipe = this.periodSwipe;
+    final scaffold = Scaffold(
+      drawer: isMain ? const AppDrawer() : null,
+      // Hard right (NAV-10).
+      drawerEdgeDragWidth: SwipeGestures.edgeWidth,
+      onDrawerChanged: isMain
+          ? MainPagerScope.maybeOf(context)?.onDrawerChanged
+          : null,
       floatingActionButton: floatingActionButton,
       floatingActionButtonLocation: const WireframeFabLocation(),
       body: SafeArea(
@@ -72,12 +118,16 @@ class AppScaffold extends StatelessWidget {
             _TopBar(
               title: title,
               leading: leading,
-              onLeadingPressed: onLeadingPressed,
               leadingSemanticLabel: leadingSemanticLabel,
               actions: actions,
               detailTitle: detailTitle,
+              onBack: back,
             ),
-            Expanded(child: body),
+            Expanded(
+              child: periodSwipe == null
+                  ? body
+                  : PeriodSwipeDetector(swipe: periodSwipe, child: body),
+            ),
           ],
         ),
       ),
@@ -91,6 +141,13 @@ class AppScaffold extends StatelessWidget {
                 const _BannerSlot(holdsInset: false),
               ],
             ),
+    );
+    if (isMain) return scaffold;
+    return Stack(
+      children: [
+        scaffold,
+        EdgeBackStrip(onBack: back),
+      ],
     );
   }
 }
@@ -117,26 +174,20 @@ class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.title,
     required this.leading,
-    required this.onLeadingPressed,
     required this.leadingSemanticLabel,
     required this.actions,
     required this.detailTitle,
+    required this.onBack,
   });
 
   final String title;
   final AppBarLeading leading;
-  final VoidCallback? onLeadingPressed;
   final String? leadingSemanticLabel;
   final List<Widget> actions;
   final bool detailTitle;
 
-  void _pop(BuildContext context) {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go(Routes.home);
-    }
-  }
+  /// The back arrow's or X's action (also the hard right, NAV-12).
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -160,14 +211,14 @@ class _TopBar extends StatelessWidget {
         22.0,
         2.0,
         leadingSemanticLabel ?? Strings.a11yBack,
-        onLeadingPressed ?? () => _pop(context),
+        onBack,
       ),
       AppBarLeading.close => (
         AppIcons.close,
         20.0,
         2.2,
         leadingSemanticLabel ?? Strings.a11yClose,
-        onLeadingPressed ?? () => _pop(context),
+        onBack,
       ),
     };
     return ConstrainedBox(

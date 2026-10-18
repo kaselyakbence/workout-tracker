@@ -36,6 +36,10 @@ final hasFinishedEntriesProvider = StreamProvider.autoDispose<bool>(
 /// History (all) (wireframes 11 and 21): a date range (default the last 7
 /// days) and every finished entry in it, newest first, each with an edit
 /// button to Edit session (25).
+///
+/// Sprint 3 (NAV-14, A45): a soft swipe right shows the week before, a
+/// soft swipe left the week after (never past today); the date fields
+/// stay the visible alternative (NAV-18).
 class HistoryAllScreen extends ConsumerStatefulWidget {
   const HistoryAllScreen({super.key, this.from, this.to});
 
@@ -51,6 +55,10 @@ class _HistoryAllScreenState extends ConsumerState<HistoryAllScreen> {
   late LocalDate _from;
   late LocalDate _to;
 
+  // The last loaded entries, shown while a new range loads (a swipe moves
+  // the range), so the list never blanks.
+  List<EntryDetail>? _entries;
+
   @override
   void initState() {
     super.initState();
@@ -60,14 +68,32 @@ class _HistoryAllScreenState extends ConsumerState<HistoryAllScreen> {
     if (_to.compareTo(_from) < 0) _to = _from;
   }
 
+  /// A soft swipe (NAV-14): a week earlier, or later up to today.
+  void _shift({required bool later}) {
+    final r = HistoryRange.shift(
+      from: _from,
+      to: _to,
+      later: later,
+      today: zonedNow(ref).localDate,
+    );
+    if (r != null) {
+      setState(() {
+        _from = r.from;
+        _to = r.to;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final dates = ref.watch(dateFormatterProvider);
-    final entries = ref.watch(entriesInRangeProvider((from: _from, to: _to)));
+    _entries =
+        ref.watch(entriesInRangeProvider((from: _from, to: _to))).value ??
+        _entries;
     final hasAny = ref.watch(hasFinishedEntriesProvider);
 
     Widget body;
-    if (!entries.hasValue || !hasAny.hasValue) {
+    if (_entries == null || !hasAny.hasValue) {
       body = const SizedBox.shrink();
     } else if (!hasAny.value!) {
       body = EmptyState(
@@ -78,14 +104,14 @@ class _HistoryAllScreenState extends ConsumerState<HistoryAllScreen> {
         actionIcon: null,
         onAction: () => context.go(Routes.exercises),
       );
-    } else if (entries.value!.isEmpty) {
+    } else if (_entries!.isEmpty) {
       body = const EmptyState(
         icon: AppIcons.history,
         title: Strings.rangeEmptyTitle,
         message: Strings.rangeEmptyBody,
       );
     } else {
-      final list = entries.value!;
+      final list = _entries!;
       body = ListView.separated(
         padding: const EdgeInsets.fromLTRB(
           AppSpace.screen,
@@ -104,6 +130,10 @@ class _HistoryAllScreenState extends ConsumerState<HistoryAllScreen> {
       leading: AppBarLeading.back,
       leadingSemanticLabel: Strings.backToTools,
       detailTitle: true,
+      periodSwipe: (
+        earlier: () => _shift(later: false),
+        later: () => _shift(later: true),
+      ),
       body: Column(
         children: [
           Padding(

@@ -91,3 +91,9 @@ void useTallView(WidgetTester tester) {
 }
 
 Future<T> _inline<T>(T Function() work) async => work();
+
+/// The scrollable of a page's own list. On a main page the main pager's
+/// horizontal [Scrollable] comes first, so `scrollUntilVisible` needs this.
+Finder pageList() => find
+    .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
+    .first;

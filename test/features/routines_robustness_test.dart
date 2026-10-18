@@ -109,7 +109,11 @@ void main() {
                 case 'Finish dialog':
                   await tester.tap(find.text(Strings.finishWorkout));
                 case 'Conflict dialog':
-                  await tester.scrollUntilVisible(find.text('Other'), 200);
+                  await tester.scrollUntilVisible(
+                    find.text('Other'),
+                    200,
+                    scrollable: pageList(),
+                  );
                   await settle(tester);
                   await tester.tap(
                     find.bySemanticsLabel(Strings.startRoutineNamed('Other')),

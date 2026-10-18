@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_scaffold.dart';
+import '../../../app/gestures/swipe_detectors.dart';
 import '../../../app/providers.dart';
 import '../../../app/routes.dart';
 import '../../../app/theme/app_theme.dart';
@@ -30,6 +31,10 @@ enum WeightTab { log, history, graph }
 
 /// Weight (wireframes 12 and 23, PRODUCT_SPEC BODY-1 to BODY-7): Log,
 /// History and Graph tabs.
+///
+/// Sprint 3 (NAV-13): the tabs swipe and stay alive like an exercise
+/// page's, so typed values and the Graph's range survive switching. The
+/// Log form starts over from the newest entry after each save, as before.
 class WeightScreen extends ConsumerStatefulWidget {
   const WeightScreen({super.key});
 
@@ -39,8 +44,20 @@ class WeightScreen extends ConsumerStatefulWidget {
 
 class _WeightScreenState extends ConsumerState<WeightScreen> {
   WeightTab _tab = WeightTab.log;
-  final _form = GlobalKey<MeasurementFormState>();
+  final _pages = PageController();
+  var _form = GlobalKey<MeasurementFormState>();
   bool _saving = false;
+
+  // What the current form was started from: the save count and the newest
+  // entry's id. A new form (a new key) replaces it when either changes.
+  var _saves = 0;
+  ({int saves, String? latestId})? _formBasis;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
 
   Future<void> _save() async {
     setState(() => _saving = true);
@@ -48,11 +65,26 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
     if (!mounted) return;
     setState(() {
       _saving = false;
-      if (saved) _tab = WeightTab.history;
+      if (saved) _saves++;
     });
+    if (saved) _select(WeightTab.history);
   }
 
-  void _showLog() => setState(() => _tab = WeightTab.log);
+  /// A tap on a tab (or a button that opens one) jumps straight there; a
+  /// swipe animates (NAV-1).
+  void _select(WeightTab tab) {
+    setState(() => _tab = tab);
+    if (_pages.hasClients) _pages.jumpToPage(tab.index);
+  }
+
+  void _showLog() => _select(WeightTab.log);
+
+  GlobalKey<MeasurementFormState> _formKeyFor(String? latestId) {
+    final basis = (saves: _saves, latestId: latestId);
+    if (_formBasis != null && _formBasis != basis) _form = GlobalKey();
+    _formBasis = basis;
+    return _form;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -91,40 +123,41 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
                 (value: WeightTab.graph, label: Strings.tabGraph),
               ],
               selected: _tab,
-              onChanged: (t) => setState(() => _tab = t),
+              onChanged: _select,
             ),
           ),
           Expanded(
             child: measurements == null
                 ? const SizedBox.shrink()
-                : switch (_tab) {
-                    WeightTab.log => ListView(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpace.screen,
-                        14,
-                        AppSpace.screen,
-                        AppSpace.screen,
-                      ),
-                      children: [
-                        MeasurementForm(
-                          // Rebuilt whenever the Log tab opens, so it starts
-                          // from the newest entry after a save.
-                          key: _form,
-                          latest: measurements.isEmpty
-                              ? null
-                              : measurements.first,
+                : SwipeTabView(
+                    controller: _pages,
+                    onPageChanged: (i) =>
+                        setState(() => _tab = WeightTab.values[i]),
+                    children: [
+                      ListView(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpace.screen,
+                          14,
+                          AppSpace.screen,
+                          AppSpace.screen,
                         ),
-                      ],
-                    ),
-                    WeightTab.history => _History(
-                      measurements: measurements,
-                      onAdd: _showLog,
-                    ),
-                    WeightTab.graph => _Graph(
-                      measurements: measurements,
-                      onAdd: _showLog,
-                    ),
-                  },
+                        children: [
+                          MeasurementForm(
+                            key: _formKeyFor(
+                              measurements.isEmpty
+                                  ? null
+                                  : measurements.first.id,
+                            ),
+                            latest: measurements.isEmpty
+                                ? null
+                                : measurements.first,
+                          ),
+                        ],
+                      ),
+                      _History(measurements: measurements, onAdd: _showLog),
+                      _Graph(measurements: measurements, onAdd: _showLog),
+                    ],
+                  ),
           ),
         ],
       ),

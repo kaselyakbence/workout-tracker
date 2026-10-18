@@ -151,7 +151,7 @@ Sprint 3 additions (items 14 to 24, from the owner's phone testing 2026-10-16 to
   - Tools > Weight: works exactly like an exercise page.
   - All future pages should follow the same behaviours.
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-10-18, phase T4; to be checked on the owner's phone with 3-button navigation). Main pages swipe in drawer order (Home, Exercises, Routines, Tools, Settings; Cardio joins in T8), an edge swipe opens the menu there and goes back everywhere else (the same action as the back arrow or X), Weight's tabs swipe and keep their state, History (all) moves by a week and Calendar by a month. Every route declares its page type, so future pages (Statistics, Cardio) follow the same rules.
 - Spec impact: NAV-10 to NAV-18 (SPEC_CHANGES A3). Statistics: soft swipes shift its window by its own length.
 
 ## 17. Show that a routine was done

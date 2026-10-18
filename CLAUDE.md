@@ -151,6 +151,8 @@ One gesture layer implements this for the whole app (built in phase T4). **Every
 | Statistics | back to Tools | earlier / later window |
 
 - Main pages, in drawer order: Home, Exercises, Cardio, Routines, Tools, Settings.
+- **Where it lives (T4):** `lib/app/gestures/`. Every route is an `AppRoute(type: PageType.x)` (`test/app/swipe_convention_test.dart` fails on a plain `GoRoute` and on a tabbed/period route it has no location for). Main routes are top-level `AppRoute.main` siblings that all show one `MainPager` (shared page key, list `mainPages` in `router.dart`; add Cardio there in T8). `AppScaffold` does the rest: drawer edge on menu pages, `EdgeBackStrip` (= the leading button's action) on all others, `periodSwipe:` for period pages. Tabbed pages use `SwipeTabView`. In debug, `AppScaffold` asserts it matches the declared type.
+- **Gesture-layer test gotchas:** with the pager, `scrollUntilVisible`/`drag` on `find.byType(Scrollable)` or `PageView` may hit the pager first; pass the list's own finder. Main pages are not built offstage (no implicit scrolling: offstage pages broke routine/home tests). Never `await router.push(...)` in a test: it waits for the pop.
 - Scrollable areas win (chart, month pills, range chips); no page swipes while a drawer, dialog, modal or sheet is open (NAV-15).
 - Respect the system gesture insets: with gesture navigation the system's edge swipe is Back; never trigger both (NAV-16). Edit screens with unsaved changes ask first (NAV-12).
 - Every swipe has a visible alternative (NAV-18). Anything touching edge swipes or system gestures needs a check on the owner's phone (3-button navigation).

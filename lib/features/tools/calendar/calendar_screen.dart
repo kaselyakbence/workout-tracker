@@ -71,22 +71,40 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         first.hasValue &&
         _days != null &&
         _dayEntries != null;
+    final months = CalendarRules.months(today: _today, firstEntry: first.value);
+
+    /// A soft swipe (NAV-14, A46): the previous or next month, selecting
+    /// today in the current month and the 1st otherwise.
+    void swipe({required bool later}) {
+      final next = CalendarRules.swipe(
+        months: months,
+        current: _month,
+        later: later,
+        today: _today,
+      );
+      if (next == null) return;
+      setState(() {
+        _month = next.month;
+        _selected = next.selected;
+      });
+    }
 
     return AppScaffold(
       title: Strings.titleCalendar,
       leading: AppBarLeading.back,
       leadingSemanticLabel: Strings.backToTools,
       detailTitle: true,
+      periodSwipe: (
+        earlier: () => swipe(later: false),
+        later: () => swipe(later: true),
+      ),
       body: !loaded
           ? const SizedBox.shrink()
           : ListView(
               padding: const EdgeInsets.only(bottom: AppSpace.screen),
               children: [
                 _MonthPills(
-                  months: CalendarRules.months(
-                    today: _today,
-                    firstEntry: first.value,
-                  ),
+                  months: months,
                   selected: _month,
                   label: dates.monthYear,
                   onSelected: (m) => setState(() => _month = m),
@@ -131,7 +149,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 }
 
 /// Horizontally scrolling month pills (CAL-1). Opens with the month before
-/// the selected one at the left edge, as drawn.
+/// the selected one at the left edge, as drawn. When a swipe selects a
+/// month whose pill is out of view, the row scrolls it back in the same
+/// way.
 class _MonthPills extends StatefulWidget {
   const _MonthPills({
     required this.months,
@@ -152,11 +172,30 @@ class _MonthPills extends StatefulWidget {
 class _MonthPillsState extends State<_MonthPills> {
   final _controller = ScrollController();
   final _anchor = GlobalKey();
+  final _selectedPill = GlobalKey();
 
   @override
   void initState() {
     super.initState();
     SchedulerBinding.instance.addPostFrameCallback((_) => _scrollToAnchor());
+  }
+
+  @override
+  void didUpdateWidget(_MonthPills oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selected != oldWidget.selected) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_isVisible(_selectedPill)) _scrollToAnchor();
+      });
+    }
+  }
+
+  bool _isVisible(GlobalKey key) {
+    final box = key.currentContext?.findRenderObject() as RenderBox?;
+    final list = context.findRenderObject() as RenderBox?;
+    if (box == null || list == null) return false;
+    final dx = box.localToGlobal(Offset.zero, ancestor: list).dx;
+    return dx >= 0 && dx + box.size.width <= list.size.width;
   }
 
   void _scrollToAnchor() {
@@ -194,11 +233,14 @@ class _MonthPillsState extends State<_MonthPills> {
             if (i > 0) const SizedBox(width: AppSpace.xs),
             KeyedSubtree(
               key: i == anchor ? _anchor : null,
-              child: PillChip(
-                label: widget.label(months[i].year, months[i].month),
-                variant: PillChipVariant.metric,
-                selected: months[i] == widget.selected,
-                onPressed: () => widget.onSelected(months[i]),
+              child: KeyedSubtree(
+                key: i == index ? _selectedPill : null,
+                child: PillChip(
+                  label: widget.label(months[i].year, months[i].month),
+                  variant: PillChipVariant.metric,
+                  selected: months[i] == widget.selected,
+                  onPressed: () => widget.onSelected(months[i]),
+                ),
               ),
             ),
           ],
