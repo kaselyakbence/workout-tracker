@@ -68,4 +68,64 @@ void main() {
       ]);
     });
   });
+
+  group('categoryFilterOptions (CAT-2)', () {
+    Category cat(String id, String name, {bool hidden = false}) =>
+        Category(id: id, name: name, hidden: hidden, createdAtMillis: 0);
+
+    test('All first with every exercise, then categories by name', () {
+      final options = categoryFilterOptions(all, [
+        cat('legs', 'Legs'),
+        cat('chest', 'chest'),
+      ]);
+      expect(
+        [for (final o in options) o.category?.name],
+        [null, 'chest', 'Legs'],
+      );
+      expect([for (final o in options) o.count], [4, 2, 1]);
+    });
+
+    test('a category with no exercises stays listed with 0', () {
+      final options = categoryFilterOptions(all, [
+        cat('chest', 'Chest'),
+        cat('abs', 'Abs'),
+      ]);
+      expect(options[1].category!.name, 'Abs');
+      expect(options[1].count, 0);
+    });
+
+    test('hidden categories are not listed', () {
+      final options = categoryFilterOptions(all, [
+        cat('chest', 'Chest'),
+        cat('legs', 'Legs', hidden: true),
+      ]);
+      expect([for (final o in options) o.category?.name], [null, 'Chest']);
+    });
+
+    test('no categories: only All', () {
+      final options = categoryFilterOptions(all, const []);
+      expect(options.single.category, isNull);
+      expect(options.single.count, 4);
+    });
+  });
+
+  group('activeCategoryFilter (CAT-2, CAT-5)', () {
+    final visible = [
+      const Category(
+        id: 'chest',
+        name: 'Chest',
+        hidden: false,
+        createdAtMillis: 0,
+      ),
+    ];
+
+    test('keeps a visible selection', () {
+      expect(activeCategoryFilter('chest', visible), 'chest');
+    });
+
+    test('falls back to All when the category is gone or hidden', () {
+      expect(activeCategoryFilter('legs', visible), isNull);
+      expect(activeCategoryFilter(null, visible), isNull);
+    });
+  });
 }

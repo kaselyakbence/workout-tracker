@@ -212,12 +212,10 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
               onChanged: (s) => setState(() => _rest = s),
             ),
           ],
-          const SizedBox(height: 18),
-          Text(Strings.fieldCategoryOptional, style: text.fieldLabel),
-          const SizedBox(height: 6),
+          // Wireframe 26 (sprint 3): the label row starts 14 below.
+          const SizedBox(height: 14),
           CategoryPicker(
             selectedId: _categoryId,
-            showNone: true,
             onChanged: (id) => setState(() => _categoryId = id),
           ),
         ],

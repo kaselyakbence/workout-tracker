@@ -9,9 +9,9 @@ import 'theme/app_tokens.dart';
 
 /// The navigation drawer (wireframe 2, PRODUCT_SPEC SET-8).
 ///
-/// Home, Exercises, Routines, Categories, Tools (sprint 2: Routines is
-/// enabled and second, as drawn); Settings pinned at the bottom below a
-/// divider.
+/// Home, Exercises, Routines, Tools (sprint 3: the Categories page is
+/// gone, CAT-1; Cardio joins after Exercises in phase T8); Settings pinned
+/// at the bottom below a divider.
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
@@ -20,7 +20,6 @@ class AppDrawer extends StatelessWidget {
     for (final r in const [
       Routes.exercises,
       Routes.routines,
-      Routes.categories,
       Routes.tools,
       Routes.settings,
     ]) {
@@ -62,8 +61,6 @@ class AppDrawer extends StatelessWidget {
                 item(Routes.exercises, AppIcons.barbell, Strings.navExercises),
                 const SizedBox(height: AppSpace.xxs),
                 item(Routes.routines, AppIcons.routines, Strings.navRoutines),
-                const SizedBox(height: AppSpace.xxs),
-                item(Routes.categories, AppIcons.grid, Strings.navCategories),
                 const SizedBox(height: AppSpace.xxs),
                 item(Routes.tools, AppIcons.tools, Strings.navTools),
                 const Spacer(),

@@ -47,7 +47,8 @@ void main() {
         'Drawer',
         'Exercises',
         'New exercise sheet',
-        'Categories',
+        'Category filter sheet',
+        'Settings: Categories',
         'Settings',
         'Hidden items',
         'Exercise',
@@ -67,8 +68,10 @@ void main() {
           final r = TestRepos.over(openTestDb(), clock);
           final ids = (await tester.runAsync(() => seed(r)))!;
           final route = switch (screen) {
-            'Exercises' || 'New exercise sheet' => Routes.exercises,
-            'Categories' => Routes.categories,
+            'Exercises' ||
+            'New exercise sheet' ||
+            'Category filter sheet' => Routes.exercises,
+            'Settings: Categories' => Routes.settingsCategories,
             'Settings' => Routes.settings,
             'Hidden items' => Routes.settingsHidden,
             'Exercise' ||
@@ -101,6 +104,19 @@ void main() {
             await tester.tap(find.byTooltip(Strings.addExercise));
             await settle(tester);
             expect(find.text(Strings.fieldWeightUnit), findsOneWidget);
+            // Sprint 3 (wireframe 4): the Rename mode of the chips.
+            await tester.tap(find.text(Strings.rename));
+            await settle(tester);
+            expect(find.text(Strings.categoryRenameHint), findsOneWidget);
+          }
+          if (screen == 'Category filter sheet') {
+            await tester.tap(
+              find.bySemanticsLabel(
+                Strings.categoryFilterLabel(Strings.categoryFilterAll),
+              ),
+            );
+            await settle(tester);
+            expect(find.text(Strings.allExercises), findsOneWidget);
           }
           expect(tester.takeException(), isNull, reason: screen);
         });

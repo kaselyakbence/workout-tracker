@@ -16,6 +16,7 @@ Future<T?> showAppBottomSheet<T>({
   double handleGap = 18,
   String? eyebrow,
   bool largeTitle = false,
+  double bottomGap = 28,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -27,6 +28,7 @@ Future<T?> showAppBottomSheet<T>({
       handleGap: handleGap,
       eyebrow: eyebrow,
       largeTitle: largeTitle,
+      bottomGap: bottomGap,
       child: builder(context),
     ),
   );
@@ -41,6 +43,7 @@ class AppBottomSheet extends StatelessWidget {
     this.handleGap = 18,
     this.eyebrow,
     this.largeTitle = false,
+    this.bottomGap = 28,
   });
 
   final String title;
@@ -56,6 +59,10 @@ class AppBottomSheet extends StatelessWidget {
 
   /// 24/w700 title (wireframe 14) instead of 22.
   final bool largeTitle;
+
+  /// Space under the content, above the system inset (24 in the category
+  /// filter sheet, wireframe 49).
+  final double bottomGap;
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +83,7 @@ class AppBottomSheet extends StatelessWidget {
             AppSpace.screen,
             14 + AppSize.border, // below the top border
             AppSpace.screen,
-            28 + media.padding.bottom,
+            bottomGap + media.padding.bottom,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,

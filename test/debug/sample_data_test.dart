@@ -60,7 +60,7 @@ void main() {
     ]);
   });
 
-  test('base: category counts, hidden items and the draft', () async {
+  test('base: category counts, hidden exercises and the draft', () async {
     await seed(SampleProfile.base);
     final counts = {
       for (final c in await r.categories.watchVisibleWithCounts().first)
@@ -71,13 +71,14 @@ void main() {
       'Back': 6,
       'Biceps': 3,
       'Chest': 5,
+      'Forearm': 2,
       'Legs': 4,
       'Shoulders': 3,
       'Triceps': 2,
     });
-    final hiddenCats = await r.categories.watchHiddenWithCounts().first;
-    expect(hiddenCats.single.category.name, 'Forearm');
-    expect(hiddenCats.single.exerciseCount, 2);
+    // Sprint 3: no hidden category in `base` (Forearm is shown).
+    final all = await r.categories.watchAllWithCounts().first;
+    expect(all.where((c) => c.category.hidden), isEmpty);
     final hiddenEx = await r.exercises.watchHiddenSummaries().first;
     expect(
       [for (final s in hiddenEx) s.exercise.name],

@@ -266,7 +266,7 @@ void main() {
       },
     );
 
-    test('hidden categories with counts of visible exercises', () async {
+    test('all categories with counts of visible exercises (CAT-5)', () async {
       final forearm = await r.categories.create('Forearm');
       await r.exercises.create(name: 'Wrist Curl', categoryId: forearm.id);
       await r.exercises.create(name: 'Reverse Curl', categoryId: forearm.id);
@@ -276,10 +276,29 @@ void main() {
       );
       await r.exercises.setHidden(gone.id, hidden: true);
       await r.categories.setHidden(forearm.id, hidden: true);
-      final hidden = await r.categories.watchHiddenWithCounts().first;
-      expect(hidden.single.category.name, 'Forearm');
-      expect(hidden.single.exerciseCount, 2);
-      expect(await r.categories.watchVisibleWithCounts().first, isEmpty);
+      final abs = await r.categories.create('abs');
+      final all = await r.categories.watchAllWithCounts().first;
+      // Alphabetical, hidden included, counting only visible exercises.
+      expect(
+        [for (final c in all) (c.category.name, c.category.hidden)],
+        [('abs', false), ('Forearm', true)],
+      );
+      expect([for (final c in all) c.exerciseCount], [0, 2]);
+      expect(
+        [
+          for (final c in await r.categories.watchVisibleWithCounts().first)
+            c.category.id,
+        ],
+        [abs.id],
+      );
+
+      // CAT-5: showing it again re-links its exercises (EX-11).
+      await r.categories.setHidden(forearm.id, hidden: false);
+      final summaries = await r.exercises.watchSummaries().first;
+      expect(
+        {for (final s in summaries) s.exercise.name: s.category?.name},
+        {'Reverse Curl': 'Forearm', 'Wrist Curl': 'Forearm'},
+      );
     });
 
     test('summaries stream re-emits after a change', () async {

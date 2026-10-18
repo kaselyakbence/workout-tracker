@@ -1,99 +1,397 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/app_drawer.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
-import 'package:workoutlog/data/providers.dart';
+import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 
+import '../helpers/categories.dart';
+import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
+import '../helpers/test_db.dart';
 
+/// Sprint 3, phase T3 (N23, CAT-1 to CAT-6): the Categories page is gone;
+/// the filter is on Exercises, create and rename are in New and Edit
+/// exercise, hide and show are in Settings > Categories.
 void main() {
-  testWidgets('empty state (17) creates the first category', (tester) async {
-    final container = await pumpApp(tester, location: Routes.categories);
-    expect(find.text(Strings.categoriesEmptyTitle), findsOneWidget);
+  late TestRepos r;
+  late Map<String, String> ids;
 
-    await tester.tap(find.text(Strings.newCategory));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '  Legs ');
-    await tester.tap(find.text(Strings.save));
-    await tester.pumpAndSettle();
+  /// Abs (Ab Machine), Back (Batwing Row), Legs (none) and the hidden
+  /// Forearm (Wrist Curl, which then has no visible category).
+  Future<void> seed(WidgetTester tester) async {
+    r = TestRepos.over(openTestDb(), FakeClock(DateTime(2026, 10, 12, 17)));
+    ids = await db(tester, () async {
+      final abs = await r.categories.create('Abs');
+      final back = await r.categories.create('Back');
+      final legs = await r.categories.create('Legs');
+      final forearm = await r.categories.create('Forearm');
+      final machine = await r.exercises.create(
+        name: 'Ab Machine',
+        categoryId: abs.id,
+      );
+      await r.exercises.create(name: 'Batwing Row', categoryId: back.id);
+      await r.exercises.create(name: 'Wrist Curl', categoryId: forearm.id);
+      await r.categories.setHidden(forearm.id, hidden: true);
+      return {
+        'abs': abs.id,
+        'back': back.id,
+        'legs': legs.id,
+        'forearm': forearm.id,
+        'machine': machine.id,
+      };
+    });
+  }
 
-    expect(find.text(Strings.categoriesEmptyTitle), findsNothing);
-    expect(find.text('Legs'), findsOneWidget);
-    expect(find.text('0 exercises'), findsOneWidget);
-    final saved = await db(
+  group('filter on Exercises (CAT-2)', () {
+    testWidgets('the sheet lists All and visible categories with counts; '
+        'a tap applies and closes', (tester) async {
+      await seed(tester);
+      await pumpApp(tester, db: r.db, location: Routes.exercises);
+      await settle(tester);
+      expect(find.text(Strings.categoryFilterAll), findsOneWidget);
+
+      await openCategoryFilter(tester);
+      expect(inSheet(Strings.categoryFilterTitle), findsOneWidget);
+      final rows = [
+        for (final label in [
+          '${Strings.allExercises}, 3 exercises',
+          'Abs, 1 exercise',
+          'Back, 1 exercise',
+          'Legs, 0 exercises', // 0 stays listed
+        ])
+          find.bySemanticsLabel(label),
+      ];
+      for (final row in rows) {
+        expect(row, findsOneWidget);
+      }
+      // Alphabetical, All first.
+      final tops = [for (final row in rows) tester.getTopLeft(row).dy];
+      expect(tops, [...tops]..sort());
+      expect(inSheet('Forearm'), findsNothing, reason: 'hidden');
+
+      await tester.tap(inSheet('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppBottomSheet), findsNothing);
+      expect(find.text('Batwing Row'), findsOneWidget);
+      expect(find.text('Ab Machine'), findsNothing);
+      expect(
+        find.bySemanticsLabel(Strings.categoryFilterLabel('Back')),
+        findsOneWidget,
+      );
+
+      // The sheet marks the current choice; All brings everything back.
+      await openCategoryFilter(tester);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Back, 1 exercise')),
+        isSemantics(isChecked: true, isInMutuallyExclusiveGroup: true),
+      );
+      await tester.tap(inSheet(Strings.allExercises));
+      await tester.pumpAndSettle();
+      expect(find.text('Ab Machine'), findsOneWidget);
+      expect(find.text('Wrist Curl'), findsOneWidget);
+    });
+
+    testWidgets('dismissing the sheet keeps the filter', (tester) async {
+      await seed(tester);
+      await pumpApp(tester, db: r.db, location: Routes.exercises);
+      await settle(tester);
+      await pickCategory(tester, 'Abs');
+      await openCategoryFilter(tester);
+      await tester.tapAt(const Offset(195, 40)); // the scrim
+      await tester.pumpAndSettle();
+      expect(find.text('Batwing Row'), findsNothing);
+      expect(
+        find.bySemanticsLabel(Strings.categoryFilterLabel('Abs')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the filter resets to All when the screen is opened again', (
       tester,
-      () => container.read(categoryRepositoryProvider).watchVisible().first,
-    );
-    expect(saved.single.name, 'Legs');
+    ) async {
+      await seed(tester);
+      final container = await pumpApp(
+        tester,
+        db: r.db,
+        location: Routes.exercises,
+      );
+      await settle(tester);
+      await pickCategory(tester, 'Back');
+      expect(find.text('Ab Machine'), findsNothing);
+
+      container.read(routerProvider).go(Routes.home);
+      await settle(tester);
+      container.read(routerProvider).go(Routes.exercises);
+      await settle(tester);
+      expect(find.text(Strings.categoryFilterAll), findsOneWidget);
+      expect(find.text('Ab Machine'), findsOneWidget);
+    });
+
+    testWidgets('a category hidden while chosen falls back to All', (
+      tester,
+    ) async {
+      await seed(tester);
+      await pumpApp(tester, db: r.db, location: Routes.exercises);
+      await settle(tester);
+      await pickCategory(tester, 'Back');
+      await db(
+        tester,
+        () => r.categories.setHidden(ids['back']!, hidden: true),
+      );
+      await settle(tester);
+      expect(find.text(Strings.categoryFilterAll), findsOneWidget);
+      expect(find.text('Ab Machine'), findsOneWidget);
+    });
   });
 
-  testWidgets('duplicate names show an inline error (EX-10)', (tester) async {
-    final container = await pumpApp(tester, location: Routes.categories);
-    final repo = container.read(categoryRepositoryProvider);
-    await db(tester, () async {
-      final abs = await repo.create('Abs');
-      await repo.setHidden(abs.id, hidden: true);
-      await repo.create('Back');
+  group('New and Edit exercise (CAT-3, CAT-4)', () {
+    testWidgets('+ New creates a category and selects it', (tester) async {
+      useTallView(tester);
+      await seed(tester);
+      await pumpApp(
+        tester,
+        db: r.db,
+        location: Routes.editExercise(ids['machine']!),
+      );
+      await settle(tester);
+      await tester.tap(find.text(Strings.newChip));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.categoryNamePlaceholder), findsOneWidget);
+
+      // EX-10: unique case-insensitively, including hidden ones.
+      await tester.enterText(find.byType(TextField).last, 'forearm');
+      await tester.tap(find.text(Strings.save).last);
+      await settle(tester);
+      expect(
+        find.text(Strings.duplicateName(hidden: true)),
+        findsOneWidget,
+        reason: 'clashes with the hidden Forearm',
+      );
+
+      await tester.enterText(find.byType(TextField).last, 'Shoulders');
+      await tester.tap(find.text(Strings.save).last);
+      await settle(tester);
+      expect(find.byType(Dialog), findsNothing);
+      expect(
+        tester.getSemantics(
+          find
+              .ancestor(
+                of: find.text('Shoulders'),
+                matching: find.byType(Semantics),
+              )
+              .first,
+        ),
+        isSemantics(isSelected: true),
+      );
+      await tester.tap(find.text(Strings.saveChanges));
+      await settle(tester);
+      final saved = (await db(
+        tester,
+        () => r.exercises.byId(ids['machine']!),
+      ))!;
+      final shoulders = (await db(
+        tester,
+        () => r.categories.byId(saved.categoryId!),
+      ))!;
+      expect(shoulders.name, 'Shoulders');
     });
-    await tester.pumpAndSettle();
 
-    await tester.tap(find.text(Strings.newCategory));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'back');
-    await tester.tap(find.text(Strings.save));
-    await tester.pumpAndSettle();
-    expect(find.text(Strings.duplicateName(hidden: false)), findsOneWidget);
+    testWidgets('Rename mode: dashed chips, no + New, a hint; Done leaves', (
+      tester,
+    ) async {
+      await seed(tester);
+      await pumpApp(tester, db: r.db, location: Routes.exercises);
+      await settle(tester);
+      await tester.tap(find.byTooltip(Strings.addExercise));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.none), findsOneWidget);
+      expect(find.text(Strings.newChip), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'ABS');
-    await tester.tap(find.text(Strings.save));
-    await tester.pumpAndSettle();
-    expect(find.text(Strings.duplicateName(hidden: true)), findsOneWidget);
+      await tester.tap(find.text(Strings.rename));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.done), findsOneWidget);
+      expect(find.text(Strings.newChip), findsNothing);
+      expect(find.text(Strings.categoryRenameHint), findsOneWidget);
+      expect(find.text(Strings.none), findsOneWidget, reason: 'stays plain');
+      for (final name in ['Abs', 'Back', 'Legs']) {
+        expect(
+          find.bySemanticsLabel(Strings.renameCategoryLabel(name)),
+          findsOneWidget,
+        );
+      }
+      expect(
+        find.bySemanticsLabel(Strings.renameCategoryLabel('Forearm')),
+        findsNothing,
+      );
+
+      await tester.tap(find.text(Strings.done));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.rename), findsOneWidget);
+      expect(find.text(Strings.newChip), findsOneWidget);
+    });
+
+    testWidgets('renaming applies everywhere and checks uniqueness', (
+      tester,
+    ) async {
+      useTallView(tester);
+      await seed(tester);
+      final container = await pumpApp(
+        tester,
+        db: r.db,
+        location: Routes.editExercise(ids['machine']!),
+      );
+      await settle(tester);
+      await tester.tap(find.text(Strings.rename));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.bySemanticsLabel(Strings.renameCategoryLabel('Abs')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.renameCategory), findsOneWidget);
+      expect(find.text(Strings.categoryUsage(1)), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).last, ' BACK ');
+      await tester.tap(find.text(Strings.save).last);
+      await settle(tester);
+      expect(find.text(Strings.duplicateName(hidden: false)), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).last, 'Core');
+      await tester.tap(find.text(Strings.save).last);
+      await settle(tester);
+      expect(find.byType(Dialog), findsNothing);
+      expect(
+        find.bySemanticsLabel(Strings.renameCategoryLabel('Core')),
+        findsOneWidget,
+        reason: 'still in rename mode, under the new name',
+      );
+      expect(
+        (await db(tester, () => r.categories.byId(ids['abs']!)))!.name,
+        'Core',
+      );
+
+      // The exercise keeps its link; the list shows the new name.
+      container.read(routerProvider).go(Routes.exercises);
+      await settle(tester);
+      expect(find.text('Core'), findsOneWidget);
+      await openCategoryFilter(tester);
+      expect(inSheet('Core'), findsOneWidget);
+      expect(inSheet('Abs'), findsNothing);
+    });
+
+    testWidgets('no categories: no Rename button', (tester) async {
+      await pumpApp(tester, location: Routes.exercises);
+      await settle(tester);
+      await tester.tap(find.text(Strings.addExercise).last);
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.fieldCategoryOptional), findsOneWidget);
+      expect(find.text(Strings.rename), findsNothing);
+      expect(find.text(Strings.newChip), findsOneWidget);
+    });
   });
 
-  testWidgets('edit sheet renames; hide and restore round trip (EX-11)', (
-    tester,
-  ) async {
-    final container = await pumpApp(tester, location: Routes.categories);
-    await db(tester, () async {
-      final chest = await container
-          .read(categoryRepositoryProvider)
-          .create('Chest');
-      await container
-          .read(exerciseRepositoryProvider)
-          .create(name: 'Bench', categoryId: chest.id);
+  group('Settings > Categories (CAT-5)', () {
+    testWidgets('the switch hides and shows; hidden leaves the filter and '
+        'the chips; exercises keep the link', (tester) async {
+      useTallView(tester);
+      await seed(tester);
+      final container = await pumpApp(
+        tester,
+        db: r.db,
+        location: Routes.settings,
+      );
+      await settle(tester);
+      await tester.tap(find.text(Strings.titleCategories));
+      await settle(tester);
+      expect(find.text(Strings.categoriesIntro), findsOneWidget);
+      // Every category, hidden included, alphabetical.
+      final names = ['Abs', 'Back', 'Forearm', 'Legs'];
+      final tops = [for (final n in names) tester.getTopLeft(find.text(n)).dy];
+      expect(tops, [...tops]..sort());
+      expect(find.text(Strings.categoryMeta(1, hidden: true)), findsOneWidget);
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel(Strings.showCategory('Forearm')),
+        ),
+        isSemantics(isToggled: false, hasToggledState: true),
+      );
+
+      await tester.tap(find.bySemanticsLabel(Strings.showCategory('Abs')));
+      await settle(tester);
+      expect(
+        (await db(tester, () => r.categories.byId(ids['abs']!)))!.hidden,
+        isTrue,
+      );
+      expect(
+        find.text(Strings.categoryMeta(1, hidden: true)),
+        findsNWidgets(2),
+      );
+
+      container.read(routerProvider).go(Routes.exercises);
+      await settle(tester);
+      expect(find.text('Ab Machine'), findsOneWidget);
+      expect(find.text('Abs'), findsNothing, reason: 'no category label');
+      await openCategoryFilter(tester);
+      expect(inSheet('Abs'), findsNothing);
+      await tester.tapAt(const Offset(195, 40));
+      await tester.pumpAndSettle();
+
+      container.read(routerProvider).go(Routes.editExercise(ids['machine']!));
+      await settle(tester);
+      expect(find.text('Abs'), findsNothing, reason: 'not in the chips');
+      // Saving with the category hidden keeps the link (EX-11).
+      await tester.tap(find.text(Strings.saveChanges));
+      await settle(tester);
+      expect(
+        (await db(tester, () => r.exercises.byId(ids['machine']!)))!.categoryId,
+        ids['abs'],
+      );
+
+      container.read(routerProvider).go(Routes.settingsCategories);
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.showCategory('Abs')));
+      await settle(tester);
+      container.read(routerProvider).go(Routes.exercises);
+      await settle(tester);
+      expect(find.text('Abs'), findsOneWidget, reason: 're-linked');
     });
-    await tester.pumpAndSettle();
-    expect(find.text('1 exercise'), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel(Strings.editCategoryLabel('Chest')));
-    await tester.pumpAndSettle();
-    expect(find.text(Strings.categoryUsage(1)), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'Pecs');
-    await tester.tap(find.text(Strings.save));
-    await tester.pumpAndSettle();
-    expect(find.text('Pecs'), findsOneWidget);
+    testWidgets('with no categories it says where to create them', (
+      tester,
+    ) async {
+      await pumpApp(tester, location: Routes.settingsCategories);
+      await settle(tester);
+      expect(find.text(Strings.categoriesNone), findsOneWidget);
+    });
+  });
 
-    await tester.tap(find.bySemanticsLabel(Strings.editCategoryLabel('Pecs')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.hideCategory));
-    await tester.pumpAndSettle();
-    expect(find.text('Pecs'), findsNothing);
-    expect(find.text(Strings.categoriesEmptyTitle), findsOneWidget);
+  group('the Categories page is gone (CAT-1)', () {
+    testWidgets('no drawer item; Hidden items lists exercises only', (
+      tester,
+    ) async {
+      await seed(tester);
+      await db(
+        tester,
+        () => r.exercises.setHidden(ids['machine']!, hidden: true),
+      );
+      await pumpApp(tester, db: r.db, location: Routes.settingsHidden);
+      await settle(tester);
+      expect(find.text(Strings.hiddenIntro), findsOneWidget);
+      expect(find.text('Ab Machine'), findsOneWidget);
+      expect(find.text('Forearm'), findsNothing);
+      expect(find.text('CATEGORIES'), findsNothing);
 
-    final router = container.read(routerProvider);
-    router.go(Routes.settingsHidden);
-    await tester.pumpAndSettle();
-    expect(find.text('Pecs'), findsOneWidget);
-    expect(find.text('1 exercise'), findsOneWidget);
-    await tester.tap(find.text(Strings.restore));
-    await tester.pumpAndSettle();
-    // The row stays, marked restored (pill and meta).
-    expect(find.text(Strings.restored), findsNWidgets(2));
-
-    router.go(Routes.categories);
-    await tester.pumpAndSettle();
-    expect(find.text('Pecs'), findsOneWidget);
-    expect(find.text('1 exercise'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(Strings.backToSettings));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
+      await tester.pumpAndSettle();
+      final drawer = find.byType(AppDrawer);
+      expect(
+        find.descendant(of: drawer, matching: find.text('Categories')),
+        findsNothing,
+      );
+      expect(AppDrawer.sectionFor('/categories'), Routes.home);
+    });
   });
 }

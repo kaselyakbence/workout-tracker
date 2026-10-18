@@ -16,6 +16,7 @@ import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/domain/backup/backup_codec.dart';
 import 'package:workoutlog/domain/backup/import_plan.dart';
+import 'package:workoutlog/features/exercises/category_filter.dart';
 import 'package:workoutlog/features/exercises/weight_unit_picker.dart';
 import 'package:workoutlog/features/history/exercise_history_tab.dart';
 import 'package:workoutlog/features/home/draft_banner_card.dart';
@@ -106,6 +107,10 @@ Future<String> _routine(AppDatabase db, String name) async => (await (db.select(
 Finder _card(String text) =>
     find.ancestor(of: find.text(text), matching: find.byType(AppCard)).first;
 
+/// The tap target around [text] (buttons drawn without their own fill).
+Finder _inkWell(String text) =>
+    find.ancestor(of: find.text(text), matching: find.byType(InkWell)).first;
+
 Finder _material(String text) =>
     find.ancestor(of: find.text(text), matching: find.byType(Material)).first;
 
@@ -137,7 +142,8 @@ void main() {
     _at(tester, switchRow.first, top: 554.8, height: 64);
     expect(tester.getSize(find.byType(AppSwitch)), const Size(56, 44));
     _at(tester, find.text('DATA'), top: 773.8);
-    _at(tester, cards.at(3), top: 798.2, height: 123);
+    // Sprint 3 (CAT-5): the Categories row joins the DATA card (60 + 1).
+    _at(tester, cards.at(3), top: 798.2, height: 184);
   });
 
   // Sprint 2 (S8): routines, from the RoutineRun/Detail/Edit markup.
@@ -272,12 +278,73 @@ void main() {
     expect(timer.top - prev.bottom, closeTo(8 + 1 + 8, 0.5));
   });
 
+  // Sprint 3 (CAT-2): the filter pill replaces the chip row; 12 under the
+  // search field, 6 + 6 above the first card.
+  Finder pill(String label) => find.ancestor(
+    of: find.text(label),
+    matching: find.byType(CategoryFilterPill),
+  );
+
   testWidgets('Exercises (3)', (tester) async {
     await _open(tester, SampleProfile.base, (_) async => Routes.exercises);
-    _at(tester, _material(Strings.filterAll), top: 130, height: 44);
-    _at(tester, find.byType(AppCard).at(0), top: 186, height: 72);
-    _at(tester, find.byType(AppCard).at(1), top: 268, height: 72);
+    _at(tester, pill(Strings.categoryFilterAll), top: 128, height: 44);
+    // Natural width (inline-flex): 16 + 1 before the text.
+    final box = tester.getRect(pill(Strings.categoryFilterAll));
+    expect(box.left, 20);
+    expect(
+      tester.getRect(find.text(Strings.categoryFilterAll)).left - box.left,
+      closeTo(17, 0.5),
+    );
+    _at(tester, find.byType(AppCard).at(0), top: 184, height: 72);
+    _at(tester, find.byType(AppCard).at(1), top: 266, height: 72);
     _at(tester, find.byType(FloatingActionButton), top: 756, height: 60);
+  });
+
+  testWidgets('Category filter sheet (49) and Exercises filtered (48)', (
+    tester,
+  ) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.exercises);
+    await tester.tap(pill(Strings.categoryFilterAll));
+    await tester.pumpAndSettle();
+    final sheet = tester.getRect(find.byType(AppBottomSheet));
+    Finder inSheet(String text) => find.descendant(
+      of: find.byType(AppBottomSheet),
+      matching: find.text(text),
+    );
+    Rect row(String name) => tester.getRect(
+      find.ancestor(of: inSheet(name), matching: find.byType(Container)).first,
+    );
+    final title = tester.getRect(find.text(Strings.categoryFilterTitle));
+    // Border 1, padding 14, handle 4, 16 under it; 8 under the title.
+    expect(title.top - sheet.top, closeTo(35, 0.5));
+    final all = row(Strings.allExercises);
+    expect(all.top - title.bottom, closeTo(8, 0.5));
+    expect(all.height, closeTo(55, 0.5));
+    expect(row('Abs').top, closeTo(all.bottom, 0.5));
+    expect(row('Triceps').top - all.top, closeTo(8 * 55, 0.5));
+    expect(sheet.bottom - row('Triceps').bottom, closeTo(24, 0.5));
+    expect(find.text('29'), findsOneWidget);
+    // Radio 24 at the row's left, the name 14 to its right.
+    expect(tester.getRect(inSheet('Abs')).left - all.left, closeTo(38, 0.5));
+
+    await tester.tap(inSheet('Chest'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppBottomSheet), findsNothing);
+    _at(tester, pill('Chest'), top: 128, height: 44);
+    expect(
+      [
+        for (final e in tester.widgetList<Text>(
+          find.descendant(
+            of: find.byType(AppCard),
+            matching: find.byWidgetPredicate(
+              (w) => w is Text && w.style?.fontSize == 16,
+            ),
+          ),
+        ))
+          e.data,
+      ],
+      ['Bench Press', 'Cable Fly', 'Dips', 'Incline Press', 'Pec Deck'],
+    );
   });
 
   testWidgets('Drawer (2)', (tester) async {
@@ -286,19 +353,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(AppDrawer)).width, 304);
     _at(tester, _material(Strings.navHome), top: 96, height: 52);
-    // Sprint 2: Routines is enabled and second (no "LATER" group).
+    // Sprint 2: Routines is enabled and second (no "LATER" group). Sprint
+    // 3: Categories is gone (CAT-1); Cardio joins before Routines in T8.
     _at(tester, _material(Strings.navRoutines), top: 208, height: 52);
-    _at(tester, _material(Strings.navTools), top: 320, height: 52);
+    _at(tester, _material(Strings.navTools), top: 264, height: 52);
+    expect(find.text('Categories'), findsNothing);
     _at(tester, _material(Strings.navSettings), top: 768, height: 52);
   });
 
-  testWidgets('Categories (5)', (tester) async {
-    await _open(tester, SampleProfile.base, (_) async => Routes.categories);
-    Finder tile(String name) => find
-        .ancestor(of: find.text(name), matching: find.byType(Container))
-        .last;
-    _at(tester, tile('Abs'), top: 72, height: 112);
-    _at(tester, tile('Biceps'), top: 196, height: 112);
+  testWidgets('Settings: Categories (52)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.base,
+      (_) async => Routes.settingsCategories,
+    );
+    final intro = tester.getRect(find.text(Strings.categoriesIntro));
+    expect(intro.top, closeTo(64, 0.5));
+    final card = tester.getRect(find.byType(AppCard));
+    expect(card.top - intro.bottom, closeTo(14, 0.5));
+    expect(card.left, 20);
+    expect(card.width, 350);
+    // 8 rows: 64, then 64 + a hairline each; 2 for the card border.
+    expect(card.height, closeTo(8 * 64 + 7 + 2, 0.5));
+    expect(find.byType(AppSwitch), findsNWidgets(8));
+    expect(tester.getSize(find.byType(AppSwitch).first), const Size(56, 44));
+    expect(find.text('6 exercises'), findsOneWidget); // Back
   });
 
   testWidgets('Hidden items (28)', (tester) async {
@@ -306,11 +385,13 @@ void main() {
     Finder row(String name) => find
         .ancestor(of: find.text(name), matching: find.byType(Container))
         .last;
-    _at(tester, find.text(Strings.hiddenIntro), top: 64, height: 42);
-    _at(tester, find.text('EXERCISES'), top: 130);
-    _at(tester, row('Decline Pushup'), top: 154.4, height: 72);
-    _at(tester, find.text('CATEGORIES'), top: 332);
-    _at(tester, row('Forearm'), top: 356.4, height: 72);
+    // Sprint 3 (CAT-5): exercises only; the intro grows to three lines.
+    final intro = tester.getRect(find.text(Strings.hiddenIntro));
+    expect(intro.top, closeTo(64, 0.5));
+    final label = tester.getRect(find.text('EXERCISES'));
+    expect(label.top - intro.bottom, closeTo(24, 0.5));
+    expect(tester.getRect(row('Decline Pushup')).height, closeTo(72, 0.5));
+    expect(find.text('CATEGORIES'), findsNothing);
   });
 
   testWidgets('Log (7)', (tester) async {
@@ -422,6 +503,7 @@ void main() {
           .first,
     );
     final category = at(find.text(Strings.fieldCategoryOptional));
+    final rename = at(_inkWell(Strings.rename));
     expect(unitLabel.top - typeNote.bottom, closeTo(18, 0.5));
     expect(picker.top - unitLabel.bottom, closeTo(6, 0.5));
     expect(picker.height, closeTo(54, 0.5));
@@ -429,17 +511,82 @@ void main() {
     expect(restLabel.top - unitNote.bottom, closeTo(18, 0.5));
     expect(restCard.top - restLabel.bottom, closeTo(6, 0.5));
     expect(restCard.height, closeTo(124, 0.5));
-    expect(category.top - restCard.bottom, closeTo(18, 0.5));
+    // Sprint 3 (wireframe 26): the label row is the 44-high Rename target,
+    // 14 below; the label is centred in it; chips overlap it by 2.
+    expect(rename.top - restCard.bottom, closeTo(14, 0.5));
+    expect(rename.height, closeTo(44, 0.5));
+    expect(rename.right, closeTo(378, 0.5));
+    expect(category.center.dy, closeTo(rename.center.dy, 0.5));
+    final none = at(_material(Strings.none));
+    expect(none.top - rename.bottom, closeTo(-2, 0.5));
     expect(find.text('02:00'), findsOneWidget);
     expect(find.text(Strings.useDefaultRestTime), findsOneWidget);
     expect(find.byType(BottomActionBar), findsOneWidget);
   });
 
-  testWidgets('Edit category sheet (27)', (tester) async {
-    await _open(tester, SampleProfile.base, (_) async => Routes.categories);
-    await tester.tap(find.bySemanticsLabel(Strings.editCategoryLabel('Chest')));
+  testWidgets('New category (50) and Rename category (51) dialogs', (
+    tester,
+  ) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.exercises);
+    await tester.tap(find.byTooltip(Strings.addExercise));
     await tester.pumpAndSettle();
-    _at(tester, find.byType(AppBottomSheet), top: 844 - 418.6, height: 418.6);
+    // New exercise (4, sprint 3): the 44-high label row 4 under the unit
+    // hint, chips 2 into it.
+    final hint = tester.getRect(find.text(Strings.newExerciseUnitHint));
+    final rename = tester.getRect(_inkWell(Strings.rename));
+    expect(rename.top - hint.bottom, closeTo(4, 0.5));
+    expect(
+      tester.getRect(_material(Strings.none)).top - rename.bottom,
+      closeTo(-2, 0.5),
+    );
+    await tester.tap(find.text(Strings.newChip));
+    await tester.pumpAndSettle();
+    Rect dialog() => tester.getRect(
+      find
+          .descendant(of: find.byType(Dialog), matching: find.byType(Material))
+          .first,
+    );
+    expect(dialog().left, 20);
+    expect(dialog().width, 350);
+    var title = tester.getRect(find.text(Strings.newCategory));
+    // Border 1 + padding 20; the Name label 16 under the title.
+    expect(title.top - dialog().top, closeTo(21, 0.5));
+    final field = tester.getRect(find.byType(TextField).last);
+    expect(field.height, closeTo(52, 0.5));
+    expect(find.text(Strings.categoryNamePlaceholder), findsOneWidget);
+    expect(
+      tester
+              .getRect(
+                find
+                    .ancestor(
+                      of: find.descendant(
+                        of: find.byType(Dialog),
+                        matching: find.text(Strings.save),
+                      ),
+                      matching: find.byType(Material),
+                    )
+                    .first,
+              )
+              .top -
+          field.bottom,
+      closeTo(18, 0.5),
+    );
+    await tester.tap(find.text(Strings.cancel).last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(Strings.rename));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.bySemanticsLabel(Strings.renameCategoryLabel('Chest')),
+    );
+    await tester.pumpAndSettle();
+    title = tester.getRect(find.text(Strings.renameCategory));
+    final message = tester.getRect(find.text(Strings.categoryUsage(5)));
+    expect(message.top - title.bottom, closeTo(4, 0.5));
+    expect(
+      tester.getRect(find.text(Strings.fieldName).last).top - message.bottom,
+      closeTo(16, 0.5),
+    );
   });
 
   testWidgets('Empty state (16)', (tester) async {

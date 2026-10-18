@@ -84,7 +84,7 @@ void main() {
     for (final (name, route, tab)
         in <(String, String Function(Map<String, String>), String?)>[
           ('Exercises', (ids) => Routes.exercises, null),
-          ('Categories', (ids) => Routes.categories, null),
+          ('Settings: Categories', (ids) => Routes.settingsCategories, null),
           ('Settings', (ids) => Routes.settings, null),
           ('Hidden items', (ids) => Routes.settingsHidden, null),
           ('Log', (ids) => Routes.exercise(ids['bench']!), null),

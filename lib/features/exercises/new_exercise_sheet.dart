@@ -120,9 +120,8 @@ class _NewExerciseBodyState extends ConsumerState<_NewExerciseBody> {
         ),
         const SizedBox(height: 6),
         Text(Strings.newExerciseUnitHint, style: text.hint),
-        const SizedBox(height: AppSpace.lg),
-        Text(Strings.fieldCategoryOptional, style: text.fieldLabel),
-        const SizedBox(height: 6),
+        // Wireframe 4 (sprint 3): the label row starts 4 under the hint.
+        const SizedBox(height: AppSpace.xxs),
         CategoryPicker(
           selectedId: _categoryId,
           onChanged: (id) => setState(() => _categoryId = id),

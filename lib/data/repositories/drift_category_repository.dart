@@ -37,11 +37,11 @@ final class DriftCategoryRepository implements CategoryRepository {
       _watchWithCounts(hidden: false);
 
   @override
-  Stream<List<CategoryWithCount>> watchHiddenWithCounts() =>
-      _watchWithCounts(hidden: true);
+  Stream<List<CategoryWithCount>> watchAllWithCounts() => _watchWithCounts();
 
-  /// Categories with their count of visible exercises (EX-13).
-  Stream<List<CategoryWithCount>> _watchWithCounts({required bool hidden}) {
+  /// Categories (all, or only those with [hidden]) with their count of
+  /// visible exercises.
+  Stream<List<CategoryWithCount>> _watchWithCounts({bool? hidden}) {
     final count = _db.exercises.id.count(
       filter: _db.exercises.hidden.equals(false),
     );
@@ -54,7 +54,9 @@ final class DriftCategoryRepository implements CategoryRepository {
             ),
           ])
           ..addColumns([count])
-          ..where(_t.hidden.equals(hidden))
+          ..where(
+            hidden == null ? const Constant(true) : _t.hidden.equals(hidden),
+          )
           ..groupBy([_t.id])
           ..orderBy([OrderingTerm.asc(_t.nameKey)]);
     return _db.watchTables([_t, _db.exercises], () async {

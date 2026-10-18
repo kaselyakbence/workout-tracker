@@ -15,15 +15,16 @@ abstract interface class CategoryRepository {
   /// Visible categories, alphabetical (EX-9 chips, pickers).
   Stream<List<Category>> watchVisible();
 
-  /// Visible categories with their visible-exercise counts (EX-13).
+  /// Visible categories with their visible-exercise counts (the Rename
+  /// category dialog, CAT-4).
   Stream<List<CategoryWithCount>> watchVisibleWithCounts();
 
   /// Hidden categories, alphabetical (SET-7).
   Stream<List<Category>> watchHidden();
 
-  /// Hidden categories with the number of (visible) exercises that still
-  /// reference them (Hidden items: "2 exercises").
-  Stream<List<CategoryWithCount>> watchHiddenWithCounts();
+  /// Every category, shown and hidden, alphabetical, with the number of
+  /// visible exercises that reference it (Settings > Categories, CAT-5).
+  Stream<List<CategoryWithCount>> watchAllWithCounts();
 
   Future<Category?> byId(String id);
 

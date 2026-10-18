@@ -15,15 +15,12 @@ final _hiddenExercisesProvider =
       (ref) => ref.watch(exerciseRepositoryProvider).watchHiddenSummaries(),
     );
 
-final _hiddenCategoriesProvider =
-    StreamProvider.autoDispose<List<CategoryWithCount>>(
-      (ref) => ref.watch(categoryRepositoryProvider).watchHiddenWithCounts(),
-    );
-
 /// One row on the Hidden items screen.
 typedef _HiddenRow = ({String id, String name, String meta});
 
-/// Hidden items (wireframe 28, PRODUCT_SPEC SET-7, EX-6, EX-11).
+/// Hidden items (wireframe 28, PRODUCT_SPEC SET-7, EX-6): hidden
+/// exercises only since sprint 3 (categories are shown or hidden in
+/// Settings > Categories, CAT-5).
 ///
 /// A restored row stays in place with a muted "Restored" pill until the
 /// screen is left, as in the wireframe, so the list doesn't jump.
@@ -38,7 +35,6 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
   /// Rows seen while this screen is open, in first-seen order, so restored
   /// items keep their place after leaving the hidden lists.
   final _exercises = <String, _HiddenRow>{};
-  final _categories = <String, _HiddenRow>{};
   final _restored = <String>{};
 
   void _merge(Map<String, _HiddenRow> into, List<_HiddenRow> rows) {
@@ -52,16 +48,10 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
     await ref.read(exerciseRepositoryProvider).setHidden(id, hidden: false);
   }
 
-  Future<void> _restoreCategory(String id) async {
-    setState(() => _restored.add(id));
-    await ref.read(categoryRepositoryProvider).setHidden(id, hidden: false);
-  }
-
   @override
   Widget build(BuildContext context) {
     final dates = ref.watch(dateFormatterProvider);
     final exercises = ref.watch(_hiddenExercisesProvider).value;
-    final categories = ref.watch(_hiddenCategoriesProvider).value;
     if (exercises != null) {
       _merge(_exercises, [
         for (final s in exercises)
@@ -76,18 +66,8 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
           ),
       ]);
     }
-    if (categories != null) {
-      _merge(_categories, [
-        for (final c in categories)
-          (
-            id: c.category.id,
-            name: c.category.name,
-            meta: Strings.exerciseCount(c.exerciseCount),
-          ),
-      ]);
-    }
     final text = context.text;
-    final loaded = exercises != null && categories != null;
+    final loaded = exercises != null;
 
     return AppScaffold(
       title: Strings.titleHiddenItems,
@@ -124,14 +104,6 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
                         _exercises.values.toList(),
                         Strings.hiddenNoExercises,
                         _restoreExercise,
-                      ),
-                      const SliverToBoxAdapter(
-                        child: SectionLabel(Strings.hiddenCategories, top: 24),
-                      ),
-                      _section(
-                        _categories.values.toList(),
-                        Strings.hiddenNoCategories,
-                        _restoreCategory,
                       ),
                     ],
                   ),

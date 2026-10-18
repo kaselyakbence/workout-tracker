@@ -187,6 +187,16 @@ class SettingsScreen extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                   child: divider(),
                 ),
+                // Sprint 3 (wireframe 13, CAT-5): between Import / Export
+                // and Hidden items, as drawn.
+                _LinkRow(
+                  label: Strings.titleCategories,
+                  onTap: () => context.push(Routes.settingsCategories),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+                  child: divider(),
+                ),
                 _LinkRow(
                   label: Strings.titleHiddenItems,
                   onTap: () => context.push(Routes.settingsHidden),

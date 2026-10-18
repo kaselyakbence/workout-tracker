@@ -207,7 +207,7 @@ Sprint 3 additions (items 14 to 24, from the owner's phone testing 2026-10-16 to
 - Where: Categories page, Exercises (category chips), New exercise
 - What: the Categories page only lists categories and adds new ones, so it is overkill as a menu item. On Exercises, choosing the last of 8 categories needs a lot of horizontal scrolling. Idea (owner): remove the page; a single filter button with a sheet for choosing; creating a category stays in New exercise; renaming moves into New exercise; hiding moves into Settings. Renaming and hiding are rare.
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-10-18, phase T3): the Categories page and its drawer item are gone. Exercises has one filter pill with a sheet (every category reachable in two taps, no horizontal scrolling); "+ New" and a Rename mode are in New and Edit exercise; Settings > Categories shows or hides each category. Hidden items lists exercises only.
 - Spec impact: CAT-1 to CAT-6 (SPEC_CHANGES A10); wireframes 3, 4, 26, 28, 48 to 52; the Categories page, its empty state and the Edit category sheet are removed.
 
 ## 24. Cardio should be its own menu point

@@ -45,19 +45,13 @@ abstract final class AppIcons {
     grid: 20,
     strokeWidth: 1.8,
   );
+
+  /// The category filter pill's chevron (wireframe 3, sprint 3).
+  static const chevronDown = AppIconData(['M6 9l6 6 6-6'], strokeWidth: 2.2);
   static const plus = AppIconData(['M12 5v14M5 12h14'], strokeWidth: 2.2);
   static const minus = AppIconData(['M5 12h14'], strokeWidth: 2.2);
   static const barbell = AppIconData(['M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10']);
   static const home = AppIconData(['M4 11l8-7 8 7M6 10v10h12V10']);
-  static const grid = AppIconData(
-    [],
-    rects: [
-      (4, 4, 7, 7, 2),
-      (13, 4, 7, 7, 2),
-      (4, 13, 7, 7, 2),
-      (13, 13, 7, 7, 2),
-    ],
-  );
   static const tools = AppIconData([
     'M14.5 6.5a4 4 0 0 0 4.8 4.8L20 12l-8 8a2.1 2.1 0 0 1-3-3l8-8z',
     'M5 5l3 3',

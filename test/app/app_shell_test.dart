@@ -38,7 +38,7 @@ void main() {
 
     for (final label in [
       Strings.navExercises,
-      Strings.navCategories,
+      Strings.navRoutines,
       Strings.navTools,
       Strings.navSettings,
       Strings.navHome,
@@ -126,13 +126,13 @@ void main() {
       Routes.exercises: Strings.navExercises,
       Routes.exercise('x'): Strings.titleExercise,
       Routes.editExercise('x'): Strings.titleEditExercise,
-      Routes.categories: Strings.navCategories,
       Routes.tools: Strings.navTools,
       Routes.toolsHistory: Strings.titleHistory,
       Routes.toolsCalendar: Strings.titleCalendar,
       Routes.toolsWeight: Strings.titleWeight,
       Routes.settings: Strings.navSettings,
       Routes.settingsHidden: Strings.titleHiddenItems,
+      Routes.settingsCategories: Strings.titleCategories,
       Routes.editEntry('x'): Strings.titleEditSession,
     };
     for (final MapEntry(key: path, value: title) in cases.entries) {

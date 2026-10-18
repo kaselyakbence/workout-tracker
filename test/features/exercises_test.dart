@@ -9,6 +9,7 @@ import 'package:workoutlog/data/providers.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/validation/names.dart';
 
+import '../helpers/categories.dart';
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
@@ -73,7 +74,7 @@ void main() {
     expect(created.categoryId, chest.id);
   });
 
-  testWidgets('rows show meta and top set; search and chips filter', (
+  testWidgets('rows show meta and top set; search and the filter combine', (
     tester,
   ) async {
     final database = openTestDb();
@@ -109,10 +110,15 @@ void main() {
     expect(find.text('Batwing Row'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '');
-    await tester.tap(find.text('Abs').first);
-    await tester.pumpAndSettle();
+    await pickCategory(tester, 'Abs');
     expect(find.text('Ab Machine'), findsOneWidget);
     expect(find.text('Batwing Row'), findsNothing);
+
+    // Search AND category (EX-9').
+    await tester.enterText(find.byType(TextField), 'row');
+    await tester.pumpAndSettle();
+    expect(find.text('Batwing Row'), findsNothing);
+    expect(find.text(Strings.exercisesNoMatch), findsOneWidget);
   });
 
   testWidgets('edit exercise renames, keeps type locked, hides with confirm', (
@@ -153,13 +159,16 @@ void main() {
     expect((await db(tester, () => exercises.byId(x.id)))!.hidden, isTrue);
   });
 
-  testWidgets('with no categories the All chip sits at the left edge', (
+  testWidgets('with no categories the pill sits at the left edge', (
     tester,
   ) async {
     final r = TestRepos.over(openTestDb(), FakeClock(DateTime(2026, 10, 12)));
     await db(tester, () => r.exercises.create(name: 'Squat'));
     await pumpApp(tester, db: r.db, location: Routes.exercises);
     await settle(tester);
-    expect(tester.getTopLeft(find.text(Strings.filterAll)).dx, lessThan(60));
+    expect(
+      tester.getTopLeft(find.text(Strings.categoryFilterAll)).dx,
+      lessThan(60),
+    );
   });
 }

@@ -66,11 +66,12 @@ class PillChip extends StatelessWidget {
         t.accent,
         FontWeight.w700,
       ),
+      // Sprint 3 markup (wireframes 4, 26): unselected w500.
       (PillChipVariant.picker, false) => (
         Colors.transparent,
         t.text,
         t.lineStrong,
-        FontWeight.w400,
+        FontWeight.w500,
       ),
       (PillChipVariant.metric, true) => (
         t.accent,

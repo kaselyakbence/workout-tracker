@@ -124,26 +124,51 @@ void main() {
     });
 
     testWidgets(
-      'categories, edit sheet, new dialog ($th)',
+      'category filter, rename mode and dialogs ($th)',
       skip: skip != null,
       (tester) async {
         await _open(
           tester,
           SampleProfile.base,
           theme,
-          (_) async => Routes.categories,
+          (_) async => Routes.exercises,
         );
-        await _shot(tester, '05-categories-$th');
-        await tester.tap(
-          find.bySemanticsLabel(Strings.editCategoryLabel('Abs')),
+        final pill = find.bySemanticsLabel(
+          Strings.categoryFilterLabel(Strings.categoryFilterAll),
         );
-        await _shot(tester, '27-editcategory-$th');
-        await tester.tap(find.text(Strings.cancel));
+        await tester.tap(pill);
+        await _shot(tester, '49-categoryfilter-$th');
+        await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
+        await _shot(tester, '48-exercises-chest-$th');
+        await tester.tap(find.byTooltip(Strings.addExercise));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(Strings.newCategory));
-        await _shot(tester, '05b-newcategory-$th');
+        await tester.tap(find.text(Strings.newChip));
+        await _shot(tester, '50-newcategory-$th');
+        await tester.tap(find.text(Strings.cancel).last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(Strings.rename));
+        await _shot(tester, '04b-newexercise-rename-$th');
+        await tester.tap(
+          find.bySemanticsLabel(Strings.renameCategoryLabel('Chest')),
+        );
+        await _shot(tester, '51-renamecategory-$th');
       },
     );
+
+    testWidgets('settings categories ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (_) async => Routes.settingsCategories,
+      );
+      await _shot(tester, '52-settingscategories-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.showCategory('Chest')));
+      await settle(tester);
+      await _shot(tester, '52b-settingscategories-chest-off-$th');
+    });
 
     testWidgets('settings ($th)', skip: skip != null, (tester) async {
       await _open(
@@ -188,9 +213,7 @@ void main() {
       await _shot(tester, '26b-hidedialog-$th');
     });
 
-    testWidgets('empty exercises and categories ($th)', skip: skip != null, (
-      tester,
-    ) async {
+    testWidgets('empty exercises ($th)', skip: skip != null, (tester) async {
       await _open(
         tester,
         SampleProfile.empty,
@@ -198,10 +221,6 @@ void main() {
         (_) async => Routes.exercises,
       );
       await _shot(tester, '16-exercises-empty-$th');
-      await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.navCategories).last);
-      await _shot(tester, '17-categories-empty-$th');
     });
 
     testWidgets('log ($th)', skip: skip != null, (tester) async {

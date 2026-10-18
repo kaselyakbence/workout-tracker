@@ -24,7 +24,6 @@ abstract final class Strings {
   // Navigation
   static const navHome = 'Home';
   static const navExercises = 'Exercises';
-  static const navCategories = 'Categories';
   static const navTools = 'Tools';
   static const navRoutines = 'Routines';
   static const navSettings = 'Settings';
@@ -252,25 +251,34 @@ abstract final class Strings {
       'under Hidden items.';
   static const hide = 'Hide';
 
-  // Categories (5, 17), New category dialog, Edit category (27)
+  // Categories (sprint 3, CAT-1 to CAT-5): filter sheet (49), New and
+  // Rename category dialogs (50, 51), Settings > Categories (52)
   static String exerciseCount(int n) => n == 1 ? '1 exercise' : '$n exercises';
-  static String editCategoryLabel(String name) => 'Edit $name';
   static const newCategory = 'New category';
-  static const categoriesFootnote =
-      'Hiding a category keeps its exercises; they show as “No '
-      'category”. Restore it in Settings under Hidden items.';
-  static const categoriesEmptyTitle = 'No categories yet';
-  static const categoriesEmptyBody =
-      'Categories are optional. They let you filter your exercises, for '
-      'example by muscle group.';
-  static const editCategory = 'Edit category';
-  static String categoryUsage(int n) => n == 1
-      ? '1 exercise uses this category.'
-      : '$n exercises use this category.';
-  static const hideCategory = 'Hide category';
-  static const hideCategoryNote =
-      'Its exercises keep working and show as “No category”. You '
-      'can restore it in Settings under Hidden items.';
+  static const categoryNamePlaceholder = 'e.g. Shoulders';
+  static const renameCategory = 'Rename category';
+  static String renameCategoryLabel(String name) => 'Rename $name';
+  static String categoryUsage(int n) => switch (n) {
+    0 => 'No exercises use this category yet.',
+    1 => '1 exercise uses this category. It keeps it under the new name.',
+    _ => '$n exercises use this category. They keep it under the new name.',
+  };
+  static const rename = 'Rename';
+  static const categoryRenameHint = 'Tap a category to rename it.';
+  static const categoryFilterTitle = 'Category';
+  static const categoryFilterAll = 'Category: All';
+  static const allExercises = 'All exercises';
+  static String categoryFilterLabel(String pill) => 'Filter by category: $pill';
+  static const titleCategories = 'Categories';
+  static const categoriesIntro =
+      'Hidden categories disappear from the filter and from the pickers. '
+      'Their exercises keep working and keep their history. Create and '
+      'rename categories when you add or edit an exercise.';
+  static const categoriesNone =
+      'No categories yet. Create one when you add or edit an exercise.';
+  static String categoryMeta(int n, {required bool hidden}) =>
+      hidden ? '${exerciseCount(n)} · hidden' : exerciseCount(n);
+  static String showCategory(String name) => 'Show $name';
 
   // Exercise detail and Log (7, 18)
   static const tabLog = 'Log';
@@ -556,12 +564,10 @@ abstract final class Strings {
 
   // Hidden items (28)
   static const hiddenIntro =
-      "Hidden items don't show up in lists or pickers. Their history is "
-      'kept.';
+      "Hidden exercises don't show up in lists or pickers. Their history is "
+      'kept. Hide or show categories in Settings under Categories.';
   static const hiddenExercises = 'Exercises';
-  static const hiddenCategories = 'Categories';
   static const hiddenNoExercises = 'No hidden exercises.';
-  static const hiddenNoCategories = 'No hidden categories.';
   static String lastLogged(String date) => 'last logged $date';
   static const backToSettings = 'Back to settings';
 

@@ -303,7 +303,7 @@ class _Seeder {
     );
     await exercises.setHidden(_ids['Decline Pushup']!, hidden: true);
     await exercises.setHidden(_ids['Triceps Arm Extension']!, hidden: true);
-    await categories.setHidden(_ids['Forearm']!, hidden: true);
+    // Sprint 3 appendix: Forearm is no longer hidden (all 8 shown).
 
     if (profile == SampleProfile.graph) {
       for (final (m, d, w) in const [

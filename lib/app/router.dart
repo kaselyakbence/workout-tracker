@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/time.dart';
-import '../features/categories/categories_screen.dart';
 import '../features/exercises/edit_exercise_screen.dart';
 import '../features/exercises/exercise_detail_screen.dart';
 import '../features/exercises/exercises_screen.dart';
@@ -13,6 +12,7 @@ import '../features/routines/routine_screen.dart';
 import '../features/routines/routines_screen.dart';
 import '../features/routines/run_screen.dart';
 import '../features/settings/hidden_items_screen.dart';
+import '../features/settings/settings_categories_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/tools/calendar/calendar_screen.dart';
 import '../features/tools/history_all/history_all_screen.dart';
@@ -88,7 +88,6 @@ final appRoutes = <RouteBase>[
           ),
         ],
       ),
-      GoRoute(path: 'categories', builder: (_, _) => const CategoriesScreen()),
       GoRoute(
         path: 'tools',
         builder: (_, _) => const ToolsScreen(),
@@ -119,6 +118,10 @@ final appRoutes = <RouteBase>[
         builder: (_, _) => const SettingsScreen(),
         routes: [
           GoRoute(path: 'hidden', builder: (_, _) => const HiddenItemsScreen()),
+          GoRoute(
+            path: 'categories',
+            builder: (_, _) => const SettingsCategoriesScreen(),
+          ),
         ],
       ),
       GoRoute(

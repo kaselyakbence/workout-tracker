@@ -158,7 +158,7 @@ void main() {
     });
 
     for (final (name, String location) in [
-      ('Categories', Routes.categories),
+      ('Settings: Categories', Routes.settingsCategories),
       ('Settings', Routes.settings),
       ('Hidden items', Routes.settingsHidden),
       ('Tools', Routes.tools),

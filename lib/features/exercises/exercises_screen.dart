@@ -19,18 +19,21 @@ import '../../shared/widgets/app_fab.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/empty_state.dart';
-import '../../shared/widgets/pill_chip.dart';
+import 'category_filter.dart';
 import 'new_exercise_sheet.dart';
 
 final _summariesProvider = StreamProvider.autoDispose<List<ExerciseSummary>>(
   (ref) => ref.watch(exerciseRepositoryProvider).watchSummaries(),
 );
 
-final _chipCategoriesProvider = StreamProvider.autoDispose<List<Category>>(
+final _filterCategoriesProvider = StreamProvider.autoDispose<List<Category>>(
   (ref) => ref.watch(categoryRepositoryProvider).watchVisible(),
 );
 
-/// Exercises list (wireframes 3 and 16, PRODUCT_SPEC EX-8, EX-9).
+/// Exercises list (wireframes 3, 16 and 48, PRODUCT_SPEC EX-8, EX-9').
+///
+/// The category filter lives in this state, so it starts at All each time
+/// the screen is opened (CAT-2).
 class ExercisesScreen extends ConsumerStatefulWidget {
   const ExercisesScreen({super.key});
 
@@ -52,11 +55,9 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
   Widget build(BuildContext context) {
     final summaries = ref.watch(_summariesProvider);
     final categories =
-        ref.watch(_chipCategoriesProvider).value ?? const <Category>[];
+        ref.watch(_filterCategoriesProvider).value ?? const <Category>[];
     // A selected category that was hidden meanwhile falls back to "All".
-    final categoryId = categories.any((c) => c.id == _categoryId)
-        ? _categoryId
-        : null;
+    final categoryId = activeCategoryFilter(_categoryId, categories);
     final isEmpty = summaries.value?.isEmpty ?? false;
 
     return AppScaffold(
@@ -96,10 +97,32 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                 onChanged: (_) => setState(() {}),
               ),
             ),
-            _CategoryChips(
-              categories: categories,
-              selectedId: categoryId,
-              onChanged: (id) => setState(() => _categoryId = id),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.screen,
+                AppSpace.md,
+                AppSpace.screen,
+                6,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: CategoryFilterPill(
+                  selectedName: [
+                    for (final c in categories)
+                      if (c.id == categoryId) c.name,
+                  ].firstOrNull,
+                  onPressed: () async {
+                    final picked = await showCategoryFilterSheet(
+                      context,
+                      options: categoryFilterOptions(value, categories),
+                      selectedId: categoryId,
+                    );
+                    if (picked != null && mounted) {
+                      setState(() => _categoryId = picked.id);
+                    }
+                  },
+                ),
+              ),
             ),
             Expanded(
               child: _ExerciseList(
@@ -115,54 +138,6 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         AsyncError(:final error) => Center(child: Text('$error')),
         _ => const SizedBox.shrink(),
       },
-    );
-  }
-}
-
-class _CategoryChips extends StatelessWidget {
-  const _CategoryChips({
-    required this.categories,
-    required this.selectedId,
-    required this.onChanged,
-  });
-
-  final List<Category> categories;
-  final String? selectedId;
-  final ValueChanged<String?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    // Left-aligned even when the chips are narrower than the screen (only
-    // "All", with no categories yet).
-    return Align(alignment: Alignment.centerLeft, child: _scroller());
-  }
-
-  Widget _scroller() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.screen,
-        14,
-        AppSpace.screen,
-        6,
-      ),
-      child: Row(
-        children: [
-          PillChip(
-            label: Strings.filterAll,
-            selected: selectedId == null,
-            onPressed: () => onChanged(null),
-          ),
-          for (final c in categories) ...[
-            const SizedBox(width: AppSpace.xs),
-            PillChip(
-              label: c.name,
-              selected: c.id == selectedId,
-              onPressed: () => onChanged(c.id),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }
