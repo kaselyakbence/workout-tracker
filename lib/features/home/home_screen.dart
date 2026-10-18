@@ -6,7 +6,6 @@ import '../../app/app_scaffold.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/services/draft_expiry.dart';
-import '../../app/services/share_service.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/relative_time.dart';
@@ -19,7 +18,6 @@ import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/confirm_dialog.dart';
-import '../../shared/widgets/icon_square_button.dart';
 import '../../shared/widgets/set_row.dart';
 import '../exercises/new_exercise_sheet.dart';
 import '../tools/import_export/show_import_export.dart';
@@ -29,8 +27,8 @@ import 'routine_run_card.dart';
 import 'unfinished_sheet.dart';
 
 /// Home (wireframes 1 and 15, PRODUCT_SPEC HOME-1 to HOME-9): the draft
-/// banner, the latest workout with its stats and details, share and the
-/// "+" button; or the first-run variant when nothing is finished yet.
+/// banner, the latest workout with its stats and details (no share
+/// button, HOME-5 removed; no "+" button, HOME-6); or the first-run variant when nothing is finished yet.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -68,14 +66,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return AppScaffold(
       title: Strings.navHome,
-      actions: [
-        if (summary != null)
-          IconSquareButton(
-            icon: AppIcons.share,
-            semanticLabel: Strings.shareSummary,
-            onPressed: () => _share(summary),
-          ),
-      ],
       body: !loaded
           ? const SizedBox.shrink()
           : summary == null
@@ -86,17 +76,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             )
           : _Summary(summary: summary, banner: banner, onBanner: _openDraft),
     );
-  }
-
-  Future<void> _share(HomeSummary summary) {
-    final text = homeShareText(
-      summary,
-      numbers: ref.read(numberFormatterProvider),
-      dates: ref.read(dateFormatterProvider),
-      unit: ref.read(currentSettingsProvider).weightUnit,
-      force24h: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
-    return ref.read(shareServiceProvider).shareText(text);
   }
 
   /// The Unfinished sheet and its actions (DRAFT-6).

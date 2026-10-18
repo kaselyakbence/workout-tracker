@@ -11,7 +11,6 @@ import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
 
 import '../helpers/fake_clock.dart';
-import '../helpers/fake_share.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
 import 'history_test.dart' show finished;
@@ -25,7 +24,6 @@ import 'log_test.dart' show stopTimer;
 typedef Env = ({
   TestRepos r,
   ProviderContainer container,
-  FakeShareService share,
   String bench,
   String squat,
   String entry,
@@ -60,19 +58,16 @@ Future<Env> open(WidgetTester tester, String Function(Env e) route) async {
     );
     return (bench: bench.id, squat: squat.id, entry: entry);
   }))!;
-  final share = FakeShareService();
   late Env env;
   final container = await pumpApp(
     tester,
     db: r.db,
     clock: clock,
-    share: share,
     location: '/',
   );
   env = (
     r: r,
     container: container,
-    share: share,
     bench: ids.bench,
     squat: ids.squat,
     entry: ids.entry,
@@ -106,18 +101,6 @@ void main() {
       // 14 × 40 kg + 5 × 100 lb = 560 kg + 500 lb = 1,734.6 lb.
       expect(find.text('1,735'), findsOneWidget);
       expect(find.text(Strings.lifted(WeightUnit.lb)), findsOneWidget);
-    });
-
-    testWidgets('Home share text: lines per exercise, total in Settings', (
-      tester,
-    ) async {
-      final env = await open(tester, (_) => Routes.home);
-      await tester.tap(find.bySemanticsLabel(Strings.shareSummary));
-      await settle(tester);
-      final text = env.share.shared.single;
-      expect(text, contains('Bench Press (12:00): 8 × 40, 6 × 40 kg'));
-      expect(text, contains('Squat (12:30): 5 × 100 lb'));
-      expect(text, contains('1,735 lb lifted'));
     });
 
     testWidgets('Unfinished sheet: the draft in its exercise\'s unit', (

@@ -5,9 +5,9 @@ import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/shared/widgets/icon_square_button.dart';
 
 import '../helpers/fake_clock.dart';
-import '../helpers/fake_share.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
 import 'history_test.dart' show finished, lb;
@@ -60,7 +60,10 @@ Future<EntryDetail> seedDraft(
   return d;
 }
 
-typedef Env = ({TestRepos r, FakeClock clock, FakeShareService share});
+/// Any share control (HOME-5 was removed in sprint 3).
+final _share = RegExp('share', caseSensitive: false);
+
+typedef Env = ({TestRepos r, FakeClock clock});
 
 Future<Env> openHome(
   WidgetTester tester,
@@ -69,20 +72,13 @@ Future<Env> openHome(
   useTallView(tester);
   final clock = FakeClock(DateTime(2026, 10, 12, 17));
   final r = TestRepos.over(openTestDb(), clock);
-  final share = FakeShareService();
   await tester.runAsync(() async {
     await r.settings.setWeightUnit(WeightUnit.lb);
     await seed(r);
   });
-  await pumpApp(
-    tester,
-    db: r.db,
-    clock: clock,
-    share: share,
-    location: Routes.home,
-  );
+  await pumpApp(tester, db: r.db, clock: clock, location: Routes.home);
   await settle(tester);
-  return (r: r, clock: clock, share: share);
+  return (r: r, clock: clock);
 }
 
 void main() {
@@ -97,7 +93,7 @@ void main() {
       for (final step in Strings.howItWorksSteps) {
         expect(find.text(step.title), findsOneWidget);
       }
-      expect(find.bySemanticsLabel(Strings.shareSummary), findsNothing);
+      expect(find.bySemanticsLabel(_share), findsNothing);
       expect(find.byType(FloatingActionButton), findsNothing);
       await tester.tap(find.text(Strings.addFirstExercise));
       await tester.pumpAndSettle();
@@ -146,19 +142,19 @@ void main() {
       expect(find.text('12 reps × 125 lb'), findsNWidgets(3));
     });
 
-    testWidgets('share sends the plain-text summary (HOME-5)', (tester) async {
-      final env = await openHome(tester, seedSampleWorkout);
-      await tester.tap(find.bySemanticsLabel(Strings.shareSummary));
-      await tester.pump();
-      expect(env.share.shared, hasLength(1));
+    testWidgets('no share button (HOME-5 removed, N14)', (tester) async {
+      await openHome(tester, seedSampleWorkout);
+      expect(find.text(Strings.youLastWorkedOut), findsOneWidget);
+      expect(find.bySemanticsLabel(_share), findsNothing);
+      // The app bar holds only the menu button and the title.
+      final bar = find
+          .ancestor(of: find.text(Strings.navHome), matching: find.byType(Row))
+          .first;
       expect(
-        env.share.shared.single,
-        startsWith(
-          'Workout · Mon, 12 Oct 2026\n'
-          '3 exercises · 15 sets · 140 reps · 9,304 lb lifted\n\n'
-          'Landmine 180 (10:22): 6 × 0, 6 × 0, 8 × 0, 8 × 0, 8 × 11 lb\n',
-        ),
+        find.descendant(of: bar, matching: find.byType(IconSquareButton)),
+        findsOneWidget,
       );
+      expect(find.bySemanticsLabel(Strings.a11yOpenMenu), findsOneWidget);
     });
 
     testWidgets('Home has no + button (HOME-6 removed, N1)', (tester) async {

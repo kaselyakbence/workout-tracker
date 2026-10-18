@@ -188,8 +188,9 @@ Future<void> finishWorkout(
 
 enum _Finish { update, keep }
 
-/// The Finish workout dialog (wireframe 34): stacked buttons, the update
-/// one only when something was done (a routine needs an exercise).
+/// The Finish workout dialog (wireframe 34, ROUT-9'): "keep" is the
+/// primary button, "update" the outlined one below it, shown only when
+/// something was done (a routine needs an exercise).
 class FinishWorkoutDialog extends StatelessWidget {
   const FinishWorkoutDialog({
     super.key,
@@ -206,17 +207,17 @@ class FinishWorkoutDialog extends StatelessWidget {
       title: Strings.finishWorkoutTitle,
       message: message,
       actions: [
-        if (canUpdate)
-          AppButton.primary(
-            label: Strings.finishAndUpdate,
-            compact: true,
-            onPressed: () => Navigator.of(context).pop(_Finish.update),
-          ),
-        AppButton.secondary(
+        AppButton.primary(
           label: Strings.finishKeep,
           compact: true,
           onPressed: () => Navigator.of(context).pop(_Finish.keep),
         ),
+        if (canUpdate)
+          AppButton.secondary(
+            label: Strings.finishAndUpdate,
+            compact: true,
+            onPressed: () => Navigator.of(context).pop(_Finish.update),
+          ),
       ],
       textAction: (
         label: Strings.keepTraining,

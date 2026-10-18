@@ -98,10 +98,6 @@ abstract final class AppIcons {
     filled: true,
   );
   static const search = AppIconData(['M16 16l4 4'], circles: [(11, 11, 6.5)]);
-  static const share = AppIconData(
-    ['M8.3 10.8l7.4-3.6M8.3 13.2l7.4 3.6'],
-    circles: [(6, 12, 2.6), (18, 6, 2.6), (18, 18, 2.6)],
-  );
   static const calendar = AppIconData(
     ['M4 10h16M9 3v4M15 3v4'],
     rects: [(4, 5, 16, 15, 3)],

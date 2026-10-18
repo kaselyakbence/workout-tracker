@@ -6,6 +6,7 @@ import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/shared/widgets/app_button.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -506,6 +507,24 @@ void main() {
       expect(await active(tester, env), isNull);
     });
 
+    testWidgets("keep is the primary button, on top (ROUT-9', N18)", (
+      tester,
+    ) async {
+      await differing(tester);
+      await tester.tap(find.text(Strings.finishWorkout));
+      await settle(tester);
+      AppButton button(String label) => tester.widget<AppButton>(
+        find.ancestor(of: find.text(label), matching: find.byType(AppButton)),
+      );
+      expect(button(Strings.finishKeep).kind, AppButtonKind.primary);
+      expect(button(Strings.finishAndUpdate).kind, AppButtonKind.secondary);
+      final keep = tester.getRect(find.text(Strings.finishKeep));
+      final update = tester.getRect(find.text(Strings.finishAndUpdate));
+      final training = tester.getRect(find.text(Strings.keepTraining));
+      expect(keep.top, lessThan(update.top));
+      expect(update.top, lessThan(training.top));
+    });
+
     testWidgets('nothing done: no update offered', (tester) async {
       await open(
         tester,
@@ -516,6 +535,17 @@ void main() {
       await settle(tester);
       expect(find.text(Strings.finishKeep), findsOneWidget);
       expect(find.text(Strings.finishAndUpdate), findsNothing);
+      expect(
+        tester
+            .widget<AppButton>(
+              find.ancestor(
+                of: find.text(Strings.finishKeep),
+                matching: find.byType(AppButton),
+              ),
+            )
+            .kind,
+        AppButtonKind.primary,
+      );
     });
   });
 

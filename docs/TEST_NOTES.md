@@ -129,7 +129,7 @@ Sprint 3 additions (items 14 to 24, from the owner's phone testing 2026-10-16 to
 - Where: Home, app bar
 - What: delete the share icon; realistically it won't be used.
 - How bad: cosmetic
-- Status: open
+- Status: fixed (2026-10-18, phase T1): Home's app bar has only the menu button and the title; the share button, the share text and `ShareService` are removed (`share_plus` stays for the export fallback).
 - Spec impact: HOME-5 removed (SPEC_CHANGES A1).
 
 ## 15. The Log screen is cluttered vertically: move date and time into a modal
@@ -167,7 +167,7 @@ Sprint 3 additions (items 14 to 24, from the owner's phone testing 2026-10-16 to
 - Where: Routine run, Finish workout dialog (shown after skipping an exercise)
 - What: "Finish and update routine" looked like the primary button and "Finish, keep routine as it was" the secondary one. It should be the other way around.
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-10-18, phase T1): "Finish, keep routine as it was" is the filled primary button on top, "Finish and update routine" the outlined one below, then "Keep training" (ROUT-9'). When nothing was done, keep is the only button and is primary.
 - Spec impact: ROUT-9' (SPEC_CHANGES A5); wireframe 34.
 
 ## 19. Switch the weight unit while adding a set

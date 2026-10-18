@@ -6,7 +6,6 @@ import 'package:workoutlog/app/providers.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/services/alert_sound.dart';
 import 'package:workoutlog/app/services/backup_files.dart';
-import 'package:workoutlog/app/services/share_service.dart';
 import 'package:workoutlog/app/services/timer_notifications.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/data/database/app_database.dart';
@@ -15,7 +14,6 @@ import 'package:workoutlog/data/providers.dart';
 import 'fake_alert_sound.dart';
 import 'fake_backup_files.dart';
 import 'fake_clock.dart';
-import 'fake_share.dart';
 import 'fake_timer_notifier.dart';
 import 'test_db.dart';
 
@@ -27,7 +25,6 @@ Future<ProviderContainer> pumpApp(
   AppDatabase? db,
   String? location,
   FakeAlertSound? sound,
-  FakeShareService? share,
   FakeBackupFiles? files,
   FakeTimerNotifier? notifier,
   String locale = 'en_GB',
@@ -51,7 +48,6 @@ Future<ProviderContainer> pumpApp(
       appLocaleProvider.overrideWithValue(locale),
       if (zone != null) timeZoneRulesProvider.overrideWithValue(zone),
       alertSoundProvider.overrideWithValue(sound ?? FakeAlertSound()),
-      shareServiceProvider.overrideWithValue(share ?? FakeShareService()),
       backupFilesProvider.overrideWithValue(files ?? FakeBackupFiles()),
       // Backup work runs inline (isolates don't finish in fake async)
       // unless a test passes the real runner (see import_export_test).

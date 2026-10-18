@@ -49,7 +49,7 @@ Precedence when sources disagree: behaviour comes from `PRODUCT_SPEC.md`; visual
 | Database | `drift` on SQLite (`drift_flutter`, `drift_dev`, `build_runner`) |
 | IDs | `uuid` (v4, stored as text) |
 | Formatting / i18n | `intl` (device locale; strings in English only for the MVP but kept in one place) |
-| Files | `file_picker` (import, and "save as" on export), `share_plus` (Home share, export fallback) |
+| Files | `file_picker` (import, and "save as" on export), `share_plus` (export fallback only; Home share removed in sprint 3, HOME-5) |
 | Sound / notifications | `audioplayers` (or `just_audio`) + `flutter_local_notifications` |
 | Charts | Custom `CustomPainter` (the wireframe's "lollipop" chart). Do not add a chart library unless a spike shows it is needed. |
 | Icons | One outline icon set with ~2px strokes. Lucide matches the wireframes best. |
@@ -115,7 +115,7 @@ aapt2 dump permissions build/app/outputs/flutter-apk/app-release.apk   # must no
 - **Min-heights with borders:** markup rows without `box-sizing: border-box` (content-box) add their border to `min-height` (stacked set row: 32 + 1). `Container` constraints include the border, so add `AppSize.border`.
 - **Semantics in cards:** an icon button inside a merged card must be its own node (`IconSquareButton` uses `container: true`), or its label covers the whole card.
 - **Entry date/time pickers:** use `pickEntryDate` / `pickEntryTime` (`lib/shared/entry_time_pickers.dart`); they keep the wall-clock time, apply zone rules and block future times (TIME-4/5, D22).
-- **Sharing:** go through `shareServiceProvider` (`lib/app/services/share_service.dart`); `pumpApp(share: FakeShareService())` records shared text in tests.
+- **Sharing:** Home's share button and the share text are gone (HOME-5 removed, T1), with `ShareService` and `FakeShareService`. `share_plus` is used only by the export fallback in `backup_files.dart`.
 - **Draft expiry:** call `purgeExpiredDrafts(ref)` (`lib/app/services/draft_expiry.dart`); it reads the retention setting from the store. `DraftExpiryWatcher` at the app root already covers launch and resume.
 - **Import / Export entry points:** call `showImportExport(context)` (`lib/features/tools/import_export/show_import_export.dart`); Phase 7 replaces its body with the real modal.
 - **Finders and lazy lists:** items built in a list's cache area count as offstage; use `find.text(x, skipOffstage: false)` for them. `tester.pageBack()` doesn't find our custom back button; tap `find.bySemanticsLabel(...)` instead.

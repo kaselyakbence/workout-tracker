@@ -42,7 +42,6 @@ abstract final class Strings {
   static const a11yOpenMenu = 'Open menu';
   static const a11yBack = 'Back';
   static const a11yClose = 'Close';
-  static const a11yShare = 'Share';
   static const a11yEdit = 'Edit';
 
   // Common actions
@@ -304,7 +303,6 @@ abstract final class Strings {
   static String timeChip(String time) => 'Time, $time';
 
   // Home (1, 15) and the Unfinished sheet (14)
-  static const shareSummary = 'Share summary';
   static const logAnExercise = 'Log an exercise';
   static const youLastWorkedOut = 'YOU LAST WORKED OUT';
   static const details = 'DETAILS';
@@ -312,11 +310,6 @@ abstract final class Strings {
   static String tileSets(int n) => n == 1 ? 'set' : 'sets';
   static String tileReps(int n) => n == 1 ? 'rep' : 'reps';
   static String lifted(WeightUnit unit) => '${unitLabel(unit)} lifted';
-  static String statExercises(int n, String value) =>
-      '$value ${tileExercises(n)}';
-  static String statSets(int n, String value) => '$value ${tileSets(n)}';
-  static String statReps(int n, String value) => '$value ${tileReps(n)}';
-  static String shareTitle(String date) => 'Workout · $date';
   static const homeEmptyTitle = 'No workouts yet';
   static const homeEmptyBody =
       'Log your first exercise and your latest workout will show up here.';
