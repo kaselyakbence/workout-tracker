@@ -5,6 +5,9 @@ import '../core/time.dart';
 abstract final class Routes {
   static const home = '/';
   static const exercises = '/exercises';
+
+  /// The Cardio area (sprint 3, CARDIO-1).
+  static const cardio = '/cardio';
   static const tools = '/tools';
   static const toolsHistory = '/tools/history';
   static const toolsCalendar = '/tools/calendar';
@@ -24,6 +27,11 @@ abstract final class Routes {
   /// An exercise opened from a routine or its run: the Log screen shows
   /// the previous/next strip and Finish follows the run (ROUT-5, ROUT-15).
   static String exerciseInRun(String id) => '/exercises/$id?run=1';
+
+  /// A cardio activity (29) and its edit screen (30). Opened from a run,
+  /// a cardio activity uses [exerciseInRun] like any exercise.
+  static String cardioActivity(String id) => '/cardio/$id';
+  static String editCardio(String id) => '/cardio/$id/edit';
   static String routine(String id) => '/routines/$id';
   static String editRoutine(String id) => '/routines/$id/edit';
   static String editExercise(String id) => '/exercises/$id/edit';

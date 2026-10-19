@@ -243,5 +243,18 @@ void main() {
       expect(RunRules.canDiscard(r, {'bench'}, {}), isFalse);
       expect(RunRules.completes(r, {'bench'}), isTrue);
     });
+
+    test('a cardio draft (no sets) is in progress: no Discard (T8)', () {
+      final r = run([item(1, 'bench'), item(2, 'stairs')]);
+      expect(
+        RunRules.canDiscard(r, {}, {}, draftDurations: {'stairs': 60}),
+        isFalse,
+      );
+      // A cardio draft of an exercise outside the run does not count.
+      expect(
+        RunRules.canDiscard(r, {}, {}, draftDurations: {'other': 60}),
+        isTrue,
+      );
+    });
   });
 }

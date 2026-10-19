@@ -23,9 +23,9 @@ import '../tools/import_export/show_import_export.dart';
 
 /// Settings (wireframe 13, PRODUCT_SPEC section 13). Every control writes
 /// through the settings repository and applies immediately.
-/// The "Distance and speed" row (CARD-4). Off until cardio is built
-/// (D45); turn on together with cardio.
-const showDistanceSetting = false;
+/// The "Distance and speed" row (CARDIO-14): visible again since cardio
+/// is built (sprint 3, T8).
+const showDistanceSetting = true;
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -69,9 +69,7 @@ class SettingsScreen extends ConsumerWidget {
           _ControlCard(
             title: Strings.settingsWeight,
             hint: Strings.settingsWeightHint,
-            // Sprint 2 (wireframe 13): the distance unit for cardio
-            // (CARD-4). Hidden until cardio arrives (next sprint, D45);
-            // the stored setting is kept.
+            // Wireframe 13: the distance unit for cardio (CARDIO-14).
             more: [
               if (showDistanceSetting)
                 (

@@ -1,6 +1,8 @@
 import '../domain/body_metrics.dart';
+import '../domain/cardio.dart';
 import '../domain/draft_policy.dart';
 import '../domain/metrics.dart';
+import '../domain/models/models.dart';
 import '../domain/validation/names.dart';
 import '../domain/validation/number_input.dart';
 import 'relative_time.dart';
@@ -24,6 +26,7 @@ abstract final class Strings {
   // Navigation
   static const navHome = 'Home';
   static const navExercises = 'Exercises';
+  static const navCardio = 'Cardio';
   static const navTools = 'Tools';
   static const navRoutines = 'Routines';
   static const navSettings = 'Settings';
@@ -669,6 +672,108 @@ abstract final class Strings {
     NumberInputError.tooManyDecimals => 'Use at most 2 decimals.',
     NumberInputError.tooSmall => 'Value is too small.',
     NumberInputError.tooLarge => 'Value is too large.',
+  };
+
+  // Cardio (sprint 3, 29, 30, 44 to 47, CARDIO-1 to CARDIO-15)
+  static const cardioEmptyTitle = 'No cardio yet';
+  static const cardioEmptyBody =
+      'Add the machines or activities you do, such as a treadmill or a '
+      'rowing machine, and choose what to log for each.';
+  static const addCardioActivity = 'Add cardio activity';
+  static const noSessionsYet = 'No sessions yet';
+  static const lastSession = 'last session';
+  static const newCardioActivity = 'New cardio activity';
+  static const cardioNamePlaceholder = 'e.g. Treadmill';
+  static const fieldsToLog = 'Fields to log';
+  static const fieldDuration = 'Duration';
+  static const durationAlwaysLogged = 'Duration, always logged';
+  static const addCustomField = '+ Custom field';
+  static const newCardioFieldsHint =
+      'Duration is always logged. Pick what this machine or activity shows, '
+      'or add your own field.';
+  static const editCardioFieldsHint =
+      'Turning a field off hides it. Values you already saved are kept.';
+  static const titleEditCardio = 'Edit cardio activity';
+  static const editCardio = 'Edit cardio activity';
+  static const backToCardio = 'Back to cardio';
+  static const hideActivity = 'Hide activity';
+  static const hideActivityBody =
+      'It disappears from your cardio list and pickers. Its history stays in '
+      'History, Calendar and Home. You can bring it back in Settings under '
+      'Hidden items.';
+  static String editCustomField(String name) => 'Edit custom field $name';
+  static const customFieldTitle = 'Custom field';
+  static const customFieldNamePlaceholder = 'e.g. Floors';
+  static const fieldUnitOptional = 'Unit (optional)';
+  static const customUnitPlaceholderCardio = 'e.g. floors';
+  static const customUnitHint =
+      'Shown next to the value. The app does not convert custom units.';
+  static const fieldStep = 'Step of the plus and minus buttons';
+  static const customStepHint =
+      'Values are numbers. You can also type them directly.';
+  static const hideField = 'Hide field';
+  static const showField = 'Show field';
+  static const hideFieldHint =
+      'A hidden field disappears from the Log screen. Values you saved with '
+      'it are kept in History.';
+  static const removeField = 'Remove field';
+  static String unitTooLong(int max) => 'Use at most $max characters.';
+  static const fieldNameTaken =
+      'This activity already has a field with this '
+      'name.';
+  static String decreaseField(String name) => 'Decrease $name';
+  static String increaseField(String name) => 'Increase $name';
+  static const decreaseDuration = 'Decrease duration by one minute';
+  static const increaseDuration = 'Increase duration by one minute';
+  static const durationTypeHint = 'mm:ss, h:mm:ss or minutes';
+  static const fieldValueClearHint = 'Leave empty for no value.';
+  static const durationNeeded = 'Set a duration of at least 1 second.';
+  static String cardioDraftTitle(String activity, String duration) =>
+      '$activity · $duration';
+  static String cardioDraftBannerBody(DraftExpiry expiry, int others) =>
+      'expires in ${expiresIn(expiry)}'
+      '${others > 0 ? ' · +$others more' : ''}';
+  static const unfinishedCardio = 'UNFINISHED CARDIO';
+  static String discardCardioDraftBody(String activity) =>
+      "This deletes $activity's unfinished session. This can't be undone.";
+  static String deleteCardioSessionBody(String activity, String date) =>
+      "This permanently removes $activity from $date. This can't be undone.";
+  static String inProgressDuration(String duration) =>
+      'In progress · $duration';
+  static String lastDuration(String duration) => 'last $duration';
+  static const cardioTag = 'Cardio';
+  static const pickCardio = 'Cardio';
+  static const pickExercises = 'Exercises';
+  static const hiddenNoItems = 'No hidden exercises or cardio activities.';
+  static String cardioChartLabel(String metric, int points) =>
+      '$metric chart, ${points == 1 ? '1 session' : '$points sessions'}';
+  static const cardioNoDataBody =
+      'Nothing logged in this date range. Finish this activity to see your '
+      'progress here.';
+  static const cardioHistoryEmptyBody =
+      'Finished sessions for this activity will appear here, newest first.';
+  static const logASession = 'Log a session';
+  static String durationMinutes(String n) => '$n min';
+
+  /// A preset field's name (CARDIO-3).
+  static String cardioPreset(CardioPreset p) => switch (p) {
+    CardioPreset.distance => 'Distance',
+    CardioPreset.speed => 'Speed',
+    CardioPreset.incline => 'Incline',
+    CardioPreset.level => 'Level',
+    CardioPreset.heart => 'Heart rate',
+    CardioPreset.calories => 'Calories',
+  };
+
+  /// A preset's display unit (CARDIO-3, CARDIO-14).
+  static String cardioUnit(CardioUnit u) => switch (u) {
+    CardioUnit.km => 'km',
+    CardioUnit.mi => 'mi',
+    CardioUnit.kmh => 'km/h',
+    CardioUnit.mph => 'mph',
+    CardioUnit.percent => '%',
+    CardioUnit.bpm => 'bpm',
+    CardioUnit.kcal => 'kcal',
   };
 
   // Placeholders (removed as each phase lands)

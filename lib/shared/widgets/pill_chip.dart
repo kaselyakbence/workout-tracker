@@ -32,12 +32,17 @@ class PillChip extends StatelessWidget {
     required this.onPressed,
     this.selected = false,
     this.variant = PillChipVariant.filter,
+    this.padding,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool selected;
   final PillChipVariant variant;
+
+  /// Horizontal padding inside the outline, when the markup differs from
+  /// the variant's (the cardio field chips use 14, wireframes 30, 47).
+  final double? padding;
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +114,8 @@ class PillChip extends StatelessWidget {
         ? 0.0
         : AppSize.border;
     final horizontal =
-        (variant == PillChipVariant.filter ? 18.0 : 16.0) + outline;
+        (padding ?? (variant == PillChipVariant.filter ? 18.0 : 16.0)) +
+        outline;
 
     Widget pill = Material(
       color: fill,

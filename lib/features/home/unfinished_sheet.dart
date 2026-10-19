@@ -7,10 +7,12 @@ import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 import '../../core/time.dart';
 import '../../data/providers.dart';
+import '../../domain/cardio.dart';
 import '../../domain/exercise_settings.dart';
 import '../../domain/home_summary.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
 import '../../shared/widgets/app_button.dart';
+import '../../shared/widgets/cardio_rows.dart';
 import '../../shared/widgets/set_row.dart';
 
 /// What the user chose in the Unfinished sheet (DRAFT-6).
@@ -22,9 +24,18 @@ Future<UnfinishedAction?> showUnfinishedSheet(
   DraftBanner banner,
 ) => showAppBottomSheet<UnfinishedAction>(
   context: context,
-  eyebrow: Strings.unfinishedExercise,
+  eyebrow: banner.draft.cardio == null
+      ? Strings.unfinishedExercise
+      : Strings.unfinishedCardio,
   largeTitle: true,
-  title: banner.draft.exercise.name,
+  // CARDIO-7: `{activity} · {duration}` for a cardio draft.
+  title: switch (banner.draft.cardio) {
+    null => banner.draft.exercise.name,
+    final c => Strings.cardioDraftTitle(
+      banner.draft.exercise.name,
+      CardioDuration.format(c.durationSeconds),
+    ),
+  },
   titleGap: AppSpace.xxs,
   builder: (_) => _UnfinishedBody(banner: banner),
 );
@@ -65,12 +76,22 @@ class _UnfinishedBody extends ConsumerWidget {
           style: text.secondary,
         ),
         const SizedBox(height: 14),
-        for (var i = 0; i < sets.length; i++)
-          StackedSetRow(
-            number: i + 1,
-            text: numbers.set(sets[i].reps, sets[i].weightKg, unit),
+        if (banner.draft.cardio case final cardio?)
+          // The values as label/value rows; the duration is in the title.
+          CardioSessionRows(
+            data: cardio,
+            fields: banner.draft.cardioFields,
+            withEmpty: false,
+            withDuration: false,
             minHeight: 40,
-          ),
+          )
+        else
+          for (var i = 0; i < sets.length; i++)
+            StackedSetRow(
+              number: i + 1,
+              text: numbers.set(sets[i].reps, sets[i].weightKg, unit),
+              minHeight: 40,
+            ),
         const SizedBox(height: AppSpace.md),
         Container(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),

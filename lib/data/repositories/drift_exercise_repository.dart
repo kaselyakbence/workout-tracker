@@ -118,6 +118,77 @@ final class DriftExerciseRepository implements ExerciseRepository {
   }
 
   @override
+  Stream<List<ExerciseSummary>> watchCardioSummaries({required bool hidden}) =>
+      _db.watchTables([
+        _t,
+        _db.entries,
+      ], () => _loadCardioSummaries(hidden: hidden));
+
+  /// CARDIO-2 in two queries: the activities with their latest finished
+  /// entry id (an index seek each), then those entries.
+  Future<List<ExerciseSummary>> _loadCardioSummaries({
+    required bool hidden,
+  }) async {
+    final rows = await _db
+        .customSelect(
+          '''
+          SELECT x.id AS exercise_id,
+            (SELECT e.id FROM entries e
+              WHERE e.exercise_id = x.id AND e.status = 'finished'
+              ORDER BY e.performed_at DESC, e.id DESC LIMIT 1) AS entry_id
+          FROM exercises x WHERE x.hidden = ? AND x.type = 'cardio'
+          ''',
+          variables: [Variable.withBool(hidden)],
+          readsFrom: {_t, _db.entries},
+        )
+        .get();
+    final ids = [for (final r in rows) r.read<String>('exercise_id')];
+    final exercises = await selectInChunks(
+      ids,
+      (chunk) => (_db.select(_t)..where((x) => x.id.isIn(chunk))).get(),
+    );
+    final entryIdByExercise = {
+      for (final r in rows)
+        if (r.readNullable<String>('entry_id') != null)
+          r.read<String>('exercise_id'): r.read<String>('entry_id'),
+    };
+    final entryIds = entryIdByExercise.values.toList();
+    final entries = {
+      for (final e in await selectInChunks(
+        entryIds,
+        (chunk) =>
+            (_db.select(_db.entries)..where((e) => e.id.isIn(chunk))).get(),
+      ))
+        e.id: e,
+    };
+    final summaries = [
+      for (final x in exercises)
+        if (entries[entryIdByExercise[x.id]] case final entry?)
+          ExerciseSummary(
+            exercise: x.toModel(),
+            category: null,
+            lastCompleted: ZonedInstant(
+              entry.performedAt,
+              entry.utcOffsetMinutes,
+            ),
+            topSet: null,
+            lastDurationSeconds: entry.durationSeconds,
+          )
+        else
+          ExerciseSummary(
+            exercise: x.toModel(),
+            category: null,
+            lastCompleted: null,
+            topSet: null,
+          ),
+    ];
+    summaries.sort(
+      hidden ? ExerciseOrder.byName : ExerciseOrder.byLastCompleted,
+    );
+    return summaries;
+  }
+
+  @override
   Stream<List<Exercise>> watchHidden() {
     final q = _db.select(_t)
       ..where((x) => x.hidden.equals(true))

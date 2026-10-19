@@ -92,6 +92,11 @@ class DriftRunRepository implements RunRepository {
                 ..orderBy([(x) => OrderingTerm.asc(x.position)]))
               .get();
     final exerciseOf = {for (final l in latest.values) l.id: l.exerciseId};
+    // A done cardio activity shows its latest session's duration (T8).
+    final doneDurations = {
+      for (final l in latest.values)
+        if (l.durationSeconds != null) l.exerciseId: l.durationSeconds!,
+    };
     final doneSets = <String, List<SetData>>{};
     for (final r in setRows) {
       (doneSets[exerciseOf[r.entryId]!] ??= []).add(
@@ -110,6 +115,15 @@ class DriftRunRepository implements RunRepository {
               )
               ..groupBy([e.exerciseId]))
             .get();
+    // Cardio drafts have no sets (CARDIO-7): read their duration instead.
+    final cardioDrafts =
+        await (_db.select(e)..where(
+              (x) =>
+                  x.exerciseId.isIn(ids) &
+                  x.status.equalsValue(EntryStatus.draft) &
+                  x.durationSeconds.isNotNull(),
+            ))
+            .get();
     return ActiveRun(
       run: run,
       routineName: routineName,
@@ -119,6 +133,10 @@ class DriftRunRepository implements RunRepository {
       },
       lastFinishedAtMillis: last,
       doneSets: doneSets,
+      draftDurations: {
+        for (final d in cardioDrafts) d.exerciseId: d.durationSeconds!,
+      },
+      doneDurations: doneDurations,
     );
   }
 
@@ -307,7 +325,12 @@ class DriftRunRepository implements RunRepository {
   Future<bool> discard() => _db.transaction(() async {
     final current = await active();
     if (current == null ||
-        !RunRules.canDiscard(current.run, current.done, current.draftSets)) {
+        !RunRules.canDiscard(
+          current.run,
+          current.done,
+          current.draftSets,
+          draftDurations: current.draftDurations,
+        )) {
       return false;
     }
     await (_db.delete(_runs)..where((r) => r.id.equals(current.run.id))).go();

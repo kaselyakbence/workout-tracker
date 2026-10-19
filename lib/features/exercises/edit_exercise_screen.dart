@@ -21,6 +21,7 @@ import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/confirm_dialog.dart';
 import '../../shared/widgets/inline_stepper.dart';
 import '../../shared/widgets/segmented_tabs.dart';
+import '../cardio/edit_cardio_screen.dart';
 import 'category_picker.dart';
 import 'weight_unit_picker.dart';
 
@@ -39,6 +40,10 @@ class EditExerciseScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final exercise = ref.watch(_exerciseProvider(exerciseId));
     return switch (exercise) {
+      // A cardio activity has its own edit screen (CARDIO-10).
+      AsyncData(value: Exercise(type: ExerciseType.cardio)) => EditCardioScreen(
+        exerciseId: exerciseId,
+      ),
       AsyncData(value: final Exercise x) => _EditExerciseForm(exercise: x),
       _ => const AppScaffold(
         title: Strings.titleEditExercise,

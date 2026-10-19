@@ -294,6 +294,7 @@ final class ExerciseSummary {
     required this.category,
     required this.lastCompleted,
     required this.topSet,
+    this.lastDurationSeconds,
   });
 
   final Exercise exercise;
@@ -307,6 +308,10 @@ final class ExerciseSummary {
 
   /// Top set of the most recent finished entry.
   final SetData? topSet;
+
+  /// A cardio activity's last finished session duration (CARDIO-2, the
+  /// Cardio list's "last session"); `null` for strength or never logged.
+  final int? lastDurationSeconds;
 }
 
 /// Extra body measurement kinds (BODY-3), with their stored names.
@@ -457,6 +462,8 @@ final class ActiveRun {
     required this.draftSets,
     required this.lastFinishedAtMillis,
     this.doneSets = const {},
+    this.draftDurations = const {},
+    this.doneDurations = const {},
   });
 
   final RoutineRun run;
@@ -477,6 +484,14 @@ final class ActiveRun {
   /// For each done exercise, the sets of its latest entry finished since
   /// the start ("5 sets · top 8 × 88 lb").
   final Map<String, List<SetData>> doneSets;
+
+  /// Exercise id to duration, for the run's cardio activities with a
+  /// draft (sprint 3, T8: a cardio draft has no sets).
+  final Map<String, int> draftDurations;
+
+  /// For each done cardio activity, the duration of its latest session
+  /// finished since the start.
+  final Map<String, int> doneDurations;
 }
 
 /// The stored record of a finished routine run with at least one exercise

@@ -135,6 +135,9 @@ void main() {
       );
       expect(find.bySemanticsLabel('3. Dips, 1 session'), findsOneWidget);
       // Categories leave out entries without one (Dips).
+      // Below the screen at large text: scroll it into view first.
+      await tester.ensureVisible(find.bySemanticsLabel(Strings.rankCategories));
+      await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel(Strings.rankCategories));
       await settle(tester);
       expect(find.bySemanticsLabel('1. Abs, 2 sessions'), findsOneWidget);

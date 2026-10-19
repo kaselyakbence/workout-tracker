@@ -151,7 +151,7 @@ Sprint 3 additions (items 14 to 24, from the owner's phone testing 2026-10-16 to
   - Tools > Weight: works exactly like an exercise page.
   - All future pages should follow the same behaviours.
 - How bad: annoying
-- Status: fixed (2026-10-18, phase T4; to be checked on the owner's phone with 3-button navigation). Main pages swipe in drawer order (Home, Exercises, Routines, Tools, Settings; Cardio joins in T8), an edge swipe opens the menu there and goes back everywhere else (the same action as the back arrow or X), Weight's tabs swipe and keep their state, History (all) moves by a week and Calendar by a month. Every route declares its page type, so future pages (Statistics, Cardio) follow the same rules.
+- Status: fixed (2026-10-18, phase T4; to be checked on the owner's phone with 3-button navigation). Main pages swipe in drawer order (Home, Exercises, Routines, Tools, Settings; Cardio joined between Exercises and Routines in T8), an edge swipe opens the menu there and goes back everywhere else (the same action as the back arrow or X), Weight's tabs swipe and keep their state, History (all) moves by a week and Calendar by a month. Every route declares its page type, so future pages (Statistics, Cardio) follow the same rules.
 - Spec impact: NAV-10 to NAV-18 (SPEC_CHANGES A3). Statistics: soft swipes shift its window by its own length.
 
 ## 17. Show that a routine was done
@@ -215,5 +215,5 @@ Sprint 3 additions (items 14 to 24, from the owner's phone testing 2026-10-16 to
 - Where: menu, Exercises, cardio design
 - What: cardio is clearly distinct from other exercises, so it should have its own menu item and not be part of Exercises. It has no categories, counts everywhere (Home, History, Calendar, Statistics, streaks) and can be part of routines.
 - How bad: n/a
-- Status: open
+- Status: fixed (2026-10-19, phase T8; the Log screen and the edge swipe to be checked on the owner's phone): Cardio has its own drawer item between Exercises and Routines and its own list (last session's time and duration). New cardio activity picks Duration plus any of the six presets and custom fields (name, unit, step). An activity's page has Log (Duration card, one card per field, notes, Finish exercise and the date/time button), History (label/value rows, Edit session) and Graph (Duration plus each field). Fields can be turned off (values kept) and on again in Edit cardio activity. Cardio never appears in Exercises; it counts on Home, in History (all), Calendar, Statistics and streaks, and can be part of a routine.
 - Spec impact: CARDIO-1 to CARDIO-15 (SPEC_CHANGES section B); wireframes 45 to 47 and 29, 30; menu and swipe order change.

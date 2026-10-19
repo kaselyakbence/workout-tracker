@@ -19,6 +19,7 @@ class StepperCard extends StatelessWidget {
     required this.valueSemanticLabel,
     this.dimmed = false,
     this.valueSize = 44,
+    this.valuePadding = const EdgeInsets.fromLTRB(0, 8, 0, 12),
     this.headerTrailing,
   });
 
@@ -34,6 +35,10 @@ class StepperCard extends StatelessWidget {
   /// Shows the value in `lineDashed` (wireframe 18: a fresh 0).
   final bool dimmed;
   final double valueSize;
+
+  /// Space around the value: 8/12 (wireframe 7); 6/10 on the cardio
+  /// field cards (wireframe 29).
+  final EdgeInsets valuePadding;
 
   /// A control at the right of the label (the Weight card's `kg | lb`
   /// switch, wireframe 7). Its 44-high row starts at the card's inner top
@@ -73,7 +78,7 @@ class StepperCard extends StatelessWidget {
             onTap: onTapValue,
             borderRadius: BorderRadius.circular(AppRadius.iconButton),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(0, 8, 0, 12),
+              padding: valuePadding,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(

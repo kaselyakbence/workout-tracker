@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show FloatingActionButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
@@ -70,7 +71,31 @@ void main() {
       at: ZonedInstant.fromDateTime(DateTime(2026, 10, 12, 15)),
     );
     await r.runs.setSkipped(run.items[2].id, skipped: true);
+    // Sprint 3 (T8): a cardio activity with a finished session.
+    final stairs = await r.exercises.create(
+      name: 'Stairmaster',
+      type: ExerciseType.cardio,
+      cardioFields: const [
+        CardioFieldSpec.preset(CardioPreset.level),
+        CardioFieldSpec.preset(CardioPreset.calories),
+        CardioFieldSpec.custom(name: 'Floors', unit: 'floors', step: 1),
+      ],
+    );
+    final level = (await r.cardioFields.fields(stairs.id)).first;
+    final cardio = await r.entries.saveCardioDraft(
+      exerciseId: stairs.id,
+      data: CardioData(durationSeconds: 1500, values: {level.id: 8}),
+      performedAt: ZonedInstant.fromDateTime(DateTime(2026, 10, 11, 18)),
+    );
+    await r.entries.finishDraft(cardio.entry.id);
+    final bike = await r.exercises.create(
+      name: 'Bike',
+      type: ExerciseType.cardio,
+    );
+    await r.exercises.setHidden(bike.id, hidden: true);
     return {
+      'cardio': stairs.id,
+      'cardioEntry': cardio.entry.id,
       'routine': routine.id,
       'body': body.id,
       'bench': bench.id,
@@ -137,6 +162,32 @@ void main() {
             (ids) => Routes.home,
             Strings.draftBannerTitle('Bench Press'),
           ),
+          ('Cardio', (ids) => Routes.cardio, null),
+          (
+            'Cardio activity',
+            (ids) => Routes.cardioActivity(ids['cardio']!),
+            null,
+          ),
+          (
+            'Cardio history',
+            (ids) => Routes.cardioActivity(ids['cardio']!),
+            Strings.tabHistory,
+          ),
+          (
+            'Cardio graph',
+            (ids) => Routes.cardioActivity(ids['cardio']!),
+            Strings.tabGraph,
+          ),
+          (
+            'Edit cardio activity',
+            (ids) => Routes.editCardio(ids['cardio']!),
+            null,
+          ),
+          (
+            'Edit session (cardio)',
+            (ids) => Routes.editEntry(ids['cardioEntry']!),
+            null,
+          ),
           ('Routines', (ids) => Routes.routines, null),
           ('Routine', (ids) => Routes.routine(ids['routine']!), null),
           ('Edit routine', (ids) => Routes.editRoutine(ids['routine']!), null),
@@ -196,6 +247,7 @@ void main() {
       ('Statistics empty', Routes.toolsStatistics, null),
       ('Weight history empty', Routes.toolsWeight, Strings.tabHistory),
       ('Routines empty', Routes.routines, null),
+      ('Cardio empty', Routes.cardio, null),
     ]) {
       testWidgets('$name meets tap-target, label and contrast guidelines '
           '(${theme.name})', (tester) async {
@@ -232,6 +284,37 @@ void main() {
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       await expectLater(tester, meetsGuideline(activatableButtonGuideline));
+      handle.dispose();
+    });
+  }
+
+  for (final theme in [ThemePreference.dark, ThemePreference.light]) {
+    testWidgets('New cardio activity and Custom field sheets meet tap-target, '
+        'label and contrast guidelines (${theme.name})', (tester) async {
+      final handle = tester.ensureSemantics();
+      useTallView(tester);
+      final clock = FakeClock(DateTime(2026, 10, 12, 17));
+      final r = TestRepos.over(openTestDb(), clock);
+      await tester.runAsync(() async {
+        await seed(r);
+        await r.settings.setTheme(theme);
+      });
+      await pumpApp(tester, db: r.db, clock: clock, location: Routes.cardio);
+      await settle(tester);
+      await tester.tap(find.byType(FloatingActionButton));
+      await settle(tester);
+      await tester.tap(find.text('Level'));
+      await settle(tester);
+      for (var sheet = 0; sheet < 2; sheet++) {
+        await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(activatableButtonGuideline));
+        if (sheet == 0) {
+          await tester.tap(find.text(Strings.addCustomField));
+          await settle(tester);
+        }
+      }
       handle.dispose();
     });
   }

@@ -274,13 +274,14 @@ void main() {
       expect(saved.autoStartRestTimer, isTrue);
     });
 
-    testWidgets('"Distance and speed" is hidden until cardio (D45)', (
-      tester,
-    ) async {
+    testWidgets('"Distance and speed" is shown again with cardio '
+        '(CARDIO-14, T8)', (tester) async {
       final env = await open(tester);
       await goTo(tester, env, Routes.settings);
-      expect(find.text(Strings.settingsDistance), findsNothing);
-      expect(find.text(Strings.unitMi), findsNothing);
+      expect(find.text(Strings.settingsDistance), findsOneWidget);
+      expect(find.text(Strings.settingsDistanceHint), findsOneWidget);
+      expect(find.text(Strings.unitKm), findsOneWidget);
+      expect(find.text(Strings.unitMi), findsOneWidget);
     });
   });
 }

@@ -25,6 +25,7 @@ import 'package:workoutlog/features/home/home_screen.dart';
 import 'package:workoutlog/features/tools/history_all/history_all_screen.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
+import 'package:workoutlog/shared/widgets/app_button.dart';
 import 'package:workoutlog/shared/widgets/app_card.dart';
 import 'package:workoutlog/shared/widgets/app_switch.dart';
 import 'package:workoutlog/shared/widgets/bottom_action_bar.dart';
@@ -33,6 +34,7 @@ import 'package:workoutlog/shared/widgets/date_range_chips.dart';
 import 'package:workoutlog/shared/widgets/date_time_button.dart';
 import 'package:workoutlog/shared/widgets/date_time_chips.dart';
 import 'package:workoutlog/shared/widgets/lolli_chart.dart';
+import 'package:workoutlog/shared/widgets/notes_field.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
 import 'package:workoutlog/shared/widgets/routine_line.dart';
 import 'package:workoutlog/shared/widgets/set_row.dart';
@@ -118,6 +120,7 @@ Finder _material(String text) =>
 
 void main() {
   setUpAll(_loadFonts);
+  _cardioLayout();
 
   testWidgets('Settings (13)', (tester) async {
     await _open(
@@ -130,22 +133,22 @@ void main() {
     _at(tester, find.text('APPEARANCE'), top: 74);
     _at(tester, cards.at(0), top: 98.4, height: 139.6);
     _at(tester, find.text('UNITS'), top: 258);
-    // Sprint 2 (wireframe 13): Training gains the switch row. The
-    // wireframe's "Distance and speed" row in Units is hidden until cardio
-    // arrives (D45), so Units ends after the weight control and everything
-    // below moves up by 138 (divider, gaps and row).
-    _at(tester, cards.at(1), top: 282.4, height: 158);
-    _at(tester, find.text('TRAINING'), top: 460.4);
-    _at(tester, cards.at(2), top: 484.8, height: 269);
+    // Sprint 2 (wireframe 13): Training gains the switch row. Sprint 3
+    // (T8, CARDIO-14): the "Distance and speed" row is back in Units:
+    // divider 1 + 2 × 16, title 21.9, hint 2 + 17.8 + 12, switch 52 =
+    // 138.6 more, so everything below moves down by that.
+    _at(tester, cards.at(1), top: 282.4, height: 158 + 138.6);
+    _at(tester, find.text('TRAINING'), top: 460.4 + 138.6);
+    _at(tester, cards.at(2), top: 484.8 + 138.6, height: 269);
     final switchRow = find.ancestor(
       of: find.text(Strings.settingsAutoStart),
       matching: find.byType(ConstrainedBox),
     );
-    _at(tester, switchRow.first, top: 554.8, height: 64);
+    _at(tester, switchRow.first, top: 554.8 + 138.6, height: 64);
     expect(tester.getSize(find.byType(AppSwitch)), const Size(56, 44));
-    _at(tester, find.text('DATA'), top: 773.8);
+    _at(tester, find.text('DATA'), top: 773.8 + 138.6);
     // Sprint 3 (CAT-5): the Categories row joins the DATA card (60 + 1).
-    _at(tester, cards.at(3), top: 798.2, height: 184);
+    _at(tester, cards.at(3), top: 798.2 + 138.6, height: 184);
   });
 
   // Sprint 2 (S8): routines, from the RoutineRun/Detail/Edit markup.
@@ -375,10 +378,26 @@ void main() {
     _at(tester, _material(Strings.navHome), top: 96, height: 52);
     // Padding 16 inside the 1 px right border (border-box): 304 - 17.
     expect(tester.getRect(_material(Strings.navHome)).right, 287);
-    // Sprint 2: Routines is enabled and second (no "LATER" group). Sprint
-    // 3: Categories is gone (CAT-1); Cardio joins before Routines in T8.
-    _at(tester, _material(Strings.navRoutines), top: 208, height: 52);
-    _at(tester, _material(Strings.navTools), top: 264, height: 52);
+    // Sprint 3: Categories is gone (CAT-1); Cardio sits between Exercises
+    // and Routines (CARDIO-1), each item 52 + 4 apart.
+    // (The Exercises page behind also says "Exercises": look in the drawer.)
+    _at(
+      tester,
+      find
+          .ancestor(
+            of: find.descendant(
+              of: find.byType(AppDrawer),
+              matching: find.text(Strings.navExercises),
+            ),
+            matching: find.byType(Material),
+          )
+          .first,
+      top: 152,
+      height: 52,
+    );
+    _at(tester, _material(Strings.navCardio), top: 208, height: 52);
+    _at(tester, _material(Strings.navRoutines), top: 264, height: 52);
+    _at(tester, _material(Strings.navTools), top: 320, height: 52);
     expect(find.text('Categories'), findsNothing);
     _at(tester, _material(Strings.navSettings), top: 768, height: 52);
   });
@@ -858,5 +877,145 @@ void main() {
     expect(box.height, closeTo(468.8, 1.5));
     _at(tester, find.text(Strings.previewIntro), top: box.top + 65.1);
     _at(tester, _material(Strings.import), top: box.top + 395.8, height: 52);
+  });
+}
+
+/// Sprint 3, phase T8: the Cardio area against the markup (wireframes 29,
+/// 30, 45, 47). Values in dp at 390 wide.
+void _cardioLayout() {
+  testWidgets('Cardio list (45)', (tester) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.cardio);
+    // Header 64, list padding 8; cards min-height 72, 10 apart, 20 in.
+    final first = tester.getRect(_card('Stairmaster'));
+    expect(first.top, closeTo(72, 0.5));
+    expect(first.height, closeTo(72, 0.5));
+    expect(first.left, 20);
+    expect(first.width, 350);
+    expect(tester.getRect(_card('Treadmill')).top, closeTo(72 + 72 + 10, 0.5));
+    // Padding 0 16 inside the 1 px border.
+    expect(tester.getRect(find.text('Stairmaster')).left, 20 + 16 + 1);
+    expect(tester.getRect(find.text('25:00')).right, closeTo(370 - 17, 0.5));
+    // Meta 3 below the name; caption 3 below the duration.
+    expect(
+      tester.getRect(find.text('Yesterday')).top -
+          tester.getRect(find.text('Stairmaster')).bottom,
+      closeTo(3, 0.5),
+    );
+    expect(
+      tester.getRect(find.text('last session').first).top -
+          tester.getRect(find.text('25:00')).bottom,
+      closeTo(3, 0.5),
+    );
+    // FAB 60 × 60, 20 from the right, 28 above the bottom.
+    final fab = tester.getRect(find.byType(FloatingActionButton));
+    expect(fab.size, const Size(60, 60));
+    expect(fab.right, 370);
+    expect(fab.bottom, closeTo(844 - 28, 0.5));
+  });
+
+  testWidgets('Cardio activity, Log (29)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.base,
+      (db) async => Routes.cardioActivity(await _exercise(db, 'Stairmaster')),
+    );
+    // Tabs under the 64 header; content padding 14.
+    final duration = find
+        .ancestor(of: find.text('Duration'), matching: find.byType(Container))
+        .last;
+    final card = tester.getRect(duration);
+    expect(card.top, closeTo(64 + 54 + 14, 1));
+    expect(card.left, 20);
+    expect(card.width, 350);
+    // Padding 12/14 + border; mono 38 value 2 under the label.
+    final label = tester.getRect(find.text('Duration'));
+    expect(label.top - card.top, closeTo(13, 0.5));
+    expect(label.left - card.left, closeTo(15, 0.5));
+    final value = tester.getRect(find.text('25:00'));
+    expect(value.top - label.bottom, closeTo(2, 1));
+    // Minus/plus: 52 × 48, 8 apart, at the card's inner right.
+    final plus = tester.getRect(
+      find.bySemanticsLabel(Strings.increaseDuration),
+    );
+    final minus = tester.getRect(
+      find.bySemanticsLabel(Strings.decreaseDuration),
+    );
+    expect(plus.size, const Size(52, 48));
+    expect(minus.size, const Size(52, 48));
+    expect(plus.left - minus.right, closeTo(8, 0.5));
+    expect(plus.right, closeTo(370 - 15, 0.5));
+    // Field cards: two columns of 169, 12 apart, 12 below.
+    final level = tester.getRect(find.byType(StepperCard).at(0));
+    final calories = tester.getRect(find.byType(StepperCard).at(1));
+    final floors = tester.getRect(find.byType(StepperCard).at(2));
+    expect(level.top - card.bottom, closeTo(12, 0.5));
+    expect(level.width, closeTo(169, 0.5));
+    expect(calories.left - level.right, closeTo(12, 0.5));
+    expect(floors.top - level.bottom, closeTo(12, 0.5));
+    expect(floors.left, 20);
+    // Notes 48 high, 12 below.
+    final notes = tester.getRect(find.byType(NotesField));
+    expect(notes.top - floors.bottom, closeTo(12, 0.5));
+    expect(notes.height, closeTo(48, 0.5));
+    // Bottom bar: padding 12/20 (+ border); Finish flexible, the date/time
+    // button 54 × 54, 10 apart.
+    final bar = tester.getRect(find.byType(BottomActionBar));
+    expect(bar.bottom, 844);
+    expect(bar.height, closeTo(1 + 12 + 54 + 20, 0.5));
+    final finish = tester.getRect(
+      find.widgetWithText(AppButton, Strings.finishExercise),
+    );
+    final dt = tester.getRect(find.byType(DateTimeButton));
+    expect(dt.size, const Size(54, 54));
+    expect(dt.right, 370);
+    expect(dt.left - finish.right, closeTo(10, 0.5));
+    expect(finish.left, 20);
+  });
+
+  testWidgets('Cardio activity, History (29)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.base,
+      (db) async => Routes.cardioActivity(await _exercise(db, 'Stairmaster')),
+    );
+    await tester.tap(find.text(Strings.tabHistory));
+    await settle(tester);
+    Rect row(String date) => tester.getRect(
+      find.ancestor(of: find.text(date), matching: find.byType(Container)).last,
+    );
+    final first = row('Sun, 11 Oct 2026');
+    final second = row('Wed, 7 Oct 2026');
+    expect(first.top, closeTo(64 + 54 + 14, 1));
+    // 1 + 14 + 28 header + 8 + 4 rows of 36 + 1 + 8 + 1.
+    expect(first.height, closeTo(1 + 14 + 28 + 8 + 4 * 37 + 8 + 1, 1));
+    expect(second.top - first.bottom, closeTo(12, 0.5));
+    // Labels 96 wide from the inner left; values after them.
+    final label = tester.getRect(find.text('Calories').first);
+    final value = tester.getRect(find.text('280 kcal').first);
+    expect(label.left, closeTo(20 + 17, 0.5));
+    expect(value.left - label.left, closeTo(96, 0.5));
+  });
+
+  testWidgets('Fields to log chips (30, 47)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.base,
+      (db) async => Routes.editCardio(await _exercise(db, 'Stairmaster')),
+    );
+    // Chips 44 high, 8 apart; Duration: 14 + border, check 14, gap 6.
+    // (Text rects: chip finders by ancestor also match the Wrap.)
+    final durationText = tester.getRect(find.text('Duration'));
+    final distanceText = tester.getRect(find.text('Distance'));
+    expect(durationText.center.dy, closeTo(distanceText.center.dy, 0.5));
+    // Duration's right padding 15, the gap 8, Distance's left padding 15.
+    expect(distanceText.left - durationText.right, closeTo(15 + 8 + 15, 0.5));
+    // Rows of 44 dp chips, 8 apart: Floors starts the third row, 15 in
+    // from the screen padding.
+    final floors = tester.getRect(find.text('Floors'));
+    expect(
+      floors.center.dy - durationText.center.dy,
+      closeTo(2 * (44 + 8), 0.5),
+    );
+    expect(floors.left, closeTo(20 + 15, 0.5));
   });
 }

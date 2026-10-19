@@ -18,6 +18,7 @@ import '../../domain/models/models.dart';
 import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_icon.dart';
+import '../../shared/widgets/cardio_rows.dart';
 import '../../shared/widgets/confirm_dialog.dart';
 import '../../shared/widgets/routine_line.dart';
 import '../../shared/widgets/set_row.dart';
@@ -110,17 +111,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final entries = ref.read(entryRepositoryProvider);
     switch (action) {
       case UnfinishedAction.resume:
-        await context.push(Routes.exercise(draft.exercise.id));
+        await context.push(
+          draft.cardio == null
+              ? Routes.exercise(draft.exercise.id)
+              : Routes.cardioActivity(draft.exercise.id),
+        );
       case UnfinishedAction.saveAsFinished:
         await finishEntry(ref, draft.entry.id);
       case UnfinishedAction.discard:
         final ok = await showConfirmDialog(
           context: context,
           title: Strings.discardDraftTitle,
-          message: Strings.discardDraftBody(
-            draft.exercise.name,
-            draft.sets.length,
-          ),
+          message: draft.cardio == null
+              ? Strings.discardDraftBody(draft.exercise.name, draft.sets.length)
+              : Strings.discardCardioDraftBody(draft.exercise.name),
           cancelLabel: Strings.cancel,
           confirmLabel: Strings.discard,
           confirmKind: AppButtonKind.dangerConfirm,
@@ -350,11 +354,20 @@ class HomeEntryCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 6),
-            for (var i = 0; i < sets.length; i++)
-              StackedSetRow(
-                number: i + 1,
-                text: numbers.set(sets[i].reps, sets[i].weightKg, unit),
-              ),
+            // CARDIO-11: a cardio session shows its label/value rows.
+            if (entry.cardio case final cardio?)
+              CardioSessionRows(
+                data: cardio,
+                fields: entry.cardioFields,
+                withEmpty: false,
+                minHeight: 32,
+              )
+            else
+              for (var i = 0; i < sets.length; i++)
+                StackedSetRow(
+                  number: i + 1,
+                  text: numbers.set(sets[i].reps, sets[i].weightKg, unit),
+                ),
           ],
         ),
       ),

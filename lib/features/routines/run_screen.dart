@@ -11,6 +11,7 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
+import '../../domain/cardio.dart';
 import '../../domain/exercise_settings.dart';
 import '../../domain/metrics.dart';
 import '../../domain/models/models.dart';
@@ -31,8 +32,12 @@ import 'run_flow.dart';
 class RunScreen extends ConsumerWidget {
   const RunScreen({super.key});
 
-  static bool canDiscard(ActiveRun a) =>
-      RunRules.canDiscard(a.run, a.done, a.draftSets);
+  static bool canDiscard(ActiveRun a) => RunRules.canDiscard(
+    a.run,
+    a.done,
+    a.draftSets,
+    draftDurations: a.draftDurations,
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -203,6 +208,8 @@ class _RunBody extends ConsumerWidget {
                 isNext: identical(run.items[i], next),
                 doneSets: active.doneSets[run.items[i].exerciseId],
                 draftSets: active.draftSets[run.items[i].exerciseId],
+                doneDuration: active.doneDurations[run.items[i].exerciseId],
+                draftDuration: active.draftDurations[run.items[i].exerciseId],
                 onOpen: () =>
                     context.push(Routes.exerciseInRun(run.items[i].exerciseId)),
                 onSwap: () =>
@@ -239,6 +246,8 @@ class _ItemCard extends ConsumerWidget {
     required this.isNext,
     required this.doneSets,
     required this.draftSets,
+    this.doneDuration,
+    this.draftDuration,
     required this.onOpen,
     required this.onSwap,
     required this.onSkip,
@@ -251,11 +260,35 @@ class _ItemCard extends ConsumerWidget {
   final bool isNext;
   final List<SetData>? doneSets;
   final int? draftSets;
+
+  /// A cardio activity's done or in-progress duration (CARDIO-12).
+  final int? doneDuration;
+  final int? draftDuration;
   final VoidCallback onOpen;
   final VoidCallback onSwap;
   final ValueChanged<bool> onSkip;
 
+  /// A cardio activity's line: its duration instead of sets (CARDIO-12).
+  String _cardioMeta() {
+    switch (state) {
+      case RunItemState.skipped:
+        return Strings.skippedState;
+      case RunItemState.done:
+        final d = doneDuration;
+        return d == null ? '' : CardioDuration.format(d);
+      case RunItemState.toDo:
+        if (draftDuration case final d?) {
+          return Strings.inProgressDuration(CardioDuration.format(d));
+        }
+        final last = summary.lastDurationSeconds;
+        return last == null
+            ? Strings.neverLogged
+            : Strings.lastDuration(CardioDuration.format(last));
+    }
+  }
+
   String _meta(WidgetRef ref) {
+    if (summary.exercise.type == ExerciseType.cardio) return _cardioMeta();
     final numbers = ref.watch(numberFormatterProvider);
     final unit = summary.exercise.effectiveWeightUnit(
       ref.watch(currentSettingsProvider),

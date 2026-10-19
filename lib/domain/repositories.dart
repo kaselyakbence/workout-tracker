@@ -45,6 +45,12 @@ abstract interface class ExerciseRepository {
   /// cardio activities (CARDIO-1), here and in [watchHiddenSummaries].
   Stream<List<ExerciseSummary>> watchSummaries();
 
+  /// Cardio activities (CARDIO-2): visible ones ordered like EX-8 (most
+  /// recent finished session first, never-logged by name), hidden ones
+  /// alphabetical. Each has `lastCompleted` and `lastDurationSeconds` of
+  /// its most recent finished session; no category or top set.
+  Stream<List<ExerciseSummary>> watchCardioSummaries({required bool hidden});
+
   /// Hidden exercises, alphabetical (SET-7).
   Stream<List<Exercise>> watchHidden();
 

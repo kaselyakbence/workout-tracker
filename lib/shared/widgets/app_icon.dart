@@ -57,6 +57,9 @@ abstract final class AppIcons {
     'M5 5l3 3',
   ]);
   static const routines = AppIconData(['M5 5h14v14H5zM9 9h6M9 13h6']);
+
+  /// The Cardio drawer item and empty state (wireframes 2, 46).
+  static const cardio = AppIconData(['M3 12h4l2.5-6 4 12 2.5-6H21']);
   static const settings = AppIconData(
     [
       'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1'

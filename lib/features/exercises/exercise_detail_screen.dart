@@ -8,9 +8,11 @@ import '../../app/routes.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
+import '../../domain/models/models.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/icon_square_button.dart';
 import '../../shared/widgets/segmented_tabs.dart';
+import '../cardio/cardio_detail_screen.dart';
 import '../graph/exercise_graph_tab.dart';
 import '../history/exercise_history_tab.dart';
 import '../logging/log_tab.dart';
@@ -65,6 +67,15 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
   Widget build(BuildContext context) {
     final async = ref.watch(exerciseByIdProvider(widget.exerciseId));
     final exercise = async.value;
+    // A cardio activity has its own page (CARDIO-5); its type never
+    // changes, so the switch happens at most once, before any input.
+    if (exercise?.type == ExerciseType.cardio) {
+      return CardioDetailScreen(
+        exerciseId: widget.exerciseId,
+        fromRun: widget.fromRun,
+        backLabel: Strings.a11yBack,
+      );
+    }
     return AppScaffold(
       // Blank while loading (no flicker); "Exercise" if the id is unknown.
       title: exercise?.name ?? (async.hasValue ? Strings.titleExercise : ''),

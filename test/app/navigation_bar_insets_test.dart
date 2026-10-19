@@ -84,11 +84,37 @@ void main() {
           weightKg: 80,
         ),
       );
+      // Sprint 3 (T8): a cardio activity with a finished session and
+      // enough activities to fill the Cardio list.
+      final stairs = await r.exercises.create(
+        name: 'Stairmaster',
+        type: ExerciseType.cardio,
+        cardioFields: const [
+          CardioFieldSpec.preset(CardioPreset.level),
+          CardioFieldSpec.preset(CardioPreset.calories),
+          CardioFieldSpec.preset(CardioPreset.distance),
+          CardioFieldSpec.custom(name: 'Floors', unit: 'floors', step: 1),
+        ],
+      );
+      final cardioDraft = await r.entries.saveCardioDraft(
+        exerciseId: stairs.id,
+        data: const CardioData(durationSeconds: 1500),
+        performedAt: at(2026, 10, 11, 16, 5, 120),
+      );
+      await r.entries.finishDraft(cardioDraft.entry.id);
+      for (var i = 1; i <= 10; i++) {
+        await r.exercises.create(
+          name: 'Cardio ${i.toString().padLeft(2)}',
+          type: ExerciseType.cardio,
+        );
+      }
       return {
         'bench': bench.id,
         'entry': entry,
         'body': body.id,
         'routine': routine.id,
+        'cardio': stairs.id,
+        'cardioEntry': cardioDraft.entry.id,
       };
     }))!;
     return r;
@@ -151,6 +177,7 @@ void main() {
     });
 
     for (final (name, String Function(Map<String, String>) route) in [
+      ('Cardio', (_) => Routes.cardio),
       ('Routines', (_) => Routes.routines),
       ('Routine', (ids) => Routes.routine(ids['routine']!)),
     ]) {
@@ -174,6 +201,21 @@ void main() {
       await settle(tester);
       expectFixedButtonsAboveBar(tester, inset, 'picker');
       expectListsAboveBar(tester, inset, 'picker');
+    });
+
+    testWidgets('New cardio activity and Custom field sheets: Save sits '
+        'above the bar ($nav)', (tester) async {
+      await open(tester, (_) => Routes.cardio, inset);
+      await tester.tap(find.byType(AppFab));
+      await settle(tester);
+      double saveBottom() => tester
+          .getRect(find.widgetWithText(AppButton, Strings.save).last)
+          .bottom;
+      expect(saveBottom(), lessThanOrEqualTo(height - inset - 28 + 0.01));
+      await tester.tap(find.text(Strings.addCustomField));
+      await settle(tester);
+      expect(find.text(Strings.customFieldTitle), findsOneWidget);
+      expect(saveBottom(), lessThanOrEqualTo(height - inset - 28 + 0.01));
     });
 
     testWidgets('Exercises: category filter sheet: its last row scrolls '
@@ -271,6 +313,24 @@ void main() {
             (_) => Routes.routineRun,
             Strings.finishWorkout,
             RunSeed.inProgress,
+          ),
+          (
+            'Cardio activity (Finish exercise, date/time)',
+            (ids) => Routes.cardioActivity(ids['cardio']!),
+            Strings.finishExercise,
+            RunSeed.benchDone,
+          ),
+          (
+            'Edit cardio activity',
+            (ids) => Routes.editCardio(ids['cardio']!),
+            Strings.hideActivity,
+            RunSeed.benchDone,
+          ),
+          (
+            'Edit session (cardio)',
+            (ids) => Routes.editEntry(ids['cardioEntry']!),
+            Strings.deleteSession,
+            RunSeed.benchDone,
           ),
           (
             'Edit routine',

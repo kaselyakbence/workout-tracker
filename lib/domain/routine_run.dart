@@ -62,12 +62,18 @@ abstract final class RunRules {
   /// The run screen offers Discard workout instead of Finish workout while
   /// nothing is done and no run exercise has a draft in progress
   /// (ROUT-17). [draftSets] maps exercise ids to their draft's set count.
+  /// Sprint 3 (T8): a cardio draft has no sets; [draftDurations] (exercise
+  /// id to the draft's duration) counts it as in progress too.
   static bool canDiscard(
     RoutineRun run,
     Set<String> done,
-    Map<String, int> draftSets,
-  ) => !run.items.any(
-    (i) => done.contains(i.exerciseId) || (draftSets[i.exerciseId] ?? 0) > 0,
+    Map<String, int> draftSets, {
+    Map<String, int> draftDurations = const {},
+  }) => !run.items.any(
+    (i) =>
+        done.contains(i.exerciseId) ||
+        (draftSets[i.exerciseId] ?? 0) > 0 ||
+        draftDurations.containsKey(i.exerciseId),
   );
 
   /// The first item to do: the run screen's NEXT UP card.

@@ -24,7 +24,8 @@ import 'home_test.dart' show seedDraft, seedSampleWorkout;
 /// with data, has no overflow. Phases 4 to 7 sweep their own screens in
 /// more states; this adds the Phase 2 and 3 screens and the startup error.
 void main() {
-  Future<({String exercise, String entry})> seed(TestRepos r) async {
+  Future<({String exercise, String entry, String cardio, String cardioEntry})>
+  seed(TestRepos r) async {
     await r.settings.setWeightUnit(WeightUnit.lb);
     await seedSampleWorkout(r);
     final chest = await r.categories.create('Shoulders and upper chest');
@@ -41,7 +42,46 @@ void main() {
     await r.exercises.setHidden(hidden.id, hidden: true);
     final forearm = await r.categories.create('Forearm');
     await r.categories.setHidden(forearm.id, hidden: true);
-    return (exercise: bench.id, entry: entry);
+    // Sprint 3 (T8): a cardio activity with every preset, a long custom
+    // field, a session over an hour with large values, and a draft.
+    final cardio = await r.exercises.create(
+      name: 'Stairmaster With A Very Long Machine Name',
+      type: ExerciseType.cardio,
+      cardioFields: [
+        for (final p in CardioPreset.values) CardioFieldSpec.preset(p),
+        const CardioFieldSpec.custom(
+          name: 'Floors climbed in this session',
+          unit: 'floors/min',
+          step: 0.1,
+        ),
+      ],
+    );
+    final fields = await r.cardioFields.fields(cardio.id);
+    final values = {for (final f in fields) f.id: 9999.0};
+    values[fields.firstWhere((f) => f.preset == CardioPreset.distance).id] =
+        9999000;
+    final cardioEntry = await r.entries.saveCardioDraft(
+      exerciseId: cardio.id,
+      data: CardioData(durationSeconds: 23 * 3600 + 3599, values: values),
+      performedAt: at(2026, 10, 10, 7, 0, 120),
+    );
+    await r.entries.finishDraft(cardioEntry.entry.id);
+    final rower = await r.exercises.create(
+      name: 'Rowing machine',
+      type: ExerciseType.cardio,
+      cardioFields: const [CardioFieldSpec.preset(CardioPreset.distance)],
+    );
+    await r.entries.saveCardioDraft(
+      exerciseId: rower.id,
+      data: const CardioData(durationSeconds: 3907),
+      performedAt: at(2026, 10, 12, 14, 0, 120),
+    );
+    return (
+      exercise: bench.id,
+      entry: entry,
+      cardio: cardio.id,
+      cardioEntry: cardioEntry.entry.id,
+    );
   }
 
   for (final width in const [360.0, 412.0]) {
@@ -63,6 +103,14 @@ void main() {
         'Statistics',
         'Statistics by category',
         'Streak banner',
+        'Cardio',
+        'New cardio activity sheet',
+        'Cardio activity',
+        'Cardio history',
+        'Cardio graph',
+        'Edit cardio activity',
+        'Custom field sheet',
+        'Edit session (cardio)',
       ]) {
         testWidgets('$screen at ${width.toInt()} dp, ${scale}x text', (
           tester,
@@ -88,6 +136,13 @@ void main() {
             'Edit session' => Routes.editEntry(ids.entry),
             'Tools' => Routes.tools,
             'Statistics' || 'Statistics by category' => Routes.toolsStatistics,
+            'Cardio' || 'New cardio activity sheet' => Routes.cardio,
+            'Cardio activity' ||
+            'Cardio history' ||
+            'Cardio graph' => Routes.cardioActivity(ids.cardio),
+            'Edit cardio activity' ||
+            'Custom field sheet' => Routes.editCardio(ids.cardio),
+            'Edit session (cardio)' => Routes.editEntry(ids.cardioEntry),
             _ => Routes.home,
           };
           await pumpApp(tester, db: r.db, clock: clock, location: route);
@@ -120,6 +175,11 @@ void main() {
             expect(find.text(Strings.categoryRenameHint), findsOneWidget);
           }
           if (screen == 'Statistics by category') {
+            // Below the screen at large text: scroll it into view first.
+            await tester.ensureVisible(
+              find.bySemanticsLabel(Strings.rankCategories),
+            );
+            await tester.pumpAndSettle();
             await tester.tap(find.bySemanticsLabel(Strings.rankCategories));
             await settle(tester);
           }
@@ -133,6 +193,31 @@ void main() {
             expect(tester.takeException(), isNull, reason: screen);
             await tester.pump(StreakBannerController.showFor);
             await tester.pumpAndSettle();
+          }
+          if (screen == 'New cardio activity sheet') {
+            await tester.tap(find.byType(FloatingActionButton));
+            await settle(tester);
+            expect(find.text(Strings.newCardioActivity), findsOneWidget);
+          }
+          if (screen == 'Cardio history' || screen == 'Cardio graph') {
+            await tester.tap(
+              find.text(
+                screen == 'Cardio history'
+                    ? Strings.tabHistory
+                    : Strings.tabGraph,
+              ),
+            );
+            await settle(tester);
+          }
+          if (screen == 'Custom field sheet') {
+            final pencil = find.bySemanticsLabel(
+              Strings.editCustomField('Floors climbed in this session'),
+            );
+            await tester.ensureVisible(pencil);
+            await settle(tester);
+            await tester.tap(pencil);
+            await settle(tester);
+            expect(find.text(Strings.customFieldTitle), findsOneWidget);
           }
           if (screen == 'Category filter sheet') {
             await tester.tap(

@@ -4,6 +4,7 @@ import '../core/time.dart';
 import '../core/units.dart';
 import '../data/database/app_database.dart';
 import '../data/repositories/drift_body_measurement_repository.dart';
+import '../data/repositories/drift_cardio_field_repository.dart';
 import '../data/repositories/drift_category_repository.dart';
 import '../data/repositories/drift_entry_repository.dart';
 import '../data/repositories/drift_exercise_repository.dart';
@@ -185,6 +186,74 @@ class _Seeder {
     if (finish) await entries.finishDraft(entryId!);
   }
 
+  /// Sprint 3 appendix (screens 45, 29): Stairmaster (Level, Calories,
+  /// custom Floors) with five sessions, Treadmill (Speed, Incline) with
+  /// one, Rowing machine (Distance) never logged. No categories.
+  Future<void> _cardio() async {
+    final fields = DriftCardioFieldRepository(db);
+    final stairs = await exercises.create(
+      name: 'Stairmaster',
+      type: ExerciseType.cardio,
+      cardioFields: const [
+        CardioFieldSpec.preset(CardioPreset.level),
+        CardioFieldSpec.preset(CardioPreset.calories),
+        CardioFieldSpec.custom(name: 'Floors', unit: 'floors', step: 1),
+      ],
+    );
+    final tread = await exercises.create(
+      name: 'Treadmill',
+      type: ExerciseType.cardio,
+      cardioFields: const [
+        CardioFieldSpec.preset(CardioPreset.speed),
+        CardioFieldSpec.preset(CardioPreset.incline),
+      ],
+    );
+    await exercises.create(
+      name: 'Rowing machine',
+      type: ExerciseType.cardio,
+      cardioFields: const [CardioFieldSpec.preset(CardioPreset.distance)],
+    );
+    final s = {
+      for (final f in await fields.fields(stairs.id))
+        f.preset?.name ?? f.name!: f.id,
+    };
+    final t = {
+      for (final f in await fields.fields(tread.id)) f.preset!.name: f.id,
+    };
+    Future<void> session(
+      Exercise x,
+      ZonedInstant at,
+      int minutes,
+      Map<String, double> values,
+    ) async {
+      clock.set(DateTime.fromMillisecondsSinceEpoch(at.utcMillis));
+      final d = await entries.saveCardioDraft(
+        exerciseId: x.id,
+        data: CardioData(durationSeconds: minutes * 60, values: values),
+        performedAt: at,
+      );
+      await entries.finishDraft(d.entry.id);
+    }
+
+    for (final (m, d, h, min, dur, level, kcal, floors) in const [
+      (9, 21, 7, 40, 25, 5.0, 230.0, 42.0),
+      (9, 28, 7, 40, 30, 5.0, 260.0, 50.0),
+      (10, 2, 7, 40, 30, 6.0, 280.0, 55.0),
+      (10, 7, 7, 40, 30, 5.0, 260.0, 48.0),
+      (10, 11, 18, 5, 25, 8.0, 280.0, 52.0),
+    ]) {
+      await session(stairs, _at(2026, m, d, h, min), dur, {
+        s['level']!: level,
+        s['calories']!: kcal,
+        s['Floors']!: floors,
+      });
+    }
+    await session(tread, _at(2026, 10, 3, 7, 30), 40, {
+      t['speed']!: 8.5,
+      t['incline']!: 2,
+    });
+  }
+
   Future<void> run(SampleProfile profile) async {
     const catalogue = {
       'Abs': ['Ab Machine', 'Landmine 180', 'Crunch', 'Plank'],
@@ -328,6 +397,8 @@ class _Seeder {
     await exercises.setHidden(_ids['Decline Pushup']!, hidden: true);
     await exercises.setHidden(_ids['Triceps Arm Extension']!, hidden: true);
     // Sprint 3 appendix: Forearm is no longer hidden (all 8 shown).
+
+    await _cardio();
 
     if (profile == SampleProfile.graph) {
       for (final (m, d, w) in const [

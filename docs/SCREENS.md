@@ -56,8 +56,8 @@ Drawer (hamburger on top-level screens)
 | 26 | Edit exercise | `/exercises/:id/edit` | Rename, category, hide |
 | 28 | Hidden items | `/settings/hidden` | Restore hidden exercises (sprint 3: exercises only, cardio activities marked "Cardio") |
 | 15 to 23 | Empty variants | states of the above | See "Empty states" (17 removed in sprint 3) |
-| 29 | Cardio activity | route chosen in T8 | Log, History, Graph for a cardio activity *(sprint 3, redesigned)* |
-| 30 | Edit cardio activity | route chosen in T8 | Name, fields to log, hide *(sprint 3)* |
+| 29 | Cardio activity | `/cardio/:id` (also `/exercises/:id` for a cardio id) | Log, History, Graph for a cardio activity *(sprint 3, redesigned)* |
+| 30 | Edit cardio activity | `/cardio/:id/edit` | Name, fields to log, hide *(sprint 3)* |
 | 31 | Routines | drawer page | List of routines *(sprint 2)* |
 | 32 | Routines (empty) | state of 31 | First run *(sprint 2)* |
 | 33 | Edit routine | edit screen | Name, ordered exercises, delete *(sprint 2)* |

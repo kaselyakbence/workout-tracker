@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
+import '../../domain/cardio.dart';
 import '../../domain/home_summary.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/dashed_border.dart';
@@ -17,6 +18,18 @@ class DraftBannerCard extends StatelessWidget {
   final VoidCallback onTap;
 
   static const _stroke = AppSize.accentOutline;
+
+  /// The exercise, or `{activity} · {duration}` for cardio (CARDIO-7).
+  String get _name {
+    final d = banner.draft;
+    final cardio = d.cardio;
+    return cardio == null
+        ? d.exercise.name
+        : Strings.cardioDraftTitle(
+            d.exercise.name,
+            CardioDuration.format(cardio.durationSeconds),
+          );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,18 +81,22 @@ class DraftBannerCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            Strings.draftBannerTitle(
-                              banner.draft.exercise.name,
-                            ),
+                            Strings.draftBannerTitle(_name),
                             style: text.bannerTitle,
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            Strings.draftBannerBody(
-                              banner.draft.sets.length,
-                              banner.expiresIn,
-                              banner.others,
-                            ),
+                            // CARDIO-7: a cardio draft has no sets.
+                            banner.draft.cardio == null
+                                ? Strings.draftBannerBody(
+                                    banner.draft.sets.length,
+                                    banner.expiresIn,
+                                    banner.others,
+                                  )
+                                : Strings.cardioDraftBannerBody(
+                                    banner.expiresIn,
+                                    banner.others,
+                                  ),
                             style: text.hint,
                           ),
                         ],

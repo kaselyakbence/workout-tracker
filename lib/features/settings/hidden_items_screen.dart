@@ -7,8 +7,10 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
+import '../../domain/exercise_order.dart';
 import '../../domain/models/models.dart';
 import '../../shared/widgets/section_label.dart';
+import '../cardio/cardio_providers.dart';
 
 final _hiddenExercisesProvider =
     StreamProvider.autoDispose<List<ExerciseSummary>>(
@@ -52,14 +54,22 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
   Widget build(BuildContext context) {
     final dates = ref.watch(dateFormatterProvider);
     final exercises = ref.watch(_hiddenExercisesProvider).value;
-    if (exercises != null) {
+    // CARDIO-13: hidden cardio activities are listed with the exercises,
+    // marked "Cardio"; together in alphabetical order.
+    final cardio = ref.watch(hiddenCardioSummariesProvider).value;
+    final loaded = exercises != null && cardio != null;
+    if (loaded) {
+      final all = [...exercises, ...cardio]..sort(ExerciseOrder.byName);
       _merge(_exercises, [
-        for (final s in exercises)
+        for (final s in all)
           (
             id: s.exercise.id,
             name: s.exercise.name,
             meta: [
-              ?s.category?.name,
+              if (s.exercise.type == ExerciseType.cardio)
+                Strings.cardioTag
+              else
+                ?s.category?.name,
               if (s.lastCompleted case final last?)
                 Strings.lastLogged(dates.mediumDate(last.localDate)),
             ].join(Strings.metaSeparator),
@@ -67,7 +77,6 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
       ]);
     }
     final text = context.text;
-    final loaded = exercises != null;
 
     return AppScaffold(
       title: Strings.titleHiddenItems,

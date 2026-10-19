@@ -22,8 +22,9 @@ import 'routine_providers.dart';
 /// Cancel / Swap. The same sheet adds an exercise for today (ROUT-8). The
 /// editor's multi-select picker (ROUT-3) is not wireframed: the same sheet
 /// with category chips (as in Exercises) and several rows selectable.
-/// Exercises in [exclude] are left out (A22). Resolves to the chosen ids,
-/// or `null` on Cancel.
+/// Exercises in [exclude] are left out (A22). Sprint 3 (CARDIO-12): the
+/// visible cardio activities follow in a "Cardio" group. Resolves to the
+/// chosen ids, or `null` on Cancel.
 Future<List<String>?> showExercisePicker({
   required BuildContext context,
   required String title,
@@ -101,6 +102,13 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
           in ref.watch(visibleSummariesProvider) ?? const <ExerciseSummary>[])
         if (!widget.exclude.contains(s.exercise.id)) s,
     ];
+    // CARDIO-12: cardio activities in a group of their own, after the
+    // exercises. They have no category, so a category chip hides them.
+    final cardioAll = [
+      for (final s
+          in ref.watch(visibleCardioProvider) ?? const <ExerciseSummary>[])
+        if (!widget.exclude.contains(s.exercise.id)) s,
+    ];
     final categories = <String, Category>{
       for (final s in all)
         if (s.category != null) s.category!.id: s.category!,
@@ -111,6 +119,9 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
       query: _query.text,
       categoryId: categoryId,
     );
+    final cardio = categoryId != null
+        ? const <ExerciseSummary>[]
+        : filterExercises(cardioAll, query: _query.text, categoryId: null);
     final today = LocalDate.fromDateTime(ref.watch(clockProvider).now());
     final sameCategory = widget.swapping?.category;
     final same = sameCategory == null
@@ -140,12 +151,12 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
     // Built on demand (ListView.builder): the list can hold every
     // exercise the user has.
     final rows = <Widget Function()>[
-      if (all.isEmpty)
+      if (all.isEmpty && cardioAll.isEmpty)
         () => Padding(
           padding: const EdgeInsets.only(top: AppSpace.lg),
           child: Text(Strings.pickNoneLeft, style: text.inlineMuted),
         )
-      else if (shown.isEmpty)
+      else if (shown.isEmpty && cardio.isEmpty)
         () => Padding(
           padding: const EdgeInsets.only(top: AppSpace.lg),
           child: Text(Strings.exercisesNoMatch, style: text.inlineMuted),
@@ -157,9 +168,16 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
       if (others.isNotEmpty) ...[
         if (widget.swapping != null)
           () => label(Strings.otherExercises, same.isEmpty ? 14 : 18)
+        else if (cardio.isNotEmpty)
+          () => label(Strings.pickExercises, 14)
         else
           () => const SizedBox(height: AppSpace.xs),
         for (final s in others) () => row(s),
+      ],
+      if (cardio.isNotEmpty) ...[
+        () =>
+            label(Strings.pickCardio, same.isEmpty && others.isEmpty ? 14 : 18),
+        for (final s in cardio) () => row(s),
       ],
     ];
 
@@ -312,60 +330,63 @@ class _PickRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final text = context.text;
-    return Semantics(
-      container: true,
-      button: true,
-      checked: multiple ? selected : null,
-      selected: multiple ? null : selected,
-      inMutuallyExclusiveGroup: !multiple,
-      onTap: onTap,
-      child: InkWell(
+    // One node per row with the name and meta as its label (rows built in
+    // the list's cache area keep it too).
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        checked: multiple ? selected : null,
+        selected: multiple ? null : selected,
+        inMutuallyExclusiveGroup: !multiple,
         onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 60),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.xxs),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 24,
-                height: 24,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected ? t.accent : t.lineStrong,
-                    width: 2,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 60),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.xxs),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: t.hairline)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: selected ? t.accent : t.lineStrong,
+                      width: 2,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: selected
+                      ? Container(
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: t.accent,
+                          ),
+                        )
+                      : null,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(summary.exercise.name, style: text.rowTitle),
+                        const SizedBox(height: 2),
+                        Text(meta, style: text.secondary),
+                      ],
+                    ),
                   ),
                 ),
-                alignment: Alignment.center,
-                child: selected
-                    ? Container(
-                        width: 12,
-                        height: 12,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: t.accent,
-                        ),
-                      )
-                    : null,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(summary.exercise.name, style: text.rowTitle),
-                      const SizedBox(height: 2),
-                      Text(meta, style: text.secondary),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

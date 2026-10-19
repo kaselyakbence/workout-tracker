@@ -85,7 +85,17 @@ Future<Map<String, String>> seedBench(TestRepos r) async {
   ]);
   await seedBody(r);
   final body = await r.body.watchAll().first;
-  return {'exercise': bench.id, 'entry': entry, 'measurement': body.first.id};
+  final stairs = await r.exercises.create(
+    name: 'Stairmaster',
+    type: ExerciseType.cardio,
+    cardioFields: const [CardioFieldSpec.preset(CardioPreset.level)],
+  );
+  return {
+    'exercise': bench.id,
+    'entry': entry,
+    'measurement': body.first.id,
+    'cardio': stairs.id,
+  };
 }
 
 void main() {
@@ -105,6 +115,7 @@ void main() {
       expect(mains, [
         Routes.home,
         Routes.exercises,
+        Routes.cardio,
         Routes.routines,
         Routes.tools,
         Routes.settings,
@@ -127,6 +138,7 @@ void main() {
         for (final l in [
           Strings.navHome,
           Strings.navExercises,
+          Strings.navCardio,
           Strings.navRoutines,
           Strings.navTools,
           Strings.navSettings,
@@ -143,6 +155,7 @@ void main() {
       // fails here until it is added (and checked) below.
       final locations = <String, String Function(Map<String, String>)>{
         '/exercises/:id': (ids) => Routes.exercise(ids['exercise']!),
+        '/cardio/:id': (ids) => Routes.cardioActivity(ids['cardio']!),
         Routes.toolsWeight: (_) => Routes.toolsWeight,
         Routes.toolsHistory: (_) => Routes.toolsHistory,
         Routes.toolsCalendar: (_) => Routes.toolsCalendar,
@@ -198,6 +211,7 @@ void main() {
       const y = 40.0;
       for (final route in [
         Routes.exercises,
+        Routes.cardio,
         Routes.routines,
         Routes.tools,
         Routes.settings,
@@ -210,6 +224,7 @@ void main() {
       for (final route in [
         Routes.tools,
         Routes.routines,
+        Routes.cardio,
         Routes.exercises,
         Routes.home,
         Routes.home,

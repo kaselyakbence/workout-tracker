@@ -18,13 +18,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/app/services/streak_banner.dart';
 import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/domain/backup/import_plan.dart';
+import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/settings/theme_preference.dart';
 import 'package:workoutlog/features/home/home_screen.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
 import 'package:workoutlog/shared/widgets/date_time_button.dart';
+import 'package:workoutlog/shared/widgets/pill_chip.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -215,6 +218,118 @@ void main() {
       await _shot(tester, '26-editexercise-$th');
       await tester.tap(find.text(Strings.hideExercise));
       await _shot(tester, '26b-hidedialog-$th');
+    });
+
+    testWidgets(
+      'cardio list, new activity, custom field ($th)',
+      skip: skip != null,
+      (tester) async {
+        await _open(
+          tester,
+          SampleProfile.base,
+          theme,
+          (_) async => Routes.cardio,
+        );
+        await _shot(tester, '45-cardio-$th');
+        await tester.tap(find.byTooltip(Strings.addCardioActivity));
+        await _shot(tester, '47-newcardio-$th');
+        await tester.tap(find.text('Speed'));
+        await tester.tap(find.text('Incline'));
+        await _shot(tester, '47b-newcardio-chips-$th');
+        await tester.tap(find.text(Strings.addCustomField));
+        await _shot(tester, '44b-customfield-new-$th');
+      },
+    );
+
+    testWidgets('cardio empty ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.empty,
+        theme,
+        (_) async => Routes.cardio,
+      );
+      await _shot(tester, '46-cardio-empty-$th');
+    });
+
+    testWidgets('cardio activity tabs ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (db) async =>
+            Routes.cardioActivity(await _exerciseId(db, 'Stairmaster')),
+      );
+      await _shot(tester, '29-cardio-log-$th');
+      await tester.tap(find.byType(DateTimeButton));
+      await _shot(tester, '29b-cardio-datetime-$th');
+      await tester.tap(find.text(Strings.cancel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.tabHistory));
+      await _shot(tester, '29c-cardio-history-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.editSession).first);
+      await _shot(tester, '29d-cardio-editsession-$th');
+      Navigator.of(tester.element(find.text(Strings.titleEditSession))).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.tabGraph));
+      await tester.pumpAndSettle();
+      for (final chip in ['Duration', 'Level', 'Calories', 'Floors']) {
+        await tester.tap(find.widgetWithText(PillChip, chip));
+        await _shot(tester, '29e-cardio-graph-${chip.toLowerCase()}-$th');
+      }
+    });
+
+    testWidgets(
+      'edit cardio activity and custom field ($th)',
+      skip: skip != null,
+      (tester) async {
+        await _open(
+          tester,
+          SampleProfile.base,
+          theme,
+          (db) async => Routes.editCardio(await _exerciseId(db, 'Stairmaster')),
+        );
+        await _shot(tester, '30-editcardio-$th');
+        await tester.tap(
+          find.bySemanticsLabel(Strings.editCustomField('Floors')),
+        );
+        await _shot(tester, '44-customfield-$th');
+        await tester.tap(find.text(Strings.cancel).last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(Strings.hideActivity));
+        await _shot(tester, '30b-hideactivity-$th');
+      },
+    );
+
+    testWidgets('cardio draft on Home ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      final db = await _open(
+        tester,
+        SampleProfile.plainHome,
+        theme,
+        (_) async => Routes.home,
+      );
+      await tester.runAsync(() async {
+        final r = TestRepos.over(db, FakeClock(sampleNow));
+        // The Bench Press draft expires first and would own the banner.
+        final bench = await r.entries.draftFor(
+          await _exerciseId(db, 'Bench Press'),
+        );
+        await r.entries.discardDraft(bench!.entry.id);
+        final id = await _exerciseId(db, 'Treadmill');
+        final fields = await r.cardioFields.fields(id);
+        await r.entries.saveCardioDraft(
+          exerciseId: id,
+          data: CardioData(durationSeconds: 1200, values: {fields.first.id: 9}),
+          performedAt: ZonedInstant.fromDateTime(sampleNow),
+        );
+      });
+      await settle(tester);
+      await _shot(tester, '14c-home-cardiodraft-$th');
+      await tester.tap(find.textContaining('Treadmill · 20:00'));
+      await _shot(tester, '14d-unfinished-cardio-$th');
     });
 
     testWidgets('empty exercises ($th)', skip: skip != null, (tester) async {
@@ -568,18 +683,22 @@ void main() {
         ('12 months', '12m'),
         ('All time', 'all'),
       ]) {
-        await tester.ensureVisible(find.text(label));
+        // The range chip (the streak card may read "4 weeks" too).
+        await tester.ensureVisible(find.text(label).first);
         await tester.pumpAndSettle();
-        await tester.tap(find.text(label));
+        await tester.tap(find.text(label).first);
         await settle(tester);
         await _shot(tester, '39-statistics-$key-$th');
       }
+      // Below the screen at large text: scroll it into view first.
+      await tester.ensureVisible(find.bySemanticsLabel(Strings.rankCategories));
+      await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel(Strings.rankCategories));
       await settle(tester);
       await scrolled('39c-statistics-all-categories-$th');
-      await tester.ensureVisible(find.text('4 weeks'));
+      await tester.ensureVisible(find.text('4 weeks').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('4 weeks'));
+      await tester.tap(find.text('4 weeks').first);
       await settle(tester);
       await tester.tap(find.bySemanticsLabel(Strings.earlierPeriod));
       await settle(tester);

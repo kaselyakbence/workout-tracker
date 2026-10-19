@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/time.dart';
+import '../features/cardio/cardio_detail_screen.dart';
+import '../features/cardio/cardio_screen.dart';
+import '../features/cardio/edit_cardio_screen.dart';
 import '../features/exercises/edit_exercise_screen.dart';
 import '../features/exercises/exercise_detail_screen.dart';
 import '../features/exercises/exercises_screen.dart';
@@ -49,11 +52,12 @@ final routerProvider = Provider<GoRouter>((ref) {
 /// overrides it to jump straight to a screen for screenshots.
 final initialLocationProvider = Provider<String>((ref) => Routes.home);
 
-/// The main pages in drawer order (NAV-11): Home, Exercises, (Cardio from
-/// phase T8), Routines, Tools, Settings.
+/// The main pages in drawer order (NAV-11): Home, Exercises, Cardio,
+/// Routines, Tools, Settings.
 final List<MainPage> mainPages = [
   (route: Routes.home, build: () => const HomeScreen()),
   (route: Routes.exercises, build: () => const ExercisesScreen()),
+  (route: Routes.cardio, build: () => const CardioScreen()),
   (route: Routes.routines, build: () => const RoutinesScreen()),
   (route: Routes.tools, build: () => const ToolsScreen()),
   (route: Routes.settings, build: () => const SettingsScreen()),
@@ -103,6 +107,25 @@ final appRoutes = <RouteBase>[
             type: PageType.detail,
             builder: (_, s) =>
                 EditExerciseScreen(exerciseId: s.pathParameters['id']!),
+          ),
+        ],
+      ),
+    ],
+  ),
+  _main(
+    Routes.cardio,
+    routes: [
+      AppRoute(
+        path: ':id',
+        type: PageType.tabbed,
+        builder: (_, s) =>
+            CardioDetailScreen(exerciseId: s.pathParameters['id']!),
+        routes: [
+          AppRoute(
+            path: 'edit',
+            type: PageType.detail,
+            builder: (_, s) =>
+                EditCardioScreen(exerciseId: s.pathParameters['id']!),
           ),
         ],
       ),

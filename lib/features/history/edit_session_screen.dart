@@ -23,6 +23,7 @@ import '../../shared/widgets/date_time_chips.dart';
 import '../../shared/widgets/icon_square_button.dart';
 import '../../shared/widgets/set_number_field.dart';
 import '../../shared/widgets/set_row.dart';
+import '../cardio/edit_cardio_session.dart';
 
 /// Edit session (wireframe 25, PRODUCT_SPEC HIST-2 to HIST-6): the date and
 /// time, one editable row per set, "+ Add set", Save changes and Delete
@@ -255,6 +256,10 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
   @override
   Widget build(BuildContext context) {
     final entry = _entry;
+    // A cardio session has its own form (CARDIO-8).
+    if (entry != null && entry.cardio != null) {
+      return EditCardioSessionForm(entry: entry);
+    }
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, _) {

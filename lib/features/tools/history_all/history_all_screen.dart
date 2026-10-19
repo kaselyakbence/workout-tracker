@@ -15,6 +15,7 @@ import '../../../domain/exercise_settings.dart';
 import '../../../domain/models/models.dart';
 import '../../../shared/entry_time_pickers.dart';
 import '../../../shared/widgets/app_icon.dart';
+import '../../../shared/widgets/cardio_rows.dart';
 import '../../../shared/widgets/date_range_chips.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/icon_square_button.dart';
@@ -230,11 +231,20 @@ class HistoryAllCard extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: AppSpace.xs),
-                  for (var i = 0; i < sets.length; i++)
-                    StackedSetRow(
-                      number: i + 1,
-                      text: numbers.set(sets[i].reps, sets[i].weightKg, unit),
-                    ),
+                  // CARDIO-11: a cardio session shows its values.
+                  if (entry.cardio case final cardio?)
+                    CardioSessionRows(
+                      data: cardio,
+                      fields: entry.cardioFields,
+                      withEmpty: false,
+                      minHeight: 32,
+                    )
+                  else
+                    for (var i = 0; i < sets.length; i++)
+                      StackedSetRow(
+                        number: i + 1,
+                        text: numbers.set(sets[i].reps, sets[i].weightKg, unit),
+                      ),
                 ],
               ),
             ),
