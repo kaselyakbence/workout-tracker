@@ -84,4 +84,8 @@ final class DriftRoutineCompletionRepository
             .getSingleOrNull();
     return row?.toModel();
   }
+
+  @override
+  Stream<RoutineCompletion?> watchLatestContaining(int millis) =>
+      _db.watchTables([_c], () => latestContaining(millis));
 }

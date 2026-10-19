@@ -54,6 +54,22 @@ abstract final class RunRules {
     return (done: d, skipped: s, total: run.items.length);
   }
 
+  /// Finish workout records a routine completion only when at least one
+  /// exercise of the run is done (ROUT-16).
+  static bool completes(RoutineRun run, Set<String> done) =>
+      progress(run, done).done > 0;
+
+  /// The run screen offers Discard workout instead of Finish workout while
+  /// nothing is done and no run exercise has a draft in progress
+  /// (ROUT-17). [draftSets] maps exercise ids to their draft's set count.
+  static bool canDiscard(
+    RoutineRun run,
+    Set<String> done,
+    Map<String, int> draftSets,
+  ) => !run.items.any(
+    (i) => done.contains(i.exerciseId) || (draftSets[i.exerciseId] ?? 0) > 0,
+  );
+
   /// The first item to do: the run screen's NEXT UP card.
   static RunItem? nextUp(RoutineRun run, Set<String> done) =>
       run.items.where((i) => state(i, done) == RunItemState.toDo).firstOrNull;

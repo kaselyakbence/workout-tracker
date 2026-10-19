@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/domain/errors.dart';
 import 'package:workoutlog/domain/models/models.dart';
 
@@ -140,7 +141,7 @@ void main() {
     await r.runs.start(push.id, at: start);
     r.clock.advance(const Duration(minutes: 5));
     await finished(r, ex['bench']!, at(2026, 10, 12, 15, 5), [set]);
-    await r.runs.finish();
+    await r.runs.finish(at: at(2026, 10, 12, 15, 10, 120));
     expect(await r.runs.active(), isNull);
     expect((await r.routines.byId(push.id))!.exerciseIds, push.exerciseIds);
     expect(await r.entries.lastFinishedSets(id('bench')), [set]);
@@ -148,7 +149,7 @@ void main() {
 
   test('finish and update replaces the routine list (ROUT-9)', () async {
     await r.runs.start(push.id, at: start);
-    await r.runs.finish(updateRoutineTo: [id('dips'), id('bench')]);
+    await r.runs.finish(at: start, updateRoutineTo: [id('dips'), id('bench')]);
     expect((await r.routines.byId(push.id))!.exerciseIds, [
       id('dips'),
       id('bench'),
@@ -160,7 +161,12 @@ void main() {
     await r.routines.delete(push.id);
     final a = (await r.runs.active())!;
     expect((a.run.routineId, a.routineName), (null, null));
-    await r.runs.finish(updateRoutineTo: [id('bench')]); // nothing to update
+    await finished(r, ex['bench']!, start, [set]);
+    // Nothing to update, and no name left to record (DECISIONS, T6).
+    expect(
+      await r.runs.finish(at: start, updateRoutineTo: [id('bench')]),
+      isNull,
+    );
     expect(await r.runs.active(), isNull);
   });
 
@@ -189,5 +195,176 @@ void main() {
     await finished(r, ex['bench']!, at(2026, 10, 12, 15, 5), [set]);
     final next = await r.runs.watchActive().first;
     expect(next!.done, {id('bench')});
+  });
+
+  group('completions (ROUT-16)', () {
+    Future<List<String>> onDays(int from, int to) async => [
+      for (final c
+          in await r.completions
+              .watchForLocalDates(
+                LocalDate(2026, 10, from),
+                LocalDate(2026, 10, to),
+              )
+              .first)
+        c.routineName,
+    ];
+    Future<String?> owner(int h, int m) async =>
+        (await r.completions.latestContaining(
+          DateTime.utc(2026, 10, 12, h, m).millisecondsSinceEpoch,
+        ))?.routineName;
+
+    test('one exercise done (another skipped): name, start, finish', () async {
+      await r.runs.start(push.id, at: start);
+      r.clock.advance(const Duration(minutes: 30));
+      await finished(r, ex['bench']!, at(2026, 10, 12, 15, 30, 120), [set]);
+      final items = (await r.runs.active())!.run.items;
+      await r.runs.setSkipped(items[1].id, skipped: true);
+      final end = at(2026, 10, 12, 15, 40, 120);
+      final c = (await r.runs.finish(at: end))!;
+      expect(
+        (c.routineId, c.routineName, c.startedAtMillis, c.finishedAt),
+        (push.id, 'Push day', start.utcMillis, end),
+      );
+      expect(await onDays(1, 31), ['Push day']);
+    });
+
+    test('Finish and update records it too', () async {
+      await r.runs.start(push.id, at: start);
+      await finished(r, ex['bench']!, start, [set]);
+      final c = await r.runs.finish(at: start, updateRoutineTo: [id('bench')]);
+      expect(c?.routineName, 'Push day');
+      expect((await r.routines.byId(push.id))!.exerciseIds, [id('bench')]);
+    });
+
+    test('nothing done: nothing recorded (skips, drafts)', () async {
+      await r.runs.start(push.id, at: start);
+      final items = (await r.runs.active())!.run.items;
+      await r.runs.setSkipped(items[0].id, skipped: true);
+      await r.entries.addDraftSet(
+        exerciseId: id('incline'),
+        set: set,
+        performedAt: start,
+      );
+      expect(await r.runs.finish(at: start), isNull);
+      expect(await onDays(1, 31), isEmpty);
+    });
+
+    test('an entry finished before the start is not done', () async {
+      r.clock.set(DateTime.utc(2026, 10, 12, 14, 30));
+      await finished(r, ex['bench']!, at(2026, 10, 12, 14, 30, 120), [set]);
+      r.clock.set(DateTime.utc(2026, 10, 12, 15));
+      await r.runs.start(push.id, at: start);
+      expect(await r.runs.finish(at: start), isNull);
+    });
+
+    test('renamed during the run, then renamed and deleted: the name at '
+        'the finish stays', () async {
+      await r.runs.start(push.id, at: start);
+      await finished(r, ex['bench']!, start, [set]);
+      await r.routines.update(
+        push.id,
+        name: 'Chest day',
+        exerciseIds: push.exerciseIds,
+      );
+      final c = (await r.runs.finish(at: start))!;
+      await r.routines.update(
+        push.id,
+        name: 'Renamed later',
+        exerciseIds: push.exerciseIds,
+      );
+      await r.routines.delete(push.id);
+      final stored = (await r.completions.latestContaining(start.utcMillis))!;
+      expect(
+        (stored.id, stored.routineId, stored.routineName),
+        (c.id, null, 'Chest day'),
+      );
+    });
+
+    test('"Finish it and start" (ROUT-4) records the first run', () async {
+      final legs = await r.routines.create(
+        name: 'Legs',
+        exerciseIds: [id('pec')],
+      );
+      await r.runs.start(push.id, at: start);
+      await finished(r, ex['bench']!, start, [set]);
+      // What `startRoutine` does after "Finish it and start".
+      await r.runs.finish(at: start);
+      await r.runs.start(legs.id, at: start);
+      expect(await onDays(1, 31), ['Push day']);
+    });
+
+    // A44: the completion a workout's latest finish time falls in, and
+    // the day the Calendar shows it on (its local finish date).
+    test('a run past midnight: matched by instant, shown on the finish '
+        'day', () async {
+      r.clock.set(DateTime.utc(2026, 10, 12, 21, 30)); // 23:30 local
+      await r.runs.start(push.id, at: at(2026, 10, 12, 21, 30, 120));
+      r.clock.set(DateTime.utc(2026, 10, 12, 22, 20)); // 00:20 on the 13th
+      await finished(r, ex['bench']!, at(2026, 10, 12, 22, 0, 120), [set]);
+      await r.runs.finish(at: at(2026, 10, 12, 22, 40, 120));
+      expect(await owner(22, 20), 'Push day');
+      expect(await onDays(12, 12), isEmpty);
+      expect(await onDays(13, 13), ['Push day']);
+    });
+
+    test('two runs in a day: each owns its own window', () async {
+      final legs = await r.routines.create(
+        name: 'Legs',
+        exerciseIds: [id('pec')],
+      );
+      await r.runs.start(push.id, at: start); // 15:00 UTC
+      r.clock.set(DateTime.utc(2026, 10, 12, 15, 20));
+      await finished(r, ex['bench']!, start, [set]);
+      await r.runs.finish(at: at(2026, 10, 12, 15, 30, 120));
+      await r.runs.start(legs.id, at: at(2026, 10, 12, 16, 0, 120));
+      r.clock.set(DateTime.utc(2026, 10, 12, 16, 20));
+      await finished(r, ex['pec']!, at(2026, 10, 12, 16, 0, 120), [set]);
+      await r.runs.finish(at: at(2026, 10, 12, 16, 30, 120));
+      expect(await owner(15, 20), 'Push day');
+      expect(await owner(15, 45), isNull); // between the runs
+      expect(await owner(16, 20), 'Legs');
+      expect(await onDays(12, 12), ['Legs', 'Push day']);
+    });
+  });
+
+  group('discard (ROUT-17)', () {
+    test('an untouched run goes; nothing recorded; routine kept', () async {
+      await r.runs.start(push.id, at: start);
+      final items = (await r.runs.active())!.run.items;
+      await r.runs.setSkipped(items[2].id, skipped: true);
+      await r.runs.swap(items[1].id, id('dips'));
+      expect(await r.runs.discard(), isTrue);
+      expect(await r.runs.active(), isNull);
+      expect((await r.routines.byId(push.id))!.exerciseIds, push.exerciseIds);
+      expect(await r.completions.latestContaining(start.utcMillis), isNull);
+    });
+
+    test('refused once anything is in progress or done', () async {
+      await r.runs.start(push.id, at: start);
+      final draft = await r.entries.addDraftSet(
+        exerciseId: id('incline'),
+        set: set,
+        performedAt: start,
+      );
+      expect(await r.runs.discard(), isFalse);
+      await r.entries.discardDraft(draft.entry.id);
+      await finished(r, ex['bench']!, start, [set]);
+      expect(await r.runs.discard(), isFalse);
+      expect(await r.runs.active(), isNotNull);
+    });
+
+    test('a draft of an exercise outside the run does not count', () async {
+      await r.runs.start(push.id, at: start);
+      await r.entries.addDraftSet(
+        exerciseId: id('pec'),
+        set: set,
+        performedAt: start,
+      );
+      expect(await r.runs.discard(), isTrue);
+    });
+
+    test('no run: nothing to discard', () async {
+      expect(await r.runs.discard(), isFalse);
+    });
   });
 }

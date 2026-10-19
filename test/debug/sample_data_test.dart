@@ -105,6 +105,39 @@ void main() {
     );
   });
 
+  test('base: today belongs to the Core day completion; plainHome has '
+      'none (screens 1, 10, 53)', () async {
+    Future<String?> todays() async {
+      final workout = await r.entries.watchLatestWorkout().first;
+      final last = workout
+          .map((e) => e.entry.finishedAtMillis!)
+          .reduce((a, b) => a > b ? a : b);
+      return (await r.completions.latestContaining(last))?.routineName;
+    }
+
+    await seed(SampleProfile.base);
+    expect(await todays(), 'Core day');
+    final onDay = await r.completions
+        .watchForLocalDates(LocalDate(2026, 10, 12), LocalDate(2026, 10, 12))
+        .first;
+    expect(
+      [for (final c in onDay) (c.routineName, c.routineId)],
+      [('Core day', null)],
+    );
+    await seed(SampleProfile.plainHome);
+    expect(await todays(), isNull);
+  });
+
+  test('routineFresh: Push day running, nothing done or in progress '
+      '(screen 43)', () async {
+    await seed(SampleProfile.routineFresh);
+    final run = (await r.runs.active())!;
+    expect(run.routineName, 'Push day');
+    expect(run.done, isEmpty);
+    expect(run.draftSets, isEmpty);
+    expect(await r.entries.watchDrafts().first, isEmpty);
+  });
+
   test('graph profile adds five Bench Press entries in range', () async {
     await seed(SampleProfile.graph);
     final bench = (await r.exercises.watchSummaries().first).firstWhere(

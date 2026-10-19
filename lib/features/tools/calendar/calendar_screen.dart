@@ -17,6 +17,7 @@ import '../../../shared/entry_time_pickers.dart';
 import '../../../shared/widgets/app_icon.dart';
 import '../../../shared/widgets/dashed_border.dart';
 import '../../../shared/widgets/pill_chip.dart';
+import '../../../shared/widgets/routine_line.dart';
 import '../history_all/history_all_screen.dart';
 
 /// Local date of the earliest finished entry (CAL-1); refreshed whenever
@@ -31,6 +32,14 @@ final _workoutDaysProvider = StreamProvider.autoDispose
     .family<Set<LocalDate>, ({LocalDate from, LocalDate to})>(
       (ref, r) =>
           ref.watch(entryRepositoryProvider).watchWorkoutDays(r.from, r.to),
+    );
+
+/// Routine completions finished on a day (CAL-4'), newest first, live.
+final _dayCompletionsProvider = StreamProvider.autoDispose
+    .family<List<RoutineCompletion>, LocalDate>(
+      (ref, day) => ref
+          .watch(routineCompletionRepositoryProvider)
+          .watchForLocalDates(day, day),
     );
 
 /// Calendar (wireframes 10 and 22, PRODUCT_SPEC CAL-1 to CAL-5).
@@ -50,6 +59,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   // month, week start or day loads, so the screen never blanks.
   Set<LocalDate>? _days;
   List<EntryDetail>? _dayEntries;
+  List<RoutineCompletion>? _dayCompletions;
 
   @override
   Widget build(BuildContext context) {
@@ -64,13 +74,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final selectedEntries = ref.watch(
       entriesInRangeProvider((from: _selected, to: _selected)),
     );
+    final selectedCompletions = ref.watch(_dayCompletionsProvider(_selected));
     _days = days.value ?? _days;
     _dayEntries = selectedEntries.value ?? _dayEntries;
+    _dayCompletions = selectedCompletions.value ?? _dayCompletions;
     final loaded =
         hasAny.hasValue &&
         first.hasValue &&
         _days != null &&
-        _dayEntries != null;
+        _dayEntries != null &&
+        _dayCompletions != null;
     final months = CalendarRules.months(today: _today, firstEntry: first.value);
 
     /// A soft swipe (NAV-14, A46): the previous or next month, selecting
@@ -138,6 +151,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                           summary: CalendarRules.daySummary(
                             _selected,
                             _dayEntries!,
+                            completions: _dayCompletions!,
                           ),
                         )
                       : const _EmptyCard(),
@@ -436,8 +450,9 @@ class _Legend extends StatelessWidget {
   }
 }
 
-/// The selected-day card (CAL-4): opens History (all) for that day; a day
-/// without entries shows "No workouts" and does nothing.
+/// The selected-day card (CAL-4, CAL-4'): the date, a routine line per
+/// routine finished that day, then the exercises; opens History (all) for
+/// that day. A day without entries shows "No workouts" and does nothing.
 class _DayCard extends ConsumerWidget {
   const _DayCard({required this.summary});
 
@@ -462,6 +477,11 @@ class _DayCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(dates.entryDate(summary.date), style: text.cardTitle),
+                // CAL-4': one line per routine finished that day.
+                for (final name in summary.routines) ...[
+                  const SizedBox(height: AppSpace.xxs),
+                  RoutineLine.card(name: name),
+                ],
                 const SizedBox(height: AppSpace.xxs),
                 if (has) ...[
                   Text(summary.exercises.join(', '), style: text.secondary),

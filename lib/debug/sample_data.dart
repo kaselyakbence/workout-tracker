@@ -7,6 +7,7 @@ import '../data/repositories/drift_body_measurement_repository.dart';
 import '../data/repositories/drift_category_repository.dart';
 import '../data/repositories/drift_entry_repository.dart';
 import '../data/repositories/drift_exercise_repository.dart';
+import '../data/repositories/drift_routine_completion_repository.dart';
 import '../data/repositories/drift_routine_repository.dart';
 import '../data/repositories/drift_run_repository.dart';
 import '../data/repositories/drift_settings_repository.dart';
@@ -22,6 +23,8 @@ import 'perf_seed.dart';
 /// `routineRun` is the appendix's "routine-run" (screens 31, 34 to 36);
 /// `routineLog` is `log` with an all-To-do Push day run (screen 38).
 /// `logChanged` is `log` with the draft's time changed (screens 41, 42).
+/// `plainHome` is "plain-home" (screen 53: `base` without the Core day
+/// completion); `routineFresh` is "routine-fresh" (screen 43).
 enum SampleProfile {
   base,
   log,
@@ -32,6 +35,8 @@ enum SampleProfile {
   perf,
   routineRun,
   routineLog,
+  plainHome,
+  routineFresh,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -99,7 +104,9 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
         SampleProfile.logChanged ||
         SampleProfile.graph ||
         SampleProfile.routineRun ||
-        SampleProfile.routineLog:
+        SampleProfile.routineLog ||
+        SampleProfile.plainHome ||
+        SampleProfile.routineFresh:
       await _Seeder(db).run(profile);
   }
 }
@@ -331,7 +338,19 @@ class _Seeder {
       ]);
     }
 
-    // The Bench Press draft (created "yesterday", or now for `log`).
+    // Sprint 3 appendix: the Core day completion around today's three
+    // entries (09:56 to 10:22); its routine has since been deleted.
+    if (profile != SampleProfile.plainHome) {
+      await DriftRoutineCompletionRepository(db).add(
+        routineId: null,
+        routineName: 'Core day',
+        startedAtMillis: _at(2026, 10, 12, 9, 50).utcMillis,
+        finishedAt: _at(2026, 10, 12, 10, 40),
+      );
+    }
+
+    // The Bench Press draft (created "yesterday", or now for `log`);
+    // `routineFresh` has none, so its run offers Discard (ROUT-17).
     final logLike =
         profile == SampleProfile.log ||
         profile == SampleProfile.logChanged ||
@@ -339,16 +358,18 @@ class _Seeder {
     final draftAt = logLike
         ? _at(2026, 10, 12, 17, 0)
         : _at(2026, 10, 11, 17, 0);
-    await _entry(
-      'Bench Press',
-      draftAt,
-      sets([
-        [8, 88],
-        [8, 88],
-        [6, 88],
-      ]),
-      finish: false,
-    );
+    if (profile != SampleProfile.routineFresh) {
+      await _entry(
+        'Bench Press',
+        draftAt,
+        sets([
+          [8, 88],
+          [8, 88],
+          [6, 88],
+        ]),
+        finish: false,
+      );
+    }
     if (profile == SampleProfile.logChanged) {
       // Screen 42: created now, but done on Sat 10 Oct at 09:00 (LOG-12).
       final draft = await entries.draftFor(_ids['Bench Press']!);
@@ -400,11 +421,15 @@ class _Seeder {
       );
     }
     if (profile == SampleProfile.routineRun ||
-        profile == SampleProfile.routineLog) {
+        profile == SampleProfile.routineLog ||
+        profile == SampleProfile.routineFresh) {
       final run = await runs.start(push.id, at: runStart);
       if (profile == SampleProfile.routineRun) {
         // Cable Fly skipped; Skull Crusher swapped for Dips.
         await runs.setSkipped(run.items[2].id, skipped: true);
+      }
+      if (profile != SampleProfile.routineLog) {
+        // Wireframe 43 keeps the swap; a swap is not progress.
         await runs.swap(run.items[4].id, _ids['Dips']!);
       }
     }

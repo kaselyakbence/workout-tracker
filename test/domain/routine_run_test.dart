@@ -211,4 +211,37 @@ void main() {
       );
     });
   });
+
+  group('completion and discard (ROUT-16, ROUT-17)', () {
+    final fresh = run([item(1, 'bench'), item(2, 'dips', original: 'skull')]);
+
+    // (done, drafts in progress) -> (Discard offered, Finish records).
+    final cases = <(String, Set<String>, Map<String, int>, bool, bool)>[
+      ('nothing done, no draft', {}, {}, true, false),
+      ('a run exercise has a draft', {}, {'bench': 2}, false, false),
+      ('one exercise done', {'bench'}, {}, false, true),
+      ('done and a draft', {'bench'}, {'dips': 1}, false, true),
+      ('a swapped item is done', {'dips'}, {}, false, true),
+      ('a draft of zero sets is no progress', {}, {'bench': 0}, true, false),
+      ('the original of a swap does not count', {'skull'}, {}, true, false),
+    ];
+    for (final (name, done, drafts, discard, completes) in cases) {
+      test(name, () {
+        expect(RunRules.canDiscard(fresh, done, drafts), discard);
+        expect(RunRules.completes(fresh, done), completes);
+      });
+    }
+
+    test('skipping is not progress: still Discard, nothing recorded', () {
+      final skipped = run([item(1, 'bench', skipped: true), item(2, 'row')]);
+      expect(RunRules.canDiscard(skipped, {}, {}), isTrue);
+      expect(RunRules.completes(skipped, {}), isFalse);
+    });
+
+    test('a done item that was also skipped counts as done', () {
+      final r = run([item(1, 'bench', skipped: true)]);
+      expect(RunRules.canDiscard(r, {'bench'}, {}), isFalse);
+      expect(RunRules.completes(r, {'bench'}), isTrue);
+    });
+  });
 }

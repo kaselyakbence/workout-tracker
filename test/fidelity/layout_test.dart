@@ -33,6 +33,7 @@ import 'package:workoutlog/shared/widgets/date_time_button.dart';
 import 'package:workoutlog/shared/widgets/date_time_chips.dart';
 import 'package:workoutlog/shared/widgets/lolli_chart.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
+import 'package:workoutlog/shared/widgets/routine_line.dart';
 import 'package:workoutlog/shared/widgets/set_row.dart';
 import 'package:workoutlog/shared/widgets/stat_tile.dart';
 import 'package:workoutlog/shared/widgets/stepper_card.dart';
@@ -193,6 +194,24 @@ void main() {
           .getSize(find.bySemanticsLabel(Strings.undoSkipNamed('Cable Fly')))
           .height,
       44,
+    );
+  });
+
+  testWidgets('Routine in progress, nothing done (43)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.routineFresh,
+      (_) async => Routes.routineRun,
+    );
+    expect(find.text(Strings.finishWorkout), findsNothing);
+    // Bar: 1 + 14 + button 54 + 8 + note (two 12 dp lines, 32.8) + 22
+    // above the bottom edge.
+    _at(tester, _material(Strings.discardWorkout), top: 727.2, height: 54);
+    _at(
+      tester,
+      find.text(Strings.discardWorkoutNote),
+      top: 789.2,
+      height: 32.8,
     );
   });
 
@@ -671,10 +690,21 @@ void main() {
       matching: find.byType(Container),
     );
     _at(tester, tile.first, top: 231.8, height: 71.4);
-    _at(tester, find.text(Strings.details), top: 325.3);
-    _at(tester, find.byType(HomeEntryCard).first, top: 351.7, height: 218.2);
+    // Sprint 3 (HOME-2', HOME-13): the routine line, 18 below the tiles
+    // and 10 above the cards, replaces "DETAILS".
+    expect(find.text(Strings.details), findsNothing);
+    _at(tester, find.byType(RoutineLine), top: 321.2, height: 19.1);
+    expect(tester.getRect(find.byType(RoutineLine)).left, 22);
+    _at(tester, find.byType(HomeEntryCard).first, top: 350.3, height: 218.2);
     // Wireframe 1 (sprint 2): no floating "+" button (HOME-6 removed, N1).
     expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('Home with no routine (53)', (tester) async {
+    await _open(tester, SampleProfile.plainHome, (_) async => Routes.home);
+    expect(find.byType(RoutineLine), findsNothing);
+    _at(tester, find.text(Strings.details), top: 325.3);
+    _at(tester, find.byType(HomeEntryCard).first, top: 351.7, height: 218.2);
   });
 
   testWidgets('Home first run (15)', (tester) async {
@@ -730,7 +760,10 @@ void main() {
       of: find.text('3 exercises · 15 sets'),
       matching: find.byType(Material),
     );
-    _at(tester, card.first, top: 490.2, height: 98.1);
+    // Sprint 3 (CAL-4'): the routine line, 4 below the date; the card
+    // grows by that line.
+    _at(tester, card.first, top: 490.2, height: 119.9);
+    _at(tester, find.byType(RoutineLine), top: 533.1, height: 17.8);
   });
 
   testWidgets('Weight (12)', (tester) async {

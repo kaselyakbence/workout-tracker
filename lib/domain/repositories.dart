@@ -343,9 +343,19 @@ abstract interface class RunRepository {
   /// Appends a run-only item (ROUT-8).
   Future<void> add(String exerciseId);
 
-  /// Ends the run (ROUT-9). With [updateRoutineTo], the routine's list is
-  /// replaced in the same transaction (if the routine still exists).
-  Future<void> finish({List<String>? updateRoutineTo});
+  /// Ends the run (ROUT-9) at [at]. With [updateRoutineTo], the routine's
+  /// list is replaced in the same transaction (if the routine still
+  /// exists). When at least one exercise is done, a routine completion is
+  /// recorded with the routine's current name (ROUT-16) and returned.
+  Future<RoutineCompletion?> finish({
+    required ZonedInstant at,
+    List<String>? updateRoutineTo,
+  });
+
+  /// Discard workout (ROUT-17): deletes the run only if nothing in it is
+  /// done or in progress (`RunRules.canDiscard`), checked in the same
+  /// transaction. Records nothing. Returns whether it did.
+  Future<bool> discard();
 
   /// Deletes the run if it had no activity for 12 hours (ROUT-10); its
   /// entries stay. Returns whether it did.
@@ -372,4 +382,7 @@ abstract interface class RoutineCompletionRepository {
   /// The most recent completion whose window `[startedAt, finishedAt]`
   /// contains [millis] (HOME-2', A44); `null` if none.
   Future<RoutineCompletion?> latestContaining(int millis);
+
+  /// [latestContaining], live (Home's routine line).
+  Stream<RoutineCompletion?> watchLatestContaining(int millis);
 }

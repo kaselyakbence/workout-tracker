@@ -218,6 +218,8 @@ Expected: the Cardio list shows Stairmaster "Yesterday / 25:00 / last session", 
 
 ## Profile `plain-home` (screen 53)
 
+*(Debug profile `plainHome`.)*
+
 `base` without the Core day completion. Expected: no routine line; the "DETAILS" label on the left above the cards.
 
 ## Profile `streak` (screen 40)
@@ -235,6 +237,8 @@ The Statistics wireframe shows **placeholder numbers**. Compare layout, typograp
 - **Screen 41 (modal):** opened from that draft, the fields show `10/10/2026` and `09:00` with "Reset to now"; after Reset: `12/10/2026` and `17:00` and the button disappears.
 
 ## Profile `routine-fresh` (screen 43)
+
+*(Debug profile `routineFresh`; it keeps wireframe 43's swap of Skull Crusher for Dips.)*
 
 `base` **without the Bench Press draft** and with an active run of **Push day** started Mon 12 Oct 2026 17:00 where every exercise is To do (no finished entry since the start, no draft on any run exercise). Expected: "0 of 5 done", first card NEXT UP, bottom button **Discard workout** with its note and confirmation dialog.
 

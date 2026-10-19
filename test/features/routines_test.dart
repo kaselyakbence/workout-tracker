@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/shared/widgets/app_button.dart';
+import 'package:workoutlog/shared/widgets/routine_line.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -410,10 +412,11 @@ void main() {
       await settle(tester);
       expect(find.text(Strings.runPosition('Push day', 2, 3)), findsOneWidget);
       expect(await active(tester, env), isNotNull);
-      // Back from Log lands on the run screen.
+      // Back from Log lands on the run screen (nothing logged: Discard,
+      // ROUT-17).
       await tester.tap(find.bySemanticsLabel(Strings.backToRoutine));
       await settle(tester);
-      expect(find.text(Strings.finishWorkout), findsOneWidget);
+      expect(find.text(Strings.discardWorkout), findsOneWidget);
     });
   });
 
@@ -526,9 +529,17 @@ void main() {
     });
 
     testWidgets('nothing done: no update offered', (tester) async {
+      // A draft in progress, nothing done: Finish workout (ROUT-17).
       await open(
         tester,
-        setup: (r, _, push) => r.runs.start(push.id, at: at(2026, 10, 12, 15)),
+        setup: (r, ids, push) async {
+          await r.runs.start(push.id, at: at(2026, 10, 12, 15));
+          await r.entries.addDraftSet(
+            exerciseId: ids['Bench']!,
+            set: _set,
+            performedAt: at(2026, 10, 12, 15),
+          );
+        },
         route: (_) => Routes.routineRun,
       );
       await tester.tap(find.text(Strings.finishWorkout));
@@ -546,6 +557,194 @@ void main() {
             .kind,
         AppButtonKind.primary,
       );
+    });
+  });
+
+  group('Discard workout (ROUT-17, wireframe 43)', () {
+    Future<Env> fresh(WidgetTester tester) => open(
+      tester,
+      setup: (r, _, push) => r.runs.start(push.id, at: at(2026, 10, 12, 15)),
+      route: (_) => Routes.routineRun,
+    );
+
+    testWidgets('a fresh run offers Discard; confirming deletes the run '
+        'only and opens Routines', (tester) async {
+      final env = await fresh(tester);
+      expect(find.text(Strings.finishWorkout), findsNothing);
+      expect(find.text(Strings.discardWorkoutNote), findsOneWidget);
+      final button = tester.widget<AppButton>(
+        find.ancestor(
+          of: find.text(Strings.discardWorkout),
+          matching: find.byType(AppButton),
+        ),
+      );
+      expect(button.kind, AppButtonKind.dangerConfirm);
+      await tester.tap(find.text(Strings.discardWorkout));
+      await settle(tester);
+      expect(find.text(Strings.discardWorkoutTitle), findsOneWidget);
+      expect(find.text(Strings.discardWorkoutMessage), findsOneWidget);
+      // Cancel keeps it.
+      await tester.tap(find.text(Strings.cancel));
+      await settle(tester);
+      expect(await active(tester, env), isNotNull);
+      await tester.tap(find.text(Strings.discardWorkout));
+      await settle(tester);
+      await tester.tap(find.text(Strings.discard));
+      await settle(tester);
+      expect(await active(tester, env), isNull);
+      final push = await db<Routine?>(
+        tester,
+        () => env.r.routines.byId(env.push.id),
+      );
+      expect(push!.exerciseIds, env.push.exerciseIds);
+      final recorded = await db(
+        tester,
+        () => env.r.completions
+            .watchForLocalDates(LocalDate(2000, 1, 1), LocalDate(2100, 1, 1))
+            .first,
+      );
+      expect(recorded, isEmpty);
+      // Back on the Routines list: Start again, no "In progress".
+      expect(
+        find.bySemanticsLabel(Strings.startRoutineNamed('Push day')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a draft in progress turns it into Finish workout', (
+      tester,
+    ) async {
+      final env = await fresh(tester);
+      expect(find.text(Strings.discardWorkout), findsOneWidget);
+      // Log one set of Bench from the run: a draft in progress.
+      await tester.tap(find.text('Bench'));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.increaseReps));
+      await tester.tap(find.text(Strings.addSet));
+      await settle(tester);
+      await go(tester, env, Routes.routineRun);
+      expect(find.text(Strings.discardWorkout), findsNothing);
+      expect(find.text(Strings.finishWorkout), findsOneWidget);
+      // Discarding the draft brings Discard back (watched live).
+      final draft = await db(
+        tester,
+        () => env.r.entries.draftFor(env.ids['Bench']!),
+      );
+      await db(tester, () => env.r.entries.discardDraft(draft!.entry.id));
+      await settle(tester);
+      expect(find.text(Strings.discardWorkout), findsOneWidget);
+    });
+
+    testWidgets('a finished exercise turns it into Finish workout', (
+      tester,
+    ) async {
+      final env = await fresh(tester);
+      await db(
+        tester,
+        () async => finished(
+          env.r,
+          (await env.r.exercises.byId(env.ids['Incline']!))!,
+          at(2026, 10, 12, 15),
+          [_set],
+        ),
+      );
+      await settle(tester);
+      expect(find.text(Strings.discardWorkout), findsNothing);
+      expect(find.text(Strings.finishWorkout), findsOneWidget);
+    });
+
+    testWidgets('skipping is not progress', (tester) async {
+      await fresh(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.skipNamed('Fly')));
+      await settle(tester);
+      expect(find.text(Strings.discardWorkout), findsOneWidget);
+    });
+  });
+
+  group("Routine completions on Home and the Calendar (ROUT-16, HOME-2', "
+      "CAL-4')", () {
+    Finder line() => find.bySemanticsLabel(
+      RegExp('^${Strings.routineLine}.*Push day\$', dotAll: true),
+    );
+
+    testWidgets('finish with a skip: the name as a text line on Home and '
+        'the Calendar card; renaming the routine keeps it', (tester) async {
+      final env = await open(
+        tester,
+        setup: (r, ids, push) async {
+          final run = await r.runs.start(push.id, at: at(2026, 10, 12, 15));
+          await finished(
+            r,
+            (await r.exercises.byId(ids['Bench']!))!,
+            at(2026, 10, 12, 15),
+            [_set],
+          );
+          await r.runs.setSkipped(run.items[1].id, skipped: true);
+        },
+        route: (_) => Routes.routineRun,
+      );
+      await tester.tap(find.text(Strings.finishWorkout));
+      await settle(tester);
+      await tester.tap(find.text(Strings.finishKeep));
+      await settle(tester);
+      // Home: the routine line, no "DETAILS" (HOME-13).
+      expect(find.byType(RoutineLine), findsOneWidget);
+      expect(line(), findsOneWidget);
+      expect(find.text(Strings.details), findsNothing);
+      await db(
+        tester,
+        () => env.r.routines.update(
+          env.push.id,
+          name: 'Chest day',
+          exerciseIds: env.push.exerciseIds,
+        ),
+      );
+      await go(tester, env, Routes.toolsCalendar);
+      expect(line(), findsOneWidget);
+      await go(tester, env, Routes.home);
+      expect(line(), findsOneWidget);
+    });
+
+    testWidgets('a workout outside any routine shows "DETAILS"', (
+      tester,
+    ) async {
+      final env = await open(
+        tester,
+        setup: (r, ids, _) async => finished(
+          r,
+          (await r.exercises.byId(ids['Curl']!))!,
+          at(2026, 10, 12, 14),
+          [_set],
+        ),
+      );
+      await go(tester, env, Routes.home);
+      expect(find.text(Strings.details), findsOneWidget);
+      expect(find.byType(RoutineLine), findsNothing);
+      await go(tester, env, Routes.toolsCalendar);
+      expect(find.byType(RoutineLine), findsNothing);
+    });
+
+    testWidgets('the line appears on an open Home when the run finishes', (
+      tester,
+    ) async {
+      final env = await open(
+        tester,
+        setup: (r, ids, push) async {
+          await r.runs.start(push.id, at: at(2026, 10, 12, 15));
+          await finished(
+            r,
+            (await r.exercises.byId(ids['Bench']!))!,
+            at(2026, 10, 12, 15),
+            [_set],
+          );
+        },
+        route: (_) => Routes.home,
+      );
+      expect(find.text(Strings.details), findsOneWidget);
+      await db(tester, () => env.r.runs.finish(at: at(2026, 10, 12, 15, 30)));
+      await settle(tester);
+      expect(find.text(Strings.details), findsNothing);
+      expect(line(), findsOneWidget);
     });
   });
 

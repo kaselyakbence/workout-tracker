@@ -19,6 +19,7 @@ EntryDetail entry(
   int createdAtMillis = 0,
   ExerciseType type = ExerciseType.repsWeight,
   WeightUnit? unit,
+  int finishedAtMillis = 0,
 }) => EntryDetail(
   entry: Entry(
     id: '$name-${wall.millisecondsSinceEpoch}',
@@ -27,7 +28,7 @@ EntryDetail entry(
     performedAt: const FixedOffsetZone(120).fromWallClock(wall),
     notes: null,
     createdAtMillis: createdAtMillis,
-    finishedAtMillis: status == EntryStatus.finished ? 0 : null,
+    finishedAtMillis: status == EntryStatus.finished ? finishedAtMillis : null,
   ),
   exercise: Exercise(
     id: name,
@@ -107,6 +108,18 @@ void main() {
 
     test('no finished entries: no summary (first-run variant, HOME-7)', () {
       expect(HomeSummary.from(const [], today), isNull);
+    });
+
+    test("the routine anchor is the latest finish time (HOME-2', A44)", () {
+      final s = HomeSummary.from([
+        entry('A', DateTime(2026, 10, 12, 10), [(5, 20)], finishedAtMillis: 7),
+        // Logged earlier but finished last (a resumed draft): it decides.
+        entry('B', DateTime(2026, 10, 12, 9), [(5, 20)], finishedAtMillis: 9),
+        entry('C', DateTime(2026, 10, 12, 11), [
+          (5, 20),
+        ], status: EntryStatus.draft),
+      ], today)!;
+      expect(s.latestFinishedAtMillis, 9);
     });
 
     test('day label follows the newest entry: "Yesterday", "3 days ago"', () {

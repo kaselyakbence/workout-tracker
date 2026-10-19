@@ -440,6 +440,33 @@ void main() {
       await _shot(tester, '36-home-routine-$th');
     });
 
+    testWidgets('sprint 3: home with no routine ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.plainHome,
+        theme,
+        (_) async => Routes.home,
+      );
+      await _shot(tester, '53-home-noroutine-$th');
+    });
+
+    testWidgets('sprint 3: fresh run, discard ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.routineFresh,
+        theme,
+        (_) async => Routes.routineRun,
+      );
+      await _shot(tester, '43-run-fresh-$th');
+      await tester.tap(find.text(Strings.discardWorkout));
+      await settle(tester);
+      await _shot(tester, '43b-discard-dialog-$th');
+    });
+
     testWidgets('routines empty ($th)', skip: skip != null, (tester) async {
       await _open(
         tester,

@@ -569,6 +569,24 @@ void main() {
       expect(emissions.first, ['Late']);
       expect(emissions.last, ['Evening', 'Late']);
     });
+
+    test('the latest containing an instant, live (HOME-2\')', () async {
+      final anchor = at(2026, 10, 12, 9).utcMillis;
+      final emissions = <String?>[];
+      final sub = r.completions
+          .watchLatestContaining(anchor)
+          .listen((c) => emissions.add(c?.routineName));
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+      await r.completions.add(
+        routineId: null,
+        routineName: 'Core day',
+        startedAtMillis: at(2026, 10, 12, 8).utcMillis,
+        finishedAt: at(2026, 10, 12, 10),
+      );
+      await pumpEventQueue();
+      expect(emissions, [null, 'Core day']);
+    });
   });
 
   group('streak banner week (STREAK-4)', () {

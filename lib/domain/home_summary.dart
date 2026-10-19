@@ -43,6 +43,24 @@ final class HomeSummary {
     );
   }
 
+  /// The latest finish time of the workout's entries: the instant a
+  /// routine completion's window must contain for Home's routine line
+  /// (HOME-2', A44).
+  int? get latestFinishedAtMillis => latestFinishedAt(entries);
+
+  /// [latestFinishedAtMillis] straight from the latest workout's entries
+  /// (drafts ignored); `null` when none is finished.
+  static int? latestFinishedAt(List<EntryDetail> entries) {
+    int? latest;
+    for (final e in entries) {
+      final f = e.entry.finishedAtMillis;
+      if (!e.entry.isDraft && f != null && (latest == null || f > latest)) {
+        latest = f;
+      }
+    }
+    return latest;
+  }
+
   static int _newestFirst(EntryDetail a, EntryDetail b) {
     final t = b.entry.performedAt.utcMillis.compareTo(
       a.entry.performedAt.utcMillis,

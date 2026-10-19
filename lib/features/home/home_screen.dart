@@ -18,6 +18,7 @@ import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/confirm_dialog.dart';
+import '../../shared/widgets/routine_line.dart';
 import '../../shared/widgets/set_row.dart';
 import '../exercises/new_exercise_sheet.dart';
 import '../tools/import_export/show_import_export.dart';
@@ -26,9 +27,10 @@ import 'home_providers.dart';
 import 'routine_run_card.dart';
 import 'unfinished_sheet.dart';
 
-/// Home (wireframes 1 and 15, PRODUCT_SPEC HOME-1 to HOME-9): the draft
-/// banner, the latest workout with its stats and details (no share
-/// button, HOME-5 removed; no "+" button, HOME-6); or the first-run variant when nothing is finished yet.
+/// Home (wireframes 1, 15 and 53, PRODUCT_SPEC HOME-1 to HOME-13): the
+/// draft banner, the latest workout with its stats, the routine line or
+/// "DETAILS", and its entries (no share button, HOME-5 removed; no "+"
+/// button, HOME-6); or the first-run variant when nothing is finished yet.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -49,10 +51,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final latest = ref.watch(latestWorkoutProvider);
     final drafts = ref.watch(draftsProvider);
     final hasExercises = ref.watch(hasExercisesProvider);
+    final routine = ref.watch(latestWorkoutRoutineProvider);
     final settings = ref.watch(currentSettingsProvider);
     final now = zonedNow(ref);
 
-    final loaded = latest.hasValue && drafts.hasValue && hasExercises.hasValue;
+    final loaded =
+        latest.hasValue &&
+        drafts.hasValue &&
+        hasExercises.hasValue &&
+        // An error only costs the routine line, never the screen.
+        (routine.hasValue || routine.hasError);
     final summary = loaded
         ? HomeSummary.from(latest.value!, now.localDate)
         : null;
@@ -74,7 +82,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               hasExercises: hasExercises.value!,
               onBanner: _openDraft,
             )
-          : _Summary(summary: summary, banner: banner, onBanner: _openDraft),
+          : _Summary(
+              summary: summary,
+              routine: routine.value?.routineName,
+              banner: banner,
+              onBanner: _openDraft,
+            ),
     );
   }
 
@@ -110,11 +123,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 class _Summary extends ConsumerWidget {
   const _Summary({
     required this.summary,
+    required this.routine,
     required this.banner,
     required this.onBanner,
   });
 
   final HomeSummary summary;
+
+  /// The routine this workout completed (HOME-2'), if any.
+  final String? routine;
   final DraftBanner? banner;
   final ValueChanged<DraftBanner> onBanner;
 
@@ -192,10 +209,17 @@ class _Summary extends ConsumerWidget {
                   ),
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.only(top: 22, bottom: AppSpace.sm),
-                child: Text(Strings.details, style: text.sectionLabel),
-              ),
+              // HOME-13: the routine line replaces "DETAILS".
+              if (routine case final name?)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(2, 18, 0, AppSpace.sm),
+                  child: RoutineLine.home(name: name),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(top: 22, bottom: AppSpace.sm),
+                  child: Text(Strings.details, style: text.sectionLabel),
+                ),
             ],
           ),
         ),

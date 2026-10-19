@@ -7,6 +7,7 @@ import '../../domain/models/models.dart';
 import '../../domain/repositories.dart';
 import '../../domain/routine_run.dart';
 import '../database/app_database.dart';
+import 'drift_routine_completion_repository.dart';
 
 /// Drift implementation of [RunRepository] (schema v2). The run is a
 /// checklist on top of normal logging (ROUT-12): Done and "in progress"
@@ -262,32 +263,56 @@ class DriftRunRepository implements RunRepository {
   });
 
   @override
-  Future<void> finish({List<String>? updateRoutineTo}) =>
-      _db.transaction(() async {
-        final run = await (_db.select(_runs)..limit(1)).getSingleOrNull();
-        if (run == null) return;
-        final routineId = run.routineId;
-        if (updateRoutineTo != null &&
-            updateRoutineTo.isNotEmpty &&
-            routineId != null) {
-          final ri = _db.routineItems;
-          await (_db.delete(
-            ri,
-          )..where((i) => i.routineId.equals(routineId))).go();
-          await _db.batch(
-            (b) => b.insertAll(ri, [
-              for (var k = 0; k < updateRoutineTo.length; k++)
-                RoutineItemsCompanion.insert(
-                  id: newId(),
-                  routineId: routineId,
-                  position: k + 1,
-                  exerciseId: updateRoutineTo[k],
-                ),
-            ]),
-          );
-        }
-        await (_db.delete(_runs)..where((r) => r.id.equals(run.id))).go();
-      });
+  Future<RoutineCompletion?> finish({
+    required ZonedInstant at,
+    List<String>? updateRoutineTo,
+  }) => _db.transaction(() async {
+    final current = await active();
+    if (current == null) return null;
+    final run = current.run;
+    final routineId = run.routineId;
+    // ROUT-16: the name as it is now. A routine deleted during the run
+    // has no name left to record (DECISIONS, T6).
+    final name = current.routineName;
+    final completion = name != null && RunRules.completes(run, current.done)
+        ? await DriftRoutineCompletionRepository(_db).add(
+            routineId: routineId,
+            routineName: name,
+            startedAtMillis: run.startedAt.utcMillis,
+            finishedAt: at,
+          )
+        : null;
+    if (updateRoutineTo != null &&
+        updateRoutineTo.isNotEmpty &&
+        routineId != null) {
+      final ri = _db.routineItems;
+      await (_db.delete(ri)..where((i) => i.routineId.equals(routineId))).go();
+      await _db.batch(
+        (b) => b.insertAll(ri, [
+          for (var k = 0; k < updateRoutineTo.length; k++)
+            RoutineItemsCompanion.insert(
+              id: newId(),
+              routineId: routineId,
+              position: k + 1,
+              exerciseId: updateRoutineTo[k],
+            ),
+        ]),
+      );
+    }
+    await (_db.delete(_runs)..where((r) => r.id.equals(run.id))).go();
+    return completion;
+  });
+
+  @override
+  Future<bool> discard() => _db.transaction(() async {
+    final current = await active();
+    if (current == null ||
+        !RunRules.canDiscard(current.run, current.done, current.draftSets)) {
+      return false;
+    }
+    await (_db.delete(_runs)..where((r) => r.id.equals(current.run.id))).go();
+    return true;
+  });
 
   @override
   Future<bool> discardIfExpired({required int nowMillis}) => _db.transaction(

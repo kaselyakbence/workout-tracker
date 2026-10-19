@@ -143,6 +143,29 @@ void main() {
       expect(s.setCount, 15);
     });
 
+    test("routine lines: completions finished that day (CAL-4')", () {
+      RoutineCompletion done(String name, DateTime finished) =>
+          RoutineCompletion(
+            id: name,
+            routineId: null,
+            routineName: name,
+            startedAtMillis: 0,
+            finishedAt: const FixedOffsetZone(120).fromWallClock(finished),
+          );
+      final s = CalendarRules.daySummary(
+        today,
+        const [],
+        completions: [
+          done('Evening', DateTime(2026, 10, 12, 19)),
+          // A run started the night before and finished after midnight.
+          done('Night', DateTime(2026, 10, 12, 0, 30)),
+          done('Yesterday', DateTime(2026, 10, 11, 23, 59)),
+        ],
+      );
+      expect(s.routines, ['Evening', 'Night']);
+      expect(CalendarRules.daySummary(today, const []).routines, isEmpty);
+    });
+
     test('a day without entries', () {
       final s = CalendarRules.daySummary(today, const []);
       expect(s.exercises, isEmpty);

@@ -40,15 +40,13 @@ Future<void> startRoutine(
       return;
     }
     // "Finish it and start": the current run ends as it is; its routine
-    // keeps its list (no update question in this shortcut).
-    await runs.finish();
+    // keeps its list (no update question in this shortcut). Like any
+    // finish, it records a completion if something was done (ROUT-16).
+    await runs.finish(at: _now(ref));
   }
   if (current == null || current.run.routineId != routine.id) {
     try {
-      await runs.start(
-        routine.id,
-        at: ZonedInstant.fromDateTime(ref.read(clockProvider).now()),
-      );
+      await runs.start(routine.id, at: _now(ref));
     } on InvalidRoutineException {
       if (context.mounted) await _tellAllHidden(context);
       return;
@@ -149,7 +147,7 @@ Future<void> finishWorkout(
   final diff = RunRules.differences(active.run, active.done);
   final name = active.routineName;
   if (!diff.any || name == null) {
-    await runs.finish();
+    await runs.finish(at: _now(ref));
     router.go(Routes.home);
     return;
   }
@@ -177,9 +175,9 @@ Future<void> finishWorkout(
   );
   switch (choice) {
     case _Finish.update:
-      await runs.finish(updateRoutineTo: updated);
+      await runs.finish(at: _now(ref), updateRoutineTo: updated);
     case _Finish.keep:
-      await runs.finish();
+      await runs.finish(at: _now(ref));
     case null:
       return; // Keep training
   }
@@ -187,6 +185,29 @@ Future<void> finishWorkout(
 }
 
 enum _Finish { update, keep }
+
+ZonedInstant _now(WidgetRef ref) =>
+    ZonedInstant.fromDateTime(ref.read(clockProvider).now());
+
+/// Discard workout (ROUT-17, wireframe 43): after the confirmation the
+/// run is deleted (nothing recorded) and the Routines list opens. If
+/// something was logged meanwhile, the repository refuses and the run
+/// screen shows Finish workout again.
+Future<void> discardWorkout(BuildContext context, WidgetRef ref) async {
+  final router = GoRouter.of(context);
+  final ok = await showConfirmDialog(
+    context: context,
+    title: Strings.discardWorkoutTitle,
+    message: Strings.discardWorkoutMessage,
+    cancelLabel: Strings.cancel,
+    confirmLabel: Strings.discard,
+    confirmKind: AppButtonKind.dangerConfirm,
+  );
+  if (!ok) return;
+  if (await ref.read(runRepositoryProvider).discard()) {
+    router.go(Routes.routines);
+  }
+}
 
 /// The Finish workout dialog (wireframe 34, ROUT-9'): "keep" is the
 /// primary button, "update" the outlined one below it, shown only when

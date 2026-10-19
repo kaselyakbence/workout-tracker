@@ -24,11 +24,15 @@ import 'exercise_picker_sheet.dart';
 import 'routine_providers.dart';
 import 'run_flow.dart';
 
-/// Routine in progress (wireframe 34, ROUT-5 to ROUT-9): progress, one
-/// card per item (Done, To do with swap and skip, Skipped with Undo),
-/// "+ Add exercise for today" and Finish workout.
+/// Routine in progress (wireframes 34 and 43, ROUT-5 to ROUT-9, ROUT-17):
+/// progress, one card per item (Done, To do with swap and skip, Skipped
+/// with Undo), "+ Add exercise for today", and Finish workout or, while
+/// nothing is done or in progress, Discard workout.
 class RunScreen extends ConsumerWidget {
   const RunScreen({super.key});
+
+  static bool canDiscard(ActiveRun a) =>
+      RunRules.canDiscard(a.run, a.done, a.draftSets);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,6 +44,24 @@ class RunScreen extends ConsumerWidget {
       detailTitle: true,
       bottomBar: active == null
           ? null
+          // ROUT-17: Discard while nothing is done or in progress; it turns
+          // into Finish workout by itself (the run is watched live).
+          : RunScreen.canDiscard(active)
+          ? BottomActionBar(
+              children: [
+                AppButton(
+                  kind: AppButtonKind.dangerConfirm,
+                  label: Strings.discardWorkout,
+                  onPressed: () => unawaited(discardWorkout(context, ref)),
+                ),
+                const SizedBox(height: AppSpace.xs),
+                Text(
+                  Strings.discardWorkoutNote,
+                  textAlign: TextAlign.center,
+                  style: context.text.hint,
+                ),
+              ],
+            )
           : BottomActionBar(
               children: [
                 AppButton.primary(

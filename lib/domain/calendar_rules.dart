@@ -16,6 +16,9 @@ typedef DaySummary = ({
   List<String> exercises,
   int exerciseCount,
   int setCount,
+
+  /// Names of the routines finished that day, newest first (CAL-4').
+  List<String> routines,
 });
 
 /// Rules behind the Calendar screen (PRODUCT_SPEC CAL-1 to CAL-4).
@@ -77,8 +80,13 @@ abstract final class CalendarRules {
   }
 
   /// The selected-day card for [date] from that day's finished entries
-  /// (any order). Drafts are ignored (DRAFT-3).
-  static DaySummary daySummary(LocalDate date, List<EntryDetail> entries) {
+  /// (any order) and the routine completions finished that day (CAL-4').
+  /// Drafts are ignored (DRAFT-3).
+  static DaySummary daySummary(
+    LocalDate date,
+    List<EntryDetail> entries, {
+    List<RoutineCompletion> completions = const [],
+  }) {
     final day =
         [
           for (final e in entries)
@@ -97,6 +105,14 @@ abstract final class CalendarRules {
       exercises: names,
       exerciseCount: day.length,
       setCount: day.fold(0, (sum, e) => sum + e.sets.length),
+      routines: [
+        for (final c
+            in [...completions]..sort(
+              (a, b) =>
+                  b.finishedAt.utcMillis.compareTo(a.finishedAt.utcMillis),
+            ))
+          if (c.finishedAt.localDate == date) c.routineName,
+      ],
     );
   }
 

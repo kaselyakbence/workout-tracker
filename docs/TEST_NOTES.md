@@ -159,7 +159,7 @@ Sprint 3 additions (items 14 to 24, from the owner's phone testing 2026-10-16 to
 - Where: Home (last workout) and the Calendar day card
 - What: when a routine was finished, Home's last workout and the Calendar day card show the routine's name. Not as a badge: as a plain text line on Home (above the exercise cards, where the "Details" label would be) and the same text line in the Calendar card.
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-10-19, phase T6): Finish workout with at least one exercise done records the routine (name as it was, kept after a rename or delete). Home shows the line "▸ Routine  {name}" above the exercise cards in place of "DETAILS"; the Calendar day card shows the same line under the date. A workout outside a routine still shows "DETAILS".
 - Spec impact: ROUT-16, HOME-2', CAL-4'; needs a stored record of finished routines (schema v3).
 
 ## 18. Finish workout dialog: the buttons are the wrong way round
@@ -199,7 +199,7 @@ Sprint 3 additions (items 14 to 24, from the owner's phone testing 2026-10-16 to
 - Where: Routine run
 - What: there should be a way to discard a routine workout started by mistake. Allowed only while nothing has been logged in it.
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-10-19, phase T6): while nothing in the run is done and no run exercise has unfinished sets, the run screen's bottom button is "Discard workout" with the note; it asks first, deletes the run only (no record, routine unchanged) and opens Routines. Adding a set or finishing an exercise turns it into "Finish workout" by itself.
 - Spec impact: ROUT-17 (SPEC_CHANGES A9); wireframe 43.
 
 ## 23. The Categories page is overkill and the category chips are clumsy

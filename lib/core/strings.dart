@@ -202,6 +202,14 @@ abstract final class Strings {
   static const finishKeep = 'Finish, keep routine as it was';
   static const keepTraining = 'Keep training';
   static const workoutFallback = 'Workout';
+  // Discard workout (43, ROUT-17)
+  static const discardWorkout = 'Discard workout';
+  static const discardWorkoutNote =
+      'Nothing is done yet. Once you log an exercise, use Finish workout.';
+  static const discardWorkoutTitle = 'Discard this workout?';
+  static const discardWorkoutMessage =
+      "You haven't logged anything in it yet, so nothing is lost. The "
+      'routine itself stays as it is.';
   static const swap = 'Swap';
   static const swapNote =
       'For this workout only. The routine stays as it is until you finish.';
@@ -328,6 +336,9 @@ abstract final class Strings {
   static const logAnExercise = 'Log an exercise';
   static const youLastWorkedOut = 'YOU LAST WORKED OUT';
   static const details = 'DETAILS';
+
+  /// The routine text line on Home and the Calendar card (HOME-2', CAL-4').
+  static const routineLine = 'Routine';
   static String tileExercises(int n) => n == 1 ? 'exercise' : 'exercises';
   static String tileSets(int n) => n == 1 ? 'set' : 'sets';
   static String tileReps(int n) => n == 1 ? 'rep' : 'reps';
