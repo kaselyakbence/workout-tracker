@@ -123,6 +123,16 @@ abstract final class AppIcons {
     'M8 4v14M4 14l4 4 4-4M16 20V6M12 10l4-4 4 4',
   ]);
   // Log screen date/time (sprint 3, wireframes 7 and 41).
+  /// The Statistics tool tile (wireframe 6, sprint 3).
+  static const statistics = AppIconData([
+    'M5 20v-8M12 20V5M19 20v-11',
+  ], strokeWidth: 2.4);
+
+  /// The streak glyph (wireframes 39 and 40, sprint 3), filled.
+  static const flame = AppIconData([
+    'M12 2c1 3.5-3.5 5.5-3.5 10a5.5 5.5 0 0 0 11 0c0-2.2-1-3.7-2.2-4.8'
+        '-.1 2-1 3.2-2.3 3.5.4-3.3-.5-6.5-3-8.7z',
+  ], filled: true);
   static const clock = AppIconData(['M12 8v4l3 2'], circles: [(12, 12, 8)]);
 
   /// The date/time button's calendar-clock, in three layers drawn on top of

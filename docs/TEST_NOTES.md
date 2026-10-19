@@ -183,7 +183,7 @@ Sprint 3 additions (items 14 to 24, from the owner's phone testing 2026-10-16 to
 - Where: Statistics and a Home banner
 - What: weeks in a row with at least N workouts, N = 1 for now. Shown in Statistics and as a banner after the first exercise of a week. The banner floats at the bottom of the screen and disappears by itself after 5 seconds.
 - How bad: n/a
-- Status: open
+- Status: fixed (2026-10-19, phase T7; the banner timing to be checked on the owner's phone): a week counts with at least 1 workout (weeks follow "Week starts on"); the current week cannot break a streak until it ends. Statistics shows the current and best streak. Finishing the first exercise of a week that continues a streak of 2 weeks or more shows "{n}-week streak" as a floating card at the bottom of Home; it disappears after 5 seconds or on a tap, once per week.
 - Spec impact: STREAK-1 to STREAK-5 (SPEC_CHANGES A7).
 
 ## 21. New tool: Statistics
@@ -191,7 +191,7 @@ Sprint 3 additions (items 14 to 24, from the owner's phone testing 2026-10-16 to
 - Where: Tools
 - What: most trained exercises and categories, workouts per week and month (chart), totals (workouts, sets, reps, volume), and the streak.
 - How bad: n/a
-- Status: open
+- Status: fixed (2026-10-19, phase T7): Tools > Statistics with range chips (4 weeks, 3 months, 12 months, All time), earlier/later buttons and soft swipes, the streak card, totals (workouts, sets, reps, lifted), workouts per week, month or year, and Most trained by exercise or category.
 - Spec impact: STATS-1 to STATS-7 (SPEC_CHANGES A8); wireframe 39.
 
 ## 22. Discard a routine that was started by accident

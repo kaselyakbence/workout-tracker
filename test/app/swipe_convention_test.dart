@@ -143,6 +143,7 @@ void main() {
         Routes.toolsWeight: (_) => Routes.toolsWeight,
         Routes.toolsHistory: (_) => Routes.toolsHistory,
         Routes.toolsCalendar: (_) => Routes.toolsCalendar,
+        Routes.toolsStatistics: (_) => Routes.toolsStatistics,
       };
       final declared = {
         for (final (path, route) in allRoutes(appRoutes))

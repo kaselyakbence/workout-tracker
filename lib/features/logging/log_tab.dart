@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../app/routes.dart';
+import '../../app/services/streak_banner.dart';
 import '../../app/services/timer_alerts_watcher.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
@@ -470,9 +471,7 @@ class LogBottomBar extends ConsumerWidget {
           label: Strings.finishExercise,
           onPressed: canFinish
               ? () async {
-                  await ref
-                      .read(entryRepositoryProvider)
-                      .finishDraft(draft.entry.id);
+                  await finishEntry(ref, draft.entry.id);
                   // TIMER-11: Finish exercise stops the timer (N13).
                   ref.read(restTimerProvider.notifier).reset();
                   if (!context.mounted) return;

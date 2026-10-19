@@ -13,13 +13,16 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/app/services/streak_banner.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/domain/backup/import_plan.dart';
 import 'package:workoutlog/domain/settings/theme_preference.dart';
+import 'package:workoutlog/features/home/home_screen.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
 
 import '../helpers/fake_clock.dart';
@@ -519,6 +522,89 @@ void main() {
       );
       await _shot(tester, '38-log-routine-$th');
     });
+
+    testWidgets('sprint 3: statistics 39 ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.stats,
+        theme,
+        (_) async => Routes.toolsStatistics,
+      );
+      await _shot(tester, '39-statistics-3m-$th');
+      Future<void> scrolled(String name) async {
+        await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+        await tester.pumpAndSettle();
+        await _shot(tester, name);
+        await tester.drag(find.byType(ListView).last, const Offset(0, 600));
+        await tester.pumpAndSettle();
+      }
+
+      await scrolled('39b-statistics-3m-bottom-$th');
+      for (final (label, key) in [
+        ('4 weeks', '4w'),
+        ('12 months', '12m'),
+        ('All time', 'all'),
+      ]) {
+        await tester.ensureVisible(find.text(label));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await settle(tester);
+        await _shot(tester, '39-statistics-$key-$th');
+      }
+      await tester.tap(find.bySemanticsLabel(Strings.rankCategories));
+      await settle(tester);
+      await scrolled('39c-statistics-all-categories-$th');
+      await tester.ensureVisible(find.text('4 weeks'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('4 weeks'));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.earlierPeriod));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.earlierPeriod));
+      await settle(tester);
+      await scrolled('39d-statistics-empty-window-$th');
+    });
+
+    testWidgets('sprint 3: statistics empty, tools ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.empty,
+        theme,
+        (_) async => Routes.toolsStatistics,
+      );
+      await _shot(tester, '39e-statistics-empty-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.backToTools));
+      await settle(tester);
+      await _shot(tester, '06-tools-$th');
+    });
+
+    testWidgets(
+      'sprint 3: home with the streak banner 40 ($th)',
+      skip: skip != null,
+      (tester) async {
+        await _open(
+          tester,
+          SampleProfile.streak,
+          theme,
+          (_) async => Routes.home,
+        );
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(HomeScreen)),
+        );
+        container
+            .read(streakBannerProvider.notifier)
+            .raise(pendingStreakBanner);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await _shot(tester, '40-home-streak-$th');
+        await tester.pump(StreakBannerController.showFor);
+        await tester.pumpAndSettle();
+      },
+    );
 
     testWidgets('log empty ($th)', skip: skip != null, (tester) async {
       await _open(

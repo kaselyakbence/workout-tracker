@@ -9,6 +9,7 @@ abstract final class Routes {
   static const toolsHistory = '/tools/history';
   static const toolsCalendar = '/tools/calendar';
   static const toolsWeight = '/tools/weight';
+  static const toolsStatistics = '/tools/statistics';
   static const settings = '/settings';
   static const settingsHidden = '/settings/hidden';
   static const settingsCategories = '/settings/categories';

@@ -7,6 +7,8 @@ import 'package:workoutlog/domain/backup/import_plan.dart';
 import 'package:workoutlog/domain/graph_series.dart';
 import 'package:workoutlog/domain/metrics.dart';
 import 'package:workoutlog/domain/settings/app_settings.dart';
+import 'package:workoutlog/domain/statistics.dart';
+import 'package:workoutlog/domain/streaks.dart';
 
 import '../helpers/test_db.dart';
 
@@ -47,6 +49,43 @@ void main() {
     final active = await timed('active run (done derived)', r.runs.active);
     expect(active!.run.items, hasLength(10));
     expect(active.done, isNotEmpty);
+  });
+
+  test('streaks and statistics stay fast at target size (T7)', () async {
+    final today = LocalDate(2026, 10, 12);
+    final instants = await timed(
+      'finished instants',
+      r.statistics.finishedInstants,
+    );
+    expect(instants, hasLength(3000));
+    final sw = Stopwatch()..start();
+    final spans = Workouts.spans(instants);
+    final streak = StreakRules.streak(
+      spans,
+      today: today,
+      weekStart: WeekStart.mon,
+    );
+    sw.stop();
+    // ignore: avoid_print
+    print('workouts and streak: ${sw.elapsedMilliseconds} ms');
+    expect(sw.elapsedMilliseconds, lessThan(500));
+    expect(streak.best, greaterThan(0));
+    for (final range in StatsRange.values) {
+      final w = StatisticsRules.window(
+        range,
+        today: today,
+        weekStart: WeekStart.mon,
+        firstEntry: instants.first.at.localDate,
+      );
+      final stats = await timed(
+        'window ${range.name}',
+        () => r.statistics.watchWindow(w.from, w.to).first,
+      );
+      if (range == StatsRange.allTime) {
+        expect(stats.exercises.fold(0, (n, e) => n + e.count), 3000);
+        expect(stats.sets, inInclusiveRange(11000, 13000));
+      }
+    }
   });
 
   test('main queries stay fast at target size', () async {

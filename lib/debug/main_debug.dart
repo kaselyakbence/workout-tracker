@@ -12,6 +12,7 @@ import '../app/app.dart';
 import '../app/providers.dart';
 import '../app/router.dart';
 import '../app/routes.dart';
+import '../app/services/streak_banner.dart';
 import '../app/theme/app_tokens.dart';
 import '../data/database/app_database.dart';
 import '../data/providers.dart';
@@ -77,6 +78,10 @@ Future<void> main() async {
         initialLocationProvider.overrideWithValue(
           start.isEmpty ? Routes.home : start,
         ),
+        if (profile == SampleProfile.streak)
+          streakBannerProvider.overrideWith(
+            () => StreakBannerController(pendingStreakBanner),
+          ),
       ],
       child: const WorkoutLogApp(),
     ),

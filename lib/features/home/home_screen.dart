@@ -6,6 +6,7 @@ import '../../app/app_scaffold.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/services/draft_expiry.dart';
+import '../../app/services/streak_banner.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/relative_time.dart';
@@ -25,6 +26,7 @@ import '../tools/import_export/show_import_export.dart';
 import 'draft_banner_card.dart';
 import 'home_providers.dart';
 import 'routine_run_card.dart';
+import 'streak_banner_card.dart';
 import 'unfinished_sheet.dart';
 
 /// Home (wireframes 1, 15 and 53, PRODUCT_SPEC HOME-1 to HOME-13): the
@@ -74,20 +76,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return AppScaffold(
       title: Strings.navHome,
-      body: !loaded
-          ? const SizedBox.shrink()
-          : summary == null
-          ? _FirstRun(
-              banner: banner,
-              hasExercises: hasExercises.value!,
-              onBanner: _openDraft,
-            )
-          : _Summary(
-              summary: summary,
-              routine: routine.value?.routineName,
-              banner: banner,
-              onBanner: _openDraft,
-            ),
+      // The streak banner floats above the content (STREAK-4), never
+      // inside the scrolling list.
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: !loaded
+                ? const SizedBox.shrink()
+                : summary == null
+                ? _FirstRun(
+                    banner: banner,
+                    hasExercises: hasExercises.value!,
+                    onBanner: _openDraft,
+                  )
+                : _Summary(
+                    summary: summary,
+                    routine: routine.value?.routineName,
+                    banner: banner,
+                    onBanner: _openDraft,
+                  ),
+          ),
+          const StreakBannerHost(),
+        ],
+      ),
     );
   }
 
@@ -101,7 +112,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       case UnfinishedAction.resume:
         await context.push(Routes.exercise(draft.exercise.id));
       case UnfinishedAction.saveAsFinished:
-        await entries.finishDraft(draft.entry.id);
+        await finishEntry(ref, draft.entry.id);
       case UnfinishedAction.discard:
         final ok = await showConfirmDialog(
           context: context,

@@ -37,7 +37,18 @@ enum SampleProfile {
   routineLog,
   plainHome,
   routineFresh,
+
+  /// Screen 39: `base` (the wireframe's numbers are placeholders).
+  stats,
+
+  /// Screen 40: `base` with the streak banner pending for the week of
+  /// 12 Oct (see [pendingStreakBanner]).
+  streak,
 }
+
+/// The banner the `streak` profile starts with: the base data's 4-week
+/// streak for the week of Mon 12 Oct 2026 (WIREFRAME_SAMPLE_DATA.md).
+final pendingStreakBanner = (weeks: 4, week: LocalDate(2026, 10, 12));
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
 final sampleNow = DateTime(2026, 10, 12, 17);
@@ -106,8 +117,14 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
         SampleProfile.routineRun ||
         SampleProfile.routineLog ||
         SampleProfile.plainHome ||
-        SampleProfile.routineFresh:
+        SampleProfile.routineFresh ||
+        SampleProfile.stats ||
+        SampleProfile.streak:
       await _Seeder(db).run(profile);
+      // `streak`: the banner was last shown for an earlier week.
+      if (profile == SampleProfile.streak) {
+        await settings.setStreakBannerWeek(LocalDate(2026, 10, 5));
+      }
   }
 }
 

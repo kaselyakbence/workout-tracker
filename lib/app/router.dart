@@ -17,6 +17,7 @@ import '../features/settings/settings_categories_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/tools/calendar/calendar_screen.dart';
 import '../features/tools/history_all/history_all_screen.dart';
+import '../features/tools/statistics/statistics_screen.dart';
 import '../features/tools/tools_screen.dart';
 import '../features/tools/weight/edit_measurement_screen.dart';
 import '../features/tools/weight/weight_screen.dart';
@@ -150,6 +151,11 @@ final appRoutes = <RouteBase>[
         path: 'calendar',
         type: PageType.period,
         builder: (_, _) => const CalendarScreen(),
+      ),
+      AppRoute(
+        path: 'statistics',
+        type: PageType.period,
+        builder: (_, _) => const StatisticsScreen(),
       ),
       AppRoute(
         path: 'weight',

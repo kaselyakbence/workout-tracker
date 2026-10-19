@@ -5,6 +5,8 @@ import 'backup/import_plan.dart';
 import 'models/models.dart';
 import 'settings/app_settings.dart';
 import 'settings/theme_preference.dart';
+import 'statistics.dart';
+import 'streaks.dart';
 
 // Repository contracts. The UI depends on these; `data/` implements them
 // with drift. All list reads are streams that re-emit when data changes.
@@ -229,6 +231,23 @@ abstract interface class EntryRepository {
     required String? notes,
     required CardioData data,
   });
+}
+
+/// Streaks and Statistics (STREAK-1 to STREAK-3, STATS-3 to STATS-6).
+/// Aggregates run in SQL; no sets are loaded into memory.
+abstract interface class StatisticsRepository {
+  /// Id and `performedAt` of every finished entry, oldest first (workouts
+  /// for streaks and the chart).
+  Future<List<EntryInstant>> finishedInstants();
+
+  /// [finishedInstants], live.
+  Stream<List<EntryInstant>> watchFinishedInstants();
+
+  /// Sets, reps and volume of strength and reps-only entries, and finished
+  /// sessions per exercise (cardio included) and per category (entries
+  /// without a category left out), for local dates in `[from, to]`, live.
+  /// Hidden exercises and categories count (STATS-6, A43).
+  Stream<WindowStats> watchWindow(LocalDate from, LocalDate to);
 }
 
 abstract interface class BodyMeasurementRepository {

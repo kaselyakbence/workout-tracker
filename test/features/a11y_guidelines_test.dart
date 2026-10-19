@@ -118,6 +118,12 @@ void main() {
             null,
           ),
           ('Calendar', (ids) => Routes.toolsCalendar, null),
+          ('Statistics', (ids) => Routes.toolsStatistics, null),
+          (
+            'Statistics by category',
+            (ids) => Routes.toolsStatistics,
+            Strings.rankCategories,
+          ),
           ('Weight log', (ids) => Routes.toolsWeight, null),
           ('Weight history', (ids) => Routes.toolsWeight, Strings.tabHistory),
           ('Weight graph', (ids) => Routes.toolsWeight, Strings.tabGraph),
@@ -187,6 +193,7 @@ void main() {
     for (final (name, route, tab) in <(String, String, String?)>[
       ('History (all) empty', Routes.toolsHistory, null),
       ('Calendar empty', Routes.toolsCalendar, null),
+      ('Statistics empty', Routes.toolsStatistics, null),
       ('Weight history empty', Routes.toolsWeight, Strings.tabHistory),
       ('Routines empty', Routes.routines, null),
     ]) {

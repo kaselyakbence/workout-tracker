@@ -6,6 +6,61 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../domain/graph_series.dart';
 
+/// The sizes of a lollipop plot: the exercise and Weight graphs (wireframes
+/// 9, 12 and 20) and the Statistics chart (wireframe 39) draw the same
+/// marks at different sizes.
+@immutable
+class LolliGeometry {
+  const LolliGeometry({
+    required this.height,
+    required this.plotHeight,
+    required this.dot,
+    required this.xLabelTop,
+    this.minYLabelWidth = 28,
+    this.yLabelGap = 8,
+    this.yLabelBox,
+  });
+
+  /// The whole plot: dots, stems, grid and x labels.
+  final double height;
+
+  /// From the top grid line to the baseline.
+  final double plotHeight;
+
+  /// Dot diameter.
+  final double dot;
+
+  /// Top of the x labels.
+  final double xLabelTop;
+  final double minYLabelWidth;
+  final double yLabelGap;
+
+  /// When set, the y labels are spread evenly over this box (CSS
+  /// `space-between` with fixed line boxes, as wireframe 39 draws them)
+  /// instead of being centred on the grid lines.
+  final ({double top, double height, double line})? yLabelBox;
+
+  /// The exercise and Weight graphs.
+  static const graph = LolliGeometry(
+    height: LolliChart.height,
+    plotHeight: LolliChart.plotHeight,
+    dot: LolliChart.dot,
+    xLabelTop: LolliChart.height - 20,
+  );
+
+  /// The Statistics workouts chart (wireframe 39): a 170 high area, a 150
+  /// high plot, 12 dp dots, x labels in the bottom 18 dp, and y labels in a
+  /// 30 dp column from 6 dp above the plot to the bottom of the area.
+  static const statistics = LolliGeometry(
+    height: 170,
+    plotHeight: 150,
+    dot: 12,
+    xLabelTop: 152,
+    minYLabelWidth: 30,
+    yLabelBox: (top: -6, height: 182, line: 13),
+  );
+}
+
 /// The wireframe's "lollipop" chart card (wireframes 9 and 20).
 ///
 /// Points sit in equal slots (CSS `space-around`); each is a 14 dp accent
@@ -46,8 +101,6 @@ class LolliChart extends StatelessWidget {
   static const height = 250.0;
   static const plotHeight = 226.0;
   static const dot = 14.0;
-  static const minYLabelWidth = 28.0;
-  static const yLabelGap = 8.0;
   static const xLabelWidth = 40.0;
 
   /// Narrowest slot before the chart scrolls: a dot plus a small gap, so
@@ -121,71 +174,12 @@ class LolliChart extends StatelessWidget {
     );
   }
 
-  Widget _buildChart(BuildContext context) {
-    final t = context.tokens;
-    final axisStyle = context.text.monoAxis;
-    final scale = MediaQuery.textScalerOf(context);
-    final yLabelWidth = math.max(
-      minYLabelWidth,
-      yLabels
-          .map((l) => _measure(l, axisStyle, scale).width)
-          .fold<double>(0, math.max),
-    );
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          width: yLabelWidth,
-          child: CustomPaint(
-            painter: _YLabelPainter(
-              yLabels,
-              axisStyle,
-              scale,
-              alignRight: yLabelsRight,
-            ),
-          ),
-        ),
-        const SizedBox(width: yLabelGap),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final plotWidth = constraints.maxWidth;
-              final n = fractions.length;
-              final slot = math.max(plotWidth / n, minSlotWidth);
-              final contentWidth = slot * n;
-              final stride = GraphBuilder.labelStride(
-                slot,
-                math.max(
-                  xLabelWidth,
-                  _measure(xLabels.last, axisStyle, scale).width + 4,
-                ),
-              );
-              final chart = CustomPaint(
-                size: Size(contentWidth, height),
-                painter: _LolliPainter(
-                  tokens: t,
-                  fractions: fractions,
-                  xLabels: xLabels,
-                  slot: slot,
-                  stride: stride,
-                  labelStyle: axisStyle,
-                  textScaler: scale,
-                ),
-              );
-              if (contentWidth <= plotWidth + 0.5) return chart;
-              // `reverse` opens the scroll view at the newest (right) end
-              // while keeping the content left to right.
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                reverse: true,
-                child: chart,
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _buildChart(BuildContext context) => LolliPlot(
+    fractions: fractions,
+    xLabels: xLabels,
+    yLabels: yLabels,
+    yLabelsRight: yLabelsRight,
+  );
 
   static Size _measure(String s, TextStyle style, TextScaler scale) {
     final tp = TextPainter(
@@ -200,21 +194,139 @@ class LolliChart extends StatelessWidget {
   }
 }
 
+/// The plot of a lollipop chart without its card: y labels, grid, dots on
+/// stems and x labels, sized by [geometry]. Too many points for
+/// [LolliChart.minSlotWidth] slots scroll horizontally, opening at the
+/// newest end (GRAPH-6). With [thinLabels] the x labels are thinned to fit
+/// (GRAPH-2); otherwise every non-empty label is drawn (callers thin them,
+/// STATS-5). With no points only the grid is drawn.
+class LolliPlot extends StatelessWidget {
+  const LolliPlot({
+    super.key,
+    required this.fractions,
+    required this.xLabels,
+    required this.yLabels,
+    this.geometry = LolliGeometry.graph,
+    this.yLabelsRight = false,
+    this.thinLabels = true,
+  }) : assert(fractions.length == xLabels.length);
+
+  final List<double> fractions;
+  final List<String> xLabels;
+
+  /// Bottom first.
+  final List<String> yLabels;
+  final LolliGeometry geometry;
+  final bool yLabelsRight;
+  final bool thinLabels;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final g = geometry;
+    final axisStyle = context.text.monoAxis;
+    final scale = MediaQuery.textScalerOf(context);
+    final yLabelWidth = math.max(
+      g.minYLabelWidth,
+      yLabels
+          .map((l) => LolliChart._measure(l, axisStyle, scale).width)
+          .fold<double>(0, math.max),
+    );
+    return SizedBox(
+      height: g.height,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: yLabelWidth,
+            child: CustomPaint(
+              painter: _YLabelPainter(
+                yLabels,
+                axisStyle,
+                scale,
+                geometry: g,
+                alignRight: yLabelsRight,
+              ),
+            ),
+          ),
+          SizedBox(width: g.yLabelGap),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final plotWidth = constraints.maxWidth;
+                final n = fractions.length;
+                if (n == 0) {
+                  return CustomPaint(
+                    size: Size(plotWidth, g.height),
+                    painter: _GridPainter(tokens: t, geometry: g),
+                  );
+                }
+                final slot = math.max(plotWidth / n, LolliChart.minSlotWidth);
+                final contentWidth = slot * n;
+                final stride = thinLabels
+                    ? GraphBuilder.labelStride(
+                        slot,
+                        math.max(
+                          LolliChart.xLabelWidth,
+                          LolliChart._measure(
+                                xLabels.last,
+                                axisStyle,
+                                scale,
+                              ).width +
+                              4,
+                        ),
+                      )
+                    : 1;
+                final chart = CustomPaint(
+                  size: Size(contentWidth, g.height),
+                  painter: _LolliPainter(
+                    tokens: t,
+                    geometry: g,
+                    fractions: fractions,
+                    xLabels: xLabels,
+                    slot: slot,
+                    stride: stride,
+                    labelStyle: axisStyle,
+                    textScaler: scale,
+                  ),
+                );
+                if (contentWidth <= plotWidth + 0.5) return chart;
+                // `reverse` opens the scroll view at the newest (right) end
+                // while keeping the content left to right.
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  reverse: true,
+                  child: chart,
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Dashed bands at 0, 25, 50 and 75 % from the top and a solid baseline;
 /// optionally the left axis line of the empty chart.
 class _GridPainter extends CustomPainter {
-  _GridPainter({required this.tokens, this.leftAxis = false});
+  _GridPainter({
+    required this.tokens,
+    this.geometry = LolliGeometry.graph,
+    this.leftAxis = false,
+  });
 
   final AppTokens tokens;
+  final LolliGeometry geometry;
   final bool leftAxis;
 
   @override
   void paint(Canvas canvas, Size size) {
-    paintGrid(canvas, size.width, tokens);
+    paintGrid(canvas, size.width, tokens, geometry.plotHeight);
     if (leftAxis) {
       canvas.drawLine(
         const Offset(0.75, 0),
-        const Offset(0.75, LolliChart.plotHeight),
+        Offset(0.75, geometry.plotHeight),
         Paint()
           ..color = tokens.lineStrong
           ..strokeWidth = 1.5,
@@ -222,12 +334,17 @@ class _GridPainter extends CustomPainter {
     }
   }
 
-  static void paintGrid(Canvas canvas, double width, AppTokens t) {
+  static void paintGrid(
+    Canvas canvas,
+    double width,
+    AppTokens t,
+    double plotHeight,
+  ) {
     final dashed = Paint()
       ..color = t.line
       ..strokeWidth = 1;
     for (final f in const [0.0, 0.25, 0.5, 0.75]) {
-      final y = LolliChart.plotHeight * f + 0.5;
+      final y = plotHeight * f + 0.5;
       for (var x = 0.0; x < width; x += 6) {
         canvas.drawLine(
           Offset(x, y),
@@ -237,8 +354,8 @@ class _GridPainter extends CustomPainter {
       }
     }
     canvas.drawLine(
-      const Offset(0, LolliChart.plotHeight - 0.5),
-      Offset(width, LolliChart.plotHeight - 0.5),
+      Offset(0, plotHeight - 0.5),
+      Offset(width, plotHeight - 0.5),
       Paint()
         ..color = t.lineStrong
         ..strokeWidth = 1,
@@ -247,12 +364,15 @@ class _GridPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GridPainter old) =>
-      old.tokens != tokens || old.leftAxis != leftAxis;
+      old.tokens != tokens ||
+      old.geometry != geometry ||
+      old.leftAxis != leftAxis;
 }
 
 class _LolliPainter extends CustomPainter {
   _LolliPainter({
     required this.tokens,
+    required this.geometry,
     required this.fractions,
     required this.xLabels,
     required this.slot,
@@ -262,6 +382,7 @@ class _LolliPainter extends CustomPainter {
   });
 
   final AppTokens tokens;
+  final LolliGeometry geometry;
   final List<double> fractions;
   final List<String> xLabels;
   final double slot;
@@ -271,9 +392,9 @@ class _LolliPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const plot = LolliChart.plotHeight;
-    const dot = LolliChart.dot;
-    _GridPainter.paintGrid(canvas, size.width, tokens);
+    final plot = geometry.plotHeight;
+    final dot = geometry.dot;
+    _GridPainter.paintGrid(canvas, size.width, tokens, plot);
     // `accentText`: the lime in dark mode as drawn; in light mode the lime
     // is ~1.2:1 on white, below the 3:1 chart marks need (DECISIONS.md).
     final mark = tokens.accentText;
@@ -289,14 +410,14 @@ class _LolliPainter extends CustomPainter {
         stemPaint,
       );
       canvas.drawCircle(Offset(cx, top + dot / 2), dot / 2, dotPaint);
-      if (i % stride == 0) {
+      if (i % stride == 0 && xLabels[i].isNotEmpty) {
         final tp = TextPainter(
           text: TextSpan(text: xLabels[i], style: labelStyle),
           textDirection: TextDirection.ltr,
           textScaler: textScaler,
           maxLines: 1,
         )..layout();
-        tp.paint(canvas, Offset(cx - tp.width / 2, LolliChart.height - 20));
+        tp.paint(canvas, Offset(cx - tp.width / 2, geometry.xLabelTop));
         tp.dispose();
       }
     }
@@ -305,6 +426,7 @@ class _LolliPainter extends CustomPainter {
   @override
   bool shouldRepaint(_LolliPainter old) =>
       old.tokens != tokens ||
+      old.geometry != geometry ||
       old.fractions != fractions ||
       old.xLabels != xLabels ||
       old.slot != slot ||
@@ -319,19 +441,25 @@ class _YLabelPainter extends CustomPainter {
     this.labels,
     this.style,
     this.textScaler, {
+    required this.geometry,
     this.alignRight = false,
   });
 
   final List<String> labels;
   final TextStyle style;
   final TextScaler textScaler;
+  final LolliGeometry geometry;
   final bool alignRight;
 
   @override
   void paint(Canvas canvas, Size size) {
     final bands = labels.length - 1;
+    final box = geometry.yLabelBox;
     for (var i = 0; i < labels.length; i++) {
-      final y = LolliChart.plotHeight * (1 - i / bands);
+      // The label's centre: on its grid line, or in its line box.
+      final y = box == null
+          ? geometry.plotHeight * (1 - i / bands)
+          : box.top + (box.height - box.line) * (1 - i / bands) + box.line / 2;
       final tp = TextPainter(
         text: TextSpan(text: labels[i], style: style),
         textDirection: TextDirection.ltr,
@@ -349,6 +477,7 @@ class _YLabelPainter extends CustomPainter {
   @override
   bool shouldRepaint(_YLabelPainter old) =>
       old.labels != labels ||
+      old.geometry != geometry ||
       old.style != style ||
       old.textScaler != textScaler ||
       old.alignRight != alignRight;

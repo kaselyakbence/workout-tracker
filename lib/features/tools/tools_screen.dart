@@ -9,19 +9,21 @@ import '../../core/strings.dart';
 import '../../shared/widgets/app_icon.dart';
 import 'import_export/show_import_export.dart';
 
-/// Tools (wireframe 6): a 2 × 2 grid of tiles for History, Calendar,
-/// Weight and Import / Export.
+/// Tools (wireframe 6): a two-column grid of tiles for History, Calendar,
+/// Weight, Statistics (sprint 3, STATS-1) and Import / Export.
 class ToolsScreen extends StatelessWidget {
   const ToolsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final tiles = [
-      (AppIcons.history, () => context.push(Routes.toolsHistory)),
-      (AppIcons.calendar, () => context.push(Routes.toolsCalendar)),
-      (AppIcons.scale, () => context.push(Routes.toolsWeight)),
-      (AppIcons.importExport, () => showImportExport(context)),
+      (AppIcons.history, 2.2, () => context.push(Routes.toolsHistory)),
+      (AppIcons.calendar, 2.2, () => context.push(Routes.toolsCalendar)),
+      (AppIcons.scale, 2.2, () => context.push(Routes.toolsWeight)),
+      (AppIcons.statistics, 2.4, () => context.push(Routes.toolsStatistics)),
+      (AppIcons.importExport, 2.2, () => showImportExport(context)),
     ];
+    final rows = (tiles.length / 2).ceil();
     return AppScaffold(
       title: Strings.navTools,
       body: ListView(
@@ -32,7 +34,7 @@ class ToolsScreen extends StatelessWidget {
           AppSpace.screen,
         ),
         children: [
-          for (var row = 0; row < 2; row++) ...[
+          for (var row = 0; row < rows; row++) ...[
             if (row > 0) const SizedBox(height: AppSpace.md),
             IntrinsicHeight(
               child: Row(
@@ -41,12 +43,16 @@ class ToolsScreen extends StatelessWidget {
                   for (var col = 0; col < 2; col++) ...[
                     if (col > 0) const SizedBox(width: AppSpace.md),
                     Expanded(
-                      child: _ToolTile(
-                        icon: tiles[row * 2 + col].$1,
-                        title: Strings.tools[row * 2 + col].title,
-                        subtitle: Strings.tools[row * 2 + col].subtitle,
-                        onTap: tiles[row * 2 + col].$2,
-                      ),
+                      // An odd last tile keeps its grid cell (half width).
+                      child: row * 2 + col < tiles.length
+                          ? _ToolTile(
+                              icon: tiles[row * 2 + col].$1,
+                              title: Strings.tools[row * 2 + col].title,
+                              subtitle: Strings.tools[row * 2 + col].subtitle,
+                              strokeWidth: tiles[row * 2 + col].$2,
+                              onTap: tiles[row * 2 + col].$3,
+                            )
+                          : const SizedBox.shrink(),
                     ),
                   ],
                 ],
@@ -66,12 +72,16 @@ class _ToolTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    required this.strokeWidth,
     required this.onTap,
   });
 
   final AppIconData icon;
   final String title;
   final String subtitle;
+
+  /// The glyph's stroke as drawn (2.2; Statistics 2.4).
+  final double strokeWidth;
   final VoidCallback onTap;
 
   @override
@@ -110,7 +120,7 @@ class _ToolTile extends StatelessWidget {
                       child: AppIcon(
                         icon,
                         size: 24,
-                        strokeWidth: 2.2,
+                        strokeWidth: strokeWidth,
                         color: t.onAccent,
                       ),
                     ),

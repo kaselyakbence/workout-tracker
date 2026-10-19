@@ -163,6 +163,7 @@ void main() {
       ('Hidden items', Routes.settingsHidden),
       ('Tools', Routes.tools),
       ('Calendar', Routes.toolsCalendar),
+      ('Statistics', Routes.toolsStatistics),
       (
         'History (all) for one day',
         Routes.toolsHistoryRange(

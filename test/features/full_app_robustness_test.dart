@@ -2,13 +2,17 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/bootstrap.dart';
 import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/app/services/streak_banner.dart';
 import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/features/home/home_screen.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -55,6 +59,10 @@ void main() {
         'Date and time modal',
         'Edit exercise',
         'Edit session',
+        'Tools',
+        'Statistics',
+        'Statistics by category',
+        'Streak banner',
       ]) {
         testWidgets('$screen at ${width.toInt()} dp, ${scale}x text', (
           tester,
@@ -78,6 +86,8 @@ void main() {
             'Date and time modal' => Routes.exercise(ids.exercise),
             'Edit exercise' => Routes.editExercise(ids.exercise),
             'Edit session' => Routes.editEntry(ids.entry),
+            'Tools' => Routes.tools,
+            'Statistics' || 'Statistics by category' => Routes.toolsStatistics,
             _ => Routes.home,
           };
           await pumpApp(tester, db: r.db, clock: clock, location: route);
@@ -108,6 +118,21 @@ void main() {
             await tester.tap(find.text(Strings.rename));
             await settle(tester);
             expect(find.text(Strings.categoryRenameHint), findsOneWidget);
+          }
+          if (screen == 'Statistics by category') {
+            await tester.tap(find.bySemanticsLabel(Strings.rankCategories));
+            await settle(tester);
+          }
+          if (screen == 'Streak banner') {
+            // Sprint 3 (wireframe 40).
+            ProviderScope.containerOf(tester.element(find.byType(HomeScreen)))
+                .read(streakBannerProvider.notifier)
+                .raise((weeks: 12, week: LocalDate(2026, 10, 12)));
+            await tester.pump();
+            expect(find.text(Strings.streakTitle(12)), findsOneWidget);
+            expect(tester.takeException(), isNull, reason: screen);
+            await tester.pump(StreakBannerController.showFor);
+            await tester.pumpAndSettle();
           }
           if (screen == 'Category filter sheet') {
             await tester.tap(

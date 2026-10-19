@@ -15,6 +15,7 @@ import 'repositories/drift_routine_completion_repository.dart';
 import 'repositories/drift_routine_repository.dart';
 import 'repositories/drift_run_repository.dart';
 import 'repositories/drift_settings_repository.dart';
+import 'repositories/drift_statistics_repository.dart';
 
 // Riverpod wiring for the data layer. Widgets read these providers; they
 // never touch drift directly. Tests override [appDatabaseProvider] with an
@@ -82,6 +83,10 @@ final backupRepositoryProvider = Provider<BackupRepository>(
 
 final bodyMeasurementRepositoryProvider = Provider<BodyMeasurementRepository>(
   (ref) => DriftBodyMeasurementRepository(ref.watch(appDatabaseProvider)),
+);
+
+final statisticsRepositoryProvider = Provider<StatisticsRepository>(
+  (ref) => DriftStatisticsRepository(ref.watch(appDatabaseProvider)),
 );
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(

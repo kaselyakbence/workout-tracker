@@ -429,9 +429,46 @@ abstract final class Strings {
     (title: 'History', subtitle: 'All exercises'),
     (title: 'Calendar', subtitle: 'Workout days'),
     (title: 'Weight', subtitle: 'Body stats'),
+    (title: 'Statistics', subtitle: 'Totals and trends'),
     (title: 'Import / Export', subtitle: 'Back up your data'),
   ];
   static const backToTools = 'Back to tools';
+
+  // Statistics (39, STATS) and the streak banner (40, STREAK-4)
+  static const titleStatistics = 'Statistics';
+  static const statsRanges = ['4 weeks', '3 months', '12 months', 'All time'];
+  static const earlierPeriod = 'Earlier period';
+  static const laterPeriod = 'Later period';
+  static String weeks(int n) => n == 1 ? '1 week' : '$n weeks';
+  static const currentStreakNote = 'Current streak · at least 1 workout a week';
+  static const best = 'Best';
+  static String streakSemantics(int current, int best) =>
+      'Current streak ${weeks(current)}, at least 1 workout a week. '
+      'Best ${weeks(best)}';
+  static const statsWorkouts = 'Workouts';
+  static const statsSets = 'Sets';
+  static const statsReps = 'Reps';
+  static String statsLifted(String unit) => 'Lifted ($unit)';
+  static const workoutsPerWeek = 'Workouts per week';
+  static const workoutsPerMonth = 'Workouts per month';
+  static const workoutsPerYear = 'Workouts per year';
+  static const mostTrained = 'Most trained';
+  static const rankExercises = 'Exercises';
+  static const rankCategories = 'Categories';
+  static const nothingInPeriod = 'Nothing logged in this period.';
+  static String rankSemantics(int rank, String name, int count) =>
+      '$rank. $name, ${count == 1 ? '1 session' : '$count sessions'}';
+  static String chartSemantics(String title, String period, int total) =>
+      '$title, $period: $total ${total == 1 ? 'workout' : 'workouts'}';
+  static const statsEmptyTitle = 'No statistics yet';
+  static const statsEmptyBody =
+      'Finish an exercise and your totals, streak and trends will show '
+      'up here.';
+  static String streakTitle(int n) => '$n-week streak';
+  static String streakBody(int n) =>
+      "You've trained at least once a week for $n weeks.";
+  static String streakBannerSemantics(int n) =>
+      '${streakTitle(n)}. ${streakBody(n)} Tap to dismiss';
 
   // History (all) (11, 21)
   static String editEntryOf(String exercise) => 'Edit $exercise';

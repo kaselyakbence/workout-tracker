@@ -100,7 +100,9 @@ final class DateFormatter {
       _weekdayDayMonth = DateFormat.MMMEd(locale),
       _monthYear = DateFormat.yMMM(locale),
       _weekday = DateFormat.E(locale),
-      _dayMonthShort = DateFormat.MMMd(locale);
+      _dayMonthShort = DateFormat.MMMd(locale),
+      _monthLetter = DateFormat('MMMMM', locale),
+      _yearShort = DateFormat('yy', locale);
 
   final DateFormat _medium;
   final DateFormat _short;
@@ -112,6 +114,8 @@ final class DateFormatter {
   final DateFormat _monthYear;
   final DateFormat _weekday;
   final DateFormat _dayMonthShort;
+  final DateFormat _monthLetter;
+  final DateFormat _yearShort;
 
   /// Calendar month pills: `Oct 2026`.
   String monthYear(int year, int month) =>
@@ -151,4 +155,24 @@ final class DateFormatter {
 
   /// `14 Mar 2023` (en_GB), `Mar 14, 2023` (en_US).
   String mediumDate(LocalDate date) => _medium.format(date.toDateTime());
+
+  /// Statistics month chart labels: `O` for October.
+  String monthLetter(int month) =>
+      _monthLetter.format(DateTime.utc(2026, month));
+
+  /// Statistics year chart labels: `26` for 2026.
+  String yearShort(int year) => _yearShort.format(DateTime.utc(year));
+
+  /// A Statistics period of days (STATS-2): `21 Sep – 18 Oct 2026`, with
+  /// both years when they differ.
+  String dayPeriod(LocalDate from, LocalDate to) => from.year == to.year
+      ? '${dayMonthShort(from)} – ${mediumDate(to)}'
+      : '${mediumDate(from)} – ${mediumDate(to)}';
+
+  /// A Statistics period of months (STATS-2): `Nov 2025 – Oct 2026`.
+  String monthPeriod(LocalDate from, LocalDate to) {
+    final a = monthYear(from.year, from.month);
+    final b = monthYear(to.year, to.month);
+    return a == b ? b : '$a – $b';
+  }
 }
