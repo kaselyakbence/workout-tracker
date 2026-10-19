@@ -35,7 +35,12 @@ class _StreakBannerHostState extends ConsumerState<StreakBannerHost> {
       _showing = null;
     } else if (visible && _showing != pending) {
       _showing = pending;
-      unawaited(ref.read(streakBannerProvider.notifier).shown(pending));
+      // Starting the timer and storing the week are side effects: after
+      // the frame, not during build.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(ref.read(streakBannerProvider.notifier).shown(pending));
+      });
     }
     final shown = _showing;
     return Positioned(
@@ -65,7 +70,6 @@ class StreakBannerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final text = context.text;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Semantics(
       container: true,
       button: true,
@@ -84,17 +88,21 @@ class StreakBannerCard extends StatelessWidget {
             border: Border.all(color: t.lineStrong),
             boxShadow: [
               BoxShadow(
-                // As drawn in dark; lighter in light mode (no light
-                // wireframe), where 55 % black would look like a smear.
-                color: Colors.black.withValues(alpha: dark ? 0.55 : 0.18),
+                color: t.floatShadow,
                 offset: const Offset(0, 10),
-                blurRadius: 28,
+                // CSS blur 28 is sigma 14; Flutter's sigma is
+                // 0.57735 * blurRadius + 0.5.
+                blurRadius: 23.4,
               ),
             ],
           ),
           child: Row(
             children: [
-              const FlameSquare(size: 40, radius: 13, glyph: 20),
+              const FlameSquare(
+                size: 40,
+                radius: AppRadius.flameSmall,
+                glyph: 20,
+              ),
               const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(

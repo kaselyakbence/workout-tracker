@@ -806,4 +806,108 @@ void main() {
       expect(find.text(Strings.routineInProgressTitle), findsNothing);
     });
   });
+
+  group("Routine completions, more cases (ROUT-16, HOME-13, CAL-4')", () {
+    List<String> lineNames(WidgetTester tester) => [
+      for (final w in tester.widgetList<RoutineLine>(find.byType(RoutineLine)))
+        w.name,
+    ];
+
+    testWidgets('two completions the same day: the Calendar card shows two '
+        'lines, newest first', (tester) async {
+      await open(
+        tester,
+        setup: (r, ids, push) async {
+          await finished(
+            r,
+            (await r.exercises.byId(ids['Bench']!))!,
+            at(2026, 10, 12, 8, 0, 120),
+            [_set],
+          );
+          await r.completions.add(
+            routineId: push.id,
+            routineName: 'Push day',
+            startedAtMillis: at(2026, 10, 12, 7, 30, 120).utcMillis,
+            finishedAt: at(2026, 10, 12, 8, 10, 120),
+          );
+          await finished(
+            r,
+            (await r.exercises.byId(ids['Curl']!))!,
+            at(2026, 10, 12, 14, 0, 120),
+            [_set],
+          );
+          await r.completions.add(
+            routineId: null,
+            routineName: 'Arms',
+            startedAtMillis: at(2026, 10, 12, 13, 30, 120).utcMillis,
+            finishedAt: at(2026, 10, 12, 14, 10, 120),
+          );
+        },
+        route: (_) => Routes.toolsCalendar,
+      );
+      expect(find.byType(RoutineLine), findsNWidgets(2));
+      expect(lineNames(tester), ['Arms', 'Push day']);
+      // Newest is drawn above the older one.
+      expect(
+        tester.getTopLeft(find.byType(RoutineLine).first).dy,
+        lessThan(tester.getTopLeft(find.byType(RoutineLine).last).dy),
+      );
+    });
+
+    testWidgets('another exercise finished 30 min after the run (same Home '
+        'workout, outside the completion window): "DETAILS", no line', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        setup: (r, ids, push) async {
+          await r.runs.start(push.id, at: at(2026, 10, 12, 15, 0, 120));
+          await finished(
+            r,
+            (await r.exercises.byId(ids['Bench']!))!,
+            at(2026, 10, 12, 15, 0, 120),
+            [_set],
+          );
+          expect(
+            await r.runs.finish(at: at(2026, 10, 12, 15, 10, 120)),
+            isNotNull,
+          );
+          r.clock.set(DateTime(2026, 10, 12, 17, 40));
+          await finished(
+            r,
+            (await r.exercises.byId(ids['Curl']!))!,
+            at(2026, 10, 12, 15, 40, 120),
+            [_set],
+          );
+        },
+        route: (_) => Routes.home,
+      );
+      expect(find.text('Bench'), findsWidgets);
+      expect(find.text('Curl'), findsWidgets);
+      expect(find.text(Strings.details), findsOneWidget);
+      expect(find.byType(RoutineLine), findsNothing);
+    });
+
+    testWidgets('routine deleted after finishing: Home keeps the stored '
+        'name', (tester) async {
+      final env = await open(
+        tester,
+        setup: (r, ids, push) async {
+          await r.runs.start(push.id, at: at(2026, 10, 12, 15, 0, 120));
+          await finished(
+            r,
+            (await r.exercises.byId(ids['Bench']!))!,
+            at(2026, 10, 12, 15, 0, 120),
+            [_set],
+          );
+          await r.runs.finish(at: at(2026, 10, 12, 15, 10, 120));
+          await r.routines.delete(push.id);
+        },
+        route: (_) => Routes.home,
+      );
+      expect(await db(tester, () => env.r.routines.byId(env.push.id)), isNull);
+      expect(lineNames(tester), ['Push day']);
+      expect(find.text(Strings.details), findsNothing);
+    });
+  });
 }

@@ -100,6 +100,23 @@ abstract final class LogRules {
 
   static const _minuteMillis = 60 * 1000;
 
+  /// The session time to mark as changed (LOG-12): a draft's `performedAt`
+  /// when it is at least a minute from its `createdAt`; without a draft,
+  /// the time picked for the first set ([pickedAt], kept only when
+  /// changed). `null` when unchanged.
+  static ZonedInstant? changedAt({
+    required ZonedInstant? draftPerformedAt,
+    required int? draftCreatedAtMillis,
+    required ZonedInstant? pickedAt,
+  }) {
+    if (draftPerformedAt == null || draftCreatedAtMillis == null) {
+      return pickedAt;
+    }
+    return isTimeChanged(draftPerformedAt, draftCreatedAtMillis)
+        ? draftPerformedAt
+        : null;
+  }
+
   /// Whether [picked] would be in the future (to tell the user).
   static bool isFuture(ZonedInstant picked, ZonedInstant now) =>
       picked.utcMillis > now.utcMillis;

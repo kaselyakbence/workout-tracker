@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/app_drawer.dart';
@@ -372,6 +373,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(AppDrawer)).width, 304);
     _at(tester, _material(Strings.navHome), top: 96, height: 52);
+    // Padding 16 inside the 1 px right border (border-box): 304 - 17.
+    expect(tester.getRect(_material(Strings.navHome)).right, 287);
     // Sprint 2: Routines is enabled and second (no "LATER" group). Sprint
     // 3: Categories is gone (CAT-1); Cardio joins before Routines in T8.
     _at(tester, _material(Strings.navRoutines), top: 208, height: 52);
@@ -408,7 +411,8 @@ void main() {
     final intro = tester.getRect(find.text(Strings.hiddenIntro));
     expect(intro.top, closeTo(64, 0.5));
     final label = tester.getRect(find.text('EXERCISES'));
-    expect(label.top - intro.bottom, closeTo(24, 0.5));
+    // The intro's 4 dp margin collapses into the label's 20 (CSS).
+    expect(label.top - intro.bottom, closeTo(20, 0.5));
     expect(tester.getRect(row('Decline Pushup')).height, closeTo(72, 0.5));
     expect(find.text('CATEGORIES'), findsNothing);
   });
@@ -558,6 +562,8 @@ void main() {
       tester.getRect(_material(Strings.none)).top - rename.bottom,
       closeTo(-2, 0.5),
     );
+    // "+ New" is content-box in the markup: 44 plus a 1 px border twice.
+    expect(tester.getSize(_material(Strings.newChip)).height, closeTo(46, 0.5));
     await tester.tap(find.text(Strings.newChip));
     await tester.pumpAndSettle();
     Rect dialog() => tester.getRect(
@@ -735,6 +741,25 @@ void main() {
         find.ancestor(of: find.text(title), matching: find.byType(Material));
     _at(tester, tile('All exercises').first, top: 72, height: 150);
     _at(tester, tile('Body stats').first, top: 234, height: 150);
+    // Sprint 3 (STATS-1): Statistics beside Weight, Import / Export below.
+    final stats = tester.getRect(tile('Totals and trends').first);
+    expect(stats.top, closeTo(234, 1.5));
+    expect(stats.left, greaterThan(195));
+    _at(tester, tile('Back up your data').first, top: 396, height: 150);
+  });
+
+  testWidgets('Statistics (39)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.stats,
+      (_) async => Routes.toolsStatistics,
+    );
+    // A detail title: 22/700 like Calendar and History (all).
+    final title = tester.renderObject<RenderParagraph>(
+      find.text(Strings.titleStatistics),
+    );
+    expect(title.text.style!.fontSize, 22);
+    _at(tester, _material(Strings.statsRanges.first), top: 64, height: 44);
   });
 
   testWidgets('History (all) (11)', (tester) async {

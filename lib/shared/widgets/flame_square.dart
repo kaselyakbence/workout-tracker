@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
+import '../../app/theme/app_tokens.dart';
 import 'app_icon.dart';
 
 /// The accent rounded square with the flame (48 / radius 16 / 24 glyph on
@@ -9,7 +10,7 @@ class FlameSquare extends StatelessWidget {
   const FlameSquare({
     super.key,
     this.size = 48,
-    this.radius = 16,
+    this.radius = AppRadius.flame,
     this.glyph = 24,
   });
 

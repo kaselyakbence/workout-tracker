@@ -47,6 +47,17 @@ void main() {
       );
     });
 
+    test('rename to the name of a hidden category clashes (EX-10)', () async {
+      final legs = await r.categories.create('Legs');
+      final forearm = await r.categories.create('Forearm');
+      await r.categories.setHidden(forearm.id, hidden: true);
+      await expectLater(
+        r.categories.rename(legs.id, 'FOREARM'),
+        duplicate(hidden: true),
+      );
+      expect((await r.categories.byId(legs.id))!.name, 'Legs');
+    });
+
     test('invalid names', () async {
       await expectLater(
         r.categories.create('  '),
@@ -298,6 +309,32 @@ void main() {
       expect(
         {for (final s in summaries) s.exercise.name: s.category?.name},
         {'Reverse Curl': 'Forearm', 'Wrist Curl': 'Forearm'},
+      );
+    });
+
+    test('summaries never list cardio activities (CARDIO-1)', () async {
+      await r.exercises.create(name: 'Bench');
+      await r.exercises.create(name: 'Rower', type: ExerciseType.cardio);
+      final bike = await r.exercises.create(
+        name: 'Bike',
+        type: ExerciseType.cardio,
+      );
+      final dips = await r.exercises.create(name: 'Dips');
+      await r.exercises.setHidden(bike.id, hidden: true);
+      await r.exercises.setHidden(dips.id, hidden: true);
+      expect(
+        [
+          for (final s in await r.exercises.watchSummaries().first)
+            s.exercise.name,
+        ],
+        ['Bench'],
+      );
+      expect(
+        [
+          for (final s in await r.exercises.watchHiddenSummaries().first)
+            s.exercise.name,
+        ],
+        ['Dips'],
       );
     });
 

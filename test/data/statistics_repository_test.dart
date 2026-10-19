@@ -143,4 +143,20 @@ void main() {
     expect(list.first.at, at(2026, 10, 5, 10, 0, 120));
     expect(await r.statistics.watchFinishedInstants().first, list);
   });
+
+  test('a window with only reps-only sets: volume 0, reps counted', () async {
+    final dips = await r.exercises.create(
+      name: 'Dips',
+      type: ExerciseType.repsOnly,
+    );
+    await finished(dips, at(2026, 10, 12, 10), const [
+      SetData(reps: 12),
+      SetData(reps: 10),
+    ]);
+    final w = await window(d(2026, 10, 5), d(2026, 10, 18));
+    expect(w.sets, 2);
+    expect(w.reps, 22);
+    expect(w.volumeKg, isA<double>());
+    expect(w.volumeKg, 0.0);
+  });
 }

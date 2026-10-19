@@ -211,6 +211,24 @@ void main() {
       expect(banner([...history, first], lastShown: d(2026, 10, 5)), 4);
     });
 
+    test('shown before "Week starts on" changed: not again that week', () {
+      // Shown for the Sunday week of 11 Oct, now weeks start on Monday.
+      expect(banner([...history, first], lastShown: d(2026, 10, 11)), isNull);
+      // Shown for the Monday week of 12 Oct, now weeks start on Sunday.
+      expect(
+        StreakRules.banner(
+          entries: [...history, first],
+          finishedEntryId: 'new',
+          today: d(2026, 10, 13),
+          weekStart: WeekStart.sun,
+          lastShownWeek: d(2026, 10, 12),
+        ),
+        isNull,
+      );
+      // The Sunday week before (4 to 10 Oct) does not overlap this one.
+      expect(banner([...history, first], lastShown: d(2026, 10, 4)), 4);
+    });
+
     test('a streak of 1 (nothing last week) shows nothing', () {
       expect(
         banner([
@@ -234,6 +252,92 @@ void main() {
     test('a back-dated entry in an earlier week shows nothing', () {
       final backdated = (id: 'new', at: at(2026, 10, 8, 10));
       expect(banner([...history, backdated]), isNull);
+    });
+  });
+
+  group('StreakRules.streak edge cases (sprint 3 A4, A7 to A9)', () {
+    Streak streakOn(
+      List<EntryInstant> entries, {
+      required LocalDate today,
+      WeekStart s = WeekStart.mon,
+    }) =>
+        StreakRules.streak(Workouts.spans(entries), today: today, weekStart: s);
+
+    test('Sunday weeks, today is Sunday (first day of its week), only '
+        'workout on Saturday: the grace rule keeps it (STREAK-2)', () {
+      // Sun 18 Oct 2026 starts the Sunday week of 18 Oct; Sat 17 Oct is in
+      // the previous week (11 Oct).
+      expect(Weeks.startOf(d(2026, 10, 18), WeekStart.sun), d(2026, 10, 18));
+      expect(
+        streakOn(
+          entriesOn([d(2026, 10, 17)]),
+          today: d(2026, 10, 18),
+          s: WeekStart.sun,
+        ),
+        (current: 1, best: 1),
+      );
+    });
+
+    test('DST end: Sun 25 Oct 23:30 (+01:00) is in the week of 19 Oct, '
+        'Mon 26 Oct 00:30 (+01:00) in the week of 26 Oct', () {
+      // 23:30 local at +60 is 22:30 UTC; 00:30 local on Mon is 23:30 UTC Sun.
+      final sunday = (id: 'sun', at: at(2026, 10, 25, 22, 30, 60));
+      final monday = (id: 'mon', at: at(2026, 10, 25, 23, 30, 60));
+      expect(sunday.at.localDate, d(2026, 10, 25));
+      expect(monday.at.localDate, d(2026, 10, 26));
+      expect(
+        StreakRules.workoutsPerWeek(Workouts.spans([sunday]), WeekStart.mon),
+        {d(2026, 10, 19): 1},
+      );
+      expect(
+        StreakRules.workoutsPerWeek(Workouts.spans([monday]), WeekStart.mon),
+        {d(2026, 10, 26): 1},
+      );
+    });
+
+    test('year boundary: weeks of 21 Dec, 28 Dec and 4 Jan, today 6 Jan '
+        '2027: current 3', () {
+      expect(
+        streakOn(
+          entriesOn([d(2026, 12, 21), d(2026, 12, 28), d(2027, 1, 4)]),
+          today: d(2027, 1, 6),
+        ),
+        (current: 3, best: 3),
+      );
+    });
+
+    test('a workout across the week boundary counts only for the week of '
+        'its last entry (A41)', () {
+      // Sun 11 Oct 23:00 and Mon 12 Oct 00:30: one workout (90 min gap).
+      final entries = [
+        (id: 'a', at: at(2026, 10, 11, 23)),
+        (id: 'b', at: at(2026, 10, 12, 0, 30)),
+      ];
+      expect(Workouts.spans(entries), hasLength(1));
+      expect(
+        StreakRules.workoutsPerWeek(Workouts.spans(entries), WeekStart.mon),
+        {d(2026, 10, 12): 1},
+      );
+      // Counted for both weeks it would be a streak of 2.
+      expect(streakOn(entries, today: today), (current: 1, best: 1));
+    });
+
+    test('best above current: an earlier 5-week run, a gap, then only this '
+        'week', () {
+      expect(
+        streakOn(
+          entriesOn([
+            d(2026, 8, 3),
+            d(2026, 8, 10),
+            d(2026, 8, 17),
+            d(2026, 8, 24),
+            d(2026, 8, 31),
+            d(2026, 10, 12),
+          ]),
+          today: today,
+        ),
+        (current: 1, best: 5),
+      );
     });
   });
 }

@@ -367,4 +367,46 @@ void main() {
       expect(await r.runs.discard(), isFalse);
     });
   });
+
+  group('sprint 3 edge cases (ROUT-16, ROUT-17)', () {
+    test('routine deleted during the run, then Finish with something done: '
+        'no completion is recorded (DECISIONS T6, Q24)', () async {
+      await r.runs.start(push.id, at: start);
+      r.clock.advance(const Duration(minutes: 10));
+      await finished(r, ex['bench']!, at(2026, 10, 12, 15, 10, 120), [set]);
+      await r.routines.delete(push.id);
+      expect((await r.runs.active())!.done, {id('bench')});
+      expect(await r.runs.finish(at: at(2026, 10, 12, 15, 20, 120)), isNull);
+      expect(await r.runs.active(), isNull);
+      expect(
+        await r.completions
+            .watchForLocalDates(LocalDate(2026, 1, 1), LocalDate(2026, 12, 31))
+            .first,
+        isEmpty,
+      );
+      expect(
+        await r.completions.latestContaining(
+          DateTime.utc(2026, 10, 12, 15, 10).millisecondsSinceEpoch,
+        ),
+        isNull,
+      );
+      // The entry itself stays.
+      expect(await r.entries.lastFinishedSets(id('bench')), [set]);
+    });
+
+    test('a draft of a run exercise created before the start counts as in '
+        'progress: discard refuses, the run stays', () async {
+      r.clock.set(DateTime.utc(2026, 10, 12, 14));
+      await r.entries.addDraftSet(
+        exerciseId: id('incline'),
+        set: set,
+        performedAt: at(2026, 10, 12, 14, 0, 120),
+      );
+      r.clock.set(DateTime.utc(2026, 10, 12, 15));
+      await r.runs.start(push.id, at: start);
+      expect((await r.runs.active())!.draftSets, {id('incline'): 1});
+      expect(await r.runs.discard(), isFalse);
+      expect(await r.runs.active(), isNotNull);
+    });
+  });
 }

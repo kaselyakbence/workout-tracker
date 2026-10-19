@@ -51,7 +51,8 @@ class AppDrawer extends StatelessWidget {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 28, 16, 24),
+            // The right border takes layout space (CSS border-box).
+            padding: const EdgeInsets.fromLTRB(16, 28, 16 + AppSize.border, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

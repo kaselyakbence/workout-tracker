@@ -145,6 +145,10 @@ final class DateFormatter {
   /// Chart x labels: `20/07` (en_GB), `7/20` (en_US).
   String dayMonth(LocalDate date) => _dayMonth.format(date.toDateTime());
 
+  /// Day, month and time: "12/10 09:00" (LOG-12's changed header).
+  String dayMonthTime(ZonedInstant instant, {bool force24h = false}) =>
+      '${dayMonth(instant.localDate)} ${time(instant, force24h: force24h)}';
+
   /// Numeric date for chips: `12/10/2026` (en_GB), `10/12/2026` (en_US).
   String shortDate(LocalDate date) => _short.format(date.toDateTime());
 

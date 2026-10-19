@@ -6,6 +6,7 @@ import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/shared/widgets/icon_square_button.dart';
+import 'package:workoutlog/shared/widgets/routine_line.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -361,5 +362,37 @@ void main() {
     expect(find.text('Squat'), findsOneWidget);
     expect(find.text('5 reps × 220.46 lb'), findsNothing, reason: 'kg unit');
     expect(find.text('5 reps × 100 kg'), findsOneWidget);
+  });
+
+  group('no workout (HOME-7, HOME-13)', () {
+    testWidgets('empty Home shows neither "DETAILS" nor a routine line', (
+      tester,
+    ) async {
+      await openHome(tester, (_) async {});
+      expect(find.text(Strings.homeEmptyTitle), findsOneWidget);
+      expect(find.text(Strings.details), findsNothing);
+      expect(find.byType(RoutineLine), findsNothing);
+    });
+
+    testWidgets('exercises, a draft and a stored completion but no finished '
+        'entry: still neither', (tester) async {
+      await openHome(tester, (r) async {
+        final squat = await r.exercises.create(name: 'Squat');
+        await r.entries.addDraftSet(
+          exerciseId: squat.id,
+          set: const SetData(reps: 5, weightKg: 100),
+          performedAt: at(2026, 10, 12, 14, 0, 120),
+        );
+        await r.completions.add(
+          routineId: null,
+          routineName: 'Leg day',
+          startedAtMillis: at(2026, 10, 12, 13, 0, 120).utcMillis,
+          finishedAt: at(2026, 10, 12, 14, 30, 120),
+        );
+      });
+      expect(find.text(Strings.logAnExercise), findsOneWidget);
+      expect(find.text(Strings.details), findsNothing);
+      expect(find.byType(RoutineLine), findsNothing);
+    });
   });
 }

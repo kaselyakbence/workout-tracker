@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/providers.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
@@ -108,7 +110,7 @@ Future<({String? id})?> showCategoryFilterSheet(
 
 /// A 54-high row with a hairline under it: a 24 dp radio, the name
 /// (16, bold when selected) and the count in mono at the right.
-class _FilterRow extends StatelessWidget {
+class _FilterRow extends ConsumerWidget {
   const _FilterRow({
     required this.name,
     required this.count,
@@ -122,7 +124,8 @@ class _FilterRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final numbers = ref.watch(numberFormatterProvider);
     final t = context.tokens;
     final text = context.text;
     return Semantics(
@@ -130,7 +133,7 @@ class _FilterRow extends StatelessWidget {
       button: true,
       inMutuallyExclusiveGroup: true,
       checked: selected,
-      label: '$name, ${Strings.exerciseCount(count)}',
+      label: Strings.categoryFilterRow(name, count),
       excludeSemantics: true,
       onTap: onTap,
       child: InkWell(
@@ -177,8 +180,12 @@ class _FilterRow extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpace.md),
-              Text('$count', style: text.mono.copyWith(color: t.muted)),
+              // The row's flex gap (14) also sits before the count.
+              const SizedBox(width: 14),
+              Text(
+                numbers.integer(count),
+                style: text.mono.copyWith(color: t.muted),
+              ),
             ],
           ),
         ),

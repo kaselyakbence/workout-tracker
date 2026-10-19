@@ -219,4 +219,104 @@ void main() {
     await expectLater(r.backup.apply(broken), throwsA(anything));
     expect(await counts(r.db), before);
   });
+
+  test('a hidden cardio field and its values survive export and import '
+      '(hidden flag kept, A55)', () async {
+    final a = TestRepos();
+    final bike = await a.exercises.create(
+      name: 'Bike',
+      type: ExerciseType.cardio,
+      cardioFields: const [
+        CardioFieldSpec.preset(CardioPreset.distance),
+        CardioFieldSpec.custom(name: 'Cadence', unit: 'rpm', step: 1),
+      ],
+    );
+    final fields = await a.cardioFields.fields(bike.id);
+    final cadence = fields.firstWhere((f) => f.isCustom);
+    final distance = fields.firstWhere((f) => !f.isCustom);
+    final data = CardioData(
+      durationSeconds: 1800,
+      values: {distance.id: 12000, cadence.id: 85},
+    );
+    final draft = await a.entries.saveCardioDraft(
+      exerciseId: bike.id,
+      data: data,
+      performedAt: at(2026, 10, 12, 15, 0, 120),
+    );
+    await a.entries.finishDraft(draft.entry.id);
+    await a.cardioFields.setHidden(cadence.id, hidden: true);
+
+    final b = TestRepos();
+    await b.backup.apply(await planFor(b, await exportText(a)));
+    final imported = await b.cardioFields.fields(bike.id);
+    final cadenceB = imported.singleWhere((f) => f.id == cadence.id);
+    expect(
+      (cadenceB.hidden, cadenceB.name, cadenceB.unit, cadenceB.step),
+      (true, 'Cadence', 'rpm', 1.0),
+    );
+    expect(imported.singleWhere((f) => f.id == distance.id).hidden, isFalse);
+    final session = (await b.entries.byId(draft.entry.id))!;
+    expect(session.cardio, data);
+    expect(session.cardioValues[cadence.id], 85);
+  });
+
+  test(
+    'a cardio activity named like an existing strength exercise is '
+    'imported with a suffix; the strength entries are untouched (D31)',
+    () async {
+      final a = TestRepos();
+      final cardio = await a.exercises.create(
+        name: 'Bench Press',
+        type: ExerciseType.cardio,
+      );
+      final cardioDraft = await a.entries.saveCardioDraft(
+        exerciseId: cardio.id,
+        data: const CardioData(durationSeconds: 600),
+        performedAt: at(2026, 10, 12, 15, 0, 120),
+      );
+      await a.entries.finishDraft(cardioDraft.entry.id);
+      final text = await exportText(a);
+
+      final b = TestRepos();
+      final strength = await b.exercises.create(name: 'bench press');
+      final mine = await b.entries.addDraftSet(
+        exerciseId: strength.id,
+        set: const SetData(reps: 8, weightKg: 40),
+        performedAt: at(2026, 10, 10, 15, 0, 120),
+      );
+      await b.entries.finishDraft(mine.entry.id);
+      final strengthBefore = await b.entries.byId(mine.entry.id);
+
+      final plan = await planFor(b, text);
+      expect(
+        [for (final r in plan.renamed) (r.from, r.to)],
+        [('Bench Press', 'Bench Press (2)')],
+      );
+      await b.backup.apply(plan);
+
+      final imported = (await b.exercises.byId(cardio.id))!;
+      expect(
+        (imported.name, imported.type),
+        ('Bench Press (2)', ExerciseType.cardio),
+      );
+      final session = (await b.entries.byId(cardioDraft.entry.id))!;
+      expect(session.exercise.id, cardio.id);
+      expect(session.cardio, const CardioData(durationSeconds: 600));
+      // The strength exercise and its session are as they were.
+      final strengthAfter = (await b.exercises.byId(strength.id))!;
+      expect(
+        (strengthAfter.name, strengthAfter.type),
+        ('bench press', ExerciseType.repsWeight),
+      );
+      final after = (await b.entries.byId(mine.entry.id))!;
+      expect(after.exercise.id, strength.id);
+      expect(
+        after.sets.map((x) => x.data).toList(),
+        strengthBefore!.sets.map((x) => x.data).toList(),
+      );
+      expect(await b.entries.lastFinishedSets(strength.id), const [
+        SetData(reps: 8, weightKg: 40),
+      ]);
+    },
+  );
 }

@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../core/strings.dart';
-import '../../core/time.dart';
 import '../../data/providers.dart';
 import '../../domain/errors.dart';
 import '../../domain/models/models.dart';
 import '../../domain/routine_run.dart';
+import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/confirm_dialog.dart';
 
@@ -42,11 +41,11 @@ Future<void> startRoutine(
     // "Finish it and start": the current run ends as it is; its routine
     // keeps its list (no update question in this shortcut). Like any
     // finish, it records a completion if something was done (ROUT-16).
-    await runs.finish(at: _now(ref));
+    await runs.finish(at: zonedNow(ref));
   }
   if (current == null || current.run.routineId != routine.id) {
     try {
-      await runs.start(routine.id, at: _now(ref));
+      await runs.start(routine.id, at: zonedNow(ref));
     } on InvalidRoutineException {
       if (context.mounted) await _tellAllHidden(context);
       return;
@@ -147,7 +146,7 @@ Future<void> finishWorkout(
   final diff = RunRules.differences(active.run, active.done);
   final name = active.routineName;
   if (!diff.any || name == null) {
-    await runs.finish(at: _now(ref));
+    await runs.finish(at: zonedNow(ref));
     router.go(Routes.home);
     return;
   }
@@ -175,9 +174,9 @@ Future<void> finishWorkout(
   );
   switch (choice) {
     case _Finish.update:
-      await runs.finish(at: _now(ref), updateRoutineTo: updated);
+      await runs.finish(at: zonedNow(ref), updateRoutineTo: updated);
     case _Finish.keep:
-      await runs.finish(at: _now(ref));
+      await runs.finish(at: zonedNow(ref));
     case null:
       return; // Keep training
   }
@@ -185,9 +184,6 @@ Future<void> finishWorkout(
 }
 
 enum _Finish { update, keep }
-
-ZonedInstant _now(WidgetRef ref) =>
-    ZonedInstant.fromDateTime(ref.read(clockProvider).now());
 
 /// Discard workout (ROUT-17, wireframe 43): after the confirmation the
 /// run is deleted (nothing recorded) and the Routines list opens. If

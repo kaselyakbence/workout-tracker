@@ -33,6 +33,42 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Picks [hour]:[minute] (24 h) for the field showing [timeLabel], typed
+  /// in the platform time picker's input mode. The picker follows the
+  /// Material localizations, which may use a 12-hour clock with AM/PM.
+  Future<void> pickTime(
+    WidgetTester tester,
+    String timeLabel,
+    int hour,
+    int minute,
+  ) async {
+    await tester.tap(find.bySemanticsLabel(Strings.timeChip(timeLabel)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.keyboard_outlined));
+    await tester.pumpAndSettle();
+    final picker = find.byType(TimePickerDialog);
+    final fields = find.descendant(
+      of: picker,
+      matching: find.byType(TextField),
+    );
+    final amPm = find.descendant(of: picker, matching: find.text('PM'));
+    final twelve = amPm.evaluate().isNotEmpty;
+    final shown = twelve ? (hour % 12 == 0 ? 12 : hour % 12) : hour;
+    await tester.enterText(fields.at(0), '$shown');
+    await tester.enterText(fields.at(1), '$minute'.padLeft(2, '0'));
+    if (twelve) {
+      await tester.tap(
+        find.descendant(
+          of: picker,
+          matching: find.text(hour < 12 ? 'AM' : 'PM'),
+        ),
+      );
+    }
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(picker, findsNothing, reason: 'the picker accepted the time');
+  }
+
   Future<EntryDetail?> draftOf(WidgetTester tester, TestRepos r) async =>
       (await db(tester, () => r.entries.watchDrafts().first)).firstOrNull;
 
@@ -70,6 +106,25 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
       expect(find.text('12/10/2026'), findsOneWidget);
+    });
+
+    testWidgets('a future time is refused; an earlier one marks the '
+        'session (TIME-5, LOG-12)', (tester) async {
+      await openLog(tester, setUp: bench);
+      await openModal(tester);
+      await pickTime(tester, '17:00', 18, 30);
+      expect(find.text('17:00'), findsOneWidget);
+      expect(find.text('18:30'), findsNothing);
+      expect(find.text(Strings.noFutureTimes), findsOneWidget);
+      expect(find.text(Strings.resetToNow), findsNothing);
+
+      await pickTime(tester, '17:00', 9, 0);
+      expect(find.text('09:00'), findsOneWidget);
+      expect(find.text(Strings.resetToNow), findsOneWidget);
+      await tester.tap(find.text(Strings.done));
+      await tester.pumpAndSettle();
+      expect(dot, findsOneWidget);
+      expect(find.text('THIS SESSION · 12/10 09:00'), findsOneWidget);
     });
   });
 
@@ -153,6 +208,29 @@ void main() {
       expect(dot, findsNothing);
       final draft = (await draftOf(tester, env.r))!;
       expect(draft.entry.performedAt.utcMillis, draft.entry.createdAtMillis);
+    });
+
+    testWidgets('a draft less than a minute from its created time is not '
+        'marked (A58)', (tester) async {
+      await openLog(
+        tester,
+        setUp: (r) async {
+          final x = await bench(r);
+          // Created at 17:00:00, performed 30 s earlier.
+          await r.entries.addDraftSet(
+            exerciseId: x.id,
+            set: const SetData(reps: 5, weightKg: 50),
+            performedAt: ZonedInstant.fromDateTime(
+              DateTime(2026, 10, 12, 16, 59, 30),
+            ),
+          );
+          return x;
+        },
+      );
+      expect(dot, findsNothing);
+      expect(find.text('THIS SESSION'), findsOneWidget);
+      await openModal(tester);
+      expect(find.text(Strings.resetToNow), findsNothing);
     });
 
     testWidgets('the button is labelled and says when the time is changed', (
@@ -251,6 +329,61 @@ void main() {
       await settle(tester);
       expect(find.textContaining('kg'), findsWidgets);
       expect(find.textContaining('lb'), findsNothing);
+    });
+
+    testWidgets('the chosen unit stays with the exercise only', (tester) async {
+      final env = await openLog(
+        tester,
+        setUp: (r) async {
+          await r.exercises.create(name: 'Squat');
+          return benchWithDraft(r);
+        },
+      );
+      final benchId = (await draftOf(tester, env.r))!.entry.exerciseId;
+      await tester.tap(find.bySemanticsLabel(Strings.useKg));
+      await settle(tester);
+
+      final router = env.container.read(routerProvider);
+      router.go(Routes.exercises);
+      await settle(tester);
+      router.go(Routes.exercise(benchId));
+      await settle(tester);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(Strings.useKg)),
+        isSemantics(isSelected: true),
+      );
+      expect(find.text('39.92'), findsOneWidget);
+
+      final squat = (await db(
+        tester,
+        () => env.r.exercises.watchSummaries().first,
+      )).singleWhere((s) => s.exercise.name == 'Squat').exercise;
+      router.go(Routes.exercise(squat.id));
+      await settle(tester);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(Strings.useLb)),
+        isSemantics(isSelected: true),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(Strings.useKg)),
+        isSemantics(isSelected: false),
+      );
+    });
+
+    testWidgets('switching a pre-filled weight keeps its exact kg', (
+      tester,
+    ) async {
+      final env = await openLog(tester, setUp: benchWithDraft);
+      final kg = UnitConverter.displayToKg(88, WeightUnit.lb);
+      expect(find.text('88'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(Strings.useKg));
+      await settle(tester);
+      await tester.tap(find.text(Strings.addSet));
+      await settle(tester);
+      final sets = (await draftOf(tester, env.r))!.sets;
+      expect(sets, hasLength(2));
+      expect(sets.last.weightKg, kg);
+      stopTimer(env.container);
     });
 
     testWidgets('tapping the unit in use changes nothing', (tester) async {

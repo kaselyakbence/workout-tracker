@@ -111,6 +111,38 @@ void main() {
         isFalse,
       );
     });
+
+    test('changedAt: a draft marks its time only when moved a minute', () {
+      ZonedInstant? changed(ZonedInstant performed, {ZonedInstant? picked}) =>
+          LogRules.changedAt(
+            draftPerformedAt: performed,
+            draftCreatedAtMillis: created,
+            pickedAt: picked,
+          );
+      expect(changed(at(30)), isNull);
+      expect(changed(at(-3600)), at(-3600));
+      // With a draft, a time picked before it existed no longer counts.
+      expect(changed(at(0), picked: at(-7200)), isNull);
+    });
+
+    test('changedAt: without a draft, the picked time (or nothing)', () {
+      expect(
+        LogRules.changedAt(
+          draftPerformedAt: null,
+          draftCreatedAtMillis: null,
+          pickedAt: at(-600),
+        ),
+        at(-600),
+      );
+      expect(
+        LogRules.changedAt(
+          draftPerformedAt: null,
+          draftCreatedAtMillis: null,
+          pickedAt: null,
+        ),
+        isNull,
+      );
+    });
   });
 
   group('date/time chips (TIME-4, TIME-5)', () {

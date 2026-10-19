@@ -12,11 +12,14 @@ import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
+import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
 
 import '../features/history_test.dart'
     show finished, openEdit, openHistory, field;
 import '../features/tools_test.dart' show seedBody;
+import '../helpers/categories.dart';
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
@@ -280,6 +283,46 @@ void main() {
     });
   });
 
+  group('modal open: no page swipes (NAV-15)', () {
+    testWidgets('the category filter sheet on Exercises', (tester) async {
+      final env = await openAt(
+        tester,
+        (_) => Routes.exercises,
+        seed: (r) async {
+          final chest = await r.categories.create('Chest');
+          await r.exercises.create(name: 'Bench Press', categoryId: chest.id);
+          return {};
+        },
+      );
+      await openCategoryFilter(tester);
+      expect(find.byType(AppBottomSheet), findsOneWidget);
+      final inSheetY = tester.getCenter(inSheet('Chest')).dy;
+      for (final (dx, y) in [
+        (-260.0, 40.0), // on the barrier
+        (260.0, 40.0),
+        (-260.0, inSheetY), // on the sheet
+        (260.0, inSheetY),
+      ]) {
+        await soft(tester, dx, y: y);
+        expect(location(env.c), Routes.exercises, reason: '$dx at $y');
+        expect(find.byType(AppBottomSheet), findsOneWidget);
+      }
+    });
+
+    testWidgets('a dialog on Settings', (tester) async {
+      final env = await openAt(tester, (_) => Routes.settings);
+      await tester.tap(find.text(Strings.importExport));
+      await settle(tester);
+      expect(find.byType(ImportExportDialog), findsOneWidget);
+      final inDialogY = tester.getCenter(find.byType(ImportExportDialog)).dy;
+      for (final y in [40.0, inDialogY]) {
+        await soft(tester, 260, y: y); // right: Tools, if it leaked through
+        expect(location(env.c), Routes.settings, reason: 'at $y');
+        expect(find.byType(ImportExportDialog), findsOneWidget);
+      }
+    });
+  });
+
   group('detail pages (NAV-12)', () {
     testWidgets('hard right is the back arrow', (tester) async {
       final env = await openAt(tester, (_) => Routes.tools);
@@ -289,6 +332,108 @@ void main() {
       expect(location(env.c), Routes.tools);
       expect(find.text(Strings.navTools), findsOneWidget);
       expect(find.byType(AppDrawer), findsNothing, reason: 'no menu');
+    });
+
+    for (final (name, route) in [
+      ('Weight (tabbed)', Routes.toolsWeight),
+      ('History (period)', Routes.toolsHistory),
+      ('Statistics (period)', Routes.toolsStatistics),
+    ]) {
+      testWidgets('$name: hard right goes back to Tools, not the menu', (
+        tester,
+      ) async {
+        final env = await openAt(tester, (_) => Routes.tools, seed: seedBench);
+        unawaited(env.c.read(routerProvider).push(route));
+        await settle(tester);
+        expect(location(env.c), route);
+        await hardRight(tester);
+        expect(location(env.c), Routes.tools);
+        expect(find.text(Strings.navTools), findsOneWidget);
+        expect(find.byType(AppDrawer), findsNothing, reason: 'no menu');
+      });
+    }
+
+    testWidgets('Edit exercise: hard right is its X, back to where it was '
+        'opened from', (tester) async {
+      final env = await openAt(
+        tester,
+        (_) => Routes.exercises,
+        seed: seedBench,
+      );
+      final id = env.ids['exercise']!;
+      final router = env.c.read(routerProvider);
+      // Over the exercise page.
+      unawaited(router.push(Routes.exercise(id)));
+      await settle(tester);
+      unawaited(router.push(Routes.editExercise(id)));
+      await settle(tester);
+      expect(find.text(Strings.titleEditExercise), findsOneWidget);
+      await hardRight(tester);
+      expect(location(env.c), Routes.exercise(id));
+      expect(find.text(Strings.titleEditExercise), findsNothing);
+      // Over Exercises: the X, then the hard right, do the same.
+      router.pop();
+      await settle(tester);
+      expect(location(env.c), Routes.exercises);
+      unawaited(router.push(Routes.editExercise(id)));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.closeWithoutSaving));
+      await settle(tester);
+      expect(location(env.c), Routes.exercises, reason: 'the X');
+      unawaited(router.push(Routes.editExercise(id)));
+      await settle(tester);
+      await hardRight(tester);
+      expect(location(env.c), Routes.exercises, reason: 'the hard right');
+      expect(find.byType(AppDrawer), findsNothing);
+    });
+
+    testWidgets('Edit exercise with unsaved changes closes without asking '
+        '(current behaviour: DECISIONS T4, Q23)', (tester) async {
+      final env = await openAt(
+        tester,
+        (_) => Routes.exercises,
+        seed: seedBench,
+      );
+      final id = env.ids['exercise']!;
+      unawaited(env.c.read(routerProvider).push(Routes.editExercise(id)));
+      await settle(tester);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Bench Press'),
+        'Bench Press 2',
+      );
+      await tester.pump();
+      await hardRight(tester);
+      expect(find.text(Strings.discardChangesTitle), findsNothing);
+      expect(location(env.c), Routes.exercises);
+      final exercise = await db(tester, () => env.r.exercises.byId(id));
+      expect(exercise!.name, 'Bench Press', reason: 'not saved');
+    });
+
+    testWidgets('an exercise opened from a run goes back to the run', (
+      tester,
+    ) async {
+      final env = await openAt(
+        tester,
+        (_) => Routes.routineRun,
+        seed: (r) async {
+          final bench = await r.exercises.create(name: 'Bench Press');
+          final routine = await r.routines.create(
+            name: 'Push',
+            exerciseIds: [bench.id],
+          );
+          await r.runs.start(routine.id, at: at(2026, 10, 12, 14, 0, 120));
+          return {'exercise': bench.id};
+        },
+      );
+      expect(location(env.c), Routes.routineRun);
+      final id = env.ids['exercise']!;
+      unawaited(env.c.read(routerProvider).push(Routes.exerciseInRun(id)));
+      await settle(tester);
+      expect(location(env.c), Routes.exercise(id));
+      await hardRight(tester);
+      expect(location(env.c), Routes.routineRun);
+      expect(find.text('Push'), findsWidgets);
+      expect(find.byType(AppDrawer), findsNothing);
     });
 
     testWidgets('back to where the page was opened from (Home)', (
@@ -348,6 +493,24 @@ void main() {
       await tester.binding.handlePopRoute(); // the system's Back
       await settle(tester);
       expect(location(env.c), Routes.tools, reason: 'popped once');
+    });
+
+    testWidgets('gesture navigation on a main page: the system owns the edge, '
+        'the app opens no menu (NAV-16)', (tester) async {
+      final env = await openAt(tester, (_) => Routes.home);
+      tester.view.systemGestureInsets = const FakeViewPadding(left: 90);
+      addTearDown(tester.view.resetSystemGestureInsets);
+      await tester.pump();
+
+      await hardRight(tester);
+      // Like EdgeBackStrip on detail pages: no app edge zone, so the
+      // system's Back and the menu never both react.
+      expect(find.byType(AppDrawer), findsNothing);
+      expect(location(env.c), Routes.home);
+      // The visible alternative still opens it (NAV-18).
+      await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppDrawer), findsOneWidget);
     });
   });
 
@@ -501,6 +664,27 @@ void main() {
       await soft(tester, -260); // back in October: today is selected
       expect(selected(2026, 10), isTrue);
       expect(find.text('First Of Sept'), findsNothing);
+    });
+
+    testWidgets('a drag from 40 dp off the edge is soft, not a back '
+        '(NAV-10)', (tester) async {
+      final env = await openAt(tester, (_) => Routes.tools, seed: seedWeeks);
+      unawaited(env.c.read(routerProvider).push(Routes.toolsCalendar));
+      await settle(tester);
+      final dates = env.c.read(dateFormatterProvider);
+      bool selected(int year, int month) => tester
+          .widget<PillChip>(
+            find.ancestor(
+              of: find.text(dates.monthYear(year, month)),
+              matching: find.byType(PillChip),
+            ),
+          )
+          .selected;
+      expect(selected(2026, 10), isTrue);
+      await tester.dragFrom(const Offset(40, 400), const Offset(240, 0));
+      await settle(tester);
+      expect(location(env.c), Routes.toolsCalendar, reason: 'not back');
+      expect(selected(2026, 9), isTrue, reason: 'right = earlier month');
     });
   });
 }

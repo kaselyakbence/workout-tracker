@@ -103,7 +103,11 @@ abstract final class StreakRules {
     LocalDate? lastShownWeek,
   }) {
     final thisWeek = Weeks.startOf(today, weekStart);
-    if (lastShownWeek == thisWeek) return null;
+    // The stored start may come from the other week-start setting, so any
+    // week overlapping this one counts as already shown.
+    if (lastShownWeek != null && lastShownWeek.daysUntil(thisWeek).abs() < 7) {
+      return null;
+    }
     final all = entries.toList();
     final before = _qualifying(
       Workouts.spans(all.where((e) => e.id != finishedEntryId)),

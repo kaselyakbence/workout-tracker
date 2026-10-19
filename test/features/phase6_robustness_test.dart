@@ -41,12 +41,19 @@ void main() {
           expect(tester.takeException(), isNull, reason: name);
           if (route != Routes.toolsWeight) return;
 
-          await tester.tap(find.text(Strings.addMeasurementChip('Waist')));
-          await tester.pump();
-          await tester.tap(
-            find.text(Strings.addMeasurementChip(Strings.customMeasurement)),
-          );
-          await tester.pump();
+          // The chips can sit under the Save bar at 360 dp and 1.3x text:
+          // bring each into view first, so the tap really adds the field.
+          for (final chip in [
+            Strings.addMeasurementChip('Waist'),
+            Strings.addMeasurementChip(Strings.customMeasurement),
+          ]) {
+            await tester.ensureVisible(find.text(chip));
+            await tester.pump();
+            await tester.tap(find.text(chip));
+            await tester.pump();
+          }
+          // Waist was added (its chip is gone); "+ Custom" can add more.
+          expect(find.text(Strings.addMeasurementChip('Waist')), findsNothing);
           expect(tester.takeException(), isNull, reason: 'extras');
           for (final tab in [Strings.tabHistory, Strings.tabGraph]) {
             await tester.tap(find.text(tab));

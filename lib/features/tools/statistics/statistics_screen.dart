@@ -125,6 +125,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
 
     return AppScaffold(
       title: Strings.titleStatistics,
+      detailTitle: true,
       leading: AppBarLeading.back,
       leadingSemanticLabel: Strings.backToTools,
       periodSwipe: (
@@ -359,10 +360,7 @@ class _StreakCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    Strings.weeks(streak.current),
-                    style: text.mono.copyWith(fontSize: 26),
-                  ),
+                  Text(Strings.weeks(streak.current), style: text.streakValue),
                   const SizedBox(height: 2),
                   Text(Strings.currentStreakNote, style: text.secondary),
                 ],
@@ -373,10 +371,7 @@ class _StreakCard extends StatelessWidget {
               children: [
                 Text(Strings.best, style: text.caption),
                 const SizedBox(height: 2),
-                Text(
-                  Strings.weeks(streak.best),
-                  style: text.mono.copyWith(fontSize: 15),
-                ),
+                Text(Strings.weeks(streak.best), style: text.monoSet),
               ],
             ),
           ],
@@ -457,7 +452,7 @@ class _TotalTile extends StatelessWidget {
 
 /// Workouts per week, month or year (STATS-5); "No data" over an empty
 /// grid when the window has none (STATS-7).
-class _ChartCard extends StatelessWidget {
+class _ChartCard extends ConsumerWidget {
   const _ChartCard({
     required this.window,
     required this.counts,
@@ -471,7 +466,8 @@ class _ChartCard extends StatelessWidget {
   final DateFormatter dates;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final numbers = ref.watch(numberFormatterProvider);
     final t = context.tokens;
     final text = context.text;
     final kind = window.kind;
@@ -480,9 +476,7 @@ class _ChartCard extends StatelessWidget {
       StatsBucketKind.month => Strings.workoutsPerMonth,
       StatsBucketKind.year => Strings.workoutsPerYear,
     };
-    final total = counts.fold(0, (a, b) => a + b);
-    final peak = counts.fold(0, (a, b) => a > b ? a : b);
-    final ticks = StatisticsRules.axisTicks(peak);
+    final (:total, :ticks, :fractions) = StatisticsRules.chart(counts);
     final shown = StatisticsRules.labelShown(counts.length, kind);
     final labels = [
       for (var i = 0; i < counts.length; i++)
@@ -523,11 +517,9 @@ class _ChartCard extends StatelessWidget {
                   geometry: g,
                   yLabelsRight: true,
                   thinLabels: false,
-                  fractions: total == 0
-                      ? const []
-                      : [for (final c in counts) c / ticks.last],
+                  fractions: fractions,
                   xLabels: total == 0 ? const [] : labels,
-                  yLabels: [for (final v in ticks) '$v'],
+                  yLabels: [for (final v in ticks) numbers.integer(v)],
                 ),
                 if (total == 0)
                   Positioned(
@@ -675,6 +667,7 @@ class _RankOption extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
+      inMutuallyExclusiveGroup: true,
       selected: selected,
       label: label,
       onTap: onTap,
@@ -695,7 +688,7 @@ class _RankOption extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: selected ? t.accent : Colors.transparent,
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(AppRadius.rankOption),
                 ),
                 child: Text(
                   label,
@@ -717,7 +710,7 @@ class _RankOption extends StatelessWidget {
 
 /// One ranked row: rank, name over a proportional bar, count. 44 high
 /// plus its hairline top border (content-box markup).
-class _RankRowView extends StatelessWidget {
+class _RankRowView extends ConsumerWidget {
   const _RankRowView({
     required this.rank,
     required this.row,
@@ -729,7 +722,8 @@ class _RankRowView extends StatelessWidget {
   final int top;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final numbers = ref.watch(numberFormatterProvider);
     final t = context.tokens;
     final text = context.text;
     return Semantics(
@@ -745,10 +739,7 @@ class _RankRowView extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SizedBox(
-              width: 22,
-              child: Text('$rank', style: text.monoAxis.copyWith(fontSize: 12)),
-            ),
+            SizedBox(width: 22, child: Text('$rank', style: text.monoRank)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -766,7 +757,9 @@ class _RankRowView extends StatelessWidget {
                     height: 6,
                     decoration: BoxDecoration(
                       color: t.raised,
-                      borderRadius: BorderRadius.circular(3),
+                      borderRadius: BorderRadius.circular(
+                        AppRadius.progressBar,
+                      ),
                     ),
                     alignment: Alignment.centerLeft,
                     child: FractionallySizedBox(
@@ -774,7 +767,9 @@ class _RankRowView extends StatelessWidget {
                       child: Container(
                         decoration: BoxDecoration(
                           color: t.accentText,
-                          borderRadius: BorderRadius.circular(3),
+                          borderRadius: BorderRadius.circular(
+                            AppRadius.progressBar,
+                          ),
                         ),
                       ),
                     ),
@@ -786,7 +781,7 @@ class _RankRowView extends StatelessWidget {
             SizedBox(
               width: 44,
               child: Text(
-                '${row.count}',
+                numbers.integer(row.count),
                 textAlign: TextAlign.right,
                 style: text.mono,
               ),

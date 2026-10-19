@@ -99,13 +99,39 @@ void main() {
                     Strings.addExercises,
                     skipOffstage: false,
                   );
-                  await tester.ensureVisible(add);
+                  // It is the list's last item: scroll to the very end.
+                  // ensureVisible alone left it under the bottom bar at
+                  // 360 dp and 1.3x text (lazy extents), and the tap missed.
+                  final list = tester
+                      .state<ScrollableState>(
+                        find
+                            .descendant(
+                              of: find.byType(CustomScrollView),
+                              matching: find.byType(Scrollable),
+                            )
+                            .first,
+                      )
+                      .position;
+                  for (var i = 0; i < 5; i++) {
+                    if (list.pixels >= list.maxScrollExtent) break;
+                    list.jumpTo(list.maxScrollExtent);
+                    await tester.pump();
+                  }
                   await settle(tester);
                   await tester.tap(add);
                 case 'Swap':
-                  await tester.tap(
-                    find.bySemanticsLabel(Strings.swapNamed('$long 2')),
+                  // The item can sit below the fold at 1.3x text: scroll
+                  // the run's own list (not the pager) until it is shown.
+                  final swap = find.bySemanticsLabel(
+                    Strings.swapNamed('$long 2'),
                   );
+                  await tester.scrollUntilVisible(
+                    swap,
+                    200,
+                    scrollable: pageList(),
+                  );
+                  await settle(tester);
+                  await tester.tap(swap);
                 case 'Finish dialog':
                   await tester.tap(find.text(Strings.finishWorkout));
                 case 'Conflict dialog':
@@ -120,6 +146,14 @@ void main() {
                   );
               }
               await settle(tester);
+              if (screen == 'Picker') {
+                // The picker sheet really opened.
+                expect(find.text(Strings.searchExercises), findsOneWidget);
+              }
+              if (screen == 'Swap') {
+                // The Swap sheet really opened (its note is only there).
+                expect(find.text(Strings.swapNote), findsOneWidget);
+              }
               expect(tester.takeException(), isNull, reason: screen);
             },
           );

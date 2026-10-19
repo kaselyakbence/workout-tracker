@@ -262,6 +262,10 @@ abstract final class Strings {
   // Categories (sprint 3, CAT-1 to CAT-5): filter sheet (49), New and
   // Rename category dialogs (50, 51), Settings > Categories (52)
   static String exerciseCount(int n) => n == 1 ? '1 exercise' : '$n exercises';
+
+  /// A filter sheet row read by TalkBack (CAT-2): "Chest, 4 exercises".
+  static String categoryFilterRow(String name, int n) =>
+      '$name, ${exerciseCount(n)}';
   static const newCategory = 'New category';
   static const categoryNamePlaceholder = 'e.g. Shoulders';
   static const renameCategory = 'Rename category';

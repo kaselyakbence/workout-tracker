@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -10,10 +11,13 @@ import 'package:workoutlog/data/repositories/drift_entry_repository.dart';
 import 'package:workoutlog/data/repositories/drift_exercise_repository.dart';
 import 'package:workoutlog/data/repositories/drift_routine_completion_repository.dart';
 import 'package:workoutlog/data/repositories/drift_run_repository.dart';
+import 'package:workoutlog/domain/backup/backup_codec.dart';
 import 'package:workoutlog/domain/models/models.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/schema_structure.dart';
+import '../helpers/test_db.dart' show TestRepos;
+import 'backup_repository_test.dart' show exportText, planFor;
 
 /// Schema v2 to v3 (DATA_MODEL.md, "v2 to v3"; DATA_MODEL_V3 section 9).
 /// The v2 database is built from `test/fixtures/schema_v2.sql`, the exact
@@ -354,5 +358,85 @@ void main() {
     );
     final fk = await db.customSelect('PRAGMA foreign_key_check').get();
     expect(fk, isEmpty);
+  });
+
+  // A sprint 2 cardio exercise as only a hand-made v2 backup could create
+  // it (D45): a category, `cardio_metrics`, and a finished entry with no
+  // sets (sprint 2 stored cardio in intervals, none here).
+  const legacyCategory = '11111111-1111-4111-8111-111111111111';
+  const legacyExercise = '22222222-2222-4222-8222-222222222222';
+  const legacyEntry = '33333333-3333-4333-8333-333333333333';
+  void seedLegacyCardio(raw.Database d) => d.execute('''
+    INSERT INTO categories VALUES
+      ('$legacyCategory', 'Cardio', 'cardio', 0, 1000);
+    INSERT INTO exercises VALUES
+      ('$legacyExercise', 'Stairmaster', 'stairmaster', 'cardio',
+       '$legacyCategory', 0, 1001, NULL, NULL, '["level","calories"]');
+    INSERT INTO entries VALUES
+      ('$legacyEntry', '$legacyExercise', 'finished', 1760000000000, 120,
+       'old', 1760000000000, 1760000600000);
+  ''');
+
+  test('legacy cardio: a v2 cardio exercise (category, cardio_metrics) and '
+      'its finished entry with no sets migrate intact', () async {
+    final before = <String, List<Map<String, Object?>>>{};
+    final db = openV2(seedLegacyCardio, before: before);
+    addTearDown(db.close);
+    await db.customSelect('SELECT 1').get(); // opens and migrates
+
+    for (final t in ['categories', 'exercises', 'entries']) {
+      final columns = before[t]!.first.keys.toList();
+      expect(await dump(db, t, columns: columns), before[t], reason: t);
+    }
+    // The deprecated column keeps its legacy value; nothing clears it.
+    final metrics = await dump(db, 'exercises', columns: ['cardio_metrics']);
+    expect(metrics.single['cardio_metrics'], '["level","calories"]');
+    expect(await dump(db, 'sets'), isEmpty);
+    expect(await dump(db, 'cardio_fields'), isEmpty);
+    expect(await dump(db, 'cardio_values'), isEmpty);
+    final duration = await dump(db, 'entries', columns: ['duration_seconds']);
+    expect(duration.single['duration_seconds'], isNull);
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+  });
+
+  // KNOWN GAP (reported, lib not changed here): the app exports a legacy
+  // cardio row as it is (category kept, `"sets": []`, no duration), and
+  // the same app refuses that file on import. The assertions pin the
+  // current behaviour; when the gap is fixed this test must change.
+  test('legacy cardio: the app exports it but refuses its own file '
+      '(current behaviour, known gap)', () async {
+    final db = openV2(seedLegacyCardio);
+    addTearDown(db.close);
+    final r = TestRepos.over(db, FakeClock(DateTime.utc(2026, 10, 12, 17)));
+
+    final text = await exportText(r);
+    final json = jsonDecode(text) as Map<String, Object?>;
+    final exercise = (json['exercises']! as List).single as Map;
+    expect(
+      (exercise['type'], exercise['categoryId']),
+      ('cardio', legacyCategory),
+    );
+    expect(exercise['cardioFields'], isEmpty);
+    final entry = (json['entries']! as List).single as Map;
+    expect(entry['sets'], isEmpty);
+    expect(entry.containsKey('durationSeconds'), isFalse);
+
+    expect(
+      () => BackupCodec.decode(text),
+      throwsA(
+        isA<InvalidBackupException>().having((e) => e.problems, 'problems', [
+          'exercises[0].categoryId: must be null for a cardio activity',
+          'entries[0].sets: must be absent for a cardio activity',
+          'entries[0].durationSeconds: must be a whole number from 1 to 86400',
+          'entries[0].values: must be a list',
+        ]),
+      ),
+    );
+    // So an import into an empty app fails the same way, writing nothing.
+    final target = TestRepos();
+    await expectLater(
+      planFor(target, text),
+      throwsA(isA<InvalidBackupException>()),
+    );
   });
 }

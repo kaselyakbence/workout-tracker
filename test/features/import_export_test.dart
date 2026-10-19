@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:isolate';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/app/services/backup_files.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/domain/backup/backup_codec.dart';
+import 'package:workoutlog/domain/backup/import_plan.dart';
 
 import '../domain/backup_test.dart' show fixture, fixtureJson;
 import '../domain/backup_v3_test.dart' show fixtureV3;
@@ -335,6 +337,46 @@ void main() {
       await tapAndWait(tester, Strings.exportBackup);
       expect(env.files.saved, hasLength(1));
       expect(find.text(Strings.exportFailed), findsNothing);
+    });
+  });
+
+  group('version 3 preview rows (IO-3, T5)', () {
+    /// The value shown in the preview row whose label is [label].
+    Finder valueOf(String label, String value) => find.descendant(
+      of: find.ancestor(of: find.text(label), matching: find.byType(Row)).first,
+      matching: find.text(value),
+    );
+
+    testWidgets('backup_v3.json: the cardio session and routine completion '
+        'rows show their counts', (tester) async {
+      await openModal(tester, files: FakeBackupFiles(toPick: fixtureV3()));
+      await tapAndSettle(tester, Strings.chooseFile);
+      expect(find.text(Strings.previewCardioSessions), findsOneWidget);
+      expect(find.text(Strings.previewCompletions), findsOneWidget);
+      expect(valueOf(Strings.previewCardioSessions, '2'), findsOneWidget);
+      expect(valueOf(Strings.previewCompletions, '3'), findsOneWidget);
+      expect(valueOf(Strings.previewEntries, '1'), findsOneWidget);
+      expect(valueOf(Strings.previewRoutines, '1'), findsOneWidget);
+    });
+
+    testWidgets('imported again: "0 new" for cardio sessions and '
+        'completions', (tester) async {
+      await openModal(
+        tester,
+        seed: (r) async => r.backup.apply(
+          ImportPlanner.plan(
+            BackupCodec.decode(fixtureV3()),
+            await r.backup.existing(),
+          ),
+        ),
+        files: FakeBackupFiles(toPick: fixtureV3()),
+      );
+      await tapAndSettle(tester, Strings.chooseFile);
+      expect(
+        valueOf(Strings.previewCardioSessions, '0 new · 2'),
+        findsOneWidget,
+      );
+      expect(valueOf(Strings.previewCompletions, '0 new · 3'), findsOneWidget);
     });
   });
 }

@@ -46,6 +46,7 @@ HOW TO WORK
 
 REPORT FORMAT
 (1) What you built, (2) test results, (3) visual fidelity notes for anything UI-related (screen, wireframe compared, remaining differences), (4) decisions and deviations, (5) open questions and what you need from me (including any real-device test you need me to run), (6) the next phase. Also list which TEST_NOTES items are now fixed. Do not start the next phase until I say so.
+
 ```
 
 ## 2. Continue prompt (use for each following phase; replace N)
@@ -69,6 +70,9 @@ BEHAVIOUR AND SAFETY
 - Schema or backup work: keep the v1 and v2 fixtures and tests; never edit shipped v1 or v2 schemas.
 
 Finish with format, analyze, tests, a commit "phase T<N>: <summary>", update the statuses in docs/TEST_NOTES.md for anything fixed, and the six-part report. Do not start the next phase until I say so.
+
+
+Please run the emulator and all work strictly on D:
 ```
 
 ## 3. Review prompt (after phases T4, T7 and T9)
@@ -83,6 +87,7 @@ Report findings first, then fix, then re-run format, analyze and tests.
 ```
 
 ## 4. Tips for whoever runs the sessions
+
 - One phase per session, two small ones at most. T3 (categories), T4 (swipes), T5 (migration), T7 (statistics) and T8 (cardio) each deserve their own session.
 - **Export your data before installing a build with the schema migration (T5 and later).** Settings > Import / Export > Export backup. Keep that file safe and never put it in the repo.
 - Add every new finding to `docs/TEST_NOTES.md` as it happens (next number, same format) and paste it into the continue prompt.
@@ -92,15 +97,15 @@ Report findings first, then fix, then re-run format, analyze and tests.
 
 What to check by hand before approving each phase:
 
-| Phase | Check by hand |
-|---|---|
-| T0 | Read the merge list; spot-check two rules in `PRODUCT_SPEC.md` against `SPEC_CHANGES.md` |
-| T1 | Home has no share button; the Finish dialog's top button is "Finish, keep routine as it was" |
-| T2 | Add five sets: they fit. Change the time via the modal: dot and header appear. Switch kg to lb: the number converts and History shows lb |
-| T3 | The menu has no Categories. The category pill on Exercises opens a sheet; pick any category in two taps. Rename a category in New exercise; hide and show one in Settings > Categories |
-| T4 | Each swipe in the table on your phone: main pages, back from an exercise, History week, Calendar month, Weight tabs; nothing fights the graph or the drawer |
-| T5 | Back up first. Install over your data: nothing lost. Import an old export: works |
-| T6 | Finish a routine with a skip: Home and Calendar show its name as a text line, and Home has no "Details" label. Start a routine, change your mind: Discard works; log one exercise: it becomes Finish |
-| T7 | Streak number matches your own count; Statistics totals match History; swipes move the window; the banner floats at the bottom, vanishes after 5 seconds and appears once |
-| T8 | Cardio has its own menu item and list; create Stairmaster with Level, Calories and Floors; log, finish, see it everywhere; it is not in Exercises; add it to a routine; hide Floors: old values still show |
-| T9 | Side by side with the wireframes in dark and light; large font size; TalkBack on the new controls |
+| Phase | Check by hand                                                                                                                                                                                              |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T0    | Read the merge list; spot-check two rules in `PRODUCT_SPEC.md` against `SPEC_CHANGES.md`                                                                                                                   |
+| T1    | Home has no share button; the Finish dialog's top button is "Finish, keep routine as it was"                                                                                                               |
+| T2    | Add five sets: they fit. Change the time via the modal: dot and header appear. Switch kg to lb: the number converts and History shows lb                                                                   |
+| T3    | The menu has no Categories. The category pill on Exercises opens a sheet; pick any category in two taps. Rename a category in New exercise; hide and show one in Settings > Categories                     |
+| T4    | Each swipe in the table on your phone: main pages, back from an exercise, History week, Calendar month, Weight tabs; nothing fights the graph or the drawer                                                |
+| T5    | Back up first. Install over your data: nothing lost. Import an old export: works                                                                                                                           |
+| T6    | Finish a routine with a skip: Home and Calendar show its name as a text line, and Home has no "Details" label. Start a routine, change your mind: Discard works; log one exercise: it becomes Finish       |
+| T7    | Streak number matches your own count; Statistics totals match History; swipes move the window; the banner floats at the bottom, vanishes after 5 seconds and appears once                                  |
+| T8    | Cardio has its own menu item and list; create Stairmaster with Level, Calories and Floors; log, finish, see it everywhere; it is not in Exercises; add it to a routine; hide Floors: old values still show |
+| T9    | Side by side with the wireframes in dark and light; large font size; TalkBack on the new controls                                                                                                          |

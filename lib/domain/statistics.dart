@@ -192,6 +192,24 @@ abstract final class StatisticsRules {
     return [for (var i = 0; i < count; i++) (count - 1 - i) % stride == 0];
   }
 
+  /// The workouts chart for [counts] per bucket (STATS-5, STATS-7): the
+  /// total, the y ticks, and each bucket's height as a fraction of the top
+  /// tick. No fractions for an empty window ("No data").
+  static ({int total, List<int> ticks, List<double> fractions}) chart(
+    List<int> counts,
+  ) {
+    final total = counts.fold(0, (a, b) => a + b);
+    final peak = counts.fold(0, (a, b) => a > b ? a : b);
+    final ticks = axisTicks(peak);
+    return (
+      total: total,
+      ticks: ticks,
+      fractions: total == 0
+          ? const []
+          : [for (final c in counts) c / ticks.last],
+    );
+  }
+
   /// Five y ticks from 0 to a rounded maximum at or above [maxCount]
   /// (STATS-5): whole steps up to 10, then multiples of 5, 50, 500...
   static List<int> axisTicks(int maxCount) {

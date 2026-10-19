@@ -103,13 +103,18 @@ class _CategoryPickerState extends ConsumerState<CategoryPicker> {
                   onPressed: () => widget.onChanged(c.category.id),
                 ),
             if (!renaming)
-              PillChip(
-                label: Strings.newChip,
-                variant: PillChipVariant.dashed,
-                onPressed: () async {
-                  final created = await showNewCategoryDialog(context);
-                  if (created != null) widget.onChanged(created.id);
-                },
+              // The markup's "+ New" is content-box: min-height 44 plus its
+              // 1 px dashed border on both sides (wireframes 4, 26).
+              SizedBox(
+                height: AppSize.chipHeight + 2 * AppSize.border,
+                child: PillChip(
+                  label: Strings.newChip,
+                  variant: PillChipVariant.dashed,
+                  onPressed: () async {
+                    final created = await showNewCategoryDialog(context);
+                    if (created != null) widget.onChanged(created.id);
+                  },
+                ),
               ),
           ],
         ),
@@ -135,7 +140,11 @@ class _RenameButton extends StatelessWidget {
     return Transform.translate(
       offset: const Offset(AppSpace.xs, 0),
       child: Semantics(
+        container: true,
         button: true,
+        label: label,
+        onTap: onPressed,
+        excludeSemantics: true,
         child: InkWell(
           onTap: onPressed,
           borderRadius: BorderRadius.circular(AppRadius.chip),

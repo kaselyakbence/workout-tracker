@@ -232,6 +232,185 @@ void main() {
       expect(find.text('Totals and trends'), findsOneWidget);
     });
 
+    testWidgets('streak card: current and best in their own places '
+        '(STREAK-5)', (tester) async {
+      await open(tester, Routes.toolsStatistics, (r) async {
+        final bench = await r.exercises.create(name: 'Bench Press');
+        // Five weeks in a row in August, a gap, then the last two weeks.
+        for (final d in [3, 10, 17, 24, 31]) {
+          await finished(r, bench, at(2026, 8, d, 8, 0, 120), [s(5, 100)]);
+        }
+        await finished(r, bench, at(2026, 9, 28, 8, 0, 120), [s(5, 100)]);
+        await finished(r, bench, at(2026, 10, 5, 8, 0, 120), [s(5, 100)]);
+      });
+      expect(
+        find.bySemanticsLabel(Strings.streakSemantics(2, 5)),
+        findsOneWidget,
+      );
+      final current = find.text(Strings.weeks(2));
+      final best = find.text(Strings.weeks(5));
+      expect(current, findsOneWidget);
+      expect(best, findsOneWidget);
+      // Current: the large number above its note; best: under "Best".
+      expect(
+        tester.getRect(current).bottom,
+        lessThanOrEqualTo(
+          tester.getRect(find.text(Strings.currentStreakNote)).top,
+        ),
+      );
+      expect(
+        tester.getRect(current).left,
+        tester.getRect(find.text(Strings.currentStreakNote)).left,
+      );
+      final bestLabel = tester.getRect(find.text(Strings.best));
+      expect(tester.getRect(best).top, greaterThanOrEqualTo(bestLabel.bottom));
+      expect(tester.getRect(best).right, moreOrLessEquals(bestLabel.right));
+      expect(
+        tester.getCenter(best).dx,
+        greaterThan(tester.getCenter(current).dx),
+      );
+    });
+
+    testWidgets('All time: soft swipes leave the period alone (NAV-14)', (
+      tester,
+    ) async {
+      await open(tester, Routes.toolsStatistics, seedWeeks);
+      await tapText(tester, 'All time');
+      const label = 'Jun 2026 – Oct 2026';
+      expect(find.text(label), findsOneWidget);
+      final y = tester.getCenter(find.text(Strings.statsSets)).dy;
+      await soft(tester, -260, y: y);
+      expect(find.text(label), findsOneWidget);
+      await soft(tester, 260, y: y);
+      expect(find.text(label), findsOneWidget);
+      expect(find.text(Strings.mostTrained), findsOneWidget, reason: 'stays');
+    });
+
+    testWidgets('lifted in lb: the kg total converted and formatted '
+        '(STATS-4, UNIT-12)', (tester) async {
+      await open(tester, Routes.toolsStatistics, (r) async {
+        final bench = await r.exercises.create(name: 'Bench Press');
+        await finished(r, bench, at(2026, 10, 5, 8, 0, 120), const [
+          SetData(reps: 8, weightKg: 40),
+          SetData(reps: 6, weightKg: 45.5),
+        ]);
+      });
+      const kg = 8 * 40 + 6 * 45.5; // 593 kg
+      final expected = NumberFormatter('en_GB').total(kg, WeightUnit.lb);
+      expect(
+        expected,
+        NumberFormatter(
+          'en_GB',
+        ).integer(UnitConverter.kgToDisplay(kg, WeightUnit.lb).round()),
+      );
+      expectTotal(
+        tester,
+        Strings.statsLifted(Strings.unitLabel(WeightUnit.lb)),
+        expected,
+      );
+      expect(find.text(NumberFormatter('en_GB').integer(593)), findsNothing);
+    });
+
+    testWidgets('Tools: Statistics comes after Weight and before Import / '
+        'Export (STATS-1)', (tester) async {
+      await open(tester, Routes.tools);
+      // A tile's grid cell: its row's top and its own left edge.
+      (double, double) cell(String title) {
+        final text = find.text(title);
+        final row = find.ancestor(
+          of: text,
+          matching: find.byType(IntrinsicHeight),
+        );
+        final tile = find.ancestor(of: text, matching: find.byType(Expanded));
+        return (
+          tester.getTopLeft(row.first).dy,
+          tester.getTopLeft(tile.first).dx,
+        );
+      }
+
+      final titles = [for (final t in Strings.tools) t.title];
+      expect(titles, [
+        'History',
+        'Calendar',
+        'Weight',
+        'Statistics',
+        'Import / Export',
+      ]);
+      final cells = [for (final t in titles) cell(t)];
+      // Two columns, filled row by row: Weight | Statistics on the second
+      // row, Import / Export alone on the third, under Weight.
+      final (row1, left) = cells[0];
+      final right = cells[1].$2;
+      final rows = {for (final c in cells) c.$1}.toList()..sort();
+      expect(rows, hasLength(3));
+      expect(rows.first, row1);
+      expect(right, greaterThan(left));
+      expect(cells, [
+        (rows[0], left),
+        (rows[0], right),
+        (rows[1], left),
+        (rows[1], right),
+        (rows[2], left),
+      ]);
+    });
+
+    testWidgets('most trained: the top five, ties by name; bars in '
+        'proportion (STATS-6)', (tester) async {
+      await open(tester, Routes.toolsStatistics, (r) async {
+        // Created out of name order, so the tie-break is not insertion.
+        var day = 1;
+        for (final (name, sessions) in [
+          ('Zulu Raise', 1),
+          ('Row', 2),
+          ('Dips', 1),
+          ('Squat', 4),
+          ('Curl', 2),
+          ('Bench Press', 3),
+          ('Ab Wheel', 1),
+        ]) {
+          final ex = await r.exercises.create(name: name);
+          for (var i = 0; i < sessions; i++) {
+            await finished(r, ex, at(2026, 9, day++, 8, 0, 120), [s(5, 100)]);
+          }
+        }
+      });
+      final rows = find.bySemanticsLabel(RegExp(r'^\d+\. '));
+      expect(rows, findsNWidgets(5));
+      final labels = [
+        Strings.rankSemantics(1, 'Squat', 4),
+        Strings.rankSemantics(2, 'Bench Press', 3),
+        Strings.rankSemantics(3, 'Curl', 2),
+        Strings.rankSemantics(4, 'Row', 2),
+        Strings.rankSemantics(5, 'Ab Wheel', 1),
+      ];
+      final ys = [
+        for (final l in labels) tester.getTopLeft(find.bySemanticsLabel(l)).dy,
+      ];
+      expect([...ys]..sort(), ys, reason: 'top to bottom');
+      expect(find.textContaining('Dips'), findsNothing);
+      expect(find.textContaining('Zulu'), findsNothing);
+
+      // The filled part of a row's bar.
+      double bar(String label) => tester
+          .getSize(
+            find
+                .descendant(
+                  of: find.descendant(
+                    of: find.bySemanticsLabel(label),
+                    matching: find.byType(FractionallySizedBox),
+                  ),
+                  matching: find.byType(Container),
+                )
+                .first,
+          )
+          .width;
+      final top = bar(labels[0]);
+      expect(top, greaterThan(100));
+      expect(bar(labels[1]), moreOrLessEquals(top * 3 / 4, epsilon: 1));
+      expect(bar(labels[2]), moreOrLessEquals(top * 2 / 4, epsilon: 1));
+      expect(bar(labels[4]), moreOrLessEquals(top * 1 / 4, epsilon: 1));
+    });
+
     testWidgets('dragging the range chips does not move the window '
         '(NAV-15)', (tester) async {
       tester.view.physicalSize = const Size(1080, 4500);

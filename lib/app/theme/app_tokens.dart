@@ -65,6 +65,12 @@ class AppTokens extends ThemeExtension<AppTokens> {
   Color scrimAt(double darkOpacity) =>
       isDark ? Color.fromRGBO(0, 0, 0, darkOpacity) : scrim;
 
+  /// Shadow under a floating card (the streak banner, wireframe 40): 55 %
+  /// black as drawn in dark; 18 % in light (no light wireframe), where the
+  /// dark value would look like a smear.
+  Color get floatShadow =>
+      isDark ? const Color(0x8C000000) : const Color(0x2E000000);
+
   static const dark = AppTokens(
     bg: Color(0xFF0E0F11),
     surface: Color(0xFF17191C),
@@ -215,8 +221,16 @@ abstract final class AppRadius {
   static const double emptyIcon = 30;
   static const double switchTrack = 15;
 
-  /// The run screen's progress segments (wireframe 34).
+  /// The run screen's progress segments (wireframe 34) and the Statistics
+  /// ranking bars (wireframe 39).
   static const double progressBar = 3;
+
+  /// The Statistics "Exercises | Categories" options (wireframe 39).
+  static const double rankOption = 9;
+
+  /// The flame square of the streak card and banner (wireframes 39, 40).
+  static const double flame = 16;
+  static const double flameSmall = 13;
 }
 
 /// Fixed sizes from the wireframe markup. Theme-independent.

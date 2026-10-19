@@ -63,6 +63,8 @@ class AppText extends ThemeExtension<AppText> {
     required this.badgeLarge,
     required this.bannerTitle,
     required this.monoBody,
+    required this.streakValue,
+    required this.monoRank,
   });
 
   factory AppText.from(AppTokens t) {
@@ -141,6 +143,8 @@ class AppText extends ThemeExtension<AppText> {
       badgeLarge: ui(13, bold, t.text),
       bannerTitle: ui(14, bold, t.text),
       monoBody: mono(16, t.text),
+      streakValue: mono(26, t.text),
+      monoRank: mono(12, t.muted),
     );
   }
 
@@ -270,6 +274,12 @@ class AppText extends ThemeExtension<AppText> {
   /// Mono value (16): Weight history rows.
   final TextStyle monoBody;
 
+  /// Current streak (mono 26): the Statistics streak card (wireframe 39).
+  final TextStyle streakValue;
+
+  /// Rank number (mono 12, muted): Statistics "Most trained" rows.
+  final TextStyle monoRank;
+
   @override
   AppText copyWith() => this;
 
@@ -322,6 +332,8 @@ class AppText extends ThemeExtension<AppText> {
       badgeLarge: l(badgeLarge, other.badgeLarge),
       bannerTitle: l(bannerTitle, other.bannerTitle),
       monoBody: l(monoBody, other.monoBody),
+      streakValue: l(streakValue, other.streakValue),
+      monoRank: l(monoRank, other.monoRank),
     );
   }
 }

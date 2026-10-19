@@ -41,7 +41,8 @@ abstract interface class CategoryRepository {
 }
 
 abstract interface class ExerciseRepository {
-  /// Visible exercises for the Exercises list, ordered per EX-8.
+  /// Visible exercises for the Exercises list, ordered per EX-8. Never
+  /// cardio activities (CARDIO-1), here and in [watchHiddenSummaries].
   Stream<List<ExerciseSummary>> watchSummaries();
 
   /// Hidden exercises, alphabetical (SET-7).

@@ -275,18 +275,17 @@ class _LogTabState extends ConsumerState<LogTab> {
     final numbers = ref.watch(numberFormatterProvider);
     final dates = ref.watch(dateFormatterProvider);
     // LOG-12: the marker and the header time when the time was changed.
-    final changedAt = draft == null
-        ? _pickedAt
-        : LogRules.isTimeChanged(
-            draft.entry.performedAt,
-            draft.entry.createdAtMillis,
-          )
-        ? draft.entry.performedAt
-        : null;
+    final changedAt = LogRules.changedAt(
+      draftPerformedAt: draft?.entry.performedAt,
+      draftCreatedAtMillis: draft?.entry.createdAtMillis,
+      pickedAt: _pickedAt,
+    );
     final changedText = changedAt == null
         ? null
-        : '${dates.dayMonth(changedAt.localDate)} '
-              '${dates.time(changedAt, force24h: MediaQuery.alwaysUse24HourFormatOf(context))}';
+        : dates.dayMonthTime(
+            changedAt,
+            force24h: MediaQuery.alwaysUse24HourFormatOf(context),
+          );
     final sets = draft?.sets ?? const <WorkoutSet>[];
     final hasWeight = widget.exercise.type.hasWeight;
 

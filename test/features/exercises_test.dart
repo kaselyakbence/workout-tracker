@@ -171,4 +171,68 @@ void main() {
       lessThan(60),
     );
   });
+
+  testWidgets('the New exercise sheet offers no Cardio type (CARDIO-1)', (
+    tester,
+  ) async {
+    await pumpApp(tester, location: Routes.exercises);
+    await tester.tap(find.text(Strings.addExercise));
+    await tester.pumpAndSettle();
+    expect(inSheet(Strings.typeRepsWeight), findsOneWidget);
+    expect(inSheet(Strings.typeRepsOnly), findsOneWidget);
+    expect(inSheet(Strings.typeCardio), findsNothing);
+  });
+
+  group('cardio activities stay out of Exercises (CARDIO-1)', () {
+    Future<TestRepos> withRower(
+      WidgetTester tester, {
+      bool squat = true,
+    }) async {
+      final r = TestRepos.over(
+        openTestDb(),
+        FakeClock(DateTime(2026, 10, 12, 17)),
+      );
+      await db(tester, () async {
+        await r.exercises.create(name: 'Rower', type: ExerciseType.cardio);
+        if (squat) await r.exercises.create(name: 'Squat');
+      });
+      return r;
+    }
+
+    testWidgets('not in the list nor in the All exercises count', (
+      tester,
+    ) async {
+      final r = await withRower(tester);
+      await pumpApp(tester, db: r.db, location: Routes.exercises);
+      await settle(tester);
+      expect(find.text('Squat'), findsOneWidget);
+      expect(find.text('Rower', skipOffstage: false), findsNothing);
+      await openCategoryFilter(tester);
+      expect(
+        find.bySemanticsLabel(
+          Strings.categoryFilterRow(Strings.allExercises, 1),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('only a cardio activity: Exercises shows its empty state', (
+      tester,
+    ) async {
+      final r = await withRower(tester, squat: false);
+      await pumpApp(tester, db: r.db, location: Routes.exercises);
+      await settle(tester);
+      expect(find.text(Strings.exercisesEmptyTitle), findsOneWidget);
+      expect(find.text('Rower', skipOffstage: false), findsNothing);
+    });
+
+    testWidgets('only a cardio activity: Home offers "Add your first '
+        'exercise" (HOME-7)', (tester) async {
+      final r = await withRower(tester, squat: false);
+      await pumpApp(tester, db: r.db, location: Routes.home);
+      await settle(tester);
+      expect(find.text(Strings.addFirstExercise), findsOneWidget);
+      expect(find.text(Strings.logAnExercise), findsNothing);
+    });
+  });
 }

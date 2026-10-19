@@ -88,14 +88,10 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
                   ),
                   sliver: SliverMainAxisGroup(
                     slivers: [
+                      // The intro's 4 dp bottom margin collapses into the
+                      // label's 20 dp top margin in the markup (CSS).
                       SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpace.xxs),
-                          child: Text(
-                            Strings.hiddenIntro,
-                            style: text.paragraph,
-                          ),
-                        ),
+                        child: Text(Strings.hiddenIntro, style: text.paragraph),
                       ),
                       const SliverToBoxAdapter(
                         child: SectionLabel(Strings.hiddenExercises),
@@ -209,7 +205,10 @@ class _RestorePill extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: AppSize.chipHeight),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+              // The Material outline is painted over the padding.
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.lg + AppSize.border,
+              ),
               child: Center(
                 widthFactor: 1,
                 child: Text(

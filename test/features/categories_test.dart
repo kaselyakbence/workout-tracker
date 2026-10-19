@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/app_drawer.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/app/theme/app_theme.dart';
 import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/features/exercises/category_filter.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 
 import '../helpers/categories.dart';
@@ -144,6 +146,94 @@ void main() {
       expect(find.text(Strings.categoryFilterAll), findsOneWidget);
       expect(find.text('Ab Machine'), findsOneWidget);
     });
+
+    testWidgets('a chosen category fills the pill with the accent and '
+        'reads its name', (tester) async {
+      await seed(tester);
+      await pumpApp(tester, db: r.db, location: Routes.exercises);
+      await settle(tester);
+      final pill = find.byType(CategoryFilterPill);
+      Material fill() => tester.widget<Material>(
+        find.descendant(of: pill, matching: find.byType(Material)).first,
+      );
+      final tokens = tester.element(pill).tokens;
+      expect(fill().color, isNot(tokens.accent));
+
+      await pickCategory(tester, 'Back');
+      expect(fill().color, tokens.accent);
+      expect(
+        find.descendant(of: pill, matching: find.text('Back')),
+        findsOneWidget,
+      );
+      expect(find.text(Strings.categoryFilterAll), findsNothing);
+    });
+
+    testWidgets('a category whose only exercise is hidden is listed with 0', (
+      tester,
+    ) async {
+      await seed(tester);
+      await db(
+        tester,
+        () => r.exercises.setHidden(ids['machine']!, hidden: true),
+      );
+      await pumpApp(tester, db: r.db, location: Routes.exercises);
+      await settle(tester);
+      await openCategoryFilter(tester);
+      expect(inSheet('Abs'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(Strings.categoryFilterRow('Abs', 0)),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          Strings.categoryFilterRow(Strings.allExercises, 2),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('search with no match inside the category shows no '
+        'results, not the empty state', (tester) async {
+      await seed(tester);
+      await pumpApp(tester, db: r.db, location: Routes.exercises);
+      await settle(tester);
+      await pickCategory(tester, 'Back');
+      await tester.enterText(find.byType(TextField), 'machine');
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.exercisesNoMatch), findsOneWidget);
+      expect(find.text(Strings.exercisesEmptyTitle), findsNothing);
+      expect(find.text('Ab Machine'), findsNothing);
+      // The search field and the pill stay, so the user can widen it.
+      expect(find.byType(CategoryFilterPill), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(Strings.categoryFilterLabel('Back')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the filter resets to All after swiping to another main '
+        'page and back (NAV-11)', (tester) async {
+      await seed(tester);
+      final container = await pumpApp(
+        tester,
+        db: r.db,
+        location: Routes.exercises,
+      );
+      await settle(tester);
+      await pickCategory(tester, 'Back');
+      expect(find.text('Ab Machine'), findsNothing);
+
+      String path() => container.read(routerProvider).state.uri.path;
+      // Soft swipes on the title row (free of lists and switches).
+      await tester.dragFrom(const Offset(330, 40), const Offset(-260, 0));
+      await settle(tester);
+      expect(path(), isNot(Routes.exercises));
+      await tester.dragFrom(const Offset(60, 40), const Offset(260, 0));
+      await settle(tester);
+      expect(path(), Routes.exercises);
+      expect(find.text(Strings.categoryFilterAll), findsOneWidget);
+      expect(find.text('Ab Machine'), findsOneWidget);
+    });
   });
 
   group('New and Edit exercise (CAT-3, CAT-4)', () {
@@ -196,6 +286,48 @@ void main() {
         () => r.categories.byId(saved.categoryId!),
       ))!;
       expect(shoulders.name, 'Shoulders');
+    });
+
+    testWidgets('+ New in New exercise creates a category, selects it and '
+        'the exercise is saved with it', (tester) async {
+      useTallView(tester);
+      await seed(tester);
+      await pumpApp(tester, db: r.db, location: Routes.exercises);
+      await settle(tester);
+      await tester.tap(find.byTooltip(Strings.addExercise));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Lateral Raise');
+      await tester.tap(find.text(Strings.newChip));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.categoryNamePlaceholder), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, 'Shoulders');
+      await tester.tap(find.text(Strings.save).last);
+      await settle(tester);
+      expect(find.byType(Dialog), findsNothing);
+      expect(
+        tester.getSemantics(
+          find
+              .ancestor(
+                of: find.text('Shoulders'),
+                matching: find.byType(Semantics),
+              )
+              .first,
+        ),
+        isSemantics(isSelected: true),
+      );
+
+      await tester.tap(find.text(Strings.save));
+      await settle(tester);
+      expect(find.byType(AppBottomSheet), findsNothing);
+      final created = (await db(
+        tester,
+        () => r.exercises.watchSummaries().first,
+      )).singleWhere((s) => s.exercise.name == 'Lateral Raise');
+      final category = (await db(
+        tester,
+        () => r.categories.byId(created.exercise.categoryId!),
+      ))!;
+      expect(category.name, 'Shoulders');
     });
 
     testWidgets('Rename mode: dashed chips, no + New, a hint; Done leaves', (

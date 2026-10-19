@@ -205,6 +205,20 @@ void main() {
     stopTimer(env.container);
   });
 
+  testWidgets('reps-only exercise also has the date/time button (LOG-11)', (
+    tester,
+  ) async {
+    await openLog(
+      tester,
+      setUp: (r) =>
+          r.exercises.create(name: 'Pull-up', type: ExerciseType.repsOnly),
+    );
+    expect(find.bySemanticsLabel(Strings.changeDateTime), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(Strings.changeDateTime));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.dateTimeTitle), findsOneWidget);
+  });
+
   testWidgets('changing the unit changes display only (UNIT-6)', (
     tester,
   ) async {

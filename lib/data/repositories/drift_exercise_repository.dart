@@ -40,13 +40,24 @@ final class DriftExerciseRepository implements ExerciseRepository {
     _db.workoutSets,
   ], () => _loadSummaries(hidden: true));
 
+  /// Cardio activities are never listed with the exercises (CARDIO-1); the
+  /// Cardio area reads them separately.
+  ///
   /// EX-8 in three queries, independent of the number of exercises:
   /// visible exercises with categories, the latest finished entry id per
   /// exercise (an index seek each), and those entries' sets.
   Future<List<ExerciseSummary>> _loadSummaries({required bool hidden}) async {
-    final rows = await (_db.select(_t).join([
-      leftOuterJoin(_db.categories, _db.categories.id.equalsExp(_t.categoryId)),
-    ])..where(_t.hidden.equals(hidden))).get();
+    final rows =
+        await (_db.select(_t).join([
+              leftOuterJoin(
+                _db.categories,
+                _db.categories.id.equalsExp(_t.categoryId),
+              ),
+            ])..where(
+              _t.hidden.equals(hidden) &
+                  _t.type.equalsValue(ExerciseType.cardio).not(),
+            ))
+            .get();
 
     final latest = await _db
         .customSelect(
@@ -55,7 +66,7 @@ final class DriftExerciseRepository implements ExerciseRepository {
             (SELECT e.id FROM entries e
               WHERE e.exercise_id = x.id AND e.status = 'finished'
               ORDER BY e.performed_at DESC, e.id DESC LIMIT 1) AS entry_id
-          FROM exercises x WHERE x.hidden = ?
+          FROM exercises x WHERE x.hidden = ? AND x.type <> 'cardio'
           ''',
           variables: [Variable.withBool(hidden)],
           readsFrom: {_t, _db.entries},

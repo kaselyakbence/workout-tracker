@@ -4,11 +4,13 @@ import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_button.dart';
 import 'package:workoutlog/shared/widgets/app_fab.dart';
 
 import '../features/history_test.dart' show finished;
 import '../features/home_test.dart' show seedSampleWorkout;
+import '../helpers/categories.dart';
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
@@ -23,7 +25,10 @@ void main() {
 
   late Map<String, String> ids;
 
-  Future<TestRepos> seed(WidgetTester tester) async {
+  Future<TestRepos> seed(
+    WidgetTester tester, {
+    RunSeed run = RunSeed.benchDone,
+  }) async {
     final clock = FakeClock(DateTime(2026, 10, 12, 17));
     final r = TestRepos.over(openTestDb(), clock);
     ids = (await tester.runAsync(() async {
@@ -50,7 +55,27 @@ void main() {
         await r.routines.create(name: 'Routine $k', exerciseIds: many);
       }
       final routine = (await r.routines.watchAll().first).first;
-      await r.runs.start(routine.id, at: at(2026, 10, 12, 14, 0, 120));
+      if (run == RunSeed.benchDone) {
+        // Bench Press was finished (at the clock's 17:00) after this start,
+        // so it counts as done in the run.
+        await r.runs.start(routine.id, at: at(2026, 10, 12, 14, 0, 120));
+      } else {
+        // Started after every finished entry: nothing done yet.
+        clock.advance(const Duration(minutes: 1));
+        await r.runs.start(
+          routine.id,
+          at: ZonedInstant.fromDateTime(clock.now()),
+        );
+      }
+      if (run == RunSeed.inProgress) {
+        // A set in progress for a run exercise: Finish workout, not
+        // Discard (ROUT-17).
+        await r.entries.addDraftSet(
+          exerciseId: bench.id,
+          set: const SetData(reps: 8, weightKg: 40),
+          performedAt: ZonedInstant.fromDateTime(clock.now()),
+        );
+      }
       final hidden = await r.exercises.create(name: 'Dips');
       await r.exercises.setHidden(hidden.id, hidden: true);
       final body = await r.body.add(
@@ -72,15 +97,16 @@ void main() {
   Future<void> open(
     WidgetTester tester,
     String Function(Map<String, String> ids) route,
-    double inset,
-  ) async {
+    double inset, {
+    RunSeed run = RunSeed.benchDone,
+  }) async {
     tester.view.physicalSize = const Size(390 * 3, height * 3);
     tester.view.devicePixelRatio = 3;
     final padding = FakeViewPadding(top: 24 * 3, bottom: inset * 3);
     tester.view.padding = padding;
     tester.view.viewPadding = padding;
     addTearDown(tester.view.reset);
-    final r = await seed(tester);
+    final r = await seed(tester, run: run);
     await pumpApp(tester, db: r.db, clock: r.clock, location: route(ids));
     await settle(tester);
   }
@@ -150,6 +176,33 @@ void main() {
       expectListsAboveBar(tester, inset, 'picker');
     });
 
+    testWidgets('Exercises: category filter sheet: its last row scrolls '
+        'above the bar ($nav)', (tester) async {
+      await open(tester, (_) => Routes.exercises, inset);
+      await openCategoryFilter(tester);
+      final sheet = find.byType(AppBottomSheet);
+      expect(sheet, findsOneWidget);
+      expectFixedButtonsAboveBar(tester, inset, 'filter sheet');
+      // Thirteen categories and All do not fit: scroll to the end.
+      await tester.drag(
+        find.descendant(of: sheet, matching: find.byType(Scrollable)).first,
+        const Offset(0, -3000),
+      );
+      await tester.pumpAndSettle();
+      final rows = find.descendant(of: sheet, matching: find.byType(InkWell));
+      expect(rows, findsAtLeastNWidgets(2));
+      final last = rows
+          .evaluate()
+          .map((e) => tester.getRect(find.byWidget(e.widget)))
+          .reduce((a, b) => a.bottom > b.bottom ? a : b);
+      expect(
+        last.bottom,
+        lessThanOrEqualTo(height - inset + 0.01),
+        reason: 'the last row ends above the bar',
+      );
+      expect(last.top, lessThan(height - inset - 40), reason: 'on screen');
+    });
+
     testWidgets('Home has no + button and its list ends above the bar '
         '($nav)', (tester) async {
       await open(tester, (_) => Routes.home, inset);
@@ -179,23 +232,105 @@ void main() {
       });
     }
 
-    for (final (name, String Function(Map<String, String>) route) in [
-      ('Log (Finish exercise)', (ids) => Routes.exercise(ids['bench']!)),
-      ('Log from a run (strip)', (ids) => Routes.exerciseInRun(ids['bench']!)),
-      ('Routine run (Finish workout)', (_) => Routes.routineRun),
-      ('Edit routine', (ids) => Routes.editRoutine(ids['routine']!)),
-      ('Weight (Save entry)', (_) => Routes.toolsWeight),
-      ('Edit exercise', (ids) => Routes.editExercise(ids['bench']!)),
-      ('Edit session', (ids) => Routes.editEntry(ids['entry']!)),
-      ('Edit weight entry', (ids) => Routes.editMeasurement(ids['body']!)),
-    ]) {
+    for (final (
+          name,
+          String Function(Map<String, String>) route,
+          String? shows,
+          RunSeed run,
+        )
+        in [
+          (
+            'Log (Finish exercise)',
+            (ids) => Routes.exercise(ids['bench']!),
+            null,
+            RunSeed.benchDone,
+          ),
+          (
+            'Log from a run (strip)',
+            (ids) => Routes.exerciseInRun(ids['bench']!),
+            null,
+            RunSeed.benchDone,
+          ),
+          // Bench Press done in the run (ROUT-17).
+          (
+            'Routine run (Finish workout)',
+            (_) => Routes.routineRun,
+            Strings.finishWorkout,
+            RunSeed.benchDone,
+          ),
+          // Nothing done or in progress.
+          (
+            'Routine run (Discard workout)',
+            (_) => Routes.routineRun,
+            Strings.discardWorkout,
+            RunSeed.fresh,
+          ),
+          // Nothing done, one set in progress.
+          (
+            'Routine run (Finish workout, a set in progress)',
+            (_) => Routes.routineRun,
+            Strings.finishWorkout,
+            RunSeed.inProgress,
+          ),
+          (
+            'Edit routine',
+            (ids) => Routes.editRoutine(ids['routine']!),
+            null,
+            RunSeed.benchDone,
+          ),
+          (
+            'Weight (Save entry)',
+            (_) => Routes.toolsWeight,
+            null,
+            RunSeed.benchDone,
+          ),
+          (
+            'Edit exercise',
+            (ids) => Routes.editExercise(ids['bench']!),
+            null,
+            RunSeed.benchDone,
+          ),
+          (
+            'Edit session',
+            (ids) => Routes.editEntry(ids['entry']!),
+            null,
+            RunSeed.benchDone,
+          ),
+          (
+            'Edit weight entry',
+            (ids) => Routes.editMeasurement(ids['body']!),
+            null,
+            RunSeed.benchDone,
+          ),
+        ]) {
       testWidgets('$name: the bottom bar sits above the bar ($nav)', (
         tester,
       ) async {
-        await open(tester, route, inset);
+        await open(tester, route, inset, run: run);
+        if (shows != null) {
+          final button = find.widgetWithText(AppButton, shows);
+          expect(button, findsOneWidget);
+          expect(
+            tester.getRect(button).bottom,
+            lessThanOrEqualTo(height - inset + 0.01),
+            reason: name,
+          );
+        }
         expectFixedButtonsAboveBar(tester, inset, name);
         expectListsAboveBar(tester, inset, name);
       });
     }
   }
+}
+
+/// The state of the seeded routine run.
+enum RunSeed {
+  /// Started at 14:00, before Bench Press was finished: Bench is done.
+  benchDone,
+
+  /// Started after every finished entry: nothing done (Discard workout).
+  fresh,
+
+  /// [fresh], with a draft set for Bench Press (Finish workout).
+  inProgress,
 }

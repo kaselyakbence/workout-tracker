@@ -24,6 +24,7 @@ import 'package:workoutlog/domain/backup/import_plan.dart';
 import 'package:workoutlog/domain/settings/theme_preference.dart';
 import 'package:workoutlog/features/home/home_screen.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
+import 'package:workoutlog/shared/widgets/date_time_button.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -234,6 +235,26 @@ void main() {
         (db) async => Routes.exercise(await _exerciseId(db, 'Bench Press')),
       );
       await _shot(tester, '07-log-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.useLb));
+      await settle(tester);
+      await _shot(tester, '07b-log-lb-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.useKg));
+      await tester.tap(find.byType(DateTimeButton));
+      await settle(tester);
+      await _shot(tester, '41-datetime-modal-$th');
+    });
+
+    testWidgets('log, time changed ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.logChanged,
+        theme,
+        (db) async => Routes.exercise(await _exerciseId(db, 'Bench Press')),
+      );
+      await _shot(tester, '42-log-changed-$th');
+      await tester.tap(find.byType(DateTimeButton));
+      await settle(tester);
+      await _shot(tester, '41b-datetime-modal-changed-$th');
     });
 
     testWidgets(

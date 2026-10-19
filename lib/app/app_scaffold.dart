@@ -104,8 +104,11 @@ class AppScaffold extends StatelessWidget {
     final periodSwipe = this.periodSwipe;
     final scaffold = Scaffold(
       drawer: isMain ? const AppDrawer() : null,
-      // Hard right (NAV-10).
-      drawerEdgeDragWidth: SwipeGestures.edgeWidth,
+      // Hard right (NAV-10), unless the system owns the left edge (gesture
+      // navigation: its Back, never both; NAV-16). The menu button stays.
+      drawerEdgeDragWidth: MediaQuery.systemGestureInsetsOf(context).left > 0
+          ? 0
+          : SwipeGestures.edgeWidth,
       onDrawerChanged: isMain
           ? MainPagerScope.maybeOf(context)?.onDrawerChanged
           : null,

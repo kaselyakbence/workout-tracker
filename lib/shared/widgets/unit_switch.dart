@@ -53,6 +53,7 @@ class _UnitOption extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
+      inMutuallyExclusiveGroup: true,
       selected: selected,
       label: semanticLabel,
       onTap: onTap,

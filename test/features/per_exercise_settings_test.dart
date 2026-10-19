@@ -274,6 +274,28 @@ void main() {
       expect(squat?.weightUnit, WeightUnit.kg);
     });
 
+    testWidgets('Edit exercise: back to following Settings clears the own '
+        'unit', (tester) async {
+      final env = await open(tester, (e) => Routes.editExercise(e.bench));
+      await tester.tap(find.text(Strings.unitFollowSettings(WeightUnit.lb)));
+      await tester.pump();
+      await tester.tap(find.text(Strings.saveChanges));
+      await settle(tester);
+      final bench = await db<Exercise?>(
+        tester,
+        () => env.r.exercises.byId(env.bench),
+      );
+      expect(bench?.weightUnit, isNull);
+
+      env.container.read(routerProvider).go(Routes.exercise(env.bench));
+      await settle(tester);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(Strings.useLb)),
+        isSemantics(isSelected: true),
+      );
+      expect(find.text('3 reps × 88.18 lb'), findsOneWidget);
+    });
+
     testWidgets('New exercise saves the chosen unit', (tester) async {
       final env = await open(tester, (_) => Routes.exercises);
       await tester.tap(find.byTooltip(Strings.addExercise));
