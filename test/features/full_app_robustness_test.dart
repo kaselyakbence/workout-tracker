@@ -98,6 +98,8 @@ void main() {
         'Exercise',
         'Date and time modal',
         'Edit exercise',
+        'New category dialog',
+        'Rename category dialog',
         'Edit session',
         'Tools',
         'Statistics',
@@ -132,7 +134,9 @@ void main() {
             'Hidden items' => Routes.settingsHidden,
             'Exercise' ||
             'Date and time modal' => Routes.exercise(ids.exercise),
-            'Edit exercise' => Routes.editExercise(ids.exercise),
+            'Edit exercise' ||
+            'New category dialog' ||
+            'Rename category dialog' => Routes.editExercise(ids.exercise),
             'Edit session' => Routes.editEntry(ids.entry),
             'Tools' => Routes.tools,
             'Statistics' || 'Statistics by category' => Routes.toolsStatistics,
@@ -173,6 +177,37 @@ void main() {
             await tester.tap(find.text(Strings.rename));
             await settle(tester);
             expect(find.text(Strings.categoryRenameHint), findsOneWidget);
+          }
+          if (screen == 'New category dialog') {
+            // Sprint 3 (wireframe 50).
+            await tester.scrollUntilVisible(
+              find.text(Strings.newChip),
+              200,
+              scrollable: pageList(),
+            );
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(Strings.newChip));
+            await settle(tester);
+            expect(find.text(Strings.newCategory), findsWidgets);
+          }
+          if (screen == 'Rename category dialog') {
+            // Sprint 3 (wireframes 26, 51): the Rename mode, then a chip.
+            await tester.scrollUntilVisible(
+              find.text(Strings.rename),
+              200,
+              scrollable: pageList(),
+            );
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(Strings.rename));
+            await settle(tester);
+            final chip = find.bySemanticsLabel(
+              Strings.renameCategoryLabel('Shoulders and upper chest'),
+            );
+            await tester.ensureVisible(chip);
+            await tester.pumpAndSettle();
+            await tester.tap(chip);
+            await settle(tester);
+            expect(find.text(Strings.renameCategory), findsOneWidget);
           }
           if (screen == 'Statistics by category') {
             // Below the screen at large text: scroll it into view first.

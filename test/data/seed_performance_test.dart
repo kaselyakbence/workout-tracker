@@ -12,7 +12,8 @@ import 'package:workoutlog/domain/streaks.dart';
 
 import '../helpers/test_db.dart';
 
-/// Seeds ~3,000 entries / ~12,000 sets and times the main read paths.
+/// Seeds ~3,000 entries / ~12,000 sets (plus 300 cardio sessions since T9)
+/// and times the main read paths.
 ///
 /// Host timings are only a smoke check (generous limit); real device
 /// numbers are measured in Phase 9.
@@ -25,6 +26,7 @@ void main() {
     expect(result.entries, 3000);
     expect(result.sets, inInclusiveRange(11000, 13000));
     expect(result.routines, 10);
+    expect(result.cardioEntries, 300);
   });
 
   Future<T> timed<T>(String label, Future<T> Function() body) async {
@@ -57,7 +59,7 @@ void main() {
       'finished instants',
       r.statistics.finishedInstants,
     );
-    expect(instants, hasLength(3000));
+    expect(instants, hasLength(3300));
     final sw = Stopwatch()..start();
     final spans = Workouts.spans(instants);
     final streak = StreakRules.streak(
@@ -82,7 +84,8 @@ void main() {
         () => r.statistics.watchWindow(w.from, w.to).first,
       );
       if (range == StatsRange.allTime) {
-        expect(stats.exercises.fold(0, (n, e) => n + e.count), 3000);
+        // Cardio sessions count per activity (T8), sets only for strength.
+        expect(stats.exercises.fold(0, (n, e) => n + e.count), 3300);
         expect(stats.sets, inInclusiveRange(11000, 13000));
       }
     }
@@ -95,19 +98,35 @@ void main() {
           ' (SELECT COUNT(*) FROM sets) AS s',
         )
         .getSingle();
-    expect(counts.read<int>('e'), 3000);
+    expect(counts.read<int>('e'), 3300);
 
     final summaries = await timed(
       'exercise summaries',
       () => r.exercises.watchSummaries().first,
     );
     expect(summaries, hasLength(100));
+    final cardio = await timed(
+      'cardio summaries',
+      () => r.exercises.watchCardioSummaries(hidden: false).first,
+    );
+    expect(cardio, hasLength(3));
+    final cardioHistory = await timed(
+      'one cardio activity, full history',
+      () => r.entries.watchFinishedForExercise(cardio.first.exercise.id).first,
+    );
+    expect(cardioHistory, isNotEmpty);
+    expect(cardioHistory.first.cardio, isNotNull);
+    await timed(
+      'cardio prefill',
+      () => r.entries.lastFinishedCardio(cardio.first.exercise.id),
+    );
 
     final latest = await timed(
       'latest workout',
       () => r.entries.watchLatestWorkout().first,
     );
-    expect(latest, hasLength(5));
+    // The latest workout: 5 strength entries and a cardio session.
+    expect(latest, hasLength(6));
 
     final today = LocalDate(2026, 10, 12);
     await timed(
@@ -184,6 +203,7 @@ void main() {
       'export $exportMs ms, decode+plan $planMs ms, import $applyMs ms',
     );
     expect(plan.entryCount.fresh, 3000);
+    expect(plan.cardioCount.fresh, 300);
     expect(exportMs + planMs + applyMs, lessThan(10000));
   });
 

@@ -355,7 +355,7 @@ class _PickRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: selected ? t.accent : t.lineStrong,
+                      color: selected ? t.accentText : t.lineStrong,
                       width: 2,
                     ),
                   ),
@@ -366,7 +366,7 @@ class _PickRow extends StatelessWidget {
                           height: 12,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: t.accent,
+                            color: t.accentText,
                           ),
                         )
                       : null,

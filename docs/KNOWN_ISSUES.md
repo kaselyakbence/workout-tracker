@@ -1,30 +1,33 @@
 # Known issues and limits
 
-What a tester or the owner may run into, as of the end of sprint 2 (phase S9). Deliberate design choices are in `DECISIONS.md`; this file lists rough edges and things not yet verified.
+What a tester or the owner may run into, as of the end of sprint 3 (phase T9). Deliberate design choices are in `DECISIONS.md`; this file lists rough edges and things not yet verified.
 
 ## Not yet verified on a real phone
 
-All device testing so far ran on the `WorkoutTracker_390x844` emulator (Android API 37, gesture navigation, no audio). The owner's phone checks for sprint 2 are listed in the S1–S8 reports and summarised in `SPRINT2_REPORT.md`.
+All sprint 3 device testing ran on the `WorkoutTracker_390x844` emulator (Android API 37, **gesture navigation**, no audio). The sprint 2 phone checks passed (2026-10-18). The sprint 3 phone checks are listed at the end of each T phase report and gathered in `SPRINT3_REPORT.md`.
 
 | Item | Why it matters | Owner check |
 |---|---|---|
-| Insets with 3-button navigation (S1) | The emulator can't show 3-button navigation. Tests cover a 48 dp inset on every screen. | Switch the phone to 3-button navigation and check Exercises' "+" and the end of every long list, including Routines and the run screen. |
-| Rest timer end to end (S2, S5, S6) | Sound, idle after zero, per-exercise rest time and the ongoing countdown are covered by tests and the emulator, but not by a phone. | See the S6 matrix: screen off, backgrounded, swiped from recents, notification swiped away, permission denied, silent mode, battery saver. |
-| Ongoing countdown on OEM skins | Some manufacturers hide or delay low-importance notifications, or stop alarms when the app is swiped away. | Part of the S6 matrix. |
-| Swipe between tabs on a graph (S3) | The gesture split (chart scroll vs tab swipe) is tested in widget tests only. | Swipe on Bench Press's Graph with many points. |
-| Migration of a real sprint 1 database (S4) | Tested with the exact v1 schema and fixtures. **Export a backup before installing.** | Install over the sprint 1 build and check history, drafts and settings. |
-| Scrolling smoothness | On the emulator, the app's build work averages about 2 ms per frame (p90 < 4.2 ms). Some frames miss the raster budget on the emulator's GPU, as in sprint 1 (S9 numbers in `DECISIONS.md`). | Run the perf test on a phone (below). |
-| Backup from another install | Export, uninstall, reinstall, import, now with routines in the file. | As written. |
+| Swipes with 3-button navigation (T4, T7, T8) | The emulator can't show 3-button navigation, where the left edge belongs to the app. Widget tests cover every page type. | Every row of the swipe table (`CLAUDE.md`): edge swipe on main pages opens the menu, elsewhere goes back; soft swipes between main pages, tabs (exercise, cardio, Weight), weeks (History (all)), months (Calendar) and windows (Statistics). No conflict with the graph, month pills or range chips. |
+| Edge swipe with gesture navigation (NAV-16) | With gesture navigation the system's edge swipe is Back; the app must not also open the menu. Tested on the emulator and in widget tests. | If you can borrow a phone with gesture navigation: an edge swipe on Home is the system's Back only. |
+| The Log screen at your font size (T2) | Six sets fit above the bottom bar at 390 × 844 and default text; the date/time modal and the `kg \| lb` switch were tested at 1.3x. | Log a long session; change the time; switch kg and lb. |
+| Streak banner timing (T7) | 5 seconds, once per week, floats at the bottom; covered by tests with a fake clock. | Finish the first exercise of a new week. |
+| Cardio walkthrough (T8) | The Log screen's draft writes and the edge swipe on the cardio tabs. | The T8 acceptance line: create "Stairmaster" with Level, Calories and a custom "Floors", log, kill the app, finish, check Home, History, Calendar, Graph, Statistics, edit, delete, add to a routine, export and re-import. |
+| Migration of your real sprint 2 database (T5) | Tested with the exact v1 and v2 schemas and fixtures. **Export a backup before installing.** | Install over the sprint 2 build and check history, drafts, routines and settings. |
+| Scrolling smoothness | Emulator, profile mode, with semantics on (the test harness's default, as TalkBack would): 3.5 to 10 ms of UI work per frame on long lists, 4 ms on Statistics. Raster misses come from the emulator's GPU, as before. | Run the perf test on the phone (below). |
+| Backup across a reinstall | Export, uninstall, reinstall, import, now with cardio and routine completions. | As written. |
 
-Perf test on a phone: `flutter drive --profile --no-dds --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart -d <device>`. It seeds about 3,000 entries and 10 routines into a temporary database and writes summaries to `build/perf/`.
+Perf test on a phone: `flutter drive --profile --no-dds --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart -d <device>`. It seeds about 3,000 entries, 300 cardio sessions and 10 routines into a temporary database and writes summaries to `build/perf/`.
 
 ## Limits by design
 
-- **No cardio yet.** Cardio is deferred to the next sprint (D45). The "Distance and speed" setting is hidden. A hand-made version 2 backup with a cardio exercise still imports, but the app has no screen for it; files the app exports never contain one.
-- **The ongoing rest countdown can be swiped away** (Android 14 and later). It comes back on the next timer change (−/+, pause and play, Add set). No foreground service by design (TIMER-12).
-- **One routine runs at a time.** A run left alone for 12 hours is dropped on launch or resume; its logged exercises stay (ROUT-10).
-- **Routines have no targets** (sets, reps or weights per exercise), and runs are not kept as history (parked, D32).
-- **No automatic backup.** Data lives only on the phone, and Android cloud backup is off for privacy. A lost phone loses everything since the last export (backup reminders: Q6).
+- **One routine runs at a time.** A run left alone for 12 hours is dropped on launch or resume; its logged exercises stay (ROUT-10). Discard is offered only while nothing in the run is done or in progress (ROUT-17).
+- **A routine deleted during its run** records no completion when the run finishes (the run does not keep the name; Q24).
+- **Routines have no targets** (sets, reps or weights per exercise) and runs are not kept as history beyond the completion line (parked).
+- **Cardio fields are never deleted**, only hidden; their values stay in History. Custom units are not converted.
+- **Legacy cardio rows** from a hand-made sprint 2 backup show in the Cardio list without durations; the app's own export of such a row is refused on import (Q27). Your data has none.
+- **The ongoing rest countdown can be swiped away** (Android 14 and later). It comes back on the next timer change. No foreground service by design (TIMER-12).
+- **No automatic backup.** Data lives only on the phone, and Android cloud backup is off for privacy. A lost phone loses everything since the last export (backup safety is parked, Q6).
 - **Backup files are not encrypted.** They contain body measurements. The export dialog says to keep the file safe.
 - **Rest alert after force-stop:** Android cancels scheduled alerts when the user force-stops the app in Settings.
 - **Rest alert may be late** unless the user allows "Alarms & reminders". The Log screen shows a one-line hint while a timer runs.
@@ -40,9 +43,10 @@ Perf test on a phone: `flutter drive --profile --no-dds --driver=test_driver/per
 
 ## Cosmetic differences from the wireframes (accepted)
 
-Sprint 1: listed per screen in `docs/fidelity/PHASE8_REPORT.md`. Sprint 2: listed in `docs/fidelity/SPRINT2_AUDIT.md`. In short:
+Sprint 1: `docs/fidelity/PHASE8_REPORT.md`. Sprint 2: `docs/fidelity/SPRINT2_AUDIT.md`. Sprint 3: `docs/fidelity/SPRINT3_AUDIT.md`. In short:
 
-- Dialogs are vertically centred.
+- Dialogs and the Date and time modal are vertically centred.
 - en_GB writes `Sept`.
 - Text lines are rounded to whole dp by Flutter (at most 0.4 dp per line).
-- The cardio screens and the Cardio type are not built (D45).
+- The category filter sheet is as tall as its rows; the Statistics range chips scroll at 390 dp; cardio graph chips wrap onto a second row with many fields.
+- The `kg | lb` switch's targets are 44 × 44 (drawn 40 × 44).

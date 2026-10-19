@@ -116,7 +116,8 @@ class AppButton extends StatelessWidget {
       AppButtonKind.accentOutline => (
         Colors.transparent,
         enabled ? t.accentText : t.mutedDim,
-        enabled ? t.accent : t.line,
+        // Lime in dark; `accentText` in light, where lime vanishes (D26).
+        enabled ? t.accentText : t.line,
         text.button,
       ),
       AppButtonKind.danger || AppButtonKind.dangerConfirm => (

@@ -59,6 +59,18 @@ class LolliGeometry {
     minYLabelWidth: 30,
     yLabelBox: (top: -6, height: 182, line: 13),
   );
+
+  /// The cardio graph (wireframe 29): a 230 high area, a 206 high plot,
+  /// x labels in the bottom 20 dp, and right-aligned y labels in a 32 dp
+  /// column from 6 dp above the plot, spread over 218 dp.
+  static const cardio = LolliGeometry(
+    height: 230,
+    plotHeight: 206,
+    dot: LolliChart.dot,
+    xLabelTop: 210,
+    minYLabelWidth: 32,
+    yLabelBox: (top: -6, height: 218, line: 13),
+  );
 }
 
 /// The wireframe's "lollipop" chart card (wireframes 9 and 20).
@@ -82,6 +94,7 @@ class LolliChart extends StatelessWidget {
     required this.emptyTitle,
     required this.emptyMessage,
     this.yLabelsRight = false,
+    this.geometry = LolliGeometry.graph,
   }) : assert(fractions.length == xLabels.length);
 
   /// Each point's position on the y axis, 0 (bottom) to 1 (top).
@@ -97,6 +110,10 @@ class LolliChart extends StatelessWidget {
   /// Right-align the y labels in their column (wireframe 12); the exercise
   /// graph (9) left-aligns them.
   final bool yLabelsRight;
+
+  /// The plot's sizes: the exercise and Weight graphs by default, the
+  /// smaller cardio graph (wireframe 29) with [LolliGeometry.cardio].
+  final LolliGeometry geometry;
 
   static const height = 250.0;
   static const plotHeight = 226.0;
@@ -130,7 +147,7 @@ class LolliChart extends StatelessWidget {
           border: Border.all(color: t.line),
         ),
         child: SizedBox(
-          height: height,
+          height: geometry.height,
           child: _empty ? _buildEmpty(context) : _buildChart(context),
         ),
       ),
@@ -143,7 +160,7 @@ class LolliChart extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: SizedBox(
-        height: plotHeight,
+        height: geometry.plotHeight,
         child: CustomPaint(
           painter: _GridPainter(tokens: t, leftAxis: true),
           child: Padding(
@@ -179,6 +196,7 @@ class LolliChart extends StatelessWidget {
     xLabels: xLabels,
     yLabels: yLabels,
     yLabelsRight: yLabelsRight,
+    geometry: geometry,
   );
 
   static Size _measure(String s, TextStyle style, TextScaler scale) {

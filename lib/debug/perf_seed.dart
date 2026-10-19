@@ -15,13 +15,16 @@ typedef SeedResult = ({
   int sets,
   int drafts,
   int routines,
+  int cardioEntries,
 });
 
 /// **Debug only.** Fills [db] with synthetic data for performance checks
 /// (CLAUDE.md "Seed tool"): about [entryCount] finished entries with ~4
 /// sets each across [exerciseCount] exercises, grouped into workouts of
 /// ~5 entries on distinct days before [now], plus one draft and
-/// [routineCount] routines of 10 exercises each (sprint 2).
+/// [routineCount] routines of 10 exercises each (sprint 2). Since sprint 3
+/// (T9) also three cardio activities (presets and a custom field) with
+/// [cardioEntryCount] finished sessions, one after every other workout.
 ///
 /// Names are generic ("Seed exercise 001"); no sample data from the
 /// wireframes is used. Deterministic for a given [seed]. Refuses to run in
@@ -33,6 +36,7 @@ Future<SeedResult> seedDemoData(
   int categoryCount = 8,
   int entryCount = 3000,
   int routineCount = 10,
+  int cardioEntryCount = 300,
   int seed = 42,
 }) async {
   if (kReleaseMode) throw StateError('The seed tool is debug-only.');
@@ -51,7 +55,13 @@ Future<SeedResult> seedDemoData(
       ),
   ];
 
+  final cardio = [
+    for (var i = 0; i < 3; i++)
+      (id: newId(), fields: <String>[newId(), newId()]),
+  ];
+
   var sets = 0;
+  var cardioWritten = 0;
   await db.batch((b) {
     b.insertAll(db.categories, [
       for (var i = 0; i < categoryCount; i++)
@@ -73,6 +83,39 @@ Future<SeedResult> seedDemoData(
           createdAt: nowMs - 2000 * day,
         ),
     ]);
+
+    for (var i = 0; i < cardio.length; i++) {
+      final name = 'Seed cardio ${i + 1}';
+      b.insert(
+        db.exercises,
+        ExercisesCompanion.insert(
+          id: cardio[i].id,
+          name: name,
+          nameKey: name.toLowerCase(),
+          type: ExerciseType.cardio,
+          createdAt: nowMs - 2000 * day,
+        ),
+      );
+      b.insertAll(db.cardioFields, [
+        CardioFieldsCompanion.insert(
+          id: cardio[i].fields[0],
+          exerciseId: cardio[i].id,
+          kind: CardioFieldKind.preset,
+          presetKey: Value(CardioPreset.values[i * 2]),
+          position: 1,
+        ),
+        CardioFieldsCompanion.insert(
+          id: cardio[i].fields[1],
+          exerciseId: cardio[i].id,
+          kind: CardioFieldKind.custom,
+          name: const Value('Floors'),
+          nameKey: const Value('floors'),
+          unit: const Value('floors'),
+          step: const Value(1),
+          position: 2,
+        ),
+      ]);
+    }
 
     const perWorkout = 5;
     final workouts = (entryCount / perWorkout).ceil();
@@ -115,6 +158,34 @@ Future<SeedResult> seedDemoData(
           sets++;
         }
         written++;
+      }
+      // A cardio session after every other workout (T9).
+      if (cardioWritten < cardioEntryCount && w.isEven) {
+        final c = cardio[rnd.nextInt(cardio.length)];
+        final entryId = newId();
+        final at = start + perWorkout * 12 * minute;
+        b.insert(
+          db.entries,
+          EntriesCompanion.insert(
+            id: entryId,
+            exerciseId: c.id,
+            status: EntryStatus.finished,
+            performedAt: at,
+            utcOffsetMinutes: 120,
+            createdAt: at,
+            finishedAt: Value(at + 20 * minute),
+            durationSeconds: Value(600 + rnd.nextInt(1800)),
+          ),
+        );
+        b.insertAll(db.cardioValues, [
+          for (final f in c.fields)
+            CardioValuesCompanion.insert(
+              entryId: entryId,
+              fieldId: f,
+              value: 1.0 + rnd.nextInt(20),
+            ),
+        ]);
+        cardioWritten++;
       }
     }
 
@@ -177,5 +248,6 @@ Future<SeedResult> seedDemoData(
     sets: sets,
     drafts: 1,
     routines: routineCount,
+    cardioEntries: cardioWritten,
   );
 }

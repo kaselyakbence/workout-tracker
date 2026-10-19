@@ -27,12 +27,14 @@ import 'package:workoutlog/features/tools/import_export/import_export_dialog.dar
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_button.dart';
 import 'package:workoutlog/shared/widgets/app_card.dart';
+import 'package:workoutlog/shared/widgets/app_icon.dart';
 import 'package:workoutlog/shared/widgets/app_switch.dart';
 import 'package:workoutlog/shared/widgets/bottom_action_bar.dart';
 import 'package:workoutlog/shared/widgets/dashed_button.dart';
 import 'package:workoutlog/shared/widgets/date_range_chips.dart';
 import 'package:workoutlog/shared/widgets/date_time_button.dart';
 import 'package:workoutlog/shared/widgets/date_time_chips.dart';
+import 'package:workoutlog/shared/widgets/empty_state.dart';
 import 'package:workoutlog/shared/widgets/lolli_chart.dart';
 import 'package:workoutlog/shared/widgets/notes_field.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
@@ -994,6 +996,148 @@ void _cardioLayout() {
     final value = tester.getRect(find.text('280 kcal').first);
     expect(label.left, closeTo(20 + 17, 0.5));
     expect(value.left - label.left, closeTo(96, 0.5));
+  });
+
+  testWidgets('Custom field sheet (44)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.base,
+      (db) async => Routes.editCardio(await _exercise(db, 'Stairmaster')),
+    );
+    final pencil = find.bySemanticsLabel(Strings.editCustomField('Floors'));
+    await tester.ensureVisible(pencil);
+    await tester.pumpAndSettle();
+    await tester.tap(pencil);
+    await settle(tester);
+    final sheet = tester.getRect(find.byType(AppBottomSheet));
+    Rect text(String t) => tester.getRect(
+      find.descendant(of: find.byType(AppBottomSheet), matching: find.text(t)),
+    );
+    final title = text(Strings.customFieldTitle);
+    // Border 1, padding 14, handle 4 + 16; title 16 above the Name label.
+    expect(title.top - sheet.top, closeTo(35, 0.5));
+    final name = text(Strings.fieldName);
+    expect(name.top - title.bottom, closeTo(16, 0.5));
+    final fields = find.descendant(
+      of: find.byType(AppBottomSheet),
+      matching: find.byType(TextField),
+    );
+    final nameField = tester.getRect(fields.at(0));
+    expect(nameField.top - name.bottom, closeTo(6, 0.5));
+    expect(nameField.height, closeTo(52, 0.5));
+    final unit = text(Strings.fieldUnitOptional);
+    expect(unit.top - nameField.bottom, closeTo(16, 0.5));
+    final unitField = tester.getRect(fields.at(1));
+    expect(unitField.top - unit.bottom, closeTo(6, 0.5));
+    expect(
+      text(Strings.customUnitHint).top - unitField.bottom,
+      closeTo(6, 0.5),
+    );
+    final step = text(Strings.fieldStep);
+    expect(step.top - text(Strings.customUnitHint).bottom, closeTo(16, 0.5));
+    // Segment: border 1 + padding 4 + 44 + 4 + 1; its hint 6 below.
+    final stepHint = text(Strings.customStepHint);
+    expect(stepHint.top - step.bottom, closeTo(6 + 54 + 6, 0.5));
+    // Cancel and Save: 54 high, 12 apart, 22 below the hint.
+    final cancel = tester.getRect(
+      find.widgetWithText(AppButton, Strings.cancel).last,
+    );
+    final save = tester.getRect(
+      find.widgetWithText(AppButton, Strings.save).last,
+    );
+    expect(cancel.top - stepHint.bottom, closeTo(22, 0.5));
+    expect(cancel.height, closeTo(54, 0.5));
+    expect(save.left - cancel.right, closeTo(12, 0.5));
+    expect(cancel.width, closeTo(save.width, 0.5));
+    // Divider 20 + 1 + 14, then Hide field 52; its note 8 below; padding 28.
+    final hide = tester.getRect(
+      find.widgetWithText(AppButton, Strings.hideField),
+    );
+    expect(hide.top - cancel.bottom, closeTo(35, 0.5));
+    expect(hide.height, closeTo(52, 0.5));
+    final note = text(Strings.hideFieldHint);
+    expect(note.top - hide.bottom, closeTo(8, 0.5));
+    expect(sheet.bottom - note.bottom, closeTo(28, 0.5));
+    expect(hide.left, 20);
+    expect(hide.right, 370);
+  });
+
+  testWidgets('Cardio empty (46) and New cardio activity (47)', (tester) async {
+    await _open(tester, SampleProfile.empty, (_) async => Routes.cardio);
+    // The shared empty state, centred in 64..844 above 80 dp of padding.
+    final tile = tester.getRect(
+      find
+          .ancestor(
+            of: find
+                .descendant(
+                  of: find.byType(EmptyState),
+                  matching: find.byType(AppIcon),
+                )
+                .first,
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect(tile.size, const Size(96, 96));
+    final title = tester.getRect(find.text(Strings.cardioEmptyTitle));
+    expect(title.top - tile.bottom, closeTo(24, 0.5));
+    final button = tester.getRect(_material(Strings.addCardioActivity));
+    expect(button.height, closeTo(56, 0.5));
+    expect(button.left, 36);
+    expect(button.right, 390 - 36);
+    expect((tile.top + button.bottom) / 2, closeTo((64 + 844 - 80) / 2, 1));
+
+    await tester.tap(find.text(Strings.addCardioActivity));
+    await settle(tester);
+    final sheet = tester.getRect(find.byType(AppBottomSheet));
+    Rect text(String t) => tester.getRect(
+      find.descendant(of: find.byType(AppBottomSheet), matching: find.text(t)),
+    );
+    final heading = text(Strings.newCardioActivity);
+    expect(heading.top - sheet.top, closeTo(35, 0.5));
+    final field = tester.getRect(find.byType(TextField).last);
+    expect(field.top - text(Strings.fieldName).bottom, closeTo(6, 0.5));
+    expect(field.height, closeTo(52, 0.5));
+    // "Fields to log" 18 below the field, chips 6 below it.
+    final label = text(Strings.fieldsToLog);
+    expect(label.top - field.bottom, closeTo(18, 0.5));
+    final duration = text(Strings.fieldDuration);
+    // A 44 dp chip: its text is centred 22 below the chip's top.
+    expect(duration.center.dy - label.bottom, closeTo(6 + 22, 0.5));
+    final hint = text(Strings.newCardioFieldsHint);
+    final cancel = tester.getRect(
+      find.widgetWithText(AppButton, Strings.cancel).last,
+    );
+    expect(cancel.top - hint.bottom, closeTo(24, 0.5));
+    expect(cancel.height, closeTo(54, 0.5));
+    expect(sheet.bottom - cancel.bottom, closeTo(28, 0.5));
+  });
+
+  testWidgets('Cardio activity, Graph (29)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.base,
+      (db) async => Routes.cardioActivity(await _exercise(db, 'Stairmaster')),
+    );
+    await tester.tap(find.text(Strings.tabGraph));
+    await settle(tester);
+    // Chips and dates as on the exercise graph (9), then the chart card 14
+    // below with a 230 dp plot: 1 + 16 + 230 + 12 + 1 (the exercise graph:
+    // 16 below, 250). Tiles 12 below.
+    _at(tester, _material('Duration'), top: 132, height: 44);
+    _at(tester, find.byType(DateChip).first, top: 188, height: 44);
+    _at(tester, find.byType(LolliChart), top: 246, height: 260);
+    _at(tester, find.byType(StatTile).first, top: 518, height: 79.4);
+    // Y labels right-aligned in a 32 dp column, the plot 8 to its right.
+    final card = tester.getRect(find.byType(LolliChart));
+    final plot = tester.getRect(find.byType(LolliPlot));
+    expect(plot.left - card.left, closeTo(1 + 12, 0.5));
+    expect(plot.height, closeTo(230, 0.5));
+    final tiles = find.byType(StatTile);
+    expect(
+      tester.getRect(tiles.at(1)).left - tester.getRect(tiles.at(0)).right,
+      closeTo(12, 0.5),
+    );
   });
 
   testWidgets('Fields to log chips (30, 47)', (tester) async {

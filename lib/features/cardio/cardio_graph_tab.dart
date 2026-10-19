@@ -106,8 +106,11 @@ class _CardioGraphTabState extends ConsumerState<CardioGraphTab> {
             _to = to;
           }),
         ),
-        const SizedBox(height: AppSpace.lg),
+        // Wireframe 29: 14 above a 230 dp plot (the exercise graph: 16, 250).
+        const SizedBox(height: 14),
         LolliChart(
+          geometry: LolliGeometry.cardio,
+          yLabelsRight: true,
           fractions: [
             if (scale != null)
               for (final p in series.points) scale.fraction(p.value),

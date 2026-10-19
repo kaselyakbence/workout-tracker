@@ -1,7 +1,8 @@
 // Performance pass (MVP_PLAN Phase 8) with the seed data: about 3,000
-// sessions and 12,000 sets. Run in profile mode on a device or emulator:
+// sessions and 12,000 sets, plus 300 cardio sessions (sprint 3, T9). Run in
+// profile mode on a device or emulator:
 //
-//   flutter drive --profile --driver=test_driver/perf_driver.dart \
+//   flutter drive --profile --no-dds --driver=test_driver/perf_driver.dart \
 //     --target=integration_test/perf_test.dart -d <device>
 //
 // Frame timings per action land in build/perf/*.timeline_summary.json.
@@ -25,6 +26,7 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     final seeded = await seedDemoData(db, now: DateTime.now());
     expect(seeded.entries, 3000);
+    expect(seeded.cardioEntries, 300);
     await tester.pumpWidget(await bootstrap(() => db));
     await tester.pumpAndSettle();
 
@@ -35,12 +37,29 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    final scroller = find.byType(Scrollable).first;
+    // A fresh app on [location]. Pumping a new ProviderScope in place keeps
+    // the old one (and its router), so unmount the tree first (T9).
+    Future<void> restart(String location) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        await bootstrap(() => db, initialLocation: location),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    // The page's own list, not the main-page pager (sprint 3, T4).
+    Finder pageList() => find
+        .descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        )
+        .first;
 
     await binding.traceAction(() async {
       await open(Strings.navExercises);
       for (var i = 0; i < 4; i++) {
-        await tester.fling(scroller, const Offset(0, -1500), 3000);
+        await tester.fling(pageList(), const Offset(0, -1500), 3000);
         await tester.pumpAndSettle();
       }
     }, reportKey: 'exercises_scroll');
@@ -48,13 +67,7 @@ void main() {
     // History (all) over the whole seeded range: 3,000 cards, lazy list.
     final today = DateTime.now();
     final to = LocalDate(today.year, today.month, today.day);
-    await tester.pumpWidget(
-      await bootstrap(
-        () => db,
-        initialLocation: Routes.toolsHistoryRange(LocalDate(2000, 1, 1), to),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await restart(Routes.toolsHistoryRange(LocalDate(2000, 1, 1), to));
     await binding.traceAction(() async {
       for (var i = 0; i < 6; i++) {
         await tester.fling(
@@ -66,10 +79,7 @@ void main() {
       }
     }, reportKey: 'history_all_scroll');
 
-    await tester.pumpWidget(
-      await bootstrap(() => db, initialLocation: Routes.toolsCalendar),
-    );
-    await tester.pumpAndSettle();
+    await restart(Routes.toolsCalendar);
     await binding.traceAction(() async {
       final pills = find.byType(Scrollable).first;
       for (var i = 0; i < 4; i++) {
@@ -77,6 +87,8 @@ void main() {
         await tester.pumpAndSettle();
       }
     }, reportKey: 'calendar');
+    await tester.tap(find.bySemanticsLabel(Strings.backToTools));
+    await tester.pumpAndSettle();
 
     await binding.traceAction(() async {
       await open(Strings.navHome);
@@ -86,17 +98,13 @@ void main() {
     // Done states are derived from the 3,000 entries (ROUT-5).
     await binding.traceAction(() async {
       await open(Strings.navRoutines);
-      await tester.fling(
-        find.byType(Scrollable).first,
-        const Offset(0, -1500),
-        3000,
-      );
+      await tester.fling(pageList(), const Offset(0, -1500), 3000);
       await tester.pumpAndSettle();
     }, reportKey: 'routines_list');
     await tester.scrollUntilVisible(
       find.text('Seed routine 1'),
       -300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: pageList(),
     );
     await binding.traceAction(() async {
       await tester.tap(
@@ -111,5 +119,35 @@ void main() {
       await tester.pumpAndSettle();
     }, reportKey: 'routine_run');
     expect(find.text(Strings.finishWorkout), findsOneWidget);
+
+    // Sprint 3 (T9): Home with a cardio session, the Cardio list, a cardio
+    // activity's History over its ~100 sessions, and Statistics over all
+    // time (streaks and SQL totals over 3,300 entries).
+    await restart(Routes.cardio);
+    await binding.traceAction(() async {
+      await tester.tap(find.text('Seed cardio 1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.tabHistory));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 3; i++) {
+        await tester.fling(
+          find.byType(Scrollable).last,
+          const Offset(0, -2000),
+          4000,
+        );
+        await tester.pumpAndSettle();
+      }
+    }, reportKey: 'cardio_history');
+    await restart(Routes.toolsStatistics);
+    await binding.traceAction(() async {
+      for (final range in Strings.statsRanges.reversed) {
+        await tester.ensureVisible(find.text(range).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(range).first);
+        await tester.pumpAndSettle();
+      }
+      await tester.fling(pageList(), const Offset(0, -1500), 3000);
+      await tester.pumpAndSettle();
+    }, reportKey: 'statistics');
   });
 }

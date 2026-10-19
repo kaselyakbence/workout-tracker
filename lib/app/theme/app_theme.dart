@@ -112,7 +112,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       border: inputBorder,
       enabledBorder: inputBorder,
       focusedBorder: inputBorder.copyWith(
-        borderSide: BorderSide(color: t.accent, width: 1.5),
+        borderSide: BorderSide(color: t.accentText, width: 1.5),
       ),
       errorBorder: inputBorder.copyWith(
         borderSide: BorderSide(color: t.dangerText),
@@ -220,7 +220,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       todayBackgroundColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? t.accent : null,
       ),
-      todayBorder: BorderSide(color: t.accent),
+      todayBorder: BorderSide(color: t.accentText),
       yearForegroundColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? t.onAccent : t.text,
       ),

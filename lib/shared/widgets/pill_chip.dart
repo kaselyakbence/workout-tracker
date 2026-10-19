@@ -65,10 +65,11 @@ class PillChip extends StatelessWidget {
         t.line,
         FontWeight.w500,
       ),
+      // An accent outline: lime in dark, `accentText` in light (D26).
       (PillChipVariant.picker, true) => (
         Colors.transparent,
         t.accentText,
-        t.accent,
+        t.accentText,
         FontWeight.w700,
       ),
       // Sprint 3 markup (wireframes 4, 26): unselected w500.

@@ -181,7 +181,7 @@ class _CustomChip extends StatelessWidget {
       color: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
-        side: BorderSide(color: on ? t.accent : t.lineStrong),
+        side: BorderSide(color: on ? t.accentText : t.lineStrong),
       ),
       clipBehavior: Clip.antiAlias,
       child: Row(

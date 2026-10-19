@@ -60,7 +60,7 @@ class SetNumberField extends StatelessWidget {
           ),
           border: border(hasError ? t.dangerText : t.lineStrong),
           enabledBorder: border(hasError ? t.dangerText : t.lineStrong),
-          focusedBorder: border(hasError ? t.dangerText : t.accent, 1.5),
+          focusedBorder: border(hasError ? t.dangerText : t.accentText, 1.5),
         ),
       ),
     );

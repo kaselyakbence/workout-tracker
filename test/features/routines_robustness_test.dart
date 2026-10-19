@@ -17,7 +17,8 @@ void main() {
   const long = 'Single Arm Cable Crossover Fly High';
   const routineName = 'Upper body strength and hypertrophy A1';
 
-  Future<Map<String, String>> seed(TestRepos r) async {
+  /// [fresh]: the run has nothing done (Discard, sprint 3 T6).
+  Future<Map<String, String>> seed(TestRepos r, {bool fresh = false}) async {
     final chest = await r.categories.create('Shoulders and upper chest');
     final ids = <String>[];
     for (var i = 0; i < 6; i++) {
@@ -32,6 +33,7 @@ void main() {
       exerciseIds: [...ids.take(5), hidden.id],
     );
     final run = await r.runs.start(routine.id, at: at(2026, 10, 12, 14));
+    if (fresh) return {'routine': routine.id, 'first': ids[0], 'last': ids[5]};
     await finished(
       r,
       (await r.exercises.byId(ids[0]))!,
@@ -57,6 +59,10 @@ void main() {
           'Conflict dialog',
           'Log strip',
           'Home card',
+          // Sprint 3 (T9): Discard (43), the routine line on Calendar (10).
+          'Run with Discard',
+          'Discard dialog',
+          'Calendar line',
         ]) {
           testWidgets(
             '$screen at ${width.toInt()} dp, ${scale}x text, ${theme.name}',
@@ -73,7 +79,10 @@ void main() {
               final ids = (await tester.runAsync(() async {
                 await r.settings.setTheme(theme);
                 await r.settings.setAutoStartRestTimer(false);
-                final ids = await seed(r);
+                final ids = await seed(r, fresh: screen.contains('Discard'));
+                if (screen == 'Calendar line') {
+                  await r.runs.finish(at: at(2026, 10, 12, 15));
+                }
                 if (screen == 'Conflict dialog') {
                   await r.routines.create(
                     name: 'Other',
@@ -86,7 +95,12 @@ void main() {
                 'Routine' => Routes.routine(ids['routine']!),
                 'Edit routine' ||
                 'Picker' => Routes.editRoutine(ids['routine']!),
-                'Run' || 'Swap' || 'Finish dialog' => Routes.routineRun,
+                'Run' ||
+                'Swap' ||
+                'Finish dialog' ||
+                'Run with Discard' ||
+                'Discard dialog' => Routes.routineRun,
+                'Calendar line' => Routes.toolsCalendar,
                 'Log strip' => Routes.exerciseInRun(ids['last']!),
                 'Home card' => Routes.home,
                 _ => Routes.routines,
@@ -134,6 +148,8 @@ void main() {
                   await tester.tap(swap);
                 case 'Finish dialog':
                   await tester.tap(find.text(Strings.finishWorkout));
+                case 'Discard dialog':
+                  await tester.tap(find.text(Strings.discardWorkout));
                 case 'Conflict dialog':
                   await tester.scrollUntilVisible(
                     find.text('Other'),
@@ -149,6 +165,18 @@ void main() {
               if (screen == 'Picker') {
                 // The picker sheet really opened.
                 expect(find.text(Strings.searchExercises), findsOneWidget);
+              }
+              if (screen == 'Run with Discard') {
+                expect(find.text(Strings.discardWorkoutNote), findsOneWidget);
+              }
+              if (screen == 'Discard dialog') {
+                expect(find.text(Strings.discardWorkoutTitle), findsOneWidget);
+              }
+              if (screen == 'Calendar line') {
+                expect(
+                  find.textContaining(routineName, findRichText: true),
+                  findsOneWidget,
+                );
               }
               if (screen == 'Swap') {
                 // The Swap sheet really opened (its note is only there).
