@@ -142,4 +142,46 @@ void main() {
       );
     });
   });
+
+  group('CalendarRules.selectedIn (NAV-14, NAV-18: swipe and pill alike)', () {
+    test('the current month selects today', () {
+      expect(CalendarRules.selectedIn((year: 2026, month: 10), today), today);
+    });
+
+    test('another month selects its 1st, earlier or later', () {
+      expect(
+        CalendarRules.selectedIn((year: 2026, month: 9), today),
+        LocalDate(2026, 9, 1),
+      );
+      expect(
+        CalendarRules.selectedIn((year: 2027, month: 1), today),
+        LocalDate(2027, 1, 1),
+      );
+      // Same month number, another year.
+      expect(
+        CalendarRules.selectedIn((year: 2025, month: 10), today),
+        LocalDate(2025, 10, 1),
+      );
+    });
+
+    test('swipe selects what selectedIn gives', () {
+      final months = CalendarRules.months(
+        today: today,
+        firstEntry: LocalDate(2026, 8, 20),
+      );
+      for (final m in months) {
+        for (final later in [false, true]) {
+          final r = CalendarRules.swipe(
+            months: months,
+            current: m,
+            later: later,
+            today: today,
+          );
+          if (r != null) {
+            expect(r.selected, CalendarRules.selectedIn(r.month, today));
+          }
+        }
+      }
+    });
+  });
 }

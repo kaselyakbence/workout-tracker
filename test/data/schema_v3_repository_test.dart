@@ -1,7 +1,9 @@
+import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/common.dart' show SqliteException;
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/data/database/app_database.dart';
+import 'package:workoutlog/domain/cardio.dart';
 import 'package:workoutlog/domain/errors.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/validation/exercise_rules.dart';
@@ -123,6 +125,12 @@ void main() {
   });
 
   group('fields (CARDIO-3, CARDIO-4, CARDIO-10)', () {
+    /// The fields as comparable values (CardioField has no `==`).
+    List<Object?> snapshot(List<CardioField> fields) => [
+      for (final f in fields)
+        (f.id, f.preset, f.name, f.unit, f.step, f.position, f.hidden),
+    ];
+
     test('a preset is added once, hidden when off, shown again', () async {
       final x = await stairmaster();
       await r.cardioFields.setPresetEnabled(
@@ -199,6 +207,113 @@ void main() {
       await expectLater(
         r.cardioFields.updateCustom(level.id, name: 'Lvl', step: 1),
         badField('kind'),
+      );
+    });
+
+    test(
+      'applyChanges: names swap between custom fields in one save',
+      () async {
+        final x = await stairmaster();
+        final steps = await r.cardioFields.addCustom(
+          x.id,
+          name: 'Steps',
+          step: 1,
+        );
+        final floors = (await r.cardioFields.fields(
+          x.id,
+        )).firstWhere((f) => f.name == 'Floors');
+        final level = (await r.cardioFields.fields(
+          x.id,
+        )).firstWhere((f) => f.preset == CardioPreset.level);
+        await r.cardioFields.applyChanges(x.id, [
+          UpdateCustomField(floors.id, name: 'Steps', unit: 'floors', step: 1),
+          UpdateCustomField(steps.id, name: 'floors', step: 5),
+          const SetPresetEnabled(CardioPreset.heart, enabled: true),
+          SetFieldHidden(level.id, hidden: true),
+          const AddCustomField(name: 'Watts', step: 10),
+        ]);
+        final byId = {
+          for (final f in await r.cardioFields.fields(x.id)) f.id: f,
+        };
+        expect(byId[floors.id]!.name, 'Steps');
+        expect(byId[floors.id]!.unit, 'floors');
+        expect((byId[steps.id]!.name, byId[steps.id]!.step), ('floors', 5.0));
+        expect(byId[level.id]!.hidden, isTrue);
+        expect(
+          byId.values.where((f) => f.preset == CardioPreset.heart),
+          hasLength(1),
+        );
+        expect(byId.values.where((f) => f.name == 'Watts'), hasLength(1));
+        // The swapped names are taken as they are now.
+        await expectLater(
+          r.cardioFields.addCustom(x.id, name: 'STEPS', step: 1),
+          badField('duplicate'),
+        );
+        final keys = await r.db
+            .customSelect(
+              'SELECT name_key FROM cardio_fields WHERE kind = ? '
+              'ORDER BY name_key',
+              variables: [Variable.withString('custom')],
+            )
+            .get();
+        expect(
+          [for (final k in keys) k.read<String>('name_key')],
+          ['floors', 'steps', 'watts'],
+          reason: 'no placeholder key is left behind',
+        );
+      },
+    );
+
+    test('applyChanges: a failing op rolls every change back', () async {
+      final x = await stairmaster();
+      final steps = await r.cardioFields.addCustom(
+        x.id,
+        name: 'Steps',
+        step: 1,
+      );
+      final fields = await r.cardioFields.fields(x.id);
+      final floors = fields.firstWhere((f) => f.name == 'Floors');
+      final level = fields.firstWhere((f) => f.preset == CardioPreset.level);
+      final before = snapshot(fields);
+      // Both end up as "Rpm": the second rename is refused.
+      await expectLater(
+        r.cardioFields.applyChanges(x.id, [
+          SetFieldHidden(level.id, hidden: true),
+          const SetPresetEnabled(CardioPreset.speed, enabled: true),
+          UpdateCustomField(floors.id, name: 'Rpm', step: 1),
+          UpdateCustomField(steps.id, name: 'rpm', step: 1),
+        ]),
+        badField('duplicate'),
+      );
+      expect(snapshot(await r.cardioFields.fields(x.id)), before);
+      // A new field clashing with a renamed one is refused the same way.
+      await expectLater(
+        r.cardioFields.applyChanges(x.id, [
+          UpdateCustomField(floors.id, name: 'Watts', step: 1),
+          const AddCustomField(name: 'watts', step: 1),
+        ]),
+        badField('duplicate'),
+      );
+      expect(snapshot(await r.cardioFields.fields(x.id)), before);
+      // Fields of another activity are refused too.
+      final rower = await r.exercises.create(
+        name: 'Rower',
+        type: ExerciseType.cardio,
+        cardioFields: const [CardioFieldSpec.custom(name: 'Strokes', step: 1)],
+      );
+      final rowerFields = await r.cardioFields.fields(rower.id);
+      final strokes = rowerFields.single;
+      await expectLater(
+        r.cardioFields.applyChanges(x.id, [
+          UpdateCustomField(floors.id, name: 'Moved', step: 1),
+          UpdateCustomField(strokes.id, name: 'Strokes 2', step: 1),
+        ]),
+        throwsA(isA<NotFoundException>()),
+      );
+      expect(snapshot(await r.cardioFields.fields(x.id)), before);
+      expect(
+        snapshot(await r.cardioFields.fields(rower.id)),
+        snapshot(rowerFields),
       );
     });
 

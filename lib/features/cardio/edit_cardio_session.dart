@@ -55,14 +55,14 @@ class _EditCardioSessionFormState extends ConsumerState<EditCardioSessionForm> {
     final cardio = ref.read(cardioTextProvider);
     final values = widget.entry.cardioValues;
     _fields = [
-      for (final f in widget.entry.cardioFields)
-        if (!f.hidden || values[f.id] != null)
-          (
-            field: f,
-            initial: values[f.id] == null
-                ? ''
-                : cardio.number(f, values[f.id]!),
-          ),
+      for (final f in CardioSessionEdit.fieldsShown(
+        widget.entry.cardioFields,
+        values,
+      ))
+        (
+          field: f,
+          initial: values[f.id] == null ? '' : cardio.number(f, values[f.id]!),
+        ),
     ];
     for (final f in _fields) {
       _controllers[f.field.id] = TextEditingController(text: f.initial);
@@ -246,7 +246,9 @@ class _EditCardioSessionFormState extends ConsumerState<EditCardioSessionForm> {
               error: _durationError,
               keyboardType: TextInputType.datetime,
               inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp('[0-9:]')),
+                FilteringTextInputFormatter.allow(
+                  RegExp(CardioDuration.allowedChars),
+                ),
               ],
               onChanged: (_) => setState(() => _durationError = null),
             ),
@@ -257,15 +259,11 @@ class _EditCardioSessionFormState extends ConsumerState<EditCardioSessionForm> {
                 controller: _controllers[f.field.id]!,
                 error: _fieldErrors[f.field.id],
                 keyboardType: TextInputType.numberWithOptions(
-                  decimal: !(f.field.preset?.isWholeNumber ?? false),
+                  decimal: !CardioLog.isWholeNumber(f.field),
                 ),
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(
-                    RegExp(
-                      (f.field.preset?.isWholeNumber ?? false)
-                          ? '[0-9]'
-                          : '[0-9.,]',
-                    ),
+                    RegExp(CardioLog.allowedChars(f.field)),
                   ),
                 ],
                 onChanged: (_) =>

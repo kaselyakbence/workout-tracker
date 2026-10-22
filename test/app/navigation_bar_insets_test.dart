@@ -102,6 +102,10 @@ void main() {
         performedAt: at(2026, 10, 11, 16, 5, 120),
       );
       await r.entries.finishDraft(cardioDraft.entry.id);
+      if (run == RunSeed.cardioInRun) {
+        // The activity added to today's run: its page has the run strip.
+        await r.runs.add(stairs.id);
+      }
       for (var i = 1; i <= 10; i++) {
         await r.exercises.create(
           name: 'Cardio ${i.toString().padLeft(2)}',
@@ -321,6 +325,12 @@ void main() {
             RunSeed.benchDone,
           ),
           (
+            'Cardio activity from a run (strip, Finish exercise)',
+            (ids) => Routes.exerciseInRun(ids['cardio']!),
+            Strings.finishExercise,
+            RunSeed.cardioInRun,
+          ),
+          (
             'Edit cardio activity',
             (ids) => Routes.editCardio(ids['cardio']!),
             Strings.hideActivity,
@@ -393,4 +403,7 @@ enum RunSeed {
 
   /// [fresh], with a draft set for Bench Press (Finish workout).
   inProgress,
+
+  /// [benchDone], with the cardio activity added to the run (CARDIO-12).
+  cardioInRun,
 }

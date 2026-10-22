@@ -128,13 +128,16 @@ abstract final class CalendarRules {
     final i = months.indexOf(current);
     final j = i + (later ? 1 : -1);
     if (i < 0 || j < 0 || j >= months.length) return null;
-    final month = months[j];
-    final isCurrent = month.year == today.year && month.month == today.month;
-    return (
-      month: month,
-      selected: isCurrent ? today : LocalDate(month.year, month.month, 1),
-    );
+    return (month: months[j], selected: selectedIn(months[j], today));
   }
+
+  /// The day selected when [month] is shown by a swipe or its pill
+  /// (NAV-14, NAV-18: the pill is the swipe's visible alternative): today
+  /// in the current month, the 1st otherwise.
+  static LocalDate selectedIn(CalendarMonth month, LocalDate today) =>
+      month.year == today.year && month.month == today.month
+      ? today
+      : LocalDate(month.year, month.month, 1);
 
   static int _isoWeekday(LocalDate d) => d.toDateTime().weekday;
 }

@@ -268,6 +268,21 @@ void main() {
       expect(v, 0.7);
     });
 
+    test('preset steps: incline 0.5, level 1, heart rate 1', () {
+      final incline = preset(CardioPreset.incline);
+      expect(CardioLog.stepOf(incline), 0.5);
+      expect(CardioLog.stepValue(incline, 3, -1, km), 2.5);
+      expect(CardioLog.stepValue(incline, null, 1, km), 0.5);
+      final level = preset(CardioPreset.level);
+      expect(CardioLog.stepOf(level), 1);
+      expect(CardioLog.stepValue(level, 8, -1, km), 7);
+      expect(CardioLog.stepValue(level, null, 1, km), 1);
+      final heart = preset(CardioPreset.heart);
+      expect(CardioLog.stepOf(heart), 1);
+      expect(CardioLog.stepValue(heart, 130, 1, km), 131);
+      expect(CardioLog.stepValue(heart, 130, -1, km), 129);
+    });
+
     test('empty: plus starts at one step, minus stays empty', () {
       final cal = preset(CardioPreset.calories);
       expect(CardioLog.stepValue(cal, null, 1, km), 10);
@@ -278,6 +293,43 @@ void main() {
       final cal = preset(CardioPreset.calories);
       expect(CardioLog.stepValue(cal, 5, -1, km), 0);
       expect(CardioLog.stepValue(cal, 9995, 1, km), 9999);
+    });
+  });
+
+  group('allowed characters (UNIT-5)', () {
+    bool allows(String pattern, String text) =>
+        text.split('').every(RegExp(pattern).hasMatch);
+
+    test('heart rate takes digits only; other fields either separator', () {
+      final heart = preset(CardioPreset.heart);
+      expect(CardioLog.isWholeNumber(heart), isTrue);
+      expect(CardioLog.allowedChars(heart), '[0-9]');
+      expect(allows(CardioLog.allowedChars(heart), '130'), isTrue);
+      expect(allows(CardioLog.allowedChars(heart), '130.5'), isFalse);
+      for (final f in [
+        preset(CardioPreset.distance),
+        preset(CardioPreset.speed),
+        preset(CardioPreset.incline),
+        preset(CardioPreset.level),
+        preset(CardioPreset.calories),
+        custom('Floors'),
+      ]) {
+        expect(CardioLog.isWholeNumber(f), isFalse, reason: f.id);
+        final p = CardioLog.allowedChars(f);
+        expect(allows(p, '8.5'), isTrue, reason: f.id);
+        expect(allows(p, '8,5'), isTrue, reason: f.id);
+        expect(allows(p, '-8'), isFalse, reason: f.id);
+        expect(allows(p, '8e2'), isFalse, reason: f.id);
+      }
+    });
+
+    test('a duration takes digits and colons', () {
+      const p = CardioDuration.allowedChars;
+      expect(allows(p, '1:05:07'), isTrue);
+      expect(allows(p, '25'), isTrue);
+      expect(allows(p, '25.5'), isFalse);
+      expect(allows(p, '25,5'), isFalse);
+      expect(allows(p, '-1'), isFalse);
     });
   });
 
@@ -456,6 +508,48 @@ void main() {
         ).map((s) => s.preset?.name ?? s.name),
         ['level', 'calories', 'Floors'],
       );
+    });
+  });
+
+  group('CardioSessionEdit.fieldsShown (CARDIO-4, CARDIO-8)', () {
+    final level = preset(CardioPreset.level);
+    final calories = preset(CardioPreset.calories, hidden: true);
+    final heart = preset(CardioPreset.heart, hidden: true);
+    final distance = preset(CardioPreset.distance);
+    final floors = custom('Floors', position: 2);
+    final rpm = custom('Rpm', position: 1, hidden: true);
+
+    test('visible fields always; hidden ones only with a value', () {
+      final shown = CardioSessionEdit.fieldsShown(
+        [level, calories, heart, distance, floors, rpm],
+        {'calories': 280},
+      );
+      expect(
+        [for (final f in shown) f.id],
+        ['distance', 'level', 'calories', 'Floors'],
+      );
+    });
+
+    test('display order: presets by catalog, then custom by position', () {
+      final shown = CardioSessionEdit.fieldsShown(
+        [floors, rpm, heart, level, distance],
+        {'Rpm': 90, 'heart': 130},
+      );
+      expect(
+        [for (final f in shown) f.id],
+        ['distance', 'level', 'heart', 'Rpm', 'Floors'],
+      );
+    });
+
+    test('nothing hidden with a value: the visible fields only', () {
+      expect(
+        [
+          for (final f in CardioSessionEdit.fieldsShown([calories, level], {}))
+            f.id,
+        ],
+        ['level'],
+      );
+      expect(CardioSessionEdit.fieldsShown(const [], {'x': 1}), isEmpty);
     });
   });
 

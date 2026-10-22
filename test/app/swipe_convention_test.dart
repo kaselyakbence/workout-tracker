@@ -11,6 +11,7 @@ import 'package:workoutlog/app/providers.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
@@ -96,6 +97,25 @@ Future<Map<String, String>> seedBench(TestRepos r) async {
     'measurement': body.first.id,
     'cardio': stairs.id,
   };
+}
+
+/// [seedBench], plus a finished Stairmaster session on Sun 11 Oct 2026
+/// (25:00, level 8) and a routine "Mixed" of Bench Press and Stairmaster.
+Future<Map<String, String>> seedCardio(TestRepos r) async {
+  final ids = await seedBench(r);
+  final stairs = ids['cardio']!;
+  final level = (await r.cardioFields.fields(stairs)).single;
+  final d = await r.entries.saveCardioDraft(
+    exerciseId: stairs,
+    data: CardioData(durationSeconds: 1500, values: {level.id: 8}),
+    performedAt: at(2026, 10, 11, 18, 5, 120),
+  );
+  await r.entries.finishDraft(d.entry.id);
+  final routine = await r.routines.create(
+    name: 'Mixed',
+    exerciseIds: [ids['exercise']!, stairs],
+  );
+  return {...ids, 'cardioEntry': d.entry.id, 'routine': routine.id};
 }
 
 void main() {
@@ -324,6 +344,31 @@ void main() {
       }
     });
 
+    testWidgets('the New cardio activity sheet on Cardio', (tester) async {
+      final env = await openAt(tester, (_) => Routes.cardio, seed: seedBench);
+      await tester.tap(find.byType(FloatingActionButton));
+      await settle(tester);
+      expect(find.text(Strings.newCardioActivity), findsOneWidget);
+      final inSheetY = tester
+          .getCenter(
+            find.descendant(
+              of: find.byType(AppBottomSheet),
+              matching: find.text(Strings.fieldsToLog),
+            ),
+          )
+          .dy;
+      for (final (dx, y) in [
+        (-260.0, 40.0), // on the barrier: Routines, if it leaked through
+        (260.0, 40.0), // Exercises
+        (-260.0, inSheetY),
+        (260.0, inSheetY),
+      ]) {
+        await soft(tester, dx, y: y);
+        expect(location(env.c), Routes.cardio, reason: '$dx at $y');
+        expect(find.text(Strings.newCardioActivity), findsOneWidget);
+      }
+    });
+
     testWidgets('a dialog on Settings', (tester) async {
       final env = await openAt(tester, (_) => Routes.settings);
       await tester.tap(find.text(Strings.importExport));
@@ -451,6 +496,96 @@ void main() {
       expect(find.byType(AppDrawer), findsNothing);
     });
 
+    testWidgets('a cardio activity opened from a run goes back to the run', (
+      tester,
+    ) async {
+      late String stairs;
+      final env = await openAt(
+        tester,
+        (_) => Routes.routineRun,
+        seed: (r) async {
+          final ids = await seedCardio(r);
+          stairs = ids['cardio']!;
+          await r.runs.start(ids['routine']!, at: at(2026, 10, 12, 14, 0, 120));
+          return ids;
+        },
+      );
+      expect(location(env.c), Routes.routineRun);
+      unawaited(env.c.read(routerProvider).push(Routes.exerciseInRun(stairs)));
+      await settle(tester);
+      expect(location(env.c), Routes.exercise(stairs));
+      expect(find.text(Strings.finishExercise), findsOneWidget);
+      await hardRight(tester);
+      expect(location(env.c), Routes.routineRun);
+      expect(find.text('Mixed'), findsWidgets);
+      expect(find.byType(AppDrawer), findsNothing);
+    });
+
+    testWidgets('Edit cardio activity: hard right is its X; unsaved changes '
+        'are dropped without asking (current behaviour: Q23)', (tester) async {
+      final env = await openAt(tester, (_) => Routes.cardio, seed: seedCardio);
+      final id = env.ids['cardio']!;
+      final router = env.c.read(routerProvider);
+      unawaited(router.push(Routes.cardioActivity(id)));
+      await settle(tester);
+      unawaited(router.push(Routes.editCardio(id)));
+      await settle(tester);
+      expect(find.text(Strings.titleEditCardio), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Stairmaster'),
+        'Stairs',
+      );
+      await tester.tap(find.text('Heart rate'));
+      await tester.pump();
+      await hardRight(tester);
+      expect(find.text(Strings.discardChangesTitle), findsNothing);
+      expect(find.text(Strings.titleEditCardio), findsNothing);
+      expect(location(env.c), Routes.cardioActivity(id));
+      expect(find.byType(AppDrawer), findsNothing);
+      final exercise = await db(tester, () => env.r.exercises.byId(id));
+      expect(exercise!.name, 'Stairmaster', reason: 'not saved');
+      final fields = await db(tester, () => env.r.cardioFields.fields(id));
+      expect([for (final f in fields) f.preset], [CardioPreset.level]);
+      // The X does the same.
+      unawaited(router.push(Routes.editCardio(id)));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.closeWithoutSaving));
+      await settle(tester);
+      expect(location(env.c), Routes.cardioActivity(id));
+    });
+
+    testWidgets('Edit session (cardio): hard right asks first after a '
+        'change, leaves at once when unchanged (NAV-12)', (tester) async {
+      final env = await openAt(tester, (_) => Routes.cardio, seed: seedCardio);
+      final id = env.ids['cardio']!;
+      final router = env.c.read(routerProvider);
+      unawaited(router.push(Routes.cardioActivity(id)));
+      await settle(tester);
+      unawaited(router.push(Routes.editEntry(env.ids['cardioEntry']!)));
+      await settle(tester);
+      expect(find.text(Strings.titleEditSession), findsOneWidget);
+      await hardRight(tester);
+      expect(find.text(Strings.discardChangesTitle), findsNothing);
+      expect(find.text(Strings.titleEditSession), findsNothing);
+      expect(location(env.c), Routes.cardioActivity(id));
+
+      unawaited(router.push(Routes.editEntry(env.ids['cardioEntry']!)));
+      await settle(tester);
+      await tester.enterText(find.widgetWithText(TextField, '25:00'), '30:00');
+      await tester.pump();
+      await hardRight(tester);
+      expect(find.text(Strings.discardChangesTitle), findsOneWidget);
+      await tester.tap(find.text(Strings.keepEditing));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.titleEditSession), findsOneWidget);
+      expect(find.widgetWithText(TextField, '30:00'), findsOneWidget);
+      final entry = await db(
+        tester,
+        () => env.r.entries.watchFinishedForExercise(id).first,
+      );
+      expect(entry.single.entry.durationSeconds, 1500, reason: 'not saved');
+    });
+
     testWidgets('back to where the page was opened from (Home)', (
       tester,
     ) async {
@@ -546,6 +681,58 @@ void main() {
       expect(location(env.c), Routes.exercise(id));
       await hardRight(tester);
       expect(location(env.c), Routes.exercises, reason: 'back, not Log');
+    });
+
+    testWidgets('cardio activity: soft swipes walk Log, History, Graph '
+        'without wrapping; hard right goes back to Cardio', (tester) async {
+      final env = await openAt(tester, (_) => Routes.cardio, seed: seedCardio);
+      final id = env.ids['cardio']!;
+      unawaited(env.c.read(routerProvider).push(Routes.cardioActivity(id)));
+      await settle(tester);
+      final session = env.c
+          .read(dateFormatterProvider)
+          .entryDate(LocalDate(2026, 10, 11));
+      void onTab(String tab) {
+        expect(
+          find.text(Strings.finishExercise),
+          tab == Strings.tabLog ? findsOneWidget : findsNothing,
+          reason: tab,
+        );
+        expect(
+          find.text(session),
+          tab == Strings.tabHistory ? findsOneWidget : findsNothing,
+          reason: tab,
+        );
+        expect(
+          find.text(Strings.statSessions),
+          tab == Strings.tabGraph ? findsOneWidget : findsNothing,
+          reason: tab,
+        );
+      }
+
+      // Below the Graph's chart (the chart's own drags win, NAV-15).
+      const y = 760.0;
+      onTab(Strings.tabLog);
+      await soft(tester, 260, y: y); // the first tab: nothing earlier
+      onTab(Strings.tabLog);
+      expect(location(env.c), Routes.cardioActivity(id));
+      await soft(tester, -260, y: y);
+      onTab(Strings.tabHistory);
+      await soft(tester, -260, y: y);
+      onTab(Strings.tabGraph);
+      await soft(tester, -260, y: y); // the last tab: no wrap
+      onTab(Strings.tabGraph);
+      await soft(tester, 260, y: y);
+      onTab(Strings.tabHistory);
+      await soft(tester, 260, y: y);
+      onTab(Strings.tabLog);
+      expect(location(env.c), Routes.cardioActivity(id));
+
+      await soft(tester, -260, y: y);
+      onTab(Strings.tabHistory);
+      await hardRight(tester);
+      expect(location(env.c), Routes.cardio, reason: 'back, not Log');
+      expect(find.byType(AppDrawer), findsNothing, reason: 'no menu');
     });
 
     testWidgets('Weight: tabs swipe and keep their state', (tester) async {
@@ -678,6 +865,36 @@ void main() {
       await soft(tester, -260);
       await soft(tester, -260); // back in October: today is selected
       expect(selected(2026, 10), isTrue);
+      expect(find.text('First Of Sept'), findsNothing);
+    });
+
+    testWidgets('Calendar: a month pill selects as a swipe does: the 1st, '
+        'or today in the current month (NAV-18)', (tester) async {
+      final env = await openAt(
+        tester,
+        (_) => Routes.toolsCalendar,
+        seed: seedWeeks,
+      );
+      final dates = env.c.read(dateFormatterProvider);
+      Finder pill(int year, int month) => find.ancestor(
+        of: find.text(dates.monthYear(year, month)),
+        matching: find.byType(PillChip),
+      );
+      String day(int month, int d) =>
+          dates.entryDate(LocalDate(2026, month, d));
+
+      expect(find.text(day(10, 12)), findsOneWidget, reason: 'today');
+      await tester.tap(pill(2026, 9));
+      await settle(tester);
+      expect(tester.widget<PillChip>(pill(2026, 9)).selected, isTrue);
+      expect(find.text(day(9, 1)), findsOneWidget);
+      expect(find.text('First Of Sept'), findsOneWidget);
+      expect(find.text(day(10, 12)), findsNothing);
+
+      await tester.tap(pill(2026, 10));
+      await settle(tester);
+      expect(tester.widget<PillChip>(pill(2026, 10)).selected, isTrue);
+      expect(find.text(day(10, 12)), findsOneWidget, reason: 'today again');
       expect(find.text('First Of Sept'), findsNothing);
     });
 

@@ -11,7 +11,10 @@ import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/validation/number_input.dart';
 import 'package:workoutlog/features/routines/exercise_picker_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_button.dart';
+import 'package:workoutlog/shared/widgets/notes_field.dart';
+import 'package:workoutlog/shared/widgets/stat_tile.dart';
 
+import '../helpers/date_time_pickers.dart';
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
@@ -450,6 +453,179 @@ void main() {
     await settle(tester);
     expect(find.text('52 floors'), findsOneWidget);
     expect(find.text('1'), findsWidgets);
+  });
+
+  testWidgets('date/time button: a time picked before the draft stamps it; '
+      'the dot shows; no Reset while unchanged (LOG-11, LOG-12)', (
+    tester,
+  ) async {
+    final env = await open(
+      tester,
+      route: (e) => Routes.cardioActivity(e.tread.id),
+    );
+    expect(dateTimeChangedDot, findsNothing);
+    await openDateTimeModal(tester);
+    expect(find.text(Strings.dateTimeTitle), findsOneWidget);
+    expect(find.text(Strings.resetToNow), findsNothing);
+    await pickTime(tester, '17:00', 9, 0);
+    expect(find.text('09:00'), findsOneWidget);
+    expect(find.text(Strings.resetToNow), findsOneWidget);
+    await tester.tap(find.text(Strings.done));
+    await settle(tester);
+    expect(dateTimeChangedDot, findsOneWidget);
+    // Opening and picking a time creates no draft.
+    expect(await draftOf(tester, env, env.tread), isNull);
+
+    await tapLabel(tester, Strings.increaseDuration);
+    final draft = (await draftOf(tester, env, env.tread))!;
+    expect(draft.entry.durationSeconds, 60);
+    expect(
+      draft.entry.performedAt.wallClock,
+      DateTime.utc(2026, 10, 12, 9),
+      reason: 'the picked time, not now',
+    );
+    expect(dateTimeChangedDot, findsOneWidget);
+  });
+
+  testWidgets('date/time button: an unchanged session is stamped now and '
+      'not marked', (tester) async {
+    final env = await open(
+      tester,
+      route: (e) => Routes.cardioActivity(e.tread.id),
+    );
+    await openDateTimeModal(tester);
+    await tester.tap(find.text(Strings.done));
+    await settle(tester);
+    await tapLabel(tester, Strings.increaseDuration);
+    final draft = (await draftOf(tester, env, env.tread))!;
+    expect(draft.entry.performedAt.utcMillis, draft.entry.createdAtMillis);
+    expect(dateTimeChangedDot, findsNothing);
+  });
+
+  testWidgets('Graph: Best and Sessions show their values; an activity '
+      'without sessions shows no data (CARDIO-9, GRAPH-7)', (tester) async {
+    final env = await open(
+      tester,
+      route: (e) => Routes.cardioActivity(e.stairs.id),
+    );
+    await tester.tap(find.text(Strings.tabGraph));
+    await settle(tester);
+    Finder tile(String label) =>
+        find.ancestor(of: find.text(label), matching: find.byType(StatTile));
+    void expectTile(String label, String value) => expect(
+      find.descendant(of: tile(label), matching: find.text(value)),
+      findsOneWidget,
+      reason: label,
+    );
+    expectTile(Strings.statBest, '25 min');
+    expectTile(Strings.statSessions, '1');
+    expect(find.text(Strings.noData), findsNothing);
+    await tester.tap(find.text('Level'));
+    await settle(tester);
+    expectTile(Strings.statBest, '8');
+
+    await go(tester, env, Routes.cardioActivity(env.tread.id));
+    await tester.tap(find.text(Strings.tabGraph));
+    await settle(tester);
+    expect(find.text(Strings.noData), findsOneWidget);
+    expect(find.text(Strings.cardioNoDataBody), findsOneWidget);
+    expectTile(Strings.statBest, Strings.noValue);
+    expectTile(Strings.statSessions, '0');
+  });
+
+  testWidgets('History card: Duration, then fields in position order, a '
+      'hidden field with a value in its place (CARDIO-8)', (tester) async {
+    await open(
+      tester,
+      route: (e) => Routes.cardioActivity(e.stairs.id),
+      setup: (r, stairs, _) => r.cardioFields.setPresetEnabled(
+        stairs.id,
+        CardioPreset.calories,
+        enabled: false,
+      ),
+    );
+    await tester.tap(find.text(Strings.tabHistory));
+    await settle(tester);
+    final ys = [
+      for (final t in ['Duration', 'Level', 'Calories', 'Floors'])
+        tester.getTopLeft(find.text(t)).dy,
+    ];
+    expect([...ys]..sort(), ys);
+    expect(ys.toSet(), hasLength(4), reason: 'stacked, one per row');
+  });
+
+  testWidgets('Edit cardio activity: names swapped between custom fields in '
+      'one save (regression: applyChanges)', (tester) async {
+    late String steps;
+    final env = await open(
+      tester,
+      route: (e) => Routes.cardioActivity(e.stairs.id),
+      setup: (r, stairs, _) async {
+        steps = (await r.cardioFields.addCustom(
+          stairs.id,
+          name: 'Steps',
+          step: 1,
+        )).id;
+      },
+    );
+    final floors = (await db(
+      tester,
+      () => fieldIds(env.r, env.stairs),
+    ))['Floors']!;
+    await tapLabel(tester, Strings.editCardio);
+    Future<void> rename(String from, String to) async {
+      await tapLabel(tester, Strings.editCustomField(from));
+      expect(find.text(Strings.customFieldTitle), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, from), to);
+      await tester.tap(find.text(Strings.save));
+      await settle(tester);
+      expect(find.text(Strings.customFieldTitle), findsNothing, reason: to);
+    }
+
+    await rename('Floors', 'X');
+    await rename('Steps', 'Floors');
+    await rename('X', 'Steps');
+    await tester.tap(find.text(Strings.saveChanges));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text(Strings.cardioFieldsNotSaved), findsNothing);
+    expect(location(env), Routes.cardioActivity(env.stairs.id));
+
+    final fields = await db(
+      tester,
+      () => env.r.cardioFields.fields(env.stairs.id),
+    );
+    final byId = {for (final f in fields) f.id: f};
+    expect(byId[floors]!.name, 'Steps');
+    expect(byId[steps]!.name, 'Floors');
+    expect(byId[floors]!.unit, 'floors', reason: 'only the name moved');
+  });
+
+  testWidgets('notes typed on the cardio Log are kept on the finished '
+      'session', (tester) async {
+    final env = await open(
+      tester,
+      route: (e) => Routes.cardioActivity(e.stairs.id),
+    );
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(NotesField),
+        matching: find.byType(TextField),
+      ),
+      'Felt strong',
+    );
+    await tester.pump();
+    await tester.tap(find.text(Strings.finishExercise));
+    await settle(tester);
+    expect(location(env), Routes.home);
+    final history = await db(
+      tester,
+      () => env.r.entries.watchFinishedForExercise(env.stairs.id).first,
+    );
+    expect(history, hasLength(2));
+    expect(history.first.entry.notes, 'Felt strong');
+    expect(history.first.entry.durationSeconds, 1500);
+    await tester.pump(StreakBannerController.showFor);
   });
 
   testWidgets('Edit cardio activity (30): presets, custom fields, Save; Hide '

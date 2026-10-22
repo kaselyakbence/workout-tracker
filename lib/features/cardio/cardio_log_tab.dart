@@ -308,7 +308,7 @@ class _DurationCard extends StatelessWidget {
       title: Strings.fieldDuration,
       initialText: CardioDuration.format(controller.values.durationSeconds),
       hint: Strings.durationTypeHint,
-      allowed: RegExp('[0-9:]'),
+      allowed: RegExp(CardioDuration.allowedChars),
       keyboardType: TextInputType.datetime,
       parse: (text) {
         final r = CardioDuration.parse(text);
@@ -449,14 +449,15 @@ class _FieldCard extends ConsumerWidget {
 
   Future<void> _type(BuildContext context, CardioText cardio) async {
     final stored = controller.values.values[field.id];
-    final whole = field.preset?.isWholeNumber ?? false;
     final typed = await showCardioValueDialog<({double? value})>(
       context: context,
       title: cardio.label(field),
       initialText: stored == null ? '' : cardio.number(field, stored),
       hint: Strings.fieldValueClearHint,
-      allowed: RegExp(whole ? '[0-9]' : '[0-9.,]'),
-      keyboardType: TextInputType.numberWithOptions(decimal: !whole),
+      allowed: RegExp(CardioLog.allowedChars(field)),
+      keyboardType: TextInputType.numberWithOptions(
+        decimal: !CardioLog.isWholeNumber(field),
+      ),
       parse: (text) {
         final r = CardioLog.parseValue(field, text);
         if (r.error != null) return (result: null, error: r.error);

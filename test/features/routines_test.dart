@@ -635,6 +635,41 @@ void main() {
       expect(find.text(Strings.discardWorkout), findsOneWidget);
     });
 
+    testWidgets('a cardio draft in progress turns it into Finish workout '
+        '(CARDIO-12)', (tester) async {
+      late String rower;
+      final env = await open(
+        tester,
+        route: (_) => Routes.routineRun,
+        setup: (r, ids, _) async {
+          rower = (await r.exercises.create(
+            name: 'Rower',
+            type: ExerciseType.cardio,
+          )).id;
+          final mixed = await r.routines.create(
+            name: 'Mixed',
+            exerciseIds: [ids['Bench']!, rower],
+          );
+          await r.runs.start(mixed.id, at: at(2026, 10, 12, 15));
+        },
+      );
+      expect(find.text(Strings.discardWorkout), findsOneWidget);
+      // A cardio draft has no sets: its duration (at least 1 s) counts.
+      await db(
+        tester,
+        () => env.r.entries.saveCardioDraft(
+          exerciseId: rower,
+          data: const CardioData(durationSeconds: 1),
+          performedAt: at(2026, 10, 12, 16),
+        ),
+      );
+      await settle(tester);
+      expect(find.text(Strings.discardWorkout), findsNothing);
+      expect(find.text(Strings.finishWorkout), findsOneWidget);
+      final run = await active(tester, env);
+      expect(run!.draftDurations, {rower: 1});
+    });
+
     testWidgets('a finished exercise turns it into Finish workout', (
       tester,
     ) async {

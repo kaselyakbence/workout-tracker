@@ -120,6 +120,10 @@ Finder _inkWell(String text) =>
 Finder _material(String text) =>
     find.ancestor(of: find.text(text), matching: find.byType(Material)).first;
 
+/// The Fields to log Duration chip around [text] (a decorated Container).
+Finder _durationChip(String text) =>
+    find.ancestor(of: find.text(text), matching: find.byType(Container)).first;
+
 void main() {
   setUpAll(_loadFonts);
   _cardioLayout();
@@ -1102,8 +1106,13 @@ void _cardioLayout() {
     final label = text(Strings.fieldsToLog);
     expect(label.top - field.bottom, closeTo(18, 0.5));
     final duration = text(Strings.fieldDuration);
-    // A 44 dp chip: its text is centred 22 below the chip's top.
-    expect(duration.center.dy - label.bottom, closeTo(6 + 22, 0.5));
+    // The Duration chip is content-box in the markup (44 + 2 borders): 46
+    // high, its text centred 23 below the chip's top.
+    expect(
+      tester.getRect(_durationChip(Strings.fieldDuration)).height,
+      closeTo(46, 0.5),
+    );
+    expect(duration.center.dy - label.bottom, closeTo(6 + 23, 0.5));
     final hint = text(Strings.newCardioFieldsHint);
     final cancel = tester.getRect(
       find.widgetWithText(AppButton, Strings.cancel).last,
@@ -1146,20 +1155,41 @@ void _cardioLayout() {
       SampleProfile.base,
       (db) async => Routes.editCardio(await _exercise(db, 'Stairmaster')),
     );
-    // Chips 44 high, 8 apart; Duration: 14 + border, check 14, gap 6.
+    // Preset chips 44 high, 8 apart; Duration: 14 + border, check 14, gap
+    // 6. The Duration chip, custom field chips and "+ Custom field" are
+    // content-box in the markup: 46 high. Each row is centred.
     // (Text rects: chip finders by ancestor also match the Wrap.)
     final durationText = tester.getRect(find.text('Duration'));
     final distanceText = tester.getRect(find.text('Distance'));
     expect(durationText.center.dy, closeTo(distanceText.center.dy, 0.5));
+    expect(tester.getRect(_durationChip('Duration')).height, closeTo(46, 0.5));
+    expect(tester.getRect(_material('Distance')).height, closeTo(44, 0.5));
+    expect(
+      tester.getRect(_durationChip('Duration')).center.dy,
+      closeTo(tester.getRect(_material('Distance')).center.dy, 0.5),
+    );
     // Duration's right padding 15, the gap 8, Distance's left padding 15.
     expect(distanceText.left - durationText.right, closeTo(15 + 8 + 15, 0.5));
-    // Rows of 44 dp chips, 8 apart: Floors starts the third row, 15 in
+    // Row 1 (with Duration) 46, row 2 (presets only) 44, row 3 (Floors and
+    // "+ Custom field") 46, 8 apart: Floors starts the third row, 15 in
     // from the screen padding.
     final floors = tester.getRect(find.text('Floors'));
     expect(
       floors.center.dy - durationText.center.dy,
-      closeTo(2 * (44 + 8), 0.5),
+      closeTo(23 + 8 + 44 + 8 + 23, 0.5),
     );
     expect(floors.left, closeTo(20 + 15, 0.5));
+    final floorsChip = tester.getRect(_material('Floors'));
+    expect(floorsChip.height, closeTo(46, 0.5));
+    final addChip = tester.getRect(
+      find.widgetWithText(PillChip, Strings.addCustomField),
+    );
+    expect(addChip.height, closeTo(46, 0.5));
+    expect(addChip.top, closeTo(floorsChip.top, 0.5));
+    // The text of "+ Custom field" lines up with Floors'.
+    expect(
+      tester.getRect(find.text(Strings.addCustomField)).center.dy,
+      closeTo(floors.center.dy, 0.5),
+    );
   });
 }

@@ -145,6 +145,27 @@ void main() {
       expect(find.textContaining('Dips'), findsNothing);
     });
 
+    testWidgets('a cardio session is a workout with no sets, reps or '
+        'weight (STATS-4, CARDIO-11)', (tester) async {
+      await open(tester, Routes.toolsStatistics, (r) async {
+        final stairs = await r.exercises.create(
+          name: 'Stairmaster',
+          type: ExerciseType.cardio,
+        );
+        final d = await r.entries.saveCardioDraft(
+          exerciseId: stairs.id,
+          data: const CardioData(durationSeconds: 1500),
+          performedAt: at(2026, 10, 5, 8, 0, 120),
+        );
+        await r.entries.finishDraft(d.entry.id);
+      });
+      expect(find.text(Strings.statsEmptyTitle), findsNothing);
+      expectTotal(tester, Strings.statsWorkouts, '1');
+      expectTotal(tester, Strings.statsSets, '0');
+      expectTotal(tester, Strings.statsReps, '0');
+      expectTotal(tester, 'Lifted (lb)', '0');
+    });
+
     testWidgets('range chips change the window (STATS-3, STATS-5)', (
       tester,
     ) async {

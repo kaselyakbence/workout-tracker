@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../core/ids.dart';
+import '../../domain/cardio.dart';
 import '../../domain/errors.dart';
 import '../../domain/models/models.dart';
 import '../../domain/repositories.dart';
@@ -219,6 +220,50 @@ final class DriftCardioFieldRepository implements CardioFieldRepository {
       ),
     );
   });
+
+  @override
+  Future<void> applyChanges(String exerciseId, List<CardioFieldOp> ops) =>
+      _db.transaction(() async {
+        await _requireCardio(exerciseId);
+        // Release the renamed fields' old names first, so a later op may
+        // take one of them; every op then checks against the names as they
+        // will be. A custom field's key may not be NULL (the table's CHECK),
+        // so each gets a placeholder no typed name can produce (a NUL
+        // prefix); its update below replaces it.
+        for (final op in ops) {
+          if (op is! UpdateCustomField) continue;
+          await (_db.update(_f)..where(
+                (f) =>
+                    f.exerciseId.equals(exerciseId) &
+                    f.id.equals(op.fieldId) &
+                    f.kind.equalsValue(CardioFieldKind.custom),
+              ))
+              .write(
+                CardioFieldsCompanion(nameKey: Value('\u0000${op.fieldId}')),
+              );
+        }
+        for (final op in ops) {
+          switch (op) {
+            case SetPresetEnabled(:final preset, :final enabled):
+              await setPresetEnabled(exerciseId, preset, enabled: enabled);
+            case AddCustomField(:final name, :final unit, :final step):
+              await addCustom(exerciseId, name: name, unit: unit, step: step);
+            case UpdateCustomField(
+              :final fieldId,
+              :final name,
+              :final unit,
+              :final step,
+            ):
+              final field = await _requireField(fieldId);
+              if (field.exerciseId != exerciseId) {
+                throw NotFoundException('cardio field', fieldId);
+              }
+              await updateCustom(fieldId, name: name, unit: unit, step: step);
+            case SetFieldHidden(:final fieldId, :final hidden):
+              await setHidden(fieldId, hidden: hidden);
+          }
+        }
+      });
 
   @override
   Future<void> setHidden(String fieldId, {required bool hidden}) async {

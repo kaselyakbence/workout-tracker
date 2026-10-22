@@ -19,6 +19,10 @@ abstract final class CardioDuration {
     return '$mm:$ss';
   }
 
+  /// The characters a typed duration may contain (`mm:ss`, `h:mm:ss`, or
+  /// plain minutes).
+  static const allowedChars = '[0-9:]';
+
   static final _minutes = RegExp(r'^\d+$');
   static final _parts = RegExp(r'^(\d+):(\d{1,2})(?::(\d{1,2}))?$');
 
@@ -133,6 +137,15 @@ abstract final class CardioLog {
       },
     );
   }
+
+  /// Whether [field] takes whole numbers only (level, heart rate).
+  static bool isWholeNumber(CardioField field) =>
+      field.preset?.isWholeNumber ?? false;
+
+  /// The characters a typed value of [field] may contain (UNIT-5: either
+  /// decimal separator).
+  static String allowedChars(CardioField field) =>
+      isWholeNumber(field) ? '[0-9]' : '[0-9.,]';
 
   /// The plus/minus step of [field], in its shown unit.
   static double stepOf(CardioField field) =>
@@ -507,6 +520,17 @@ typedef CardioSessionEditResult = ({
 /// a duration of at least 1 second (CARDIO-6) and each field as on the Log
 /// screen; an empty field has no value.
 abstract final class CardioSessionEdit {
+  /// The fields Edit session offers, in display order: every visible
+  /// field, and a hidden one only while the session has a value for it
+  /// (CARDIO-4: hiding keeps saved values, which stay editable).
+  static List<CardioField> fieldsShown(
+    List<CardioField> fields,
+    Map<String, double> values,
+  ) => [
+    for (final f in CardioFieldOrder.sorted(fields))
+      if (!f.hidden || values[f.id] != null) f,
+  ];
+
   static CardioSessionEditResult validate({
     required String durationText,
     required List<CardioFieldInput> fields,

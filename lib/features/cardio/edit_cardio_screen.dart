@@ -9,6 +9,7 @@ import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
 import '../../domain/cardio.dart';
+import '../../domain/errors.dart';
 import '../../domain/models/models.dart';
 import '../../domain/validation/names.dart';
 import '../../shared/domain_messages.dart';
@@ -100,39 +101,22 @@ class _EditCardioFormState extends ConsumerState<_EditCardioForm> {
       await ref
           .read(exerciseRepositoryProvider)
           .update(id, name: _name.text, categoryId: null);
-      final fields = ref.read(cardioFieldRepositoryProvider);
-      for (final op in CardioFieldEdits.changes(
-        before: widget.fields,
-        presetsOn: _presets,
-        customs: _customs,
-      )) {
-        switch (op) {
-          case SetPresetEnabled(:final preset, :final enabled):
-            await fields.setPresetEnabled(id, preset, enabled: enabled);
-          case AddCustomField(:final name, :final unit, :final step):
-            await fields.addCustom(id, name: name, unit: unit, step: step);
-          case UpdateCustomField(
-            :final fieldId,
-            :final name,
-            :final unit,
-            :final step,
-          ):
-            await fields.updateCustom(
-              fieldId,
-              name: name,
-              unit: unit,
-              step: step,
-            );
-          case SetFieldHidden(:final fieldId, :final hidden):
-            await fields.setHidden(fieldId, hidden: hidden);
-        }
-      }
+      // The field changes in one transaction: all or nothing.
+      await ref
+          .read(cardioFieldRepositoryProvider)
+          .applyChanges(
+            id,
+            CardioFieldEdits.changes(
+              before: widget.fields,
+              presetsOn: _presets,
+              customs: _customs,
+            ),
+          );
       if (mounted) context.pop();
     } catch (e) {
-      final message = nameErrorMessage(
-        e,
-        maxLength: NameRules.exerciseMaxLength,
-      );
+      final message = e is InvalidCardioFieldException
+          ? Strings.cardioFieldsNotSaved
+          : nameErrorMessage(e, maxLength: NameRules.exerciseMaxLength);
       if (message == null) rethrow;
       if (mounted) setState(() => _error = message);
     } finally {

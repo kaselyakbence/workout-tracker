@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/providers.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
@@ -146,14 +148,21 @@ class _CustomFieldBodyState extends State<_CustomFieldBody> {
         const SizedBox(height: AppSpace.lg),
         Text(Strings.fieldStep, style: text.fieldLabel),
         const SizedBox(height: 6),
-        SegmentedTabs<double>(
-          track: SegmentedTrack.sunken,
-          mono: true,
-          segments: [
-            for (final s in CardioRules.steps) (value: s, label: _stepLabel(s)),
-          ],
-          selected: _step,
-          onChanged: (s) => setState(() => _step = s),
+        Consumer(
+          builder: (context, ref, _) {
+            // `0.1`, `1`, `5`, `10` in the device locale (`0,1` in de).
+            final numbers = ref.watch(numberFormatterProvider);
+            return SegmentedTabs<double>(
+              track: SegmentedTrack.sunken,
+              mono: true,
+              segments: [
+                for (final s in CardioRules.steps)
+                  (value: s, label: numbers.decimal(s)),
+              ],
+              selected: _step,
+              onChanged: (s) => setState(() => _step = s),
+            );
+          },
         ),
         const SizedBox(height: 6),
         Text(Strings.customStepHint, style: text.hint),
@@ -193,8 +202,4 @@ class _CustomFieldBodyState extends State<_CustomFieldBody> {
       ],
     );
   }
-
-  /// `0.1`, `1`, `5`, `10` (the step switch, mono).
-  static String _stepLabel(double step) =>
-      step == step.roundToDouble() ? '${step.toInt()}' : '$step';
 }

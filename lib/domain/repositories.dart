@@ -2,6 +2,7 @@ import '../core/time.dart';
 import '../core/units.dart';
 import 'backup/backup_codec.dart';
 import 'backup/import_plan.dart';
+import 'cardio.dart';
 import 'models/models.dart';
 import 'settings/app_settings.dart';
 import 'settings/theme_preference.dart';
@@ -131,6 +132,12 @@ abstract interface class CardioFieldRepository {
 
   /// Hide or show any field (CARDIO-4).
   Future<void> setHidden(String fieldId, {required bool hidden});
+
+  /// Applies the field changes of one Edit cardio activity save
+  /// (`CardioFieldEdits.changes`) in one transaction: all or nothing.
+  /// Custom names are checked against the result, so names may be swapped
+  /// between fields in one save. Throws [InvalidCardioFieldException].
+  Future<void> applyChanges(String exerciseId, List<CardioFieldOp> ops);
 }
 
 abstract interface class EntryRepository {

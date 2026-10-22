@@ -718,6 +718,8 @@ abstract final class Strings {
       'it are kept in History.';
   static const removeField = 'Remove field';
   static String unitTooLong(int max) => 'Use at most $max characters.';
+  static const cardioFieldsNotSaved =
+      'The fields could not be saved. Check their names and try again.';
   static const fieldNameTaken =
       'This activity already has a field with this '
       'name.';

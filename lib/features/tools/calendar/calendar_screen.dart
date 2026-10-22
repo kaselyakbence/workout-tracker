@@ -120,7 +120,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   months: months,
                   selected: _month,
                   label: dates.monthYear,
-                  onSelected: (m) => setState(() => _month = m),
+                  onSelected: (m) => setState(() {
+                    if (m == _month) return;
+                    _month = m;
+                    _selected = CalendarRules.selectedIn(m, _today);
+                  }),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(

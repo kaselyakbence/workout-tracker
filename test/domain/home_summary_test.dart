@@ -106,6 +106,27 @@ void main() {
       expect(s.totals.sets, 15);
     });
 
+    test('a cardio session counts as an exercise, never toward sets, reps '
+        'or volume (CARDIO-11)', () {
+      final s = HomeSummary.from([
+        entry('Bench Press', DateTime(2026, 10, 12, 10), [(8, 40), (6, 50)]),
+        entry(
+          'Stairmaster',
+          DateTime(2026, 10, 12, 10, 30),
+          const [],
+          type: ExerciseType.cardio,
+        ),
+      ], today)!;
+      expect(s.totals.exercises, 2);
+      expect(s.totals.sets, 2);
+      expect(s.totals.reps, 14);
+      expect(s.totals.volumeKg, 8 * 40 + 6 * 50);
+      expect(s.entries.map((e) => e.exercise.name), [
+        'Stairmaster',
+        'Bench Press',
+      ]);
+    });
+
     test('no finished entries: no summary (first-run variant, HOME-7)', () {
       expect(HomeSummary.from(const [], today), isNull);
     });

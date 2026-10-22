@@ -739,7 +739,10 @@ class _RankRowView extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            SizedBox(width: 22, child: Text('$rank', style: text.monoRank)),
+            SizedBox(
+              width: 22,
+              child: Text(numbers.integer(rank), style: text.monoRank),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
