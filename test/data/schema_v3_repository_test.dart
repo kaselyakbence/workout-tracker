@@ -706,13 +706,13 @@ void main() {
   });
 
   group('week start (STREAK-14, STREAK-15)', () {
-    test('Saturday is stored under the same key and read back', () async {
-      await r.settings.setWeekStart(WeekStart.sat);
-      expect((await r.settings.load()).weekStart, WeekStart.sat);
-      final row = await (r.db.select(
-        r.db.settings,
-      )..where((s) => s.key.equals('weekStart'))).getSingle();
-      expect(row.value, 'sat');
+    test('a Saturday stored by the U6 build reads as Monday (Q31)', () async {
+      await r.db
+          .into(r.db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(key: 'weekStart', value: 'sat'),
+          );
+      expect((await r.settings.load()).weekStart, WeekStart.mon);
     });
 
     test('a sprint 3 streakBannerWeek key left behind is ignored', () async {

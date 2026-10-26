@@ -198,7 +198,7 @@ Routes for 31 to 38 were chosen in phase S8 (`DECISIONS.md`, S8 "Navigation"). R
 - In the wireframe, choosing Light re-colours the Settings screen as a preview. In the app the theme applies globally.
 - *Sprint 2:* the **Units** card now has Weight and **Distance and speed** (km and km/h / mi and mph). **Training** gains the switch **"Start timer after each set"**. The theme control still previews light mode on this screen.
 - *Sprint 3:* new **Categories** row at the top of the DATA card (above Hidden items), opening screen 52. **Distance and speed** is visible again (it was hidden in sprint 2, D45).
-- *Sprint 4:* a "Load presets" row under DATA (order Import / Export, Categories, Hidden items, Load presets; CLN-4 open). A new **HELP** card with "Replay tutorial" and the note "Shows the setup and hints again. Kept for testing." (RUN-8). The Distance and speed hint reads "Used by cardio activities." (CLN-3). Week starts on gains Saturday (STREAK-15; the wireframe still draws Mon | Sun).
+- *Sprint 4:* a "Load presets" row under DATA (order Import / Export, Categories, Hidden items, Load presets; CLN-4 open). A new **HELP** card with "Replay tutorial" and the note "Shows the setup and hints again. Kept for testing." (RUN-8). The Distance and speed hint reads "Used by cardio activities." (CLN-3). Week starts on stays Mon | Sun as drawn (Saturday cut, D84).
 
 ### 52. Settings: Categories (sprint 3)
 - Back arrow, "Categories". Intro text (hidden categories disappear from the filter and the pickers; exercises keep working and keep their history; create and rename when adding or editing an exercise). A card with one row per category: name, "{n} exercises" (plus " · hidden" when off), and a switch (52 x 30 track; on = accent).

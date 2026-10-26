@@ -12,6 +12,7 @@ import '../features/exercises/exercise_detail_screen.dart';
 import '../features/exercises/exercises_screen.dart';
 import '../features/history/edit_session_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/presets/preset_packs_screen.dart';
 import '../features/routines/edit_routine_screen.dart';
 import '../features/routines/routine_screen.dart';
 import '../features/routines/routines_screen.dart';
@@ -219,6 +220,17 @@ final appRoutes = <RouteBase>[
         ],
       ),
     ],
+  ),
+  // Sprint 4: the pack picker (PRE-10, PRE-11).
+  AppRoute(
+    path: Routes.loadPresets,
+    type: PageType.detail,
+    builder: (_, _) => const PresetPacksScreen(),
+  ),
+  AppRoute(
+    path: Routes.firstRunPresets,
+    type: PageType.detail,
+    builder: (_, _) => const PresetPacksScreen(firstRun: true),
   ),
   // A sub-screen since sprint 4 (NAV-19, NAV-20, NAV-26): the drawer
   // pushes it over the pager, its back arrow returns there.

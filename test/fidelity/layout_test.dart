@@ -158,8 +158,9 @@ void main() {
     _at(tester, switchRow.first, top: 554.8 + 138.6, height: 64);
     expect(tester.getSize(find.byType(AppSwitch)), const Size(56, 44));
     _at(tester, find.text('DATA'), top: 773.8 + 138.6);
-    // Sprint 3 (CAT-5): the Categories row joins the DATA card (60 + 1).
-    _at(tester, cards.at(3), top: 798.2 + 138.6, height: 184);
+    // Sprint 3 (CAT-5): the Categories row joins the DATA card (60 + 1);
+    // sprint 4 (PRE-11) adds Load presets: 4 rows of 60, 3 dividers.
+    _at(tester, cards.at(3), top: 798.2 + 138.6, height: 245);
   });
 
   // Sprint 2 (S8): routines, from the RoutineRun/Detail/Edit markup.
@@ -647,11 +648,19 @@ void main() {
 
   testWidgets('Empty state (16)', (tester) async {
     await _open(tester, SampleProfile.empty, (_) async => Routes.exercises);
-    _at(tester, find.text(Strings.exercisesEmptyTitle), top: 392.5 + _bar / 2);
+    // Sprint 4 (PRE-11): Load presets, 12 below, makes the centred block
+    // 68 taller, so it starts 34 higher than in sprint 1.
+    _at(tester, find.text(Strings.exercisesEmptyTitle), top: 358.5 + _bar / 2);
     _at(
       tester,
       _material(Strings.addExercise),
-      top: 499.5 + _bar / 2,
+      top: 465.5 + _bar / 2,
+      height: 56,
+    );
+    _at(
+      tester,
+      _material(Strings.loadPresets),
+      top: 465.5 + 56 + 12 + _bar / 2,
       height: 56,
     );
   });
@@ -1130,8 +1139,12 @@ void _cardioLayout() {
     expect(button.height, closeTo(56, 0.5));
     expect(button.left, 36);
     expect(button.right, 390 - 36);
+    // Sprint 4: Load presets, 56 high, 12 below (PRE-11), ends the block.
+    final presets = tester.getRect(_material(Strings.loadPresets));
+    expect(presets.top - button.bottom, closeTo(12, 0.5));
+    expect(presets.height, closeTo(56, 0.5));
     expect(
-      (tile.top + button.bottom) / 2,
+      (tile.top + presets.bottom) / 2,
       closeTo((64 + _bar + 844 - 80) / 2, 1),
     );
 

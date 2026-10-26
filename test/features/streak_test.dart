@@ -209,36 +209,31 @@ void main() {
   });
 
   group('week start (STREAK-14, STREAK-15)', () {
-    testWidgets('Settings offers Saturday; it moves the week boundaries', (
+    testWidgets('Settings offers Mon and Sun only; Sun moves the weeks', (
       tester,
     ) async {
-      // Fri 2 Oct and Sat 10 Oct. Monday weeks: 28 Sep and 5 Oct, a
-      // 2-week streak. Saturday weeks: 26 Sep and 10 Oct (this week), with
-      // the week of 3 Oct empty in between: 1.
+      // Sun 4 Oct and Sat 10 Oct. Monday weeks: 28 Sep and 5 Oct, a
+      // 2-week streak. Sunday weeks: both in the week of 4 Oct, and this
+      // week (11 Oct) is open: 1 (Q31 cut Saturday).
       final r = await open(tester, Routes.settings, (r) async {
         final e = await r.exercises.create(name: 'Squat');
-        await finished(r, e, at(2026, 10, 2, 8), [s(5, 100)]);
+        await finished(r, e, at(2026, 10, 4, 8), [s(5, 100)]);
         await finished(r, e, at(2026, 10, 10, 8), [s(5, 100)]);
       });
       expect(find.text('Mon'), findsOneWidget);
-      expect(find.text('Sun'), findsOneWidget);
-      await tester.ensureVisible(find.text('Sat'));
+      expect(find.text('Sat'), findsNothing);
+      await tester.ensureVisible(find.text('Sun'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Sat'));
+      await tester.tap(find.text('Sun'));
       await settle(tester);
-      expect((await db(tester, r.settings.load)).weekStart, WeekStart.sat);
+      expect((await db(tester, r.settings.load)).weekStart, WeekStart.sun);
       ProviderScope.containerOf(
-        tester.element(find.text('Sat')),
+        tester.element(find.text('Sun')),
       ).read(routerProvider).go(Routes.home);
       await settle(tester);
       expect(find.text('1 week streak'), findsOneWidget);
       await db(tester, () => r.settings.setWeekStart(WeekStart.mon));
       await settle(tester);
-      expect(find.text('2 week streak'), findsOneWidget);
-      await db(tester, () => r.settings.setWeekStart(WeekStart.sun));
-      await settle(tester);
-      // Sunday weeks: 27 Sep and 4 Oct (Sat 10 Oct); this week (11 Oct)
-      // is open.
       expect(find.text('2 week streak'), findsOneWidget);
     });
   });

@@ -39,6 +39,8 @@ class RoutinesScreen extends ConsumerWidget {
           message: Strings.routinesEmptyBody,
           actionLabel: Strings.newRoutine,
           onAction: () => context.push(Routes.newRoutine),
+          secondaryLabel: Strings.loadPresets,
+          onSecondary: () => context.push(Routes.loadPresets),
         ),
         AsyncData(:final value) => _RoutineList(routines: value),
         AsyncError(:final error) => Center(child: Text('$error')),

@@ -14,6 +14,7 @@ import '../../../domain/backup/import_plan.dart';
 import '../../../shared/entry_time_pickers.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_icon.dart';
+import '../../../shared/widgets/count_table.dart';
 import '../../../shared/widgets/icon_square_button.dart';
 
 /// The backup file text for "Export backup" (IO-2): everything but drafts,
@@ -243,7 +244,6 @@ class _ImportExportDialogState extends ConsumerState<ImportExportDialog> {
   }
 
   List<Widget> _preview(BuildContext context, ImportPlan plan) {
-    final t = context.tokens;
     final text = context.text;
     final numbers = ref.watch(numberFormatterProvider);
     String value(ImportCount c) => Strings.previewCount(
@@ -270,42 +270,7 @@ class _ImportExportDialogState extends ConsumerState<ImportExportDialog> {
       const SizedBox(height: 14),
       Text(Strings.previewIntro, style: text.secondary),
       const SizedBox(height: AppSpace.md),
-      Container(
-        padding: const EdgeInsets.symmetric(
-          vertical: AppSpace.xxs,
-          horizontal: AppSpace.lg,
-        ),
-        decoration: BoxDecoration(
-          color: t.bg,
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          border: Border.all(color: t.line),
-        ),
-        child: Column(
-          children: [
-            for (var i = 0; i < rows.length; i++)
-              MergeSemantics(
-                child: Container(
-                  constraints: BoxConstraints(
-                    minHeight: AppSize.minTouch + (i > 0 ? AppSize.border : 0),
-                  ),
-                  decoration: i > 0
-                      ? BoxDecoration(
-                          border: Border(top: BorderSide(color: t.hairline)),
-                        )
-                      : null,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(rows[i].$1, style: text.inlineMuted),
-                      ),
-                      Text(value(rows[i].$2), style: text.monoSet),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+      CountTable(rows: [for (final (l, c) in rows) (l, value(c))]),
       const SizedBox(height: AppSpace.md),
       Text(Strings.previewNote, style: text.footnote),
       if (plan.renamed.isNotEmpty) ...[

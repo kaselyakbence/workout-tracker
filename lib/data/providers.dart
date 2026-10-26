@@ -12,6 +12,7 @@ import 'repositories/drift_cardio_field_repository.dart';
 import 'repositories/drift_category_repository.dart';
 import 'repositories/drift_entry_repository.dart';
 import 'repositories/drift_exercise_repository.dart';
+import 'repositories/drift_preset_repository.dart';
 import 'repositories/drift_routine_completion_repository.dart';
 import 'repositories/drift_routine_repository.dart';
 import 'repositories/drift_run_repository.dart';
@@ -65,6 +66,16 @@ final routineRepositoryProvider = Provider<RoutineRepository>(
   (ref) => DriftRoutineRepository(
     ref.watch(appDatabaseProvider),
     ref.watch(clockProvider),
+  ),
+);
+
+/// The add-only preset loader (sprint 4, PRE-1 to PRE-13).
+final presetRepositoryProvider = Provider<PresetRepository>(
+  (ref) => DriftPresetRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(categoryRepositoryProvider),
+    ref.watch(exerciseRepositoryProvider),
+    ref.watch(routineRepositoryProvider),
   ),
 );
 

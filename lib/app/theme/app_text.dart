@@ -60,6 +60,7 @@ class AppText extends ThemeExtension<AppText> {
     required this.sheetTitleLarge,
     required this.entryTitle,
     required this.heroTitle,
+    required this.flowTitle,
     required this.badgeLarge,
     required this.bannerTitle,
     required this.monoBody,
@@ -140,6 +141,7 @@ class AppText extends ThemeExtension<AppText> {
       sheetTitleLarge: ui(24, bold, t.text),
       entryTitle: ui(17, bold, t.text),
       heroTitle: ui(30, bold, t.text, ls: -0.02, height: 1.15),
+      flowTitle: ui(28, bold, t.text, ls: -0.02, height: 1.15),
       badgeLarge: ui(13, bold, t.text),
       bannerTitle: ui(14, bold, t.text),
       monoBody: mono(16, t.text),
@@ -265,6 +267,9 @@ class AppText extends ThemeExtension<AppText> {
   /// First-run headline (30/w700, line height 1.15).
   final TextStyle heroTitle;
 
+  /// First-run step title (28/w700, line height 1.15): "Choose presets".
+  final TextStyle flowTitle;
+
   /// Large step badge (13/w700): "How it works".
   final TextStyle badgeLarge;
 
@@ -329,6 +334,7 @@ class AppText extends ThemeExtension<AppText> {
       sheetTitleLarge: l(sheetTitleLarge, other.sheetTitleLarge),
       entryTitle: l(entryTitle, other.entryTitle),
       heroTitle: l(heroTitle, other.heroTitle),
+      flowTitle: l(flowTitle, other.flowTitle),
       badgeLarge: l(badgeLarge, other.badgeLarge),
       bannerTitle: l(bannerTitle, other.bannerTitle),
       monoBody: l(monoBody, other.monoBody),

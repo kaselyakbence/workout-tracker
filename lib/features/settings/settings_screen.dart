@@ -164,13 +164,10 @@ class SettingsScreen extends ConsumerWidget {
                     segments: const [
                       (value: WeekStart.mon, label: Strings.weekMon),
                       (value: WeekStart.sun, label: Strings.weekSun),
-                      // Not wireframed (wireframe 13 draws Mon | Sun):
-                      // STREAK-15 adds Saturday; three segments of 56.
-                      (value: WeekStart.sat, label: Strings.weekSat),
                     ],
                     selected: s.weekStart,
                     onChanged: repo.setWeekStart,
-                    segmentWidth: 56,
+                    segmentWidth: 64,
                     segmentHeight: 40,
                   ),
                 ),
@@ -204,6 +201,16 @@ class SettingsScreen extends ConsumerWidget {
                 _LinkRow(
                   label: Strings.titleHiddenItems,
                   onTap: () => context.push(Routes.settingsHidden),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+                  child: divider(),
+                ),
+                // Sprint 4 (wireframe 13, PRE-11): last in the card, as
+                // drawn (CLN-4, Q29 open).
+                _LinkRow(
+                  label: Strings.loadPresets,
+                  onTap: () => context.push(Routes.loadPresets),
                 ),
               ],
             ),

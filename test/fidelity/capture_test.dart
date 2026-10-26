@@ -22,6 +22,7 @@ import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/domain/backup/import_plan.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/domain/presets.dart';
 import 'package:workoutlog/domain/settings/theme_preference.dart';
 import 'package:workoutlog/features/routines/exercise_picker_sheet.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
@@ -232,6 +233,36 @@ void main() {
       await tester.tap(find.bySemanticsLabel(Strings.settingsAutoStart));
       await tester.pumpAndSettle();
       await _shot(tester, '13c-settings-autostart-off-$th');
+    });
+
+    testWidgets('load presets ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.presets,
+        theme,
+        (_) async => Routes.loadPresets,
+      );
+      await _shot(tester, '63-load-presets-$th');
+      await tester.tap(find.text(Strings.review));
+      await tester.pumpAndSettle();
+      await _shot(tester, '64-preset-preview-$th');
+      await tester.tap(find.text(Strings.back).last);
+      await tester.pumpAndSettle();
+      // Routines and Gym basics unticked: no tag, plain outlines.
+      await tester.tap(find.text(Strings.presetPack(PresetPack.routines)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.presetPack(PresetPack.gymBasics)));
+      await _shot(tester, '63b-load-presets-unticked-$th');
+    });
+
+    testWidgets('choose presets ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.empty,
+        theme,
+        (_) async => Routes.firstRunPresets,
+      );
+      await _shot(tester, '62-choose-presets-$th');
     });
 
     testWidgets('hidden items ($th)', skip: skip != null, (tester) async {

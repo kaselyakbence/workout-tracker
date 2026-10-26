@@ -198,6 +198,9 @@ abstract final class AppRadius {
   /// A page bar segment (NAV-23).
   static const double pageBarSegment = 2;
   static const double soonTag = 8;
+
+  /// The "Needed by Routines" tag (62, 63).
+  static const double presetTag = 10;
   static const double segment = 10;
   static const double iconButton = 12;
   static const double input = 14;

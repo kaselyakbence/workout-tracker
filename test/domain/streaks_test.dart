@@ -30,16 +30,9 @@ void main() {
       expect(Weeks.startOf(d(2026, 10, 10), WeekStart.sun), d(2026, 10, 4));
     });
 
-    test('Saturday weeks (STREAK-14)', () {
-      expect(Weeks.startOf(d(2026, 10, 10), WeekStart.sat), d(2026, 10, 10));
-      expect(Weeks.startOf(d(2026, 10, 16), WeekStart.sat), d(2026, 10, 10));
-      expect(Weeks.startOf(d(2026, 10, 12), WeekStart.sat), d(2026, 10, 10));
-      expect(Weeks.startOf(d(2026, 10, 9), WeekStart.sat), d(2026, 10, 3));
-    });
-
     test('across a year boundary', () {
       expect(Weeks.startOf(d(2027, 1, 1), WeekStart.mon), d(2026, 12, 28));
-      expect(Weeks.startOf(d(2027, 1, 1), WeekStart.sat), d(2026, 12, 26));
+      expect(Weeks.startOf(d(2027, 1, 1), WeekStart.sun), d(2026, 12, 27));
     });
   });
 
@@ -167,9 +160,6 @@ void main() {
       // Sunday weeks: 27 Sep and 4 Oct; today (Mon 12 Oct) is in the week
       // of 11 Oct, empty, and the previous one (4 Oct) qualifies.
       expect(streak(weekend, s: WeekStart.sun), (current: 2, best: 2));
-      // Saturday weeks: both in the week of Sat 3 Oct; today is in the
-      // week of Sat 10 Oct, still open (STREAK-14).
-      expect(streak(weekend, s: WeekStart.sat), (current: 1, best: 1));
     });
 
     test('across a year boundary', () {
@@ -260,7 +250,7 @@ void main() {
       expect(weeks([d(2026, 7, 26)]).first, isFalse);
     });
 
-    test('week start Monday, Sunday and Saturday move the boundaries', () {
+    test('week start Monday and Sunday move the boundaries', () {
       // Sat 10 Oct and Sun 11 Oct; today is Mon 12 Oct.
       final sat = d(2026, 10, 10);
       final sun = d(2026, 10, 11);
@@ -270,22 +260,11 @@ void main() {
       // Sunday weeks: this week began on Sun 11 Oct.
       expect(weeks([sat], s: WeekStart.sun).sublist(10), [true, false]);
       expect(weeks([sun], s: WeekStart.sun).sublist(10), [false, true]);
-      // Saturday weeks: this week began on Sat 10 Oct.
-      expect(weeks([sat], s: WeekStart.sat).sublist(10), [false, true]);
-      expect(weeks([sun], s: WeekStart.sat).sublist(10), [false, true]);
-      expect(weeks([d(2026, 10, 9)], s: WeekStart.sat).sublist(10), [
-        true,
-        false,
-      ]);
     });
 
-    test('today is the first day of a Saturday week', () {
-      final saturday = d(2026, 10, 17);
-      final w = weeks(
-        [d(2026, 10, 16), saturday],
-        s: WeekStart.sat,
-        on: saturday,
-      );
+    test('today is the first day of a Sunday week', () {
+      final sunday = d(2026, 10, 18);
+      final w = weeks([d(2026, 10, 17), sunday], s: WeekStart.sun, on: sunday);
       expect(w.sublist(10), [true, true]);
     });
   });

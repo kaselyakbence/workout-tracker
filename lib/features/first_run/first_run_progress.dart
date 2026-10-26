@@ -1,0 +1,44 @@
+import 'package:flutter/material.dart';
+
+import '../../app/theme/app_theme.dart';
+import '../../app/theme/app_tokens.dart';
+import '../../core/strings.dart';
+
+/// The first-run header's step bar (wireframes 60 to 62): [count] 4 dp
+/// segments with a gap of 4 and 8 dp side padding; the first [step] lit.
+class FirstRunProgress extends StatelessWidget {
+  const FirstRunProgress({super.key, required this.step, this.count = 3});
+
+  final int step;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Semantics(
+      label: Strings.a11yStepOf(step, count),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
+        child: Row(
+          children: [
+            for (var i = 0; i < count; i++) ...[
+              if (i > 0) const SizedBox(width: AppSpace.xxs),
+              Expanded(
+                child: Container(
+                  height: AppSize.pageBarSegment,
+                  decoration: BoxDecoration(
+                    // A thin mark like the page bar: accentText (D26).
+                    color: i < step ? t.accentText : t.line,
+                    borderRadius: BorderRadius.circular(
+                      AppRadius.pageBarSegment,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

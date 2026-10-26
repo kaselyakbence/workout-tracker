@@ -373,6 +373,18 @@ void main() {
             null,
             RunSeed.benchDone,
           ),
+          (
+            'Load presets (Review)',
+            (_) => Routes.loadPresets,
+            'Review',
+            RunSeed.benchDone,
+          ),
+          (
+            'Choose presets (Add N items)',
+            (_) => Routes.firstRunPresets,
+            null,
+            RunSeed.benchDone,
+          ),
         ]) {
       testWidgets('$name: the bottom bar sits above the bar ($nav)', (
         tester,

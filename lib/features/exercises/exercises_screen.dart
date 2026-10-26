@@ -74,6 +74,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
           message: Strings.exercisesEmptyBody,
           actionLabel: Strings.addExercise,
           onAction: () => showNewExerciseSheet(context),
+          secondaryLabel: Strings.loadPresets,
+          onSecondary: () => context.push(Routes.loadPresets),
         ),
         AsyncData(:final value) => Column(
           children: [

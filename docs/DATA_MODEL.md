@@ -230,7 +230,7 @@ Sprint 4 (per-install state, `DATA_MODEL_V4.md` section 1). Store these in the e
 |---|---|---|---|
 | `firstRunDone` | bool | The first-run flow ended or was skipped (RUN-7) | false on a fresh install. **True when upgrading an existing install** (so current users never see the flow) |
 | `firstLaunchAt` | UTC timestamp | Set once, on first launch of a build that has this key. For an upgrade, set it to the time of the first launch after the upgrade | now |
-| `weekStartsOn` | enum | Monday, Sunday or Saturday (STREAK-14, STREAK-15) | from the phone's region; an existing install keeps its current behaviour |
+| `weekStartsOn` | enum | Monday or Sunday (STREAK-14, STREAK-15; Saturday cut by D84; the existing key `weekStart`) | from the phone's region; an existing install keeps its current behaviour |
 | `hintsSeen` | set of hint ids | `H1` to `H5` that were shown (HINT-1) | empty. For an upgrade, **mark nothing as seen** (existing users get the hints too), except where the condition cannot occur |
 | `lastExportAt` | UTC timestamp, nullable | Set when an export completes (BKP-5, BKP-6). Never set by an import | null |
 | `backupHintSnoozedUntil` | UTC timestamp, nullable | Set to now + 28 days when "Got it" is pressed on H6 | null |

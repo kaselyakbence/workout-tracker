@@ -3,6 +3,7 @@ import '../domain/cardio.dart';
 import '../domain/draft_policy.dart';
 import '../domain/metrics.dart';
 import '../domain/models/models.dart';
+import '../domain/presets.dart';
 import '../domain/validation/names.dart';
 import '../domain/validation/number_input.dart';
 import 'relative_time.dart';
@@ -45,6 +46,7 @@ abstract final class Strings {
 
   /// The main pages' page bar (NAV-23, screen 54).
   static String a11yPageOf(int page, int count) => 'Page $page of $count';
+  static String a11yStepOf(int step, int count) => 'Step $step of $count';
   static const a11yBack = 'Back';
   static const a11yClose = 'Close';
   static const a11yEdit = 'Edit';
@@ -93,7 +95,6 @@ abstract final class Strings {
   static const settingsWeekStartHint = 'Calendar layout';
   static const weekMon = 'Mon';
   static const weekSun = 'Sun';
-  static const weekSat = 'Sat';
   static const settingsData = 'Data';
   static const importExport = 'Import / Export';
 
@@ -825,6 +826,79 @@ abstract final class Strings {
     CardioUnit.bpm => 'bpm',
     CardioUnit.kcal => 'kcal',
   };
+
+  // Presets (sprint 4: 62, 63, 64, PRE-1 to PRE-12)
+  static const loadPresets = 'Load presets';
+  static const presetsIntro =
+      'Tick what you want to add. Items you already have are skipped.';
+  static const presetsFirstRunTitle = 'Choose presets';
+  static const presetsFirstRunIntro =
+      'Tick what you want to add. Routines bring the exercises they use.';
+  static const neededByRoutines = 'Needed by Routines';
+  static const review = 'Review';
+  static const load = 'Load';
+  static const presetPreviewIntro = 'This is what will be added:';
+  static const previewCardioActivities = 'Cardio activities';
+  static const previewSkipped = 'Skipped, already exist';
+  static const presetPreviewNote =
+      'Loading the same presets twice is safe. Added items behave like any '
+      'other.';
+  static const presetsFailed =
+      'The presets could not be loaded. Nothing was '
+      'added.';
+  static String addItems(int n) => n == 1 ? 'Add 1 item' : 'Add $n items';
+  static String presetNew(int n) => '$n new';
+
+  static String presetPack(PresetPack p) => switch (p) {
+    PresetPack.gymBasics => 'Gym basics',
+    PresetPack.bodyweight => 'Bodyweight',
+    PresetPack.cardioMachines => 'Cardio machines',
+    PresetPack.routines => 'Routines',
+  };
+
+  /// A pack's size: "24 exercises", "6 activities", "4 routines" (62).
+  static String presetPackSize(PresetPack p, int n) => switch (p) {
+    PresetPack.gymBasics || PresetPack.bodyweight => exerciseCount(n),
+    PresetPack.cardioMachines => n == 1 ? '1 activity' : '$n activities',
+    PresetPack.routines => n == 1 ? '1 routine' : '$n routines',
+  };
+
+  /// A pack's description; the Settings picker (63) shortens Cardio
+  /// machines, as drawn.
+  static String presetPackAbout(PresetPack p, {required bool firstRun}) =>
+      switch (p) {
+        PresetPack.gymBasics =>
+          'Barbell, dumbbell, cable and machine exercises, sorted into '
+              'categories.',
+        PresetPack.bodyweight => 'Push-up, pull-up, dip, plank and more.',
+        PresetPack.cardioMachines =>
+          firstRun
+              ? 'Treadmill, rowing machine, stairmaster, exercise bike, '
+                    'elliptical, outdoor run.'
+              : 'Treadmill, rowing machine, stairmaster and more.',
+        PresetPack.routines => 'Push, Pull, Legs and Full body.',
+      };
+
+  /// A pack with items that exist: "24 exercises. 2 already exist." (63).
+  static String presetPackExisting(PresetPack p, int total, int existing) =>
+      '${presetPackSize(p, total)}. '
+      '${existing == 1 ? '1 already exists' : '$existing already exist'}.';
+
+  /// PRE-12 (proposed, not drawn): after Load.
+  static String presetsAdded(PresetPlan plan) {
+    final parts = [
+      if (plan.exercises.isNotEmpty) exerciseCount(plan.exercises.length),
+      if (plan.activities.isNotEmpty)
+        plan.activities.length == 1
+            ? '1 cardio activity'
+            : '${plan.activities.length} cardio activities',
+      if (plan.routines.isNotEmpty)
+        presetPackSize(PresetPack.routines, plan.routines.length),
+    ];
+    return parts.isEmpty
+        ? 'Nothing added: everything already exists.'
+        : 'Added ${parts.join(', ')}';
+  }
 
   // Placeholders (removed as each phase lands)
   static const placeholderTitle = 'Coming soon';

@@ -48,6 +48,11 @@ enum SampleProfile {
   /// "4 week streak"; the sheet shows best 9 weeks, "8 of 12" and this
   /// week open.
   streak,
+
+  /// Screens 63, 64 (sprint 4 appendix 3): Bench Press (Chest) and Back
+  /// Squat (Legs), categories Chest, Back, Biceps, Legs and Abs; nothing
+  /// else. Gym basics reads "22 new"; the preview 22, 6, 4, 2, 2.
+  presets,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -99,6 +104,17 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
 
   switch (profile) {
     case SampleProfile.empty:
+      return;
+    case SampleProfile.presets:
+      final clock = SettableClock(sampleNow);
+      final categories = DriftCategoryRepository(db, clock);
+      final ids = {
+        for (final n in ['Chest', 'Back', 'Biceps', 'Legs', 'Abs'])
+          n: (await categories.create(n)).id,
+      };
+      final exercises = DriftExerciseRepository(db, clock);
+      await exercises.create(name: 'Bench Press', categoryId: ids['Chest']);
+      await exercises.create(name: 'Back Squat', categoryId: ids['Legs']);
       return;
     case SampleProfile.logEmpty:
       await DriftExerciseRepository(

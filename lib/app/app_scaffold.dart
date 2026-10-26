@@ -51,6 +51,7 @@ class AppScaffold extends StatelessWidget {
     this.leading = AppBarLeading.menu,
     this.onLeadingPressed,
     this.leadingSemanticLabel,
+    this.leadingStyle = IconSquareStyle.filled,
     this.actions = const [],
     this.floatingActionButton,
     this.bottomBar,
@@ -72,6 +73,10 @@ class AppScaffold extends StatelessWidget {
 
   /// Overrides the default "Back" / "Close" label.
   final String? leadingSemanticLabel;
+
+  /// The leading button's look: filled, or plain in the first-run flow
+  /// (wireframes 60 to 62).
+  final IconSquareStyle leadingStyle;
   final List<Widget> actions;
   final Widget? floatingActionButton;
   final Widget? bottomBar;
@@ -132,6 +137,7 @@ class AppScaffold extends StatelessWidget {
               titleWidget: titleWidget,
               leading: leading,
               leadingSemanticLabel: leadingSemanticLabel,
+              leadingStyle: leadingStyle,
               actions: actions,
               detailTitle: detailTitle,
               onBack: back,
@@ -189,6 +195,7 @@ class _TopBar extends StatelessWidget {
     required this.titleWidget,
     required this.leading,
     required this.leadingSemanticLabel,
+    required this.leadingStyle,
     required this.actions,
     required this.detailTitle,
     required this.onBack,
@@ -198,6 +205,7 @@ class _TopBar extends StatelessWidget {
   final Widget? titleWidget;
   final AppBarLeading leading;
   final String? leadingSemanticLabel;
+  final IconSquareStyle leadingStyle;
   final List<Widget> actions;
   final bool detailTitle;
 
@@ -248,7 +256,7 @@ class _TopBar extends StatelessWidget {
               strokeWidth: stroke,
               semanticLabel: label,
               onPressed: onTap,
-              style: IconSquareStyle.filled,
+              style: leadingStyle,
             ),
             const SizedBox(width: AppSpace.xs),
             Expanded(

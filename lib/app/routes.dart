@@ -17,6 +17,12 @@ abstract final class Routes {
   static const settingsHidden = '/settings/hidden';
   static const settingsCategories = '/settings/categories';
   static const routines = '/routines';
+
+  /// Load presets (63), from Settings > Data or an empty page (PRE-11).
+  static const loadPresets = '/presets';
+
+  /// Choose presets in the first-run flow (62, PRE-10; the flow is U8).
+  static const firstRunPresets = '/first-run/presets';
   static const newRoutine = '/routines/new';
 
   /// The active run (34).

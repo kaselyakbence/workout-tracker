@@ -13,6 +13,7 @@ import '../../domain/exercise_filter.dart';
 import '../../domain/exercise_settings.dart';
 import '../../domain/models/models.dart';
 import '../../shared/widgets/app_button.dart';
+import '../../shared/widgets/app_checkbox.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/pill_chip.dart';
@@ -431,7 +432,7 @@ class _PickRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                if (multiple) _Checkbox(checked: selected) else _radio(t),
+                if (multiple) AppCheckbox(checked: selected) else _radio(t),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Padding(
@@ -476,34 +477,4 @@ class _PickRow extends StatelessWidget {
           )
         : null,
   );
-}
-
-/// Wireframes 55, 56: a 24 dp square (radius 7) with a 2 dp `lineDashed`
-/// outline; checked, an accent fill with a 14 dp tick in `onAccent`.
-class _Checkbox extends StatelessWidget {
-  const _Checkbox({required this.checked});
-
-  final bool checked;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Container(
-      width: AppSize.checkbox,
-      height: AppSize.checkbox,
-      decoration: BoxDecoration(
-        color: checked ? t.accent : null,
-        borderRadius: BorderRadius.circular(AppRadius.checkbox),
-        border: checked ? null : Border.all(color: t.lineDashed, width: 2),
-      ),
-      alignment: Alignment.center,
-      child: checked
-          ? AppIcon(
-              AppIcons.tick,
-              size: AppSize.checkboxTick,
-              color: t.onAccent,
-            )
-          : null,
-    );
-  }
 }

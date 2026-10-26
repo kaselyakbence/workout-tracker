@@ -28,7 +28,7 @@ extension StreakSheetCounts on StreakSheet {
 }
 
 /// Calendar weeks that follow the "Week starts on" setting (SET-5,
-/// STREAK-14: Monday, Sunday or Saturday).
+/// STREAK-14: Monday or Sunday, Q31).
 abstract final class Weeks {
   /// The first day of the week that contains [date].
   static LocalDate startOf(LocalDate date, WeekStart start) =>

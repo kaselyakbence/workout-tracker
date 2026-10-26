@@ -246,7 +246,7 @@ All settings persist and apply immediately.
 - **SET-2** Weight unit: lb or kg (UNIT-2'; since sprint 2 the **default** unit, which exercises can override, UNIT-10).
 - **SET-3** Rest timer default: 0:15 to 10:00 in 15 s steps; default 1:45.
 - **SET-4** Unfinished sets: keep for 1 to 14 days; default 3.
-- **SET-5** Week starts on: Mon or Sun; default Mon. *(Sprint 4: Monday, Sunday or Saturday, STREAK-14, STREAK-15; the first-run flow writes it, RUN-3.)*
+- **SET-5** Week starts on: Mon or Sun; default Mon. *(Sprint 4: the first-run flow writes it, RUN-3. Saturday was proposed by STREAK-14 and STREAK-15 and cut by the owner: Monday or Sunday, D84.)*
 - **SET-6** Import / Export: opens the modal (section 14).
 - **SET-7** Hidden items: lists hidden exercises and categories with a Restore button each. *(Sprint 3: hidden exercises only, CAT-5; hidden cardio activities are listed with them, marked "Cardio", CARDIO-13.)*
 - **SET-8'** *(sprint 2, replaces SET-8)* The drawer lists Home, Exercises, **Routines** (now active, between Exercises and Categories), Categories, Tools, and Settings at the bottom. The "LATER" section and the "Soon" tag are gone. *(Sprint 3: replaced by SET-8''.)*
@@ -435,8 +435,8 @@ The swipe convention applies to every page, including pages added later.
 - **STREAK-11. Sheet (screen 40).** Tapping the pill opens a compact bottom sheet (padding 10 / 20 / 22, top radius 24, handle 40 x 4). Top row: flame block (44 dp), the streak in mono 24 dp ("4 weeks"), the caption "Current streak · at least 1 workout a week", and "Best" with the best streak on the right.
 - **STREAK-12. Last 12 weeks.** Below a hairline: the label "LAST 12 WEEKS", a counter such as "8 of 12", then **12 dots** (22 dp circles, spread across the width), oldest on the left and this week on the right. A week with at least one finished workout is an accent-filled dot, a week without is gray `#2A2F36`. **This week is an outline dot** (2 dp accent border) until it has a finished workout, then it fills. Captions "12 weeks ago" and "This week".
 - **STREAK-13.** The dots are static and not tappable. The best streak may be older than the 12 weeks shown.
-- **STREAK-14. Definitions.** Weeks start on the day chosen in settings (Monday, Sunday or Saturday). The window is this week plus the 11 before it. The counter counts weeks with a finished workout in that window, including this week if it already has one. The streak does not break while this week is still open and last week had a workout (keep the sprint 3 grace rule).
-- **STREAK-15. CHECK:** whether Settings already has a week-start setting. If it only knows Monday and Sunday, add Saturday and expose "Week starts on" in Settings. See `DATA_MODEL_V4.md`.
+- **STREAK-14. Definitions.** Weeks start on the day chosen in settings (Monday, Sunday or Saturday; *Saturday cut by D84*). The window is this week plus the 11 before it. The counter counts weeks with a finished workout in that window, including this week if it already has one. The streak does not break while this week is still open and last week had a workout (keep the sprint 3 grace rule).
+- **STREAK-15. CHECK:** whether Settings already has a week-start setting. If it only knows Monday and Sunday, add Saturday and expose "Week starts on" in Settings. See `DATA_MODEL_V4.md`. *(D84: Saturday is not added; Settings keeps Mon | Sun.)*
 - **STREAK-16.** The streak card is removed from Statistics. The 5-second streak banner on Home is removed.
 
 ## 21. Statistics (sprint 3, N21, D54)
@@ -455,7 +455,7 @@ The swipe convention applies to every page, including pages added later.
 
 - **RUN-1.** Shown on the first launch of a fresh install (screens 59, 60, 61). Every step has a back button. Nothing in the flow is a hint (HINT-1).
 - **RUN-2. Welcome (59).** App name (placeholder "Workout Log"), one line, three facts including "Everything stays on this phone. No account, no cloud." Button "Get started". "Skip" top right goes to Home with the defaults.
-- **RUN-3. Units (60).** Three segmented choices: Weight kg or lb, Distance and speed km or mi, Week starts on Monday, Sunday or Saturday. Helper under the week choice: "Your streak counts whole weeks." Values are written to the same settings Settings uses. "Skip" goes to Home with the preselected values.
+- **RUN-3. Units (60).** Three segmented choices: Weight kg or lb, Distance and speed km or mi, Week starts on Monday, Sunday or Saturday (*Monday or Sunday only, D84*). Helper under the week choice: "Your streak counts whole weeks." Values are written to the same settings Settings uses. "Skip" goes to Home with the preselected values.
 - **RUN-4.** The choices are preselected from the phone's region. **PROPOSED:** lb and Sunday for regions that use them, otherwise kg, km and Monday.
 - **RUN-5. Start (61).** Two cards: "Load presets" (opens screen 62) and "Start empty" (goes to Home). Start empty is the same as skipping.
 - **RUN-6.** A three-segment progress bar shows the step. The flow ends on Home (screen 15 if nothing was loaded, otherwise screen 1).

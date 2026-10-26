@@ -4,6 +4,7 @@ import 'backup/backup_codec.dart';
 import 'backup/import_plan.dart';
 import 'cardio.dart';
 import 'models/models.dart';
+import 'presets.dart';
 import 'settings/app_settings.dart';
 import 'settings/theme_preference.dart';
 import 'statistics.dart';
@@ -417,4 +418,17 @@ abstract interface class RoutineCompletionRepository {
 
   /// [latestContaining], live (Home's routine line).
   Stream<RoutineCompletion?> watchLatestContaining(int millis);
+}
+
+/// The add-only preset loader (PRE-3 to PRE-8; PRE-13: not the backup
+/// import, whose rename rules differ).
+abstract interface class PresetRepository {
+  /// What exists now, by name, hidden items included; live.
+  Stream<PresetInventory> watchInventory();
+
+  /// Adds what [packs] add to the current data (`PresetRules.plan`) in one
+  /// transaction: categories, exercises and cardio activities, then the
+  /// routines pointing at the final exercise ids. Returns what was added.
+  /// A failure rolls back everything.
+  Future<PresetPlan> load(Set<PresetPack> packs);
 }

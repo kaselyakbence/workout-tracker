@@ -7,7 +7,8 @@ import 'app_icon.dart';
 
 /// The shared empty-state pattern (wireframes 16 to 23): a centred
 /// 96×96 icon box, title, muted text and an optional full-width primary
-/// button with a plus icon.
+/// button with a plus icon; sprint 4 adds an optional secondary button
+/// 12 below ("Load presets", wireframes 16, 32, 46).
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -17,6 +18,8 @@ class EmptyState extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.actionIcon = AppIcons.plus,
+    this.secondaryLabel,
+    this.onSecondary,
     this.bottomPadding = 80,
   });
 
@@ -28,6 +31,9 @@ class EmptyState extends StatelessWidget {
 
   /// The button's icon; `null` for a text-only button ("Log a set").
   final AppIconData? actionIcon;
+
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
 
   /// Space below the content (80 on full screens, 60 inside a tab).
   final double bottomPadding;
@@ -79,6 +85,15 @@ class EmptyState extends StatelessWidget {
                     label: actionLabel!,
                     onPressed: onAction,
                     icon: actionIcon,
+                    height: AppSize.emptyButtonHeight,
+                    expand: true,
+                  ),
+                ],
+                if (secondaryLabel != null) ...[
+                  const SizedBox(height: AppSpace.md),
+                  AppButton.secondary(
+                    label: secondaryLabel!,
+                    onPressed: onSecondary,
                     height: AppSize.emptyButtonHeight,
                     expand: true,
                   ),

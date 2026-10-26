@@ -41,6 +41,8 @@ class CardioScreen extends ConsumerWidget {
           message: Strings.cardioEmptyBody,
           actionLabel: Strings.addCardioActivity,
           onAction: () => showNewCardioSheet(context),
+          secondaryLabel: Strings.loadPresets,
+          onSecondary: () => context.push(Routes.loadPresets),
         ),
         AsyncData(:final value) => _CardioList(activities: value),
         AsyncError(:final error) => Center(child: Text('$error')),

@@ -90,16 +90,6 @@ void main() {
       expect(CalendarRules.weekdays(WeekStart.mon).first, 1);
     });
 
-    test('Saturday start (STREAK-14)', () {
-      final g = CalendarRules.grid((year: 2026, month: 10), WeekStart.sat);
-      // Thu 1 Oct: the week of Sat 26 Sep; Sat 31 Oct starts a last week
-      // that ends on Fri 6 Nov.
-      expect(g.first.date, LocalDate(2026, 9, 26));
-      expect(g.last.date, LocalDate(2026, 11, 6));
-      expect(g, hasLength(42));
-      expect(CalendarRules.weekdays(WeekStart.sat), [6, 7, 1, 2, 3, 4, 5]);
-    });
-
     test('every grid is whole weeks, starts on the week start, covers the '
         'month', () {
       for (final start in WeekStart.values) {
