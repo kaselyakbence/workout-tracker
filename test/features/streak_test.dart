@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/router.dart';
@@ -101,6 +102,30 @@ void main() {
         expect(target.right - text.right, 14 + 1);
       });
     }
+
+    testWidgets('a week missed while the app was away ends the streak on '
+        'resume', (tester) async {
+      final clock = FakeClock(DateTime(2026, 10, 12, 17));
+      final r = TestRepos.over(openTestDb(), clock);
+      await tester.runAsync(() => seedStreak(r));
+      await pumpApp(tester, db: r.db, clock: clock, location: Routes.home);
+      await settle(tester);
+      expect(find.text('4 week streak'), findsOneWidget);
+      // Back on Mon 26 Oct: the week of 12 Oct had no workout.
+      clock.advance(const Duration(days: 14));
+      for (final s in const [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      await settle(tester);
+      expect(find.textContaining('week streak'), findsNothing);
+    });
 
     testWidgets('not on sub-screens (A61)', (tester) async {
       await open(tester, Routes.toolsStatistics, seedStreak);

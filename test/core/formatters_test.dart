@@ -29,6 +29,22 @@ void main() {
     });
   });
 
+  group('converted set weights, one decimal (FIX-28a, D82)', () {
+    // Home, History, History (all), Edit session, the Unfinished sheet,
+    // the Exercises top set and the run all format sets through these.
+    test('8 kg shown in lb is 17.6 in every set format', () {
+      expect(en.set(8, 8, WeightUnit.lb), '8 reps × 17.6 lb');
+      expect(en.topSet(8, 8, WeightUnit.lb), '8 × 17.6 lb');
+      expect(en.setCompact(8, 8, WeightUnit.lb), '8 × 17.6');
+    });
+
+    test('88 lb shown in kg is 39.9; body weight keeps 2 decimals', () {
+      const kg = 88 * UnitConverter.kgPerLb;
+      expect(en.set(8, kg, WeightUnit.kg), '8 reps × 39.9 kg');
+      expect(en.bodyWeight(kg, WeightUnit.kg), '39.92');
+    });
+  });
+
   group('totals (UNIT-4)', () {
     test('whole number with thousands separators', () {
       // 9,304 lb control value from the old app.

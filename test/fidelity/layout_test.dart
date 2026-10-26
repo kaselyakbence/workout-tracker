@@ -463,8 +463,8 @@ void main() {
     expect(button.size, const Size(54, 54));
     expect(tester.getRect(_material(Strings.addSet)).right, closeTo(306, 0.5));
     expect(find.byKey(const ValueKey('dateTimeChangedDot')), findsNothing);
-    _at(tester, find.byType(SetRow).first, top: 410.9, height: 45);
-    _at(tester, find.byType(TextField), top: 557.9, height: 48);
+    _at(tester, find.byType(SetRow).first, top: 410.9, height: 44);
+    _at(tester, find.byType(TextField), top: 554.9, height: 48);
     _at(tester, _material(Strings.finishExercise), top: 770, height: 54);
     // The kg | lb switch (UNIT-13): 44 x 44 targets, the lb pill centred
     // where the markup has it (x 343, 23 below the card's top edge).

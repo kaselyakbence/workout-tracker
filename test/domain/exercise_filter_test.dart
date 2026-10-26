@@ -179,4 +179,15 @@ void main() {
       expect(PickerFilter.cardio, isNot(PickerFilter.all));
     });
   });
+
+  test('pickerCategories: each category once, sorted ignoring case', () {
+    final chips = pickerCategories([
+      summary('Squat', 'legs'),
+      summary('Bench Press', 'Chest'),
+      summary('Plank'),
+      summary('Incline Press', 'Chest'),
+      summary('Crunch', 'abs'),
+    ]);
+    expect([for (final c in chips) c.name], ['abs', 'Chest', 'legs']);
+  });
 }

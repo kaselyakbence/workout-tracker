@@ -114,10 +114,7 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
           in ref.watch(visibleCardioProvider) ?? const <ExerciseSummary>[])
         if (!widget.exclude.contains(s.exercise.id)) s,
     ];
-    final categories = <String, Category>{
-      for (final s in all)
-        if (s.category != null) s.category!.id: s.category!,
-    }.values.toList()..sort((a, b) => a.name.compareTo(b.name));
+    final categories = pickerCategories(all);
     final groups = pickerGroups(
       all,
       cardioAll,

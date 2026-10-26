@@ -96,7 +96,10 @@ class _StreakSheetBody extends ConsumerWidget {
             thisWeekOpen: sheet.thisWeekOpen,
           ),
           excludeSemantics: true,
-          child: _WeekDots(weeks: sheet.weeks),
+          child: _WeekDots(
+            weeks: sheet.weeks,
+            thisWeekOpen: sheet.thisWeekOpen,
+          ),
         ),
         const SizedBox(height: 6),
         ExcludeSemantics(
@@ -117,14 +120,16 @@ class _StreakSheetBody extends ConsumerWidget {
 /// STREAK-13): accent for a trained week, `line` for a missed one, and an
 /// accent ring for this week until it has a finished workout.
 class _WeekDots extends StatelessWidget {
-  const _WeekDots({required this.weeks});
+  const _WeekDots({required this.weeks, required this.thisWeekOpen});
 
   final List<bool> weeks;
+  final bool thisWeekOpen;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final open = weeks.length - 1;
+    // This week's dot, ringed while it is open (StreakSheet.thisWeekOpen).
+    final ring = thisWeekOpen ? weeks.length - 1 : -1;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -138,10 +143,10 @@ class _WeekDots extends StatelessWidget {
               // mode (D26).
               color: weeks[i]
                   ? t.accentText
-                  : i == open
+                  : i == ring
                   ? null
                   : t.line,
-              border: !weeks[i] && i == open
+              border: i == ring
                   ? Border.all(
                       color: t.accentText,
                       width: AppSize.streakDotRing,

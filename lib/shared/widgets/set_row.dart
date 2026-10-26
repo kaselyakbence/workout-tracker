@@ -7,9 +7,10 @@ import 'icon_square_button.dart';
 
 /// One set: a 26 dp round number badge and mono text (`8 reps × 88 lb`),
 /// optionally a pencil to edit it and an X to remove it (44 dp targets),
-/// with a hairline below (wireframes 1, 7, 8, 14, 57). While [editing],
-/// the row is outlined instead (FIX-33b): 1.5 dp `accentText`, radius 12,
-/// `surface` fill, 8 dp left padding and an `accentText` pencil.
+/// 44 dp high with a hairline over its bottom edge (wireframes 7, 57).
+/// While [editing], the row is outlined instead (FIX-33b): 1.5 dp
+/// `accentText`, radius 12, `surface` fill, 8 dp left padding and an
+/// `accentText` pencil.
 class SetRow extends StatelessWidget {
   const SetRow({
     super.key,
@@ -48,7 +49,10 @@ class SetRow extends StatelessWidget {
               border: Border.all(color: t.accentText, width: _editBorder),
               borderRadius: BorderRadius.circular(AppRadius.editingSet),
             )
-          : divider
+          : null,
+      // The hairline is painted over the row's bottom edge, not below it:
+      // the markup's inset shadow inside a 44 dp border-box row (57).
+      foregroundDecoration: !editing && divider
           ? BoxDecoration(
               border: Border(bottom: BorderSide(color: t.hairline)),
             )

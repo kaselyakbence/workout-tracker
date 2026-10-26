@@ -184,7 +184,8 @@ void main() {
         await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
         await _shot(tester, '48-exercises-chest-$th');
         await tester.tap(find.byTooltip(Strings.newExercise));
-        await tester.pumpAndSettle();
+        // FIX-25: the filter's category is preselected.
+        await _shot(tester, '58-newexercise-fromfilter-$th');
         await tester.tap(find.text(Strings.newChip));
         await _shot(tester, '50-newcategory-$th');
         // FIX-30d: the built-in Cardio chip's name is taken.

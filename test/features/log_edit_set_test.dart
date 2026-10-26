@@ -74,6 +74,17 @@ void main() {
     expect(_editedRow(tester), isNull);
   });
 
+  testWidgets('rows are 44 dp with the hairline inside; the edited row adds '
+      'its 1.5 dp outline (57)', (tester) async {
+    await openLog(tester, setUp: _benchDraft);
+    double height(int n) =>
+        tester.getSize(find.byType(SetRow).at(n - 1)).height;
+    expect([height(1), height(2), height(3)], [44, 44, 44]);
+    await _tapButton(tester, Strings.editSet(2));
+    // The markup's border-box row: the 44 dp buttons plus 2 x 1.5 dp.
+    expect([height(1), height(2), height(3)], [44, 47, 44]);
+  });
+
   testWidgets('the pencil loads the set: Save set N, Cancel instead of the '
       'date button, the row highlighted (FIX-33b, FIX-33c)', (tester) async {
     await openLog(tester, setUp: _benchDraft);

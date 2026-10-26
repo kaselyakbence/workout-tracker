@@ -12,14 +12,16 @@ import '../../shared/widgets/app_icon.dart';
 import 'streak_sheet.dart';
 
 /// The streak and the last 12 weeks, live (STREAK-10 to STREAK-14), or
-/// null while the finished entries load. "Today" is read when the entries
-/// or the week start change.
+/// null while the finished entries load. "Today" is read again when the
+/// entries or the week start change and when the app returns from the
+/// background ([resumeCountProvider]).
 final streakSheetProvider = Provider.autoDispose<StreakSheet?>((ref) {
   final instants = ref.watch(finishedInstantsProvider).value;
   if (instants == null) return null;
   final weekStart = ref.watch(
     currentSettingsProvider.select((s) => s.weekStart),
   );
+  ref.watch(resumeCountProvider);
   final today = ZonedInstant.fromDateTime(
     ref.watch(clockProvider).now(),
   ).localDate;

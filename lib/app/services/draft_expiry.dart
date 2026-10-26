@@ -23,8 +23,8 @@ Future<bool> discardExpiredRun(WidgetRef ref) => ref
     );
 
 /// Runs [purgeExpiredDrafts] and [discardExpiredRun] when the app starts
-/// and whenever it returns from the background (DRAFT-4, ROUT-10). No
-/// background job is needed.
+/// and whenever it returns from the background (DRAFT-4, ROUT-10), and
+/// bumps [resumeCountProvider] on each return. No background job is needed.
 class DraftExpiryWatcher extends ConsumerStatefulWidget {
   const DraftExpiryWatcher({super.key, required this.child});
 
@@ -56,7 +56,9 @@ class _DraftExpiryWatcherState extends ConsumerState<DraftExpiryWatcher>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _purge();
+    if (state != AppLifecycleState.resumed) return;
+    _purge();
+    ref.read(resumeCountProvider.notifier).bump();
   }
 
   @override

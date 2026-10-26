@@ -35,3 +35,16 @@ final numberFormatterProvider = Provider<NumberFormatter>(
 final dateFormatterProvider = Provider<DateFormatter>(
   (ref) => DateFormatter(ref.watch(appLocaleProvider)),
 );
+
+/// Counts the app's returns from the background (`DraftExpiryWatcher`).
+/// Providers that read "today" from [clockProvider] but otherwise rebuild
+/// only on data changes watch it, so a week that ended while the app was
+/// away is seen on resume (the streak pill, STREAK-10).
+final resumeCountProvider = NotifierProvider<ResumeCount, int>(ResumeCount.new);
+
+class ResumeCount extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}

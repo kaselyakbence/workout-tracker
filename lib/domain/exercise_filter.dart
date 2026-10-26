@@ -95,3 +95,12 @@ final class PickerFilter {
       ? const []
       : filterExercises(cardio, query: query),
 );
+
+/// The routine picker's category chips (screens 55, 56): the categories of
+/// [exercises], once each, alphabetically like the filter sheet (CAT-2).
+List<Category> pickerCategories(List<ExerciseSummary> exercises) =>
+    <String, Category>{
+        for (final s in exercises)
+          if (s.category != null) s.category!.id: s.category!,
+      }.values.toList()
+      ..sort((a, b) => NameRules.key(a.name).compareTo(NameRules.key(b.name)));
