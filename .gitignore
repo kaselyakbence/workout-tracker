@@ -57,3 +57,6 @@ app.*.map.json
 # Handoff archives (contents are unpacked into docs/)
 docs/**/*.zip
 *.p12
+
+# Claude Code personal settings
+.claude/settings.local.json
