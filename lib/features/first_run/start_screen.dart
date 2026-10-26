@@ -100,7 +100,7 @@ class _ChoiceCard extends StatelessWidget {
                 borderRadius: radius,
                 border: Border.all(
                   color: highlighted ? t.accentText : t.line,
-                  width: highlighted ? 1.5 : AppSize.border,
+                  width: highlighted ? AppSize.accentOutline : AppSize.border,
                 ),
               ),
               child: Row(

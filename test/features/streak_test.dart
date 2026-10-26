@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/app/theme/app_theme.dart';
+import 'package:workoutlog/app/theme/app_tokens.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/domain/models/models.dart';
@@ -55,6 +57,33 @@ Future<TestRepos> open(
 }
 
 final pill = find.bySemanticsLabel(Strings.streakPillSemantics(4));
+
+/// The sheet's 12 week dots, oldest first, as `filled`, `missed` or `ring`
+/// (STREAK-12, STREAK-13).
+List<String> dots(WidgetTester tester) {
+  final circles = find.byWidgetPredicate(
+    (w) =>
+        w is Container &&
+        w.decoration is BoxDecoration &&
+        (w.decoration! as BoxDecoration).shape == BoxShape.circle &&
+        w.constraints ==
+            BoxConstraints.tight(const Size.square(AppSize.streakDot)),
+  );
+  final t = tester.element(circles.first).tokens;
+  return [
+    for (final c in tester.widgetList<Container>(circles))
+      switch (c.decoration! as BoxDecoration) {
+        BoxDecoration(color: final c?, border: null) when c == t.accentText =>
+          'filled',
+        BoxDecoration(color: final c?, border: null) when c == t.line =>
+          'missed',
+        BoxDecoration(color: null, border: Border(top: final b))
+            when b.color == t.accentText =>
+          'ring',
+        _ => 'other',
+      },
+  ];
+}
 
 void main() {
   group('pill (STREAK-10)', () {
@@ -189,6 +218,11 @@ void main() {
       await tester.tap(pill);
       await settle(tester);
       expect(find.text('8 of 12'), findsOneWidget);
+      var drawn = dots(tester);
+      expect(drawn, hasLength(12));
+      expect(drawn.last, 'ring');
+      expect(drawn.where((d) => d == 'filled'), hasLength(8));
+      expect(drawn.where((d) => d == 'missed'), hasLength(3));
       await db(
         tester,
         () => finished(r, squat, at(2026, 10, 12, 9), [s(5, 100)]),
@@ -196,6 +230,10 @@ void main() {
       await settle(tester);
       expect(find.text('9 of 12'), findsOneWidget);
       expect(find.text('5 weeks'), findsOneWidget);
+      drawn = dots(tester);
+      expect(drawn.last, 'filled');
+      expect(drawn.where((d) => d == 'filled'), hasLength(9));
+      expect(drawn, isNot(contains('ring')));
       expect(
         find.bySemanticsLabel(
           'Trained in 9 of the last 12 weeks, and the last 5 in a row.',

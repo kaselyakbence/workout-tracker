@@ -7,6 +7,7 @@ import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/hints.dart';
 
+import '../domain/backup_v3_test.dart' show fixtureV3;
 import '../helpers/fake_backup_files.dart';
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -193,9 +194,7 @@ void main() {
       expect(find.text(Strings.backupHintTitle), findsNothing);
     });
 
-    testWidgets('a cancelled export or an import does not count', (
-      tester,
-    ) async {
+    testWidgets('a cancelled export does not count', (tester) async {
       final env = await _open(
         tester,
         (_) => Routes.tools,
@@ -206,6 +205,23 @@ void main() {
       await tester.tap(find.text(Strings.exportBackup));
       await settle(tester);
       expect((await _tutorial(tester, env.r)).lastExportAt, isNull);
+    });
+
+    testWidgets('an import does not count (BKP-5)', (tester) async {
+      final env = await _open(
+        tester,
+        (_) => Routes.tools,
+        files: FakeBackupFiles(toPick: fixtureV3()),
+      );
+      await tester.tap(find.text(Strings.neverExported));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.chooseFile));
+      await settle(tester);
+      await tester.tap(find.text(Strings.import));
+      await settle(tester);
+      expect(find.textContaining('Imported'), findsOneWidget);
+      expect((await _tutorial(tester, env.r)).lastExportAt, isNull);
+      expect(find.text(Strings.neverExported), findsOneWidget);
     });
 
     testWidgets('repeat version with the real age (BKP-3)', (tester) async {
@@ -240,6 +256,25 @@ void main() {
       // en_GB writes "Sept" (intl), see CLAUDE.md.
       expect(find.text('21 Sept 2026 · 3 weeks ago'), findsOneWidget);
     });
+
+    for (final (exported, age) in [
+      (DateTime(2026, 10, 12, 9), 'today'),
+      (DateTime(2026, 10, 11, 16), '1 day ago'),
+      (DateTime(2026, 10, 9, 17), '3 days ago'),
+    ]) {
+      testWidgets('exported ${exported.day} Oct: "$age" on Tools and in the '
+          'dialog', (tester) async {
+        await _open(
+          tester,
+          (_) => Routes.tools,
+          seed: (r) =>
+              r.install.setLastExportAt(exported.millisecondsSinceEpoch),
+        );
+        await tester.tap(find.text('Last exported $age'));
+        await tester.pumpAndSettle();
+        expect(find.text('${exported.day} Oct 2026 · $age'), findsOneWidget);
+      });
+    }
   });
 
   group('Log hints (H1, H2)', () {

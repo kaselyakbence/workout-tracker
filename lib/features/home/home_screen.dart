@@ -116,12 +116,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             backup: backup,
           )
         : const <HomeHint>[];
+    // Read now: onShown runs after this frame, when Home may be disposed.
+    final install = ref.read(installStateRepositoryProvider);
     final hint = visitHint(
       due,
       onShown: (h) {
-        if (h is HomeSeenHint) {
-          ref.read(installStateRepositoryProvider).markHintSeen(h.hint);
-        }
+        if (h is HomeSeenHint) install.markHintSeen(h.hint);
       },
     );
     return hint == null

@@ -19,18 +19,22 @@ class ToolsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lastExport = ref.watch(lastExportProvider);
-    String subtitle(int i) => i == Strings.tools.length - 1
-        // Blank (one line high) for the frame the state takes to load.
-        ? (lastExport.hasValue
-              ? Strings.lastExportedTile(lastExport.value?.age)
-              : '')
-        : Strings.tools[i].subtitle;
+    // Import / Export's subtitle is the export age (BKP-6); blank (one line
+    // high) for the frame the state takes to load.
+    final exportAge = lastExport.hasValue
+        ? Strings.lastExportedTile(lastExport.value?.age)
+        : '';
     final tiles = [
-      (AppIcons.calendar, 2.2, () => context.push(Routes.toolsCalendar)),
-      (AppIcons.scale, 2.2, () => context.push(Routes.toolsWeight)),
-      (AppIcons.statistics, 2.4, () => context.push(Routes.toolsStatistics)),
-      (AppIcons.history, 2.2, () => context.push(Routes.toolsHistory)),
-      (AppIcons.importExport, 2.2, () => showImportExport(context)),
+      (AppIcons.calendar, 2.2, () => context.push(Routes.toolsCalendar), null),
+      (AppIcons.scale, 2.2, () => context.push(Routes.toolsWeight), null),
+      (
+        AppIcons.statistics,
+        2.4,
+        () => context.push(Routes.toolsStatistics),
+        null,
+      ),
+      (AppIcons.history, 2.2, () => context.push(Routes.toolsHistory), null),
+      (AppIcons.importExport, 2.2, () => showImportExport(context), exportAge),
     ];
     final rows = (tiles.length / 2).ceil();
     // The body of the main pager's Tools page (no +, NAV-24).
@@ -56,7 +60,9 @@ class ToolsScreen extends ConsumerWidget {
                         ? _ToolTile(
                             icon: tiles[row * 2 + col].$1,
                             title: Strings.tools[row * 2 + col].title,
-                            subtitle: subtitle(row * 2 + col),
+                            subtitle:
+                                tiles[row * 2 + col].$4 ??
+                                Strings.tools[row * 2 + col].subtitle,
                             strokeWidth: tiles[row * 2 + col].$2,
                             onTap: tiles[row * 2 + col].$3,
                           )

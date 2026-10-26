@@ -900,7 +900,7 @@ void main() {
       await _shot(tester, '39e-statistics-empty-$th');
       await tester.tap(find.bySemanticsLabel(Strings.backToTools));
       await settle(tester);
-      await _shot(tester, '06-tools-$th');
+      await _shot(tester, '06c-tools-empty-$th');
     });
 
     testWidgets(

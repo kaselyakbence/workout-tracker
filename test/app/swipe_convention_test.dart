@@ -284,6 +284,23 @@ void main() {
       expect(tester.widget<PageView>(find.byType(PageView)).physics, isNull);
     });
 
+    for (final page in [
+      Routes.home,
+      Routes.exercises,
+      Routes.cardio,
+      Routes.routines,
+      Routes.tools,
+    ]) {
+      testWidgets('$page: hard right opens the menu and stays on the page', (
+        tester,
+      ) async {
+        final c = await pumpApp(tester, location: page);
+        await hardRight(tester);
+        expect(find.byType(AppDrawer), findsOneWidget);
+        expect(location(c), page);
+      });
+    }
+
     testWidgets('system back on a main page returns to Home', (tester) async {
       final c = await pumpApp(tester);
       c.read(routerProvider).go(Routes.tools);
