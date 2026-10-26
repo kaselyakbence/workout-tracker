@@ -8,10 +8,12 @@ import '../data/repositories/drift_cardio_field_repository.dart';
 import '../data/repositories/drift_category_repository.dart';
 import '../data/repositories/drift_entry_repository.dart';
 import '../data/repositories/drift_exercise_repository.dart';
+import '../data/repositories/drift_install_state_repository.dart';
 import '../data/repositories/drift_routine_completion_repository.dart';
 import '../data/repositories/drift_routine_repository.dart';
 import '../data/repositories/drift_run_repository.dart';
 import '../data/repositories/drift_settings_repository.dart';
+import '../domain/first_run.dart';
 import '../domain/models/models.dart';
 import '../domain/settings/app_settings.dart';
 import '../domain/settings/theme_preference.dart';
@@ -53,6 +55,10 @@ enum SampleProfile {
   /// Squat (Legs), categories Chest, Back, Biceps, Legs and Abs; nothing
   /// else. Gym basics reads "22 new"; the preview 22, 6, 4, 2, 2.
   presets,
+
+  /// Screens 59 to 62 (sprint 4 appendix 2): a fresh install, empty, kg,
+  /// km and Monday, with `firstRunDone = false`.
+  firstRun,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -104,6 +110,13 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
 
   switch (profile) {
     case SampleProfile.empty:
+      return;
+    case SampleProfile.firstRun:
+      await DriftInstallStateRepository(db).prepare(
+        freshDatabase: true,
+        nowMillis: sampleNow.millisecondsSinceEpoch,
+        region: RegionDefaults.of(null),
+      );
       return;
     case SampleProfile.presets:
       final clock = SettableClock(sampleNow);

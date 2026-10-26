@@ -1,0 +1,242 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/core/units.dart';
+import 'package:workoutlog/data/database/app_database.dart';
+import 'package:workoutlog/data/repositories/drift_install_state_repository.dart';
+import 'package:workoutlog/domain/first_run.dart';
+import 'package:workoutlog/domain/settings/app_settings.dart';
+
+import '../helpers/fake_clock.dart';
+import '../helpers/pump_app.dart';
+import '../helpers/test_db.dart';
+
+/// The first-run profile (SAMPLE_DATA appendix, section 2): a fresh
+/// install as `bootstrap` leaves it (`firstRunDone = false`, kg, km,
+/// Monday), opened on [location] (Welcome by default).
+Future<TestRepos> openFlow(
+  WidgetTester tester, {
+  String location = Routes.firstRun,
+  Future<void> Function(TestRepos r)? seed,
+}) async {
+  final clock = FakeClock(DateTime(2026, 10, 12, 17));
+  final r = TestRepos.over(openTestDb(), clock);
+  await tester.runAsync(() async {
+    await r.install.prepare(
+      freshDatabase: true,
+      nowMillis: 0,
+      region: RegionDefaults.of(null),
+    );
+    await seed?.call(r);
+  });
+  await pumpApp(tester, db: r.db, clock: clock, location: location);
+  await settle(tester);
+  return r;
+}
+
+Future<Map<String, String>> keys(WidgetTester tester, TestRepos r) => db(
+  tester,
+  () async => {
+    for (final row in await r.db.select(r.db.settings).get())
+      row.key: row.value,
+  },
+);
+
+Future<void> tapText(WidgetTester tester, String text) async {
+  await tester.tap(find.text(text));
+  await settle(tester);
+}
+
+Future<void> back(WidgetTester tester) async {
+  await tester.tap(find.bySemanticsLabel(Strings.a11yBack));
+  await settle(tester);
+}
+
+void main() {
+  testWidgets('Welcome (59): copy, step 1 of 3, no back button; Skip ends '
+      'the flow on Home (RUN-2, RUN-6, RUN-7)', (tester) async {
+    final r = await openFlow(tester);
+    expect(find.text(Strings.appName), findsOneWidget);
+    expect(find.text(Strings.welcomeLead), findsOneWidget);
+    for (final fact in Strings.welcomeFacts) {
+      expect(find.text(fact), findsOneWidget);
+    }
+    expect(find.bySemanticsLabel(Strings.a11yStepOf(1, 3)), findsOneWidget);
+    expect(find.bySemanticsLabel(Strings.a11yBack), findsNothing);
+    expect(find.text(Strings.getStarted), findsOneWidget);
+
+    await tapText(tester, Strings.skip);
+    expect(find.text(Strings.homeEmptyTitle), findsOneWidget);
+    expect((await keys(tester, r))['firstRunDone'], 'true');
+    // Defaults kept: nothing was chosen.
+    final s = await db(tester, r.settings.load);
+    expect(
+      (s.weightUnit, s.distanceUnit, s.weekStart),
+      (WeightUnit.kg, DistanceUnit.km, WeekStart.mon),
+    );
+  });
+
+  testWidgets('Get started, Units (60): choices write the settings Settings '
+      'shows; Continue, Start (61), Start empty ends on Home (RUN-3, '
+      'RUN-5)', (tester) async {
+    final r = await openFlow(tester);
+    await tapText(tester, Strings.getStarted);
+    expect(find.text(Strings.unitsTitle), findsOneWidget);
+    expect(find.bySemanticsLabel(Strings.a11yStepOf(2, 3)), findsOneWidget);
+    expect(find.text(Strings.unitsWeekStartNote), findsOneWidget);
+    // Monday and Sunday only (D84).
+    expect(find.text('Saturday'), findsNothing);
+    expect(
+      tester.getSemantics(find.text('kg')),
+      isSemantics(isSelected: true, isButton: true),
+    );
+
+    await tapText(tester, 'lb');
+    await tapText(tester, 'mi');
+    await tapText(tester, Strings.sunday);
+    expect(
+      tester.getSemantics(find.text('lb')),
+      isSemantics(isSelected: true, isButton: true),
+    );
+    final s = await db(tester, r.settings.load);
+    expect(
+      (s.weightUnit, s.distanceUnit, s.weekStart),
+      (WeightUnit.lb, DistanceUnit.mi, WeekStart.sun),
+    );
+
+    await tapText(tester, Strings.continueLabel);
+    expect(find.text(Strings.startTitle), findsOneWidget);
+    expect(find.bySemanticsLabel(Strings.a11yStepOf(3, 3)), findsOneWidget);
+    expect(find.text(Strings.skip), findsNothing);
+    await tapText(tester, Strings.startEmpty);
+    expect(find.text(Strings.homeEmptyTitle), findsOneWidget);
+    expect((await keys(tester, r))['firstRunDone'], 'true');
+
+    // Settings shows the choices.
+    await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
+    await settle(tester);
+    await tapText(tester, Strings.navSettings);
+    for (final label in [Strings.unitPounds, Strings.unitMi, Strings.weekSun]) {
+      expect(
+        tester.getSemantics(find.text(label)),
+        isSemantics(isSelected: true, isButton: true),
+        reason: label,
+      );
+    }
+  });
+
+  testWidgets('every step after Welcome goes back one step (RUN-1)', (
+    tester,
+  ) async {
+    await openFlow(tester);
+    await tapText(tester, Strings.getStarted);
+    await tapText(tester, Strings.continueLabel);
+    await tapText(tester, Strings.loadPresets);
+    expect(find.text(Strings.presetsFirstRunTitle), findsOneWidget);
+    await back(tester);
+    expect(find.text(Strings.startTitle), findsOneWidget);
+    await back(tester);
+    expect(find.text(Strings.unitsTitle), findsOneWidget);
+    await back(tester);
+    expect(find.text(Strings.getStarted), findsOneWidget);
+  });
+
+  testWidgets('Units: Skip keeps the preselected values and ends the flow '
+      '(RUN-3)', (tester) async {
+    final r = await openFlow(tester);
+    await tapText(tester, Strings.getStarted);
+    await tapText(tester, Strings.sunday);
+    await tapText(tester, Strings.skip);
+    expect(find.text(Strings.homeEmptyTitle), findsOneWidget);
+    expect((await keys(tester, r))['firstRunDone'], 'true');
+    expect((await db(tester, r.settings.load)).weekStart, WeekStart.sun);
+  });
+
+  testWidgets('Load presets: Choose presets (62) adds the items and ends on '
+      'Home with data (RUN-5, RUN-6, PRE-10)', (tester) async {
+    useTallView(tester);
+    final r = await openFlow(tester);
+    await tapText(tester, Strings.getStarted);
+    await tapText(tester, Strings.continueLabel);
+    await tapText(tester, Strings.loadPresets);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Add 34 items'));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await settle(tester);
+    // Home without workouts but with exercises: "Log an exercise" (the
+    // presets add no workouts, so screen 1 has nothing to list yet).
+    expect(find.text(Strings.logAnExercise), findsOneWidget);
+    expect(find.text(Strings.addFirstExercise), findsNothing);
+    expect((await keys(tester, r))['firstRunDone'], 'true');
+    final exercises = await db(
+      tester,
+      () async => (await r.db.select(r.db.exercises).get()).length,
+    );
+    expect(exercises, greaterThan(0));
+  });
+
+  testWidgets('Settings > Help > Replay tutorial: resets the hints, reopens '
+      'the flow, deletes nothing; Back returns to Settings (RUN-8)', (
+    tester,
+  ) async {
+    useTallView(tester);
+    final r = await openFlow(
+      tester,
+      location: Routes.settings,
+      seed: (r) async {
+        await r.install.setFirstRunDone();
+        final c = await r.categories.create('Legs');
+        await r.exercises.create(name: 'Squat', categoryId: c.id);
+        Future<void> put(String k, String v) => r.db
+            .into(r.db.settings)
+            .insertOnConflictUpdate(SettingsCompanion.insert(key: k, value: v));
+        await put(DriftInstallStateRepository.hintsSeenKey, 'H1');
+        await put(DriftInstallStateRepository.backupHintSnoozedUntilKey, '1');
+        await put('lastExportAt', '5');
+      },
+    );
+    expect(find.text(Strings.replayTutorialNote), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text(Strings.replayTutorial)).dy,
+      greaterThan(tester.getTopLeft(find.text(Strings.loadPresets)).dy),
+    );
+
+    await tester.runAsync(() async {
+      await tester.tap(find.text(Strings.replayTutorial));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await settle(tester);
+    expect(find.text(Strings.getStarted), findsOneWidget);
+    final k = await keys(tester, r);
+    expect(k.containsKey(DriftInstallStateRepository.hintsSeenKey), isFalse);
+    expect(
+      k.containsKey(DriftInstallStateRepository.backupHintSnoozedUntilKey),
+      isFalse,
+    );
+    expect(k['lastExportAt'], '5');
+    expect(
+      await db(
+        tester,
+        () async => (await r.db.select(r.db.exercises).get()).length,
+      ),
+      1,
+    );
+
+    // Units start from the current settings on a replay.
+    await tapText(tester, Strings.getStarted);
+    expect(
+      tester.getSemantics(find.text('kg')),
+      isSemantics(isSelected: true, isButton: true),
+    );
+    await back(tester);
+    // System Back on Welcome returns to Settings.
+    final navigator = tester.state<NavigatorState>(
+      find.byType(Navigator).first,
+    );
+    await navigator.maybePop();
+    await settle(tester);
+    expect(find.text(Strings.replayTutorial), findsOneWidget);
+  });
+}

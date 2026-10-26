@@ -6,6 +6,7 @@
 // Empty app → create an exercise → add sets → finish → visible on Home,
 // History (all) and Calendar. Also: "killing" the app mid-exercise (closing
 // the database and starting again on the same file) loses nothing.
+// Sprint 4 (U8): the fresh install starts with the first-run flow.
 // Sprint 2 (S9): a routine path: build, run, Finish into the next exercise,
 // a killed app keeps the run, skip, Finish workout and update the routine.
 import 'dart:io';
@@ -55,6 +56,15 @@ void main() {
       'a killed app keeps its sets', (tester) async {
     await tester.pumpWidget(await bootstrap(open));
     await tester.pumpAndSettle();
+
+    // First-run flow (sprint 4, RUN-1 to RUN-7): Welcome, Units (chosen
+    // explicitly, so the device's region doesn't matter), Start empty.
+    await tapText(tester, Strings.getStarted);
+    await tapText(tester, 'kg');
+    await tapText(tester, 'km');
+    await tapText(tester, Strings.monday);
+    await tapText(tester, Strings.continueLabel);
+    await tapText(tester, Strings.startEmpty);
 
     // First run.
     expect(find.text(Strings.homeEmptyTitle), findsOneWidget);

@@ -3,6 +3,7 @@ import '../core/units.dart';
 import 'backup/backup_codec.dart';
 import 'backup/import_plan.dart';
 import 'cardio.dart';
+import 'first_run.dart';
 import 'models/models.dart';
 import 'presets.dart';
 import 'settings/app_settings.dart';
@@ -304,6 +305,26 @@ abstract interface class SettingsRepository {
 
   /// CARDIO-14.
   Future<void> setDistanceUnit(DistanceUnit value);
+}
+
+/// Per-install state (DATA_MODEL "Sprint 4"): keys in the settings table
+/// outside `AppSettings`, so never exported.
+abstract interface class InstallStateRepository {
+  /// Reads the keys and writes the missing ones ([InstallRules.resolve]).
+  /// On the first launch of a fresh install it also writes [region]'s
+  /// units and week start (RUN-4). One transaction.
+  Future<InstallState> prepare({
+    required bool freshDatabase,
+    required int nowMillis,
+    required RegionDefaults region,
+  });
+
+  /// RUN-7: the flow ended or was skipped.
+  Future<void> setFirstRunDone();
+
+  /// RUN-8: every hint is unseen again and the backup reminder's snooze
+  /// ends. Never touches data, settings or `lastExportAt`.
+  Future<void> resetTutorial();
 }
 
 /// Backup export and import (IO-2..7, EXPORT_FORMAT).

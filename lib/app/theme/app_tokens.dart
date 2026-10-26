@@ -201,6 +201,12 @@ abstract final class AppRadius {
 
   /// The "Needed by Routines" tag (62, 63).
   static const double presetTag = 10;
+
+  /// First run: Welcome's logo square (59), a Start card and its icon
+  /// square (61).
+  static const double welcomeLogo = 30;
+  static const double choiceCard = 20;
+  static const double choiceIcon = 16;
   static const double segment = 10;
   static const double iconButton = 12;
   static const double input = 14;
@@ -263,6 +269,14 @@ abstract final class AppSize {
   static const double cancelEditWidth = 104;
   static const double compactButtonHeight = 52;
   static const double emptyButtonHeight = 56;
+
+  /// First run: Welcome's logo square, its icon and fact dots (59), the
+  /// Units segments (60) and a Start card's icon square (61).
+  static const double welcomeLogo = 96;
+  static const double welcomeLogoIcon = 52;
+  static const double welcomeDot = 10;
+  static const double flowSegment = 48;
+  static const double choiceIcon = 52;
   static const double inputHeight = 52;
   static const double searchHeight = 48;
   static const double rowMinHeight = 72;

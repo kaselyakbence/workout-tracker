@@ -681,6 +681,10 @@ abstract final class Strings {
     WeightUnit.kg => 'kg',
     WeightUnit.lb => 'lb',
   };
+  static String distanceLabel(DistanceUnit unit) => switch (unit) {
+    DistanceUnit.km => 'km',
+    DistanceUnit.mi => 'mi',
+  };
   static String lengthLabel(LengthUnit unit) => switch (unit) {
     LengthUnit.cm => 'cm',
     LengthUnit.inch => 'in',
@@ -826,6 +830,40 @@ abstract final class Strings {
     CardioUnit.bpm => 'bpm',
     CardioUnit.kcal => 'kcal',
   };
+
+  // First-run flow (sprint 4: 59 to 61, RUN-1 to RUN-8). The Welcome
+  // title is [appName] (D19), not the board's placeholder.
+  static const skip = 'Skip';
+  static const welcomeLead = 'A simple log for your sets, cardio and routines.';
+  static const welcomeFacts = [
+    'Log sets by weight and reps, and cardio by duration',
+    'Build routines and keep a weekly streak',
+    'Everything stays on this phone. No account, no cloud.',
+  ];
+  static const getStarted = 'Get started';
+  static const unitsTitle = 'Set your units';
+  static const unitsIntro = 'You can change these later in Settings.';
+  static const unitsWeight = 'Weight';
+  static const unitsWeightNote =
+      'Each exercise can still switch between kg and lb on its own.';
+  static const unitsDistance = 'Distance and speed';
+  static const unitsWeekStart = 'Week starts on';
+  static const unitsWeekStartNote = 'Your streak counts whole weeks.';
+  static const monday = 'Monday';
+  static const sunday = 'Sunday';
+  static const continueLabel = 'Continue';
+  static const startTitle = 'How do you want to start?';
+  static const startIntro = 'Either way, you can change everything later.';
+  static const startPresetsBody =
+      'Ready-made exercises, cardio activities and routines. You pick what '
+      'to add.';
+  static const startEmpty = 'Start empty';
+  static const startEmptyBody =
+      'Create everything yourself. Presets stay available in Settings.';
+  static const settingsHelp = 'Help';
+  static const replayTutorial = 'Replay tutorial';
+  static const replayTutorialNote =
+      'Shows the setup and hints again. Kept for testing.';
 
   // Presets (sprint 4: 62, 63, 64, PRE-1 to PRE-12)
   static const loadPresets = 'Load presets';

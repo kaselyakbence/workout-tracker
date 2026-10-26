@@ -215,6 +215,20 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          // Sprint 4 (wireframe 13, RUN-8): kept for testing, may go later.
+          const SectionLabel(Strings.settingsHelp),
+          AppCard(
+            radius: AppRadius.settingsCard,
+            padding: EdgeInsets.zero,
+            child: _LinkRow(
+              label: Strings.replayTutorial,
+              hint: Strings.replayTutorialNote,
+              onTap: () async {
+                await ref.read(installStateRepositoryProvider).resetTutorial();
+                if (context.mounted) await context.push(Routes.firstRun);
+              },
+            ),
+          ),
         ],
       ),
     );
@@ -315,11 +329,13 @@ class _SettingRow extends StatelessWidget {
   }
 }
 
-/// A 60-high tappable row with a chevron (DATA card).
+/// A 60-high tappable row with a chevron (DATA and HELP cards), with an
+/// optional 13 dp `muted` note 2 below the label (Replay tutorial).
 class _LinkRow extends StatelessWidget {
-  const _LinkRow({required this.label, required this.onTap});
+  const _LinkRow({required this.label, required this.onTap, this.hint});
 
   final String label;
+  final String? hint;
   final VoidCallback onTap;
 
   @override
@@ -334,7 +350,18 @@ class _LinkRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
             child: Row(
               children: [
-                Expanded(child: Text(label, style: context.text.rowTitle)),
+                Expanded(
+                  child: hint == null
+                      ? Text(label, style: context.text.rowTitle)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(label, style: context.text.rowTitle),
+                            const SizedBox(height: 2),
+                            Text(hint!, style: context.text.secondary),
+                          ],
+                        ),
+                ),
                 AppIcon(
                   AppIcons.chevronRight,
                   size: 20,

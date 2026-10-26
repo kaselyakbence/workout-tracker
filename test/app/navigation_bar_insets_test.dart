@@ -385,6 +385,24 @@ void main() {
             null,
             RunSeed.benchDone,
           ),
+          (
+            'First run: Welcome',
+            (_) => Routes.firstRun,
+            'Get started',
+            RunSeed.benchDone,
+          ),
+          (
+            'First run: Units',
+            (_) => Routes.firstRunUnits,
+            'Continue',
+            RunSeed.benchDone,
+          ),
+          (
+            'First run: Start',
+            (_) => Routes.firstRunStart,
+            null,
+            RunSeed.benchDone,
+          ),
         ]) {
       testWidgets('$name: the bottom bar sits above the bar ($nav)', (
         tester,

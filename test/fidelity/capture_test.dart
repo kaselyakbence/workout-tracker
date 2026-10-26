@@ -233,6 +233,9 @@ void main() {
       await tester.tap(find.bySemanticsLabel(Strings.settingsAutoStart));
       await tester.pumpAndSettle();
       await _shot(tester, '13c-settings-autostart-off-$th');
+      // The Help card (RUN-8) at the end of the list.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -800));
+      await _shot(tester, '13d-settings-help-$th');
     });
 
     testWidgets('load presets ($th)', skip: skip != null, (tester) async {
@@ -255,10 +258,30 @@ void main() {
       await _shot(tester, '63b-load-presets-unticked-$th');
     });
 
+    testWidgets('first run ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.firstRun,
+        theme,
+        (_) async => Routes.firstRun,
+      );
+      await _shot(tester, '59-welcome-$th');
+      await tester.tap(find.text(Strings.getStarted));
+      await tester.pumpAndSettle();
+      await _shot(tester, '60-units-$th');
+      await tester.tap(find.text('lb'));
+      await tester.tap(find.text(Strings.sunday));
+      await tester.pumpAndSettle();
+      await _shot(tester, '60b-units-lb-sunday-$th');
+      await tester.tap(find.text(Strings.continueLabel));
+      await tester.pumpAndSettle();
+      await _shot(tester, '61-start-$th');
+    });
+
     testWidgets('choose presets ($th)', skip: skip != null, (tester) async {
       await _open(
         tester,
-        SampleProfile.empty,
+        SampleProfile.firstRun,
         theme,
         (_) async => Routes.firstRunPresets,
       );

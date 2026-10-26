@@ -38,6 +38,7 @@ class SegmentedTabs<T> extends StatelessWidget {
     this.segmentWidth,
     this.segmentHeight = 44,
     this.mono = false,
+    this.labelStyle,
   });
 
   final List<Segment<T>> segments;
@@ -50,6 +51,10 @@ class SegmentedTabs<T> extends StatelessWidget {
   /// Labels in mono 14 (numbers: the Custom field sheet's step, wireframe
   /// 44).
   final bool mono;
+
+  /// The unselected label's style (the first-run Units step: 15/600);
+  /// the selected one is bold. Defaults to 14/500 (or mono).
+  final TextStyle? labelStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +76,7 @@ class SegmentedTabs<T> extends StatelessWidget {
         width: segmentWidth,
         height: segmentHeight,
         extraHit: extraHit,
-        mono: mono,
+        style: labelStyle ?? (mono ? context.text.mono : context.text.chip),
         radius: track == SegmentedTrack.tabs
             ? AppRadius.iconButton
             : AppRadius.segment,
@@ -116,7 +121,7 @@ class _SegmentButton extends StatelessWidget {
     required this.height,
     required this.radius,
     this.extraHit = 0,
-    this.mono = false,
+    required this.style,
   });
 
   final String label;
@@ -128,7 +133,7 @@ class _SegmentButton extends StatelessWidget {
 
   /// Invisible tap area above and below the visible segment.
   final double extraHit;
-  final bool mono;
+  final TextStyle style;
 
   @override
   Widget build(BuildContext context) {
@@ -168,13 +173,12 @@ class _SegmentButton extends StatelessWidget {
                         label,
                         textAlign: TextAlign.center,
                         maxLines: 2,
-                        style: (mono ? context.text.mono : context.text.chip)
-                            .copyWith(
-                              color: selected ? t.onAccent : t.text,
-                              fontWeight: selected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                            ),
+                        style: style.copyWith(
+                          color: selected ? t.onAccent : t.text,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : style.fontWeight,
+                        ),
                       ),
                     ),
                   ),

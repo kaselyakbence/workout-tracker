@@ -1,0 +1,127 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/core/units.dart';
+import 'package:workoutlog/data/database/app_database.dart';
+import 'package:workoutlog/data/repositories/drift_install_state_repository.dart';
+import 'package:workoutlog/data/repositories/drift_settings_repository.dart';
+import 'package:workoutlog/domain/first_run.dart';
+import 'package:workoutlog/domain/settings/app_settings.dart';
+
+import '../helpers/test_db.dart';
+import 'backup_repository_test.dart' show counts;
+
+void main() {
+  const now = 1760281200000;
+  final us = RegionDefaults.of('US');
+
+  Future<Map<String, String>> keys(AppDatabase db) async => {
+    for (final r in await db.select(db.settings).get()) r.key: r.value,
+  };
+
+  test('a fresh database: flow due, first launch stamped, region settings '
+      'written (RUN-4, RUN-7)', () async {
+    final r = TestRepos();
+    await r.settings.load(); // opens the database
+    expect(r.db.wasCreated, isTrue);
+    final state = await r.install.prepare(
+      freshDatabase: true,
+      nowMillis: now,
+      region: us,
+    );
+    expect(state, const InstallState(firstRunDone: false, firstLaunchAt: now));
+    final s = await r.settings.load();
+    expect(
+      (s.weightUnit, s.distanceUnit, s.weekStart),
+      (WeightUnit.lb, DistanceUnit.mi, WeekStart.sun),
+    );
+    expect(await keys(r.db), containsPair('firstRunDone', 'false'));
+    expect(await keys(r.db), containsPair('firstLaunchAt', '$now'));
+  });
+
+  test(
+    'a later launch keeps the stored values and the user\'s settings',
+    () async {
+      final r = TestRepos();
+      await r.install.prepare(freshDatabase: true, nowMillis: now, region: us);
+      await r.settings.setWeightUnit(WeightUnit.kg);
+      final state = await r.install.prepare(
+        freshDatabase: true, // even if asked again, stored values win
+        nowMillis: now + 1000,
+        region: us,
+      );
+      expect(
+        state,
+        const InstallState(firstRunDone: false, firstLaunchAt: now),
+      );
+      expect((await r.settings.load()).weightUnit, WeightUnit.kg);
+
+      await r.install.setFirstRunDone();
+      final after = await r.install.prepare(
+        freshDatabase: false,
+        nowMillis: now + 2000,
+        region: us,
+      );
+      expect(after.firstRunDone, isTrue);
+    },
+  );
+
+  test('an upgraded install never sees the flow and keeps its settings '
+      '(A63)', () async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final dir = await Directory.systemTemp.createTemp('wt_install');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/db.sqlite');
+
+    // An earlier build: the database exists, without the sprint 4 keys.
+    final old = AppDatabase(NativeDatabase(file));
+    await DriftSettingsRepository(old).setWeekStart(WeekStart.mon);
+    expect(old.wasCreated, isTrue);
+    await old.close();
+
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+    await DriftSettingsRepository(db).load();
+    expect(db.wasCreated, isFalse);
+    final state = await DriftInstallStateRepository(
+      db,
+    ).prepare(freshDatabase: db.wasCreated, nowMillis: now, region: us);
+    expect(state, const InstallState(firstRunDone: true, firstLaunchAt: now));
+    final s = await DriftSettingsRepository(db).load();
+    expect(
+      (s.weightUnit, s.distanceUnit, s.weekStart),
+      (WeightUnit.kg, DistanceUnit.km, WeekStart.mon),
+    );
+  });
+
+  test('Replay tutorial clears the hints and the backup snooze only '
+      '(RUN-8)', () async {
+    final r = TestRepos();
+    await r.install.prepare(freshDatabase: true, nowMillis: now, region: us);
+    await r.install.setFirstRunDone();
+    Future<void> put(String k, String v) => r.db
+        .into(r.db.settings)
+        .insertOnConflictUpdate(SettingsCompanion.insert(key: k, value: v));
+    await put(DriftInstallStateRepository.hintsSeenKey, 'H1,H2');
+    await put(DriftInstallStateRepository.backupHintSnoozedUntilKey, '9');
+    await put('lastExportAt', '7');
+    final category = await r.categories.create('Legs');
+    await r.exercises.create(name: 'Squat', categoryId: category.id);
+    final before = await counts(r.db);
+
+    await r.install.resetTutorial();
+
+    final k = await keys(r.db);
+    expect(k.containsKey(DriftInstallStateRepository.hintsSeenKey), isFalse);
+    expect(
+      k.containsKey(DriftInstallStateRepository.backupHintSnoozedUntilKey),
+      isFalse,
+    );
+    expect(k['lastExportAt'], '7');
+    expect(k['firstRunDone'], 'true');
+    expect(k['weightUnit'], 'lb');
+    expect(await counts(r.db), before);
+  });
+}

@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../app/app_scaffold.dart';
-import '../../app/routes.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
@@ -13,6 +11,7 @@ import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_checkbox.dart';
 import '../../shared/widgets/icon_square_button.dart';
+import '../first_run/first_run_flow.dart';
 import '../first_run/first_run_progress.dart';
 import 'preset_preview_dialog.dart';
 
@@ -50,7 +49,7 @@ class _PresetPacksScreenState extends ConsumerState<PresetPacksScreen> {
       final added = await ref.read(presetRepositoryProvider).load(ticked);
       if (!mounted) return;
       if (widget.firstRun) {
-        context.go(Routes.home);
+        await finishFirstRun(context, ref);
       } else {
         // PRE-12 (proposed): a short confirmation where the user came from.
         AppScaffold.popOrHome(context);
@@ -82,9 +81,7 @@ class _PresetPacksScreenState extends ConsumerState<PresetPacksScreen> {
       leading: AppBarLeading.back,
       leadingStyle: firstRun ? IconSquareStyle.plain : IconSquareStyle.filled,
       // The header's 44 dp spacer on the right, after its 8 dp gap (62).
-      actions: firstRun
-          ? const [SizedBox(width: AppSpace.xs + AppSize.iconButton)]
-          : const [],
+      actions: firstRun ? noSkipAction : const [],
       body: inventory == null
           ? const SizedBox.shrink()
           : ListView(
@@ -126,13 +123,7 @@ class _PresetPacksScreenState extends ConsumerState<PresetPacksScreen> {
                 ],
               ],
             ),
-      bottomBar: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpace.screen,
-          AppSpace.md,
-          AppSpace.screen,
-          28 + MediaQuery.viewPaddingOf(context).bottom,
-        ),
+      bottomBar: FlowBottomButton(
         child: AppButton.primary(
           label: firstRun ? Strings.addItems(plan?.items ?? 0) : Strings.review,
           height: AppSize.emptyButtonHeight,

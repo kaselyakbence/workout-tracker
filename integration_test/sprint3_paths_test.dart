@@ -97,6 +97,8 @@ void main() {
   ) async {
     await tester.pumpWidget(await bootstrap(open));
     await tester.pumpAndSettle();
+    // A fresh install: skip the first-run flow (RUN-2).
+    await tapText(tester, Strings.skip);
 
     // Create Stairmaster with Level and a custom field (CARDIO-2 to 4).
     await openPage(tester, Strings.navCardio);
@@ -188,6 +190,9 @@ void main() {
     await tester.pumpWidget(await bootstrap(open));
     await tester.pumpAndSettle();
     await openPage(tester, Strings.navTools);
+    // The streak is the header pill since sprint 4 (STREAK-10, STREAK-16:
+    // no streak card on Statistics any more).
+    expect(find.text(Strings.streakPill(3)), findsOneWidget);
     await tapText(tester, Strings.titleStatistics);
 
     // 3 months (the default) holds all four workouts.
@@ -195,7 +200,6 @@ void main() {
     expect(total(Strings.statsSets, '8'), findsOneWidget);
     expect(total(Strings.statsReps, '80'), findsOneWidget);
     expect(total('Lifted (kg)', '4,000'), findsOneWidget);
-    expect(find.text('3 weeks'), findsNWidgets(2));
     expect(find.text(Strings.mostTrained), findsOneWidget);
 
     // 4 weeks: the last three; earlier holds the fourth; later comes back.

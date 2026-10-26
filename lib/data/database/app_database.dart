@@ -43,6 +43,12 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() =>
       AppDatabase(driftDatabase(name: 'workout_tracker'));
 
+  /// Whether this open created the database file's schema (a fresh
+  /// install). Set before the first query returns; the first-run flow
+  /// tells a fresh install from an upgrade by it (A63).
+  bool get wasCreated => _wasCreated;
+  bool _wasCreated = false;
+
   @override
   int get schemaVersion => 3;
 
@@ -103,6 +109,7 @@ class AppDatabase extends _$AppDatabase {
       });
     },
     beforeOpen: (details) async {
+      _wasCreated = details.wasCreated;
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );

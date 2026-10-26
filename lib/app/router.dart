@@ -10,6 +10,9 @@ import '../features/cardio/edit_cardio_screen.dart';
 import '../features/exercises/edit_exercise_screen.dart';
 import '../features/exercises/exercise_detail_screen.dart';
 import '../features/exercises/exercises_screen.dart';
+import '../features/first_run/start_screen.dart';
+import '../features/first_run/units_screen.dart';
+import '../features/first_run/welcome_screen.dart';
 import '../features/history/edit_session_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/presets/preset_packs_screen.dart';
@@ -226,6 +229,24 @@ final appRoutes = <RouteBase>[
     path: Routes.loadPresets,
     type: PageType.detail,
     builder: (_, _) => const PresetPacksScreen(),
+  ),
+  // The first-run flow (RUN-1): separate routes, each step pushed on the
+  // last, so Back walks back through the steps and system Back on Welcome
+  // leaves the app (first run) or returns to Settings (replay, RUN-8).
+  AppRoute(
+    path: Routes.firstRun,
+    type: PageType.detail,
+    builder: (_, _) => const WelcomeScreen(),
+  ),
+  AppRoute(
+    path: Routes.firstRunUnits,
+    type: PageType.detail,
+    builder: (_, _) => const UnitsScreen(),
+  ),
+  AppRoute(
+    path: Routes.firstRunStart,
+    type: PageType.detail,
+    builder: (_, _) => const StartScreen(),
   ),
   AppRoute(
     path: Routes.firstRunPresets,

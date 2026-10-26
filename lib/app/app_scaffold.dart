@@ -10,6 +10,7 @@ import 'gestures/main_pager.dart';
 import 'gestures/page_type.dart';
 import 'gestures/swipe_detectors.dart';
 import 'routes.dart';
+import 'theme/app_text.dart';
 import 'theme/app_theme.dart';
 import 'theme/app_tokens.dart';
 
@@ -23,6 +24,10 @@ enum AppBarLeading {
 
   /// Close X (edit screens).
   close,
+
+  /// An empty 44 dp slot and no hard right (the first-run Welcome, 59:
+  /// system Back leaves the flow, or the app on a first run).
+  none,
 }
 
 /// The one scaffold every screen is built in.
@@ -161,7 +166,7 @@ class AppScaffold extends StatelessWidget {
               ],
             ),
     );
-    if (isMain) return scaffold;
+    if (isMain || leading == AppBarLeading.none) return scaffold;
     return Stack(
       children: [
         scaffold,
@@ -215,6 +220,7 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = context.text;
+    if (leading == AppBarLeading.none) return _row(context, text, null);
     final (
       AppIconData icon,
       double size,
@@ -243,21 +249,34 @@ class _TopBar extends StatelessWidget {
         leadingSemanticLabel ?? Strings.a11yClose,
         onBack,
       ),
+      AppBarLeading.none => throw StateError('handled above'),
     };
+    return _row(
+      context,
+      text,
+      IconSquareButton(
+        icon: icon,
+        iconSize: size,
+        strokeWidth: stroke,
+        semanticLabel: label,
+        onPressed: onTap,
+        style: leadingStyle,
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, AppText text, Widget? leadingButton) {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: AppSize.appBarHeight),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
         child: Row(
           children: [
-            IconSquareButton(
-              icon: icon,
-              iconSize: size,
-              strokeWidth: stroke,
-              semanticLabel: label,
-              onPressed: onTap,
-              style: leadingStyle,
-            ),
+            leadingButton ??
+                const SizedBox(
+                  width: AppSize.iconButton,
+                  height: AppSize.iconButton,
+                ),
             const SizedBox(width: AppSpace.xs),
             Expanded(
               child:

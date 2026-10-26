@@ -21,7 +21,11 @@ abstract final class Routes {
   /// Load presets (63), from Settings > Data or an empty page (PRE-11).
   static const loadPresets = '/presets';
 
-  /// Choose presets in the first-run flow (62, PRE-10; the flow is U8).
+  /// The first-run flow (RUN-1): Welcome (59), Units (60), Start (61)
+  /// and Choose presets (62, PRE-10). Each step is pushed on the last.
+  static const firstRun = '/first-run';
+  static const firstRunUnits = '/first-run/units';
+  static const firstRunStart = '/first-run/start';
   static const firstRunPresets = '/first-run/presets';
   static const newRoutine = '/routines/new';
 

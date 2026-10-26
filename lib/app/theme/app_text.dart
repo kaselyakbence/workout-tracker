@@ -66,6 +66,11 @@ class AppText extends ThemeExtension<AppText> {
     required this.monoBody,
     required this.streakValue,
     required this.monoRank,
+    required this.flowLead,
+    required this.flowFact,
+    required this.flowNote,
+    required this.choiceBody,
+    required this.segmentLarge,
   });
 
   factory AppText.from(AppTokens t) {
@@ -147,6 +152,11 @@ class AppText extends ThemeExtension<AppText> {
       monoBody: mono(16, t.text),
       streakValue: mono(24, t.text),
       monoRank: mono(12, t.muted),
+      flowLead: ui(16, regular, t.muted, height: 1.5),
+      flowFact: ui(15, regular, t.text, height: 1.4),
+      flowNote: ui(13, regular, t.muted, height: 1.4),
+      choiceBody: ui(14, regular, t.muted, height: 1.45),
+      segmentLarge: ui(15, semi, t.text),
     );
   }
 
@@ -285,6 +295,15 @@ class AppText extends ThemeExtension<AppText> {
   /// Rank number (mono 12, muted): Statistics "Most trained" rows.
   final TextStyle monoRank;
 
+  /// First run (59 to 61): Welcome's line (16, 1.5, muted), its facts (15,
+  /// 1.4), the Units helpers (13, 1.4, muted), the Start cards' text (14,
+  /// 1.45, muted) and the large segments' label (15/600).
+  final TextStyle flowLead;
+  final TextStyle flowFact;
+  final TextStyle flowNote;
+  final TextStyle choiceBody;
+  final TextStyle segmentLarge;
+
   @override
   AppText copyWith() => this;
 
@@ -340,6 +359,11 @@ class AppText extends ThemeExtension<AppText> {
       monoBody: l(monoBody, other.monoBody),
       streakValue: l(streakValue, other.streakValue),
       monoRank: l(monoRank, other.monoRank),
+      flowLead: l(flowLead, other.flowLead),
+      flowFact: l(flowFact, other.flowFact),
+      flowNote: l(flowNote, other.flowNote),
+      choiceBody: l(choiceBody, other.choiceBody),
+      segmentLarge: l(segmentLarge, other.segmentLarge),
     );
   }
 }

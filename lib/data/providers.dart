@@ -12,6 +12,7 @@ import 'repositories/drift_cardio_field_repository.dart';
 import 'repositories/drift_category_repository.dart';
 import 'repositories/drift_entry_repository.dart';
 import 'repositories/drift_exercise_repository.dart';
+import 'repositories/drift_install_state_repository.dart';
 import 'repositories/drift_preset_repository.dart';
 import 'repositories/drift_routine_completion_repository.dart';
 import 'repositories/drift_routine_repository.dart';
@@ -105,6 +106,11 @@ final statisticsRepositoryProvider = Provider<StatisticsRepository>(
 /// Statistics chart; no sets are loaded).
 final finishedInstantsProvider = StreamProvider.autoDispose<List<EntryInstant>>(
   (ref) => ref.watch(statisticsRepositoryProvider).watchFinishedInstants(),
+);
+
+/// Per-install state: the first-run flow and, from U9, hints (sprint 4).
+final installStateRepositoryProvider = Provider<InstallStateRepository>(
+  (ref) => DriftInstallStateRepository(ref.watch(appDatabaseProvider)),
 );
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(

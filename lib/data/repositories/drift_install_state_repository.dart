@@ -1,0 +1,70 @@
+import '../../domain/first_run.dart';
+import '../../domain/repositories.dart';
+import '../database/app_database.dart';
+import 'drift_settings_repository.dart';
+
+/// The per-install keys of the `settings` table (DATA_MODEL "Sprint 4";
+/// U0 check 8): booleans as `true`/`false`, instants as UTC milliseconds.
+/// They are not part of `AppSettings`, so a backup never carries them.
+final class DriftInstallStateRepository implements InstallStateRepository {
+  DriftInstallStateRepository(this._db);
+
+  final AppDatabase _db;
+
+  static const firstRunDoneKey = 'firstRunDone';
+  static const firstLaunchAtKey = 'firstLaunchAt';
+
+  /// Written by the hints (U9); cleared by Replay tutorial (RUN-8).
+  static const hintsSeenKey = 'hintsSeen';
+  static const backupHintSnoozedUntilKey = 'backupHintSnoozedUntil';
+
+  Future<String?> _get(String key) async => (await (_db.select(
+    _db.settings,
+  )..where((s) => s.key.equals(key))).getSingleOrNull())?.value;
+
+  Future<void> _put(String key, String value) => _db
+      .into(_db.settings)
+      .insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: value));
+
+  @override
+  Future<InstallState> prepare({
+    required bool freshDatabase,
+    required int nowMillis,
+    required RegionDefaults region,
+  }) => _db.transaction(() async {
+    final stored = StoredInstallState(
+      firstRunDone: switch (await _get(firstRunDoneKey)) {
+        'true' => true,
+        'false' => false,
+        _ => null,
+      },
+      firstLaunchAt: int.tryParse(await _get(firstLaunchAtKey) ?? ''),
+    );
+    final r = InstallRules.resolve(
+      stored,
+      freshDatabase: freshDatabase,
+      nowMillis: nowMillis,
+    );
+    if (r.writeFirstRunDone) {
+      await _put(firstRunDoneKey, '${r.state.firstRunDone}');
+    }
+    if (r.writeFirstLaunchAt) {
+      await _put(firstLaunchAtKey, '${r.state.firstLaunchAt}');
+    }
+    if (r.applyRegionDefaults) {
+      final settings = DriftSettingsRepository(_db);
+      await settings.setWeightUnit(region.weightUnit);
+      await settings.setDistanceUnit(region.distanceUnit);
+      await settings.setWeekStart(region.weekStart);
+    }
+    return r.state;
+  });
+
+  @override
+  Future<void> setFirstRunDone() => _put(firstRunDoneKey, 'true');
+
+  @override
+  Future<void> resetTutorial() => (_db.delete(
+    _db.settings,
+  )..where((s) => s.key.isIn([hintsSeenKey, backupHintSnoozedUntilKey]))).go();
+}
