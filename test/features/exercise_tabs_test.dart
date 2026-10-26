@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
-import 'package:workoutlog/app/services/streak_banner.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/data/providers.dart';
@@ -148,8 +147,6 @@ void main() {
           .go(Routes.exercise(summaries.single.exercise.id));
       await settle(tester);
       expect(repsIs(15), findsOneWidget);
-      // Finishing raised the streak banner (STREAK-4); let it time out.
-      await tester.pump(StreakBannerController.showFor);
     });
 
     testWidgets('resuming a draft continues from its set count (LOG-3b)', (

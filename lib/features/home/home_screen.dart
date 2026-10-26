@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/services/draft_expiry.dart';
-import '../../app/services/streak_banner.dart';
+import '../../app/services/finish_entry.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/relative_time.dart';
@@ -26,7 +26,6 @@ import '../tools/import_export/show_import_export.dart';
 import 'draft_banner_card.dart';
 import 'home_providers.dart';
 import 'routine_run_card.dart';
-import 'streak_banner_card.dart';
 import 'unfinished_sheet.dart';
 
 /// Home (wireframes 1, 15 and 53, PRODUCT_SPEC HOME-1 to HOME-13): the
@@ -74,30 +73,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           )
         : null;
 
-    // The body of the main pager's Home page (no +, NAV-24). The streak
-    // banner floats above the content (STREAK-4), never inside the
-    // scrolling list.
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: !loaded
-              ? const SizedBox.shrink()
-              : summary == null
-              ? _FirstRun(
-                  banner: banner,
-                  hasExercises: hasExercises.value!,
-                  onBanner: _openDraft,
-                )
-              : _Summary(
-                  summary: summary,
-                  routine: routine.value?.routineName,
-                  banner: banner,
-                  onBanner: _openDraft,
-                ),
-        ),
-        const StreakBannerHost(),
-      ],
-    );
+    // The body of the main pager's Home page (no +, NAV-24).
+    return !loaded
+        ? const SizedBox.shrink()
+        : summary == null
+        ? _FirstRun(
+            banner: banner,
+            hasExercises: hasExercises.value!,
+            onBanner: _openDraft,
+          )
+        : _Summary(
+            summary: summary,
+            routine: routine.value?.routineName,
+            banner: banner,
+            onBanner: _openDraft,
+          );
   }
 
   /// The Unfinished sheet and its actions (DRAFT-6).

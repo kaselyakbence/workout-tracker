@@ -52,7 +52,7 @@ Non-cardio exercises have `cardioFields: []` (or omit it). A cardio exercise (a 
 
 `routineId` may be `null` (the routine was deleted); if it is set and the routine is not in the file or the app, it is stored as `null`. `routineName` is required.
 
-**settings** (informational): unchanged; `distanceUnit` is now meaningful.
+**settings** (informational): unchanged; `distanceUnit` is now meaningful. *(Sprint 4, U6: `weekStart` can also be `"sat"` (STREAK-14). The file stays version 3: the block is informational and ignored on import, and a reader that does not know a value uses its default.)*
 
 **Unchanged:** categories, bodyMeasurements, routines and their rules.
 

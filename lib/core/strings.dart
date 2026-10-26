@@ -93,6 +93,7 @@ abstract final class Strings {
   static const settingsWeekStartHint = 'Calendar layout';
   static const weekMon = 'Mon';
   static const weekSun = 'Sun';
+  static const weekSat = 'Sat';
   static const settingsData = 'Data';
   static const importExport = 'Import / Export';
 
@@ -457,17 +458,11 @@ abstract final class Strings {
   ];
   static const backToTools = 'Back to tools';
 
-  // Statistics (39, STATS) and the streak banner (40, STREAK-4)
+  // Statistics (39, STATS)
   static const titleStatistics = 'Statistics';
   static const statsRanges = ['4 weeks', '3 months', '12 months', 'All time'];
   static const earlierPeriod = 'Earlier period';
   static const laterPeriod = 'Later period';
-  static String weeks(int n) => n == 1 ? '1 week' : '$n weeks';
-  static const currentStreakNote = 'Current streak · at least 1 workout a week';
-  static const best = 'Best';
-  static String streakSemantics(int current, int best) =>
-      'Current streak ${weeks(current)}, at least 1 workout a week. '
-      'Best ${weeks(best)}';
   static const statsWorkouts = 'Workouts';
   static const statsSets = 'Sets';
   static const statsReps = 'Reps';
@@ -487,11 +482,39 @@ abstract final class Strings {
   static const statsEmptyBody =
       'Finish an exercise and your totals, streak and trends will show '
       'up here.';
-  static String streakTitle(int n) => '$n-week streak';
-  static String streakBody(int n) =>
-      "You've trained at least once a week for $n weeks.";
-  static String streakBannerSemantics(int n) =>
-      '${streakTitle(n)}. ${streakBody(n)} Tap to dismiss';
+
+  // The streak pill and sheet (screens 1, 40, STREAK-10 to STREAK-13)
+  static String streakPill(int n) => '$n week streak';
+  static String streakPillSemantics(int n) => '${streakPill(n)}. Show details';
+  static String weeks(int n) => n == 1 ? '1 week' : '$n weeks';
+  static const currentStreakNote = 'Current streak · at least 1 workout a week';
+  static const best = 'Best';
+  static String streakSemantics(int current, int best) =>
+      'Current streak ${weeks(current)}, at least 1 workout a week. '
+      'Best ${weeks(best)}';
+  static const streakDetails = 'Streak details';
+  static const lastTwelveWeeks = 'Last 12 weeks';
+  static String weeksOf(int trained, int total) => '$trained of $total';
+  static const twelveWeeksAgo = '12 weeks ago';
+  static const thisWeek = 'This week';
+
+  /// The dots' label (wireframe 40): the finished weeks while this week is
+  /// still open, else all 12, and the current run.
+  static String streakDotsSemantics({
+    required int trained,
+    required int current,
+    required bool thisWeekOpen,
+  }) {
+    final weeks = thisWeekOpen
+        ? 'Trained in $trained of the last 11 finished weeks'
+        : 'Trained in $trained of the last 12 weeks';
+    final run = switch (current) {
+      0 => '',
+      1 => ', and the last one',
+      _ => ', and the last $current in a row',
+    };
+    return '$weeks$run.${thisWeekOpen ? ' This week is still open.' : ''}';
+  }
 
   // History (all) (11, 21)
   static String editEntryOf(String exercise) => 'Edit $exercise';

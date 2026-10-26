@@ -13,13 +13,26 @@ typedef WorkoutSpan = ({LocalDate first, LocalDate last});
 /// The current and best streak in weeks (STREAK-2, STREAK-3).
 typedef Streak = ({int current, int best});
 
-/// Calendar weeks that follow the "Week starts on" setting (SET-5).
+/// What the streak sheet shows (STREAK-11, STREAK-12): the current and
+/// best streak, and the last [StreakRules.windowWeeks] weeks oldest first
+/// (`true` = at least one finished workout).
+typedef StreakSheet = ({int current, int best, List<bool> weeks});
+
+extension StreakSheetCounts on StreakSheet {
+  /// Weeks in the window with a finished workout, this week included once
+  /// it has one (the counter "8 of 12", STREAK-14).
+  int get trained => weeks.where((w) => w).length;
+
+  /// This week has no finished workout yet: its dot is an outline.
+  bool get thisWeekOpen => !weeks.last;
+}
+
+/// Calendar weeks that follow the "Week starts on" setting (SET-5,
+/// STREAK-14: Monday, Sunday or Saturday).
 abstract final class Weeks {
   /// The first day of the week that contains [date].
-  static LocalDate startOf(LocalDate date, WeekStart start) {
-    final first = start == WeekStart.mon ? DateTime.monday : DateTime.sunday;
-    return date.addDays(-((date.weekday - first) % 7));
-  }
+  static LocalDate startOf(LocalDate date, WeekStart start) =>
+      date.addDays(-((date.weekday - start.isoWeekday) % 7));
 }
 
 /// Workouts derived from entry instants.
@@ -32,13 +45,13 @@ abstract final class Workouts {
 }
 
 /// Streaks: consecutive qualifying weeks (PRODUCT_SPEC STREAK-1 to
-/// STREAK-4).
+/// STREAK-3, STREAK-12 to STREAK-14).
 abstract final class StreakRules {
   /// A week qualifies with at least this many workouts (STREAK-1, D53).
   static const minWorkoutsPerWeek = 1;
 
-  /// The smallest streak the banner announces (STREAK-4, A40).
-  static const minBannerStreak = 2;
+  /// The weeks the sheet shows: this week and the 11 before it (STREAK-14).
+  static const windowWeeks = 12;
 
   /// Workouts per week start date; a workout belongs to the week of its
   /// last entry's local date (STREAK-1, A41).
@@ -89,34 +102,32 @@ abstract final class StreakRules {
     return (current: current, best: best);
   }
 
-  /// The streak banner after the entry [finishedEntryId] was finished
-  /// (STREAK-4): its week count when that entry made the current week
-  /// qualify for the first time, the streak including this week is at
-  /// least [minBannerStreak], and the banner was not shown this week
-  /// ([lastShownWeek], the week start it was last shown for). Otherwise
-  /// `null`. [entries] are all finished entries, the new one included.
-  static int? banner({
-    required Iterable<EntryInstant> entries,
-    required String finishedEntryId,
+  /// The last [windowWeeks] weeks up to the one containing [today],
+  /// oldest first: whether each has a qualifying week (STREAK-12).
+  static List<bool> lastWeeks(
+    Iterable<WorkoutSpan> workouts, {
     required LocalDate today,
     required WeekStart weekStart,
-    LocalDate? lastShownWeek,
   }) {
+    final weeks = _qualifying(workouts, weekStart);
     final thisWeek = Weeks.startOf(today, weekStart);
-    // The stored start may come from the other week-start setting, so any
-    // week overlapping this one counts as already shown.
-    if (lastShownWeek != null && lastShownWeek.daysUntil(thisWeek).abs() < 7) {
-      return null;
-    }
-    final all = entries.toList();
-    final before = _qualifying(
-      Workouts.spans(all.where((e) => e.id != finishedEntryId)),
-      weekStart,
+    return [
+      for (var i = windowWeeks - 1; i >= 0; i--)
+        weeks.contains(thisWeek.addDays(-7 * i)),
+    ];
+  }
+
+  /// The streak and the last weeks together (the pill and the sheet).
+  static StreakSheet sheet(
+    Iterable<WorkoutSpan> workouts, {
+    required LocalDate today,
+    required WeekStart weekStart,
+  }) {
+    final s = streak(workouts, today: today, weekStart: weekStart);
+    return (
+      current: s.current,
+      best: s.best,
+      weeks: lastWeeks(workouts, today: today, weekStart: weekStart),
     );
-    if (before.contains(thisWeek)) return null;
-    final spans = Workouts.spans(all);
-    if (!_qualifying(spans, weekStart).contains(thisWeek)) return null;
-    final n = streak(spans, today: today, weekStart: weekStart).current;
-    return n >= minBannerStreak ? n : null;
   }
 }

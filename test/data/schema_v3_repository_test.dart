@@ -6,6 +6,7 @@ import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/domain/cardio.dart';
 import 'package:workoutlog/domain/errors.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/domain/settings/app_settings.dart';
 import 'package:workoutlog/domain/validation/exercise_rules.dart';
 
 import '../helpers/test_db.dart';
@@ -704,24 +705,27 @@ void main() {
     });
   });
 
-  group('streak banner week (STREAK-4)', () {
-    test('missing until set; survives reading settings', () async {
-      expect(await r.settings.streakBannerWeek(), isNull);
-      await r.settings.setStreakBannerWeek(LocalDate(2026, 10, 12));
-      expect(await r.settings.streakBannerWeek(), LocalDate(2026, 10, 12));
-      await r.settings.setStreakBannerWeek(LocalDate(2026, 10, 19));
-      expect(await r.settings.streakBannerWeek(), LocalDate(2026, 10, 19));
-      // Not a preference: settings still load with their defaults.
-      await r.settings.load();
+  group('week start (STREAK-14, STREAK-15)', () {
+    test('Saturday is stored under the same key and read back', () async {
+      await r.settings.setWeekStart(WeekStart.sat);
+      expect((await r.settings.load()).weekStart, WeekStart.sat);
+      final row = await (r.db.select(
+        r.db.settings,
+      )..where((s) => s.key.equals('weekStart'))).getSingle();
+      expect(row.value, 'sat');
     });
 
-    test('an unreadable value reads as never shown', () async {
+    test('a sprint 3 streakBannerWeek key left behind is ignored', () async {
+      // The banner is gone (STREAK-16); its stored week stays harmless.
       await r.db
           .into(r.db.settings)
           .insert(
-            SettingsCompanion.insert(key: 'streakBannerWeek', value: 'soon'),
+            SettingsCompanion.insert(
+              key: 'streakBannerWeek',
+              value: '2026-10-12',
+            ),
           );
-      expect(await r.settings.streakBannerWeek(), isNull);
+      expect((await r.settings.load()).weekStart, WeekStart.defaultValue);
     });
   });
 }

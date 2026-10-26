@@ -104,14 +104,12 @@ void main() {
       expect(find.text(Strings.navExercises), findsWidgets);
     });
 
-    testWidgets('3 months by default: streak, totals, chart, ranking', (
-      tester,
-    ) async {
+    testWidgets('3 months by default: totals, chart, ranking', (tester) async {
       await open(tester, Routes.toolsStatistics, seedWeeks);
       expect(find.text(days(7, 20, 10, 18)), findsOneWidget);
-      // Streak card (STREAK-2, STREAK-3), independent of the range.
-      expect(find.text('3 weeks'), findsNWidgets(2));
-      expect(find.text(Strings.currentStreakNote), findsOneWidget);
+      // No streak card: the streak is the header pill (STREAK-16).
+      expect(find.text(Strings.currentStreakNote), findsNothing);
+      expect(find.text(Strings.weeks(3)), findsNothing);
       // Totals (STATS-4): three workouts; sets and reps of strength and
       // reps-only entries; lifted in the Settings unit.
       expectTotal(tester, Strings.statsWorkouts, '3');
@@ -215,8 +213,6 @@ void main() {
       expectTotal(tester, 'Lifted (lb)', '0');
       expect(find.text(Strings.noData), findsOneWidget);
       expect(find.text(Strings.nothingInPeriod), findsOneWidget);
-      // The streak does not depend on the window.
-      expect(find.text('3 weeks'), findsNWidgets(2));
       await tester.tap(find.bySemanticsLabel(Strings.laterPeriod));
       await settle(tester);
       expect(find.text(days(9, 21, 10, 18)), findsOneWidget);
@@ -255,45 +251,6 @@ void main() {
       await tester.dragFrom(Offset(4, y), const Offset(240, 0));
       await settle(tester);
       expect(find.text('Totals and trends'), findsOneWidget);
-    });
-
-    testWidgets('streak card: current and best in their own places '
-        '(STREAK-5)', (tester) async {
-      await open(tester, Routes.toolsStatistics, (r) async {
-        final bench = await r.exercises.create(name: 'Bench Press');
-        // Five weeks in a row in August, a gap, then the last two weeks.
-        for (final d in [3, 10, 17, 24, 31]) {
-          await finished(r, bench, at(2026, 8, d, 8, 0, 120), [s(5, 100)]);
-        }
-        await finished(r, bench, at(2026, 9, 28, 8, 0, 120), [s(5, 100)]);
-        await finished(r, bench, at(2026, 10, 5, 8, 0, 120), [s(5, 100)]);
-      });
-      expect(
-        find.bySemanticsLabel(Strings.streakSemantics(2, 5)),
-        findsOneWidget,
-      );
-      final current = find.text(Strings.weeks(2));
-      final best = find.text(Strings.weeks(5));
-      expect(current, findsOneWidget);
-      expect(best, findsOneWidget);
-      // Current: the large number above its note; best: under "Best".
-      expect(
-        tester.getRect(current).bottom,
-        lessThanOrEqualTo(
-          tester.getRect(find.text(Strings.currentStreakNote)).top,
-        ),
-      );
-      expect(
-        tester.getRect(current).left,
-        tester.getRect(find.text(Strings.currentStreakNote)).left,
-      );
-      final bestLabel = tester.getRect(find.text(Strings.best));
-      expect(tester.getRect(best).top, greaterThanOrEqualTo(bestLabel.bottom));
-      expect(tester.getRect(best).right, moreOrLessEquals(bestLabel.right));
-      expect(
-        tester.getCenter(best).dx,
-        greaterThan(tester.getCenter(current).dx),
-      );
     });
 
     testWidgets('All time: soft swipes leave the period alone (NAV-14)', (

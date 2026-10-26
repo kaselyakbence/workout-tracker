@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../app/routes.dart';
-import '../../app/services/streak_banner.dart';
+import '../../app/services/finish_entry.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';

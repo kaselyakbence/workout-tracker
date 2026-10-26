@@ -14,10 +14,8 @@ import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
-import 'package:workoutlog/app/services/streak_banner.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/data/database/app_database.dart';
@@ -25,7 +23,6 @@ import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/domain/backup/import_plan.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/settings/theme_preference.dart';
-import 'package:workoutlog/features/home/home_screen.dart';
 import 'package:workoutlog/features/routines/exercise_picker_sheet.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
 import 'package:workoutlog/shared/widgets/date_time_button.dart';
@@ -852,7 +849,7 @@ void main() {
     });
 
     testWidgets(
-      'sprint 3: home with the streak banner 40 ($th)',
+      'sprint 4: home with the streak sheet 40 ($th)',
       skip: skip != null,
       (tester) async {
         await _open(
@@ -861,17 +858,10 @@ void main() {
           theme,
           (_) async => Routes.home,
         );
-        final container = ProviderScope.containerOf(
-          tester.element(find.byType(HomeScreen)),
-        );
-        container
-            .read(streakBannerProvider.notifier)
-            .raise(pendingStreakBanner);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await _shot(tester, '40-home-streak-$th');
-        await tester.pump(StreakBannerController.showFor);
+        await _shot(tester, '40a-home-pill-$th');
+        await tester.tap(find.text(Strings.streakPill(4)));
         await tester.pumpAndSettle();
+        await _shot(tester, '40-home-streak-$th');
       },
     );
 

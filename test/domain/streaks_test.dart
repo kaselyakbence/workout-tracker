@@ -30,8 +30,16 @@ void main() {
       expect(Weeks.startOf(d(2026, 10, 10), WeekStart.sun), d(2026, 10, 4));
     });
 
+    test('Saturday weeks (STREAK-14)', () {
+      expect(Weeks.startOf(d(2026, 10, 10), WeekStart.sat), d(2026, 10, 10));
+      expect(Weeks.startOf(d(2026, 10, 16), WeekStart.sat), d(2026, 10, 10));
+      expect(Weeks.startOf(d(2026, 10, 12), WeekStart.sat), d(2026, 10, 10));
+      expect(Weeks.startOf(d(2026, 10, 9), WeekStart.sat), d(2026, 10, 3));
+    });
+
     test('across a year boundary', () {
       expect(Weeks.startOf(d(2027, 1, 1), WeekStart.mon), d(2026, 12, 28));
+      expect(Weeks.startOf(d(2027, 1, 1), WeekStart.sat), d(2026, 12, 26));
     });
   });
 
@@ -159,6 +167,9 @@ void main() {
       // Sunday weeks: 27 Sep and 4 Oct; today (Mon 12 Oct) is in the week
       // of 11 Oct, empty, and the previous one (4 Oct) qualifies.
       expect(streak(weekend, s: WeekStart.sun), (current: 2, best: 2));
+      // Saturday weeks: both in the week of Sat 3 Oct; today is in the
+      // week of Sat 10 Oct, still open (STREAK-14).
+      expect(streak(weekend, s: WeekStart.sat), (current: 1, best: 1));
     });
 
     test('across a year boundary', () {
@@ -176,82 +187,106 @@ void main() {
     });
   });
 
-  group('StreakRules.banner (STREAK-4)', () {
-    final history = entriesOn([d(2026, 9, 21), d(2026, 9, 28), d(2026, 10, 5)]);
-    final first = (id: 'new', at: at(2026, 10, 12, 10));
-
-    int? banner(
-      List<EntryInstant> entries, {
-      String id = 'new',
-      LocalDate? lastShown,
-    }) => StreakRules.banner(
-      entries: entries,
-      finishedEntryId: id,
-      today: today,
-      weekStart: WeekStart.mon,
-      lastShownWeek: lastShown,
+  group('StreakRules.lastWeeks (STREAK-12, STREAK-14)', () {
+    List<bool> weeks(
+      List<LocalDate> dates, {
+      WeekStart s = WeekStart.mon,
+      LocalDate? on,
+    }) => StreakRules.lastWeeks(
+      Workouts.spans(entriesOn(dates)),
+      today: on ?? today,
+      weekStart: s,
     );
 
-    test('the first exercise of a week that extends a streak shows it', () {
-      expect(banner([...history, first]), 4);
+    // The sprint 4 streak profile (WIREFRAME_SAMPLE_DATA, appendix 1): a
+    // Tuesday in each trained week of the window, this week still open.
+    final profile = [
+      for (final (m, day) in const [
+        (7, 28),
+        (8, 11),
+        (8, 18),
+        (9, 1),
+        (9, 15),
+        (9, 22),
+        (9, 29),
+        (10, 6),
+      ])
+        d(2026, m, day),
+    ];
+
+    test('12 weeks, oldest first, this week last', () {
+      expect(weeks(profile), [
+        true, false, true, true, false, true, //
+        false, true, true, true, true, false,
+      ]);
+      expect(StreakRules.windowWeeks, 12);
     });
 
-    test('a second exercise in the same week does not', () {
-      final second = (id: 'second', at: at(2026, 10, 12, 18));
-      expect(banner([...history, first, second], id: 'second'), isNull);
-    });
-
-    test('a second exercise in the same workout does not', () {
-      final second = (id: 'second', at: at(2026, 10, 12, 11));
-      expect(banner([...history, first, second], id: 'second'), isNull);
-    });
-
-    test('already shown this week: not again', () {
-      expect(banner([...history, first], lastShown: d(2026, 10, 12)), isNull);
-      expect(banner([...history, first], lastShown: d(2026, 10, 5)), 4);
-    });
-
-    test('shown before "Week starts on" changed: not again that week', () {
-      // Shown for the Sunday week of 11 Oct, now weeks start on Monday.
-      expect(banner([...history, first], lastShown: d(2026, 10, 11)), isNull);
-      // Shown for the Monday week of 12 Oct, now weeks start on Sunday.
-      expect(
-        StreakRules.banner(
-          entries: [...history, first],
-          finishedEntryId: 'new',
-          today: d(2026, 10, 13),
-          weekStart: WeekStart.sun,
-          lastShownWeek: d(2026, 10, 12),
-        ),
-        isNull,
+    test('the sample profile: 8 of 12, a 4-week streak, this week open', () {
+      final spans = Workouts.spans(entriesOn(profile));
+      final sheet = StreakRules.sheet(
+        spans,
+        today: today,
+        weekStart: WeekStart.mon,
       );
-      // The Sunday week before (4 to 10 Oct) does not overlap this one.
-      expect(banner([...history, first], lastShown: d(2026, 10, 4)), 4);
+      expect(sheet.current, 4);
+      expect(sheet.trained, 8);
+      expect(sheet.thisWeekOpen, isTrue);
     });
 
-    test('a streak of 1 (nothing last week) shows nothing', () {
-      expect(
-        banner([
-          ...entriesOn([d(2026, 9, 21)]),
-          first,
-        ]),
-        isNull,
+    test('a workout this week fills the last dot and counts', () {
+      final sheet = StreakRules.sheet(
+        Workouts.spans(entriesOn([...profile, today])),
+        today: today,
+        weekStart: WeekStart.mon,
       );
+      expect(sheet.weeks.last, isTrue);
+      expect(sheet.trained, 9);
+      expect(sheet.thisWeekOpen, isFalse);
+      expect(sheet.current, 5);
     });
 
-    test('a streak of exactly 2 shows it', () {
-      expect(
-        banner([
-          ...entriesOn([d(2026, 10, 5)]),
-          first,
-        ]),
-        2,
+    test('no workouts: 12 empty weeks', () {
+      expect(weeks([]), List.filled(12, false));
+    });
+
+    test('workouts before the window or in the future are not shown', () {
+      // 13 weeks ago (week of 13 Jul) and next week.
+      expect(weeks([d(2026, 7, 14), d(2026, 10, 20)]), List.filled(12, false));
+    });
+
+    test('the oldest week is the one 11 weeks before this one', () {
+      expect(weeks([d(2026, 7, 27)]).first, isTrue);
+      expect(weeks([d(2026, 7, 26)]).first, isFalse);
+    });
+
+    test('week start Monday, Sunday and Saturday move the boundaries', () {
+      // Sat 10 Oct and Sun 11 Oct; today is Mon 12 Oct.
+      final sat = d(2026, 10, 10);
+      final sun = d(2026, 10, 11);
+      // Monday weeks: both are last week (5 to 11 Oct).
+      expect(weeks([sat]).sublist(10), [true, false]);
+      expect(weeks([sun]).sublist(10), [true, false]);
+      // Sunday weeks: this week began on Sun 11 Oct.
+      expect(weeks([sat], s: WeekStart.sun).sublist(10), [true, false]);
+      expect(weeks([sun], s: WeekStart.sun).sublist(10), [false, true]);
+      // Saturday weeks: this week began on Sat 10 Oct.
+      expect(weeks([sat], s: WeekStart.sat).sublist(10), [false, true]);
+      expect(weeks([sun], s: WeekStart.sat).sublist(10), [false, true]);
+      expect(weeks([d(2026, 10, 9)], s: WeekStart.sat).sublist(10), [
+        true,
+        false,
+      ]);
+    });
+
+    test('today is the first day of a Saturday week', () {
+      final saturday = d(2026, 10, 17);
+      final w = weeks(
+        [d(2026, 10, 16), saturday],
+        s: WeekStart.sat,
+        on: saturday,
       );
-    });
-
-    test('a back-dated entry in an earlier week shows nothing', () {
-      final backdated = (id: 'new', at: at(2026, 10, 8, 10));
-      expect(banner([...history, backdated]), isNull);
+      expect(w.sublist(10), [true, true]);
     });
   });
 

@@ -65,12 +65,6 @@ class AppTokens extends ThemeExtension<AppTokens> {
   Color scrimAt(double darkOpacity) =>
       isDark ? Color.fromRGBO(0, 0, 0, darkOpacity) : scrim;
 
-  /// Shadow under a floating card (the streak banner, wireframe 40): 55 %
-  /// black as drawn in dark; 18 % in light (no light wireframe), where the
-  /// dark value would look like a smear.
-  Color get floatShadow =>
-      isDark ? const Color(0x8C000000) : const Color(0x2E000000);
-
   static const dark = AppTokens(
     bg: Color(0xFF0E0F11),
     surface: Color(0xFF17191C),
@@ -234,9 +228,11 @@ abstract final class AppRadius {
   /// The Statistics "Exercises | Categories" options (wireframe 39).
   static const double rankOption = 9;
 
-  /// The flame square of the streak card and banner (wireframes 39, 40).
-  static const double flame = 16;
-  static const double flameSmall = 13;
+  /// The flame square of the streak sheet (wireframe 40).
+  static const double flame = 14;
+
+  /// The header's streak pill (wireframe 1, STREAK-10).
+  static const double streakPill = 18;
 
   /// The set being edited on Log (wireframe 57, FIX-33b).
   static const double editingSet = 12;
@@ -289,6 +285,13 @@ abstract final class AppSize {
 
   /// The square icon box of the Home banner cards (wireframes 1, 36).
   static const double iconBox = 36;
+
+  /// The header's streak pill inside its 44 dp target, and the sheet's
+  /// week dots and flame block (wireframes 1, 40, STREAK-10 to STREAK-12).
+  static const double streakPillHeight = 36;
+  static const double streakDot = 22;
+  static const double streakDotRing = 2;
+  static const double flameBlock = 44;
 
   /// Routines (sprint 2, wireframes 31 to 38).
   static const double playButton = 52;

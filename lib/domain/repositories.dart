@@ -303,12 +303,6 @@ abstract interface class SettingsRepository {
 
   /// CARDIO-14.
   Future<void> setDistanceUnit(DistanceUnit value);
-
-  /// The start date of the week the streak banner was last shown
-  /// (STREAK-4, schema v3); `null` if never.
-  Future<LocalDate?> streakBannerWeek();
-
-  Future<void> setStreakBannerWeek(LocalDate weekStart);
 }
 
 /// Backup export and import (IO-2..7, EXPORT_FORMAT).

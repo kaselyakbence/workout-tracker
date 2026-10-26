@@ -205,7 +205,7 @@ At most one row: enforce in the repository (and optionally with a unique express
 
 ### `settings`
 
-Key/value store: `key TEXT PK`, `value TEXT NOT NULL`. Keys: `theme` (`dark|light|system`), `weightUnit` (`kg|lb`), `restSeconds`, `draftRetentionDays`, `weekStart` (`mon|sun`). Wrap in a typed `SettingsRepository` with defaults; a missing key means "use the default".
+Key/value store: `key TEXT PK`, `value TEXT NOT NULL`. Keys: `theme` (`dark|light|system`), `weightUnit` (`kg|lb`), `restSeconds`, `draftRetentionDays`, `weekStart` (`mon|sun|sat`; `sat` since sprint 4, U6). Wrap in a typed `SettingsRepository` with defaults; a missing key means "use the default".
 
 v2 adds two keys (typed accessors with defaults; a missing key means the default):
 

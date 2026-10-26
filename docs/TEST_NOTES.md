@@ -266,7 +266,7 @@ Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merge
 - Type: improvement
 - Where: Statistics, the main pages' header
 - What: move the streak out of Statistics into a clickable permanent badge at the top of the screen.
-- Status: open (phase U6)
+- Status: fixed (2026-10-26, phase U6): the header pill "N week streak" on the five main pages opens the streak sheet (current, best, last 12 weeks); the Statistics card and the Home banner are gone.
 - Spec impact: FIX-31, STREAK-10 to STREAK-16 (header pill and sheet; the Statistics card and the Home banner are removed); wireframes 1, 40.
 
 ## 32. Tools order

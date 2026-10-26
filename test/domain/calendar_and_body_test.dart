@@ -90,6 +90,16 @@ void main() {
       expect(CalendarRules.weekdays(WeekStart.mon).first, 1);
     });
 
+    test('Saturday start (STREAK-14)', () {
+      final g = CalendarRules.grid((year: 2026, month: 10), WeekStart.sat);
+      // Thu 1 Oct: the week of Sat 26 Sep; Sat 31 Oct starts a last week
+      // that ends on Fri 6 Nov.
+      expect(g.first.date, LocalDate(2026, 9, 26));
+      expect(g.last.date, LocalDate(2026, 11, 6));
+      expect(g, hasLength(42));
+      expect(CalendarRules.weekdays(WeekStart.sat), [6, 7, 1, 2, 3, 4, 5]);
+    });
+
     test('every grid is whole weeks, starts on the week start, covers the '
         'month', () {
       for (final start in WeekStart.values) {
@@ -98,10 +108,7 @@ void main() {
             final g = CalendarRules.grid((year: y, month: m), start);
             expect(g.length % 7, 0);
             expect(g.length, inInclusiveRange(28, 42));
-            expect(
-              g.first.date.toDateTime().weekday,
-              start == WeekStart.mon ? 1 : 7,
-            );
+            expect(g.first.date.toDateTime().weekday, start.isoWeekday);
             expect(g.where((d) => d.inMonth).first.date, LocalDate(y, m, 1));
             // Consecutive days, no gaps.
             for (var i = 1; i < g.length; i++) {

@@ -143,7 +143,7 @@ class AppText extends ThemeExtension<AppText> {
       badgeLarge: ui(13, bold, t.text),
       bannerTitle: ui(14, bold, t.text),
       monoBody: mono(16, t.text),
-      streakValue: mono(26, t.text),
+      streakValue: mono(24, t.text),
       monoRank: mono(12, t.muted),
     );
   }
@@ -274,7 +274,7 @@ class AppText extends ThemeExtension<AppText> {
   /// Mono value (16): Weight history rows.
   final TextStyle monoBody;
 
-  /// Current streak (mono 26): the Statistics streak card (wireframe 39).
+  /// Current streak (mono 24): the streak sheet (wireframe 40).
   final TextStyle streakValue;
 
   /// Rank number (mono 12, muted): Statistics "Most trained" rows.

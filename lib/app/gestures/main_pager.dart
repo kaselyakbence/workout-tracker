@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/strings.dart';
+import '../../features/streak/streak_pill.dart';
 import '../../shared/widgets/app_fab.dart';
 import '../app_scaffold.dart';
 import '../theme/app_theme.dart';
@@ -19,7 +20,7 @@ typedef MainPage = ({
 });
 
 /// The five swipe pages (NAV-19) in one shell: a static header (menu
-/// button, a title that cross-fades, the pill's slot), the page bar, the
+/// button, a title that cross-fades, the streak pill), the page bar, the
 /// bodies side by side and one shared + (NAV-21 to NAV-24, screen 54).
 ///
 /// Only the bodies are pages of the [PageView]; the header, the page bar
@@ -144,7 +145,8 @@ class _MainPagerState extends State<MainPager> {
               position: () => _position,
               titles: [for (final p in pages) p.title],
             ),
-            // actions: the streak pill's slot (phase U6).
+            // The streak pill at the header's right end (STREAK-10).
+            actions: const [StreakPill()],
             floatingActionButton: _PagerAdd(
               controller: _controller,
               shown: _addShown,

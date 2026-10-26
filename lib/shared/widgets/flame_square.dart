@@ -4,14 +4,14 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import 'app_icon.dart';
 
-/// The accent rounded square with the flame (48 / radius 16 / 24 glyph on
-/// Statistics; 40 / 13 / 20 on the banner).
+/// The accent rounded square with the flame: 44 / radius 14 / 22 glyph on
+/// the streak sheet (wireframe 40).
 class FlameSquare extends StatelessWidget {
   const FlameSquare({
     super.key,
-    this.size = 48,
+    this.size = AppSize.flameBlock,
     this.radius = AppRadius.flame,
-    this.glyph = 24,
+    this.glyph = 22,
   });
 
   final double size;

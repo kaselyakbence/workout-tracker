@@ -6,13 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/bootstrap.dart';
 import 'package:workoutlog/app/routes.dart';
-import 'package:workoutlog/app/services/streak_banner.dart';
 import 'package:workoutlog/core/strings.dart';
-import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/domain/models/models.dart';
-import 'package:workoutlog/features/home/home_screen.dart';
 import 'package:workoutlog/features/logging/rest_timer_controller.dart';
 
 import '../helpers/fake_clock.dart';
@@ -107,7 +104,7 @@ void main() {
         'Tools',
         'Statistics',
         'Statistics by category',
-        'Streak banner',
+        'Streak sheet',
         'Cardio',
         'New cardio activity sheet',
         'Cardio activity',
@@ -128,6 +125,19 @@ void main() {
           final clock = FakeClock(DateTime(2026, 10, 12, 17));
           final r = TestRepos.over(openTestDb(), clock);
           final ids = (await tester.runAsync(() => seed(r)))!;
+          if (screen == 'Streak sheet') {
+            // A two-digit streak: the widest pill (STREAK-10).
+            await tester.runAsync(() async {
+              final e = await r.exercises.create(name: 'Weekly');
+              // The 12 weeks up to today (Mon 12 Oct; DateTime rolls a
+              // day below 1 back into September and earlier).
+              for (var w = 0; w < 12; w++) {
+                await finished(r, e, at(2026, 10, 12 - 7 * w, 8), [
+                  const SetData(reps: 5, weightKg: 50),
+                ]);
+              }
+            });
+          }
           final route = switch (screen) {
             'Exercises' ||
             'New exercise sheet' ||
@@ -246,16 +256,11 @@ void main() {
             await tester.tap(find.bySemanticsLabel(Strings.rankCategories));
             await settle(tester);
           }
-          if (screen == 'Streak banner') {
-            // Sprint 3 (wireframe 40).
-            ProviderScope.containerOf(tester.element(find.byType(HomeScreen)))
-                .read(streakBannerProvider.notifier)
-                .raise((weeks: 12, week: LocalDate(2026, 10, 12)));
-            await tester.pump();
-            expect(find.text(Strings.streakTitle(12)), findsOneWidget);
-            expect(tester.takeException(), isNull, reason: screen);
-            await tester.pump(StreakBannerController.showFor);
-            await tester.pumpAndSettle();
+          if (screen == 'Streak sheet') {
+            // Sprint 4 (wireframes 1, 40): the pill opens the sheet.
+            await tester.tap(find.text(Strings.streakPill(12)));
+            await settle(tester);
+            expect(find.text(Strings.weeksOf(12, 12)), findsOneWidget);
           }
           if (screen == 'New cardio activity sheet') {
             await tester.tap(find.byType(FloatingActionButton));

@@ -16,15 +16,8 @@ import '../../../domain/streaks.dart';
 import '../../../shared/entry_time_pickers.dart';
 import '../../../shared/widgets/app_icon.dart';
 import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/flame_square.dart';
 import '../../../shared/widgets/lolli_chart.dart';
 import '../../../shared/widgets/pill_chip.dart';
-
-/// Every finished entry's instant, live (workouts for streaks and the
-/// chart; no sets are loaded).
-final finishedInstantsProvider = StreamProvider.autoDispose<List<EntryInstant>>(
-  (ref) => ref.watch(statisticsRepositoryProvider).watchFinishedInstants(),
-);
 
 /// Totals and rankings for local dates `[from, to]`, live (STATS-4,
 /// STATS-6).
@@ -35,8 +28,8 @@ final windowStatsProvider = StreamProvider.autoDispose
     );
 
 /// Statistics (wireframe 39, PRODUCT_SPEC STATS-1 to STATS-7): range chips,
-/// the period with earlier/later buttons, the streak card, totals, the
-/// workouts chart and Most trained. Soft swipes move the window by its
+/// the period with earlier/later buttons, totals, the workouts chart and
+/// Most trained (the streak moved to the header pill, STREAK-16). Soft swipes move the window by its
 /// own length (NAV-14); the buttons are the visible alternative (NAV-18).
 class StatisticsScreen extends ConsumerStatefulWidget {
   const StatisticsScreen({super.key});
@@ -79,7 +72,8 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
       _instants = instants;
       _spans = Workouts.spans(instants);
     }
-    final settings = ref.watch(currentSettingsProvider);
+    // The window follows "Week starts on" (read in [_window]).
+    ref.watch(currentSettingsProvider.select((s) => s.weekStart));
     final today = zonedNow(ref).localDate;
 
     Widget body;
@@ -106,11 +100,6 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
         range: _range,
         window: window,
         spans: _spans,
-        streak: StreakRules.streak(
-          _spans,
-          today: today,
-          weekStart: settings.weekStart,
-        ),
         stats: _stats,
         byCategory: _byCategory,
         onRange: (r) => setState(() {
@@ -142,7 +131,6 @@ class _StatisticsBody extends ConsumerWidget {
     required this.range,
     required this.window,
     required this.spans,
-    required this.streak,
     required this.stats,
     required this.byCategory,
     required this.onRange,
@@ -154,7 +142,6 @@ class _StatisticsBody extends ConsumerWidget {
   final StatsRange range;
   final StatsWindow window;
   final List<WorkoutSpan> spans;
-  final Streak streak;
   final WindowStats? stats;
   final bool byCategory;
   final ValueChanged<StatsRange> onRange;
@@ -215,7 +202,6 @@ class _StatisticsBody extends ConsumerWidget {
                 onEarlier: window.canGoEarlier ? onEarlier : null,
                 onLater: window.canGoLater ? onLater : null,
               ),
-              _StreakCard(streak: streak),
               const SizedBox(height: AppSpace.sm),
               _TotalsGrid(
                 values: [
@@ -325,56 +311,6 @@ class _PeriodButton extends StatelessWidget {
               color: onTap == null ? t.lineDashed : t.text,
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Current and best streak (STREAK-5), independent of the range.
-class _StreakCard extends StatelessWidget {
-  const _StreakCard({required this.streak});
-
-  final Streak streak;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final text = context.text;
-    return Semantics(
-      container: true,
-      label: Strings.streakSemantics(streak.current, streak.best),
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: t.surface,
-          borderRadius: BorderRadius.circular(AppRadius.settingsCard),
-          border: Border.all(color: t.line),
-        ),
-        child: Row(
-          children: [
-            const FlameSquare(),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(Strings.weeks(streak.current), style: text.streakValue),
-                  const SizedBox(height: 2),
-                  Text(Strings.currentStreakNote, style: text.secondary),
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(Strings.best, style: text.caption),
-                const SizedBox(height: 2),
-                Text(Strings.weeks(streak.best), style: text.monoSet),
-              ],
-            ),
-          ],
         ),
       ),
     );

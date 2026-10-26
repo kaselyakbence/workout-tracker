@@ -42,14 +42,13 @@ enum SampleProfile {
   /// Screen 39: `base` (the wireframe's numbers are placeholders).
   stats,
 
-  /// Screen 40: `base` with the streak banner pending for the week of
-  /// 12 Oct (see [pendingStreakBanner]).
+  /// Screen 40 (sprint 4 appendix 1): `base` without this week's
+  /// workouts and the 8 Sep entry, plus a Tuesday Squat in the other
+  /// trained weeks of the window and an older 9-week run. The pill reads
+  /// "4 week streak"; the sheet shows best 9 weeks, "8 of 12" and this
+  /// week open.
   streak,
 }
-
-/// The banner the `streak` profile starts with: the base data's 4-week
-/// streak for the week of Mon 12 Oct 2026 (WIREFRAME_SAMPLE_DATA.md).
-final pendingStreakBanner = (weeks: 4, week: LocalDate(2026, 10, 12));
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
 final sampleNow = DateTime(2026, 10, 12, 17);
@@ -122,10 +121,6 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
         SampleProfile.stats ||
         SampleProfile.streak:
       await _Seeder(db).run(profile);
-      // `streak`: the banner was last shown for an earlier week.
-      if (profile == SampleProfile.streak) {
-        await settings.setStreakBannerWeek(LocalDate(2026, 10, 5));
-      }
   }
 }
 
@@ -254,6 +249,38 @@ class _Seeder {
     });
   }
 
+  /// Today's three entries (Home's "Today", wireframe 1).
+  Future<void> _today() async {
+    await _entry(
+      'Ab Machine',
+      _at(2026, 10, 12, 9, 56),
+      sets([
+        [12, 115],
+        [12, 115],
+        [12, 115],
+        [12, 125],
+        [12, 125],
+        [12, 125],
+      ]),
+    );
+    await _entry(
+      'Kettlebell Halo',
+      _at(2026, 10, 12, 10, 12),
+      repeat(4, 8, 18),
+    );
+    await _entry(
+      'Landmine 180',
+      _at(2026, 10, 12, 10, 22),
+      sets([
+        [6, 0],
+        [6, 0],
+        [8, 0],
+        [8, 0],
+        [8, 11],
+      ]),
+    );
+  }
+
   Future<void> run(SampleProfile profile) async {
     const catalogue = {
       'Abs': ['Ab Machine', 'Landmine 180', 'Crunch', 'Plank'],
@@ -297,35 +324,11 @@ class _Seeder {
       categoryId: _ids['Triceps'],
     )).id;
 
+    // `streak`: this week is still open (no workout yet).
+    final streak = profile == SampleProfile.streak;
+
     // Today: 3 exercises, 15 sets, 140 reps, 9,304 lb.
-    await _entry(
-      'Ab Machine',
-      _at(2026, 10, 12, 9, 56),
-      sets([
-        [12, 115],
-        [12, 115],
-        [12, 115],
-        [12, 125],
-        [12, 125],
-        [12, 125],
-      ]),
-    );
-    await _entry(
-      'Kettlebell Halo',
-      _at(2026, 10, 12, 10, 12),
-      repeat(4, 8, 18),
-    );
-    await _entry(
-      'Landmine 180',
-      _at(2026, 10, 12, 10, 22),
-      sets([
-        [6, 0],
-        [6, 0],
-        [8, 0],
-        [8, 0],
-        [8, 11],
-      ]),
-    );
+    if (!streak) await _today();
 
     // Bench Press history.
     await _entry(
@@ -364,11 +367,14 @@ class _Seeder {
       ]),
     );
 
-    await _entry(
-      'Biceps Cable Curl',
-      _at(2026, 9, 8, 18, 10),
-      repeat(3, 10, 40),
-    );
+    // `streak`: the week of 7 Sep is a missed week.
+    if (!streak) {
+      await _entry(
+        'Biceps Cable Curl',
+        _at(2026, 9, 8, 18, 10),
+        repeat(3, 10, 40),
+      );
+    }
     await _entry('Batwing Row', _at(2023, 10, 2, 17, 30), repeat(3, 10, 60));
 
     // Calendar marker days.
@@ -400,6 +406,23 @@ class _Seeder {
 
     await _cardio();
 
+    if (streak) {
+      // The other trained weeks of the window (27 Jul to 14 Sep), and the
+      // best run: 9 weeks from 18 May to 13 Jul, then a gap (20 Jul).
+      final tuesdays = [
+        for (var i = 0; i < 9; i++) LocalDate(2026, 5, 19).addDays(7 * i),
+        for (final (m, d) in const [(7, 28), (8, 11), (8, 18), (9, 1), (9, 15)])
+          LocalDate(2026, m, d),
+      ];
+      for (final d in tuesdays) {
+        await _entry(
+          'Squat',
+          _at(d.year, d.month, d.day, 18, 0),
+          repeat(3, 8, 135),
+        );
+      }
+    }
+
     if (profile == SampleProfile.graph) {
       for (final (m, d, w) in const [
         (7, 20, 88),
@@ -428,7 +451,7 @@ class _Seeder {
 
     // Sprint 3 appendix: the Core day completion around today's three
     // entries (09:56 to 10:22); its routine has since been deleted.
-    if (profile != SampleProfile.plainHome) {
+    if (profile != SampleProfile.plainHome && !streak) {
       await DriftRoutineCompletionRepository(db).add(
         routineId: null,
         routineName: 'Core day',

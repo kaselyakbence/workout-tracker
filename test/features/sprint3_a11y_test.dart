@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart' show Dialog;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
-import 'package:workoutlog/app/services/streak_banner.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/settings/theme_preference.dart';
-import 'package:workoutlog/features/home/home_screen.dart';
 
 import '../helpers/a11y.dart';
 import '../helpers/categories.dart';
@@ -161,14 +158,13 @@ void main() {
       },
     ),
     (
-      'Streak banner',
+      // Sprint 4 (STREAK-10, STREAK-11): the header pill and its sheet.
+      'Streak sheet',
       (_) => Routes.home,
       (t) async {
-        ProviderScope.containerOf(t.element(find.byType(HomeScreen)))
-            .read(streakBannerProvider.notifier)
-            .raise((weeks: 4, week: LocalDate(2026, 10, 12)));
-        await t.pump();
-        expect(find.text(Strings.streakTitle(4)), findsOneWidget);
+        await t.tap(find.bySemanticsLabel(Strings.streakPillSemantics(3)));
+        await settle(t);
+        expect(find.text(Strings.weeksOf(3, 12)), findsOneWidget);
       },
     ),
     for (final range in Strings.statsRanges)
@@ -202,10 +198,6 @@ void main() {
         await settle(tester);
         await step(tester);
         await expectGuidelines(tester);
-        if (name == 'Streak banner') {
-          await tester.pump(StreakBannerController.showFor);
-          await tester.pumpAndSettle();
-        }
         handle.dispose();
       });
     }

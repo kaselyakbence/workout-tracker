@@ -51,10 +51,9 @@ abstract final class CalendarRules {
   }
 
   /// ISO weekdays (1 = Monday … 7 = Sunday) in header order.
-  static List<int> weekdays(WeekStart start) => switch (start) {
-    WeekStart.mon => const [1, 2, 3, 4, 5, 6, 7],
-    WeekStart.sun => const [7, 1, 2, 3, 4, 5, 6],
-  };
+  static List<int> weekdays(WeekStart start) => [
+    for (var i = 0; i < 7; i++) (start.isoWeekday - 1 + i) % 7 + 1,
+  ];
 
   /// The month's grid in whole weeks starting on [start]: leading and
   /// trailing adjacent-month days fill the first and last week (4 to 6
@@ -65,9 +64,9 @@ abstract final class CalendarRules {
         ? LocalDate(month.year + 1, 1, 1)
         : LocalDate(month.year, month.month + 1, 1);
     final last = next.addDays(-1);
-    final firstWeekday = start == WeekStart.mon ? 1 : 7;
+    final firstWeekday = start.isoWeekday;
     final lead = (_isoWeekday(first) - firstWeekday) % 7;
-    final lastWeekday = firstWeekday == 1 ? 7 : 6;
+    final lastWeekday = (firstWeekday + 5) % 7 + 1;
     final trail = (lastWeekday - _isoWeekday(last)) % 7;
     return [
       for (

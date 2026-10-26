@@ -2,10 +2,16 @@ import '../../core/units.dart';
 import '../draft_policy.dart';
 import 'theme_preference.dart';
 
-/// First day of the calendar week (SET-5).
+/// First day of the calendar week (SET-5, STREAK-14).
 enum WeekStart {
-  mon,
-  sun;
+  mon(DateTime.monday),
+  sun(DateTime.sunday),
+  sat(DateTime.saturday);
+
+  const WeekStart(this.isoWeekday);
+
+  /// The week's first day (1 = Monday … 7 = Sunday).
+  final int isoWeekday;
 
   static const defaultValue = WeekStart.mon;
 }

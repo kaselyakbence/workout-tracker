@@ -164,10 +164,13 @@ class SettingsScreen extends ConsumerWidget {
                     segments: const [
                       (value: WeekStart.mon, label: Strings.weekMon),
                       (value: WeekStart.sun, label: Strings.weekSun),
+                      // Not wireframed (wireframe 13 draws Mon | Sun):
+                      // STREAK-15 adds Saturday; three segments of 56.
+                      (value: WeekStart.sat, label: Strings.weekSat),
                     ],
                     selected: s.weekStart,
                     onChanged: repo.setWeekStart,
-                    segmentWidth: 64,
+                    segmentWidth: 56,
                     segmentHeight: 40,
                   ),
                 ),

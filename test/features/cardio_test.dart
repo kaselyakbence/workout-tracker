@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
-import 'package:workoutlog/app/services/streak_banner.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
@@ -249,9 +248,8 @@ void main() {
     expect(find.text('Calories'), findsOneWidget);
     expect(find.text('280 kcal'), findsOneWidget);
     expect(find.text('52 floors'), findsOneWidget);
-    // Last week and this week: a 2-week streak raises the banner.
-    expect(find.text(Strings.streakTitle(2)), findsOneWidget);
-    await tester.pump(StreakBannerController.showFor);
+    // Last week and this week: the header pill reads 2 (STREAK-10).
+    expect(find.text(Strings.streakPill(2)), findsOneWidget);
   });
 
   testWidgets('a double tap on Finish logs the session once', (tester) async {
@@ -269,7 +267,6 @@ void main() {
     );
     expect(history, hasLength(2)); // the seeded one and this one
     expect(await draftOf(tester, env, env.stairs), isNull);
-    await tester.pump(StreakBannerController.showFor);
   });
 
   testWidgets('a draft exists from 1 s; back to 00:00 removes it; Finish '
@@ -635,7 +632,6 @@ void main() {
     expect(history, hasLength(2));
     expect(history.first.entry.notes, 'Felt strong');
     expect(history.first.entry.durationSeconds, 1500);
-    await tester.pump(StreakBannerController.showFor);
   });
 
   testWidgets('Edit cardio activity (30): presets, custom fields, Save; Hide '
@@ -848,7 +844,6 @@ void main() {
     final after = await db(tester, env.r.runs.active);
     expect(after!.done, {env.stairs.id});
     expect(after.doneDurations, {env.stairs.id: 1560});
-    await tester.pump(StreakBannerController.showFor);
   });
 
   testWidgets('drawer and pager: Cardio between Exercises and Routines '

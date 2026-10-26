@@ -1,0 +1,220 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/router.dart';
+import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/core/time.dart';
+import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/domain/settings/app_settings.dart';
+import 'package:workoutlog/features/streak/streak_pill.dart';
+
+import '../helpers/fake_clock.dart';
+import '../helpers/pump_app.dart';
+import '../helpers/test_db.dart';
+import 'history_test.dart' show finished;
+import 'home_test.dart' show s;
+
+/// The sprint 4 streak profile (WIREFRAME_SAMPLE_DATA, appendix 1), today
+/// Mon 12 Oct 2026 with Monday weeks: a 9-week run from 18 May to 13 Jul,
+/// then the window 27 Jul to 12 Oct trained in 8 weeks, the last 4 in a
+/// row, and this week still open.
+Future<Exercise> seedStreak(TestRepos r) async {
+  final squat = await r.exercises.create(name: 'Squat');
+  final days = [
+    for (var i = 0; i < 9; i++) LocalDate(2026, 5, 19).addDays(7 * i),
+    for (final (m, d) in const [
+      (7, 28),
+      (8, 11),
+      (8, 18),
+      (9, 1),
+      (9, 15),
+      (9, 22),
+      (9, 29),
+      (10, 6),
+    ])
+      LocalDate(2026, m, d),
+  ];
+  for (final d in days) {
+    await finished(r, squat, at(d.year, d.month, d.day, 8), [s(5, 100)]);
+  }
+  return squat;
+}
+
+Future<TestRepos> open(
+  WidgetTester tester,
+  String location, [
+  Future<void> Function(TestRepos r)? seed,
+]) async {
+  final clock = FakeClock(DateTime(2026, 10, 12, 17));
+  final r = TestRepos.over(openTestDb(), clock);
+  await tester.runAsync(() async => seed?.call(r));
+  await pumpApp(tester, db: r.db, clock: clock, location: location);
+  await settle(tester);
+  return r;
+}
+
+final pill = find.bySemanticsLabel(Strings.streakPillSemantics(4));
+
+void main() {
+  group('pill (STREAK-10)', () {
+    testWidgets('hidden while the streak is 0', (tester) async {
+      await open(tester, Routes.home);
+      expect(find.byType(StreakPill), findsOneWidget);
+      expect(find.textContaining('week streak'), findsNothing);
+    });
+
+    testWidgets('a streak with only an older best is still 0: hidden', (
+      tester,
+    ) async {
+      await open(tester, Routes.home, (r) async {
+        final e = await r.exercises.create(name: 'Squat');
+        for (final d in [1, 8, 15]) {
+          await finished(r, e, at(2026, 6, d, 8), [s(5, 100)]);
+        }
+      });
+      expect(find.textContaining('week streak'), findsNothing);
+    });
+
+    for (final (name, route) in [
+      ('Home', Routes.home),
+      ('Exercises', Routes.exercises),
+      ('Cardio', Routes.cardio),
+      ('Routines', Routes.routines),
+      ('Tools', Routes.tools),
+    ]) {
+      testWidgets('"4 week streak" at the right end of the header on $name', (
+        tester,
+      ) async {
+        await open(tester, route, seedStreak);
+        expect(find.text('4 week streak'), findsOneWidget);
+        expect(pill, findsOneWidget);
+        final menu = tester.getRect(
+          find.bySemanticsLabel(Strings.a11yOpenMenu),
+        );
+        final target = tester.getRect(pill);
+        // A 44 dp target, 12 dp from the right edge (the header padding),
+        // centred on the menu button's row.
+        expect(target.height, 44);
+        expect(target.right, 390 - 12);
+        expect(target.center.dy, menu.center.dy);
+        final text = tester.getRect(find.text('4 week streak'));
+        expect(target.right - text.right, 14 + 1);
+      });
+    }
+
+    testWidgets('not on sub-screens (A61)', (tester) async {
+      await open(tester, Routes.toolsStatistics, seedStreak);
+      expect(find.textContaining('week streak'), findsNothing);
+    });
+  });
+
+  group('sheet (STREAK-11 to STREAK-13)', () {
+    testWidgets('the pill opens it: current, best, 8 of 12, captions', (
+      tester,
+    ) async {
+      await open(tester, Routes.home, seedStreak);
+      await tester.tap(pill);
+      await settle(tester);
+      expect(find.bySemanticsLabel(Strings.streakDetails), findsOneWidget);
+      expect(find.text('4 weeks'), findsOneWidget);
+      expect(
+        find.text('Current streak · at least 1 workout a week'),
+        findsOneWidget,
+      );
+      expect(find.text('Best'), findsOneWidget);
+      expect(find.text('9 weeks'), findsOneWidget);
+      expect(find.text('LAST 12 WEEKS'), findsOneWidget);
+      expect(find.text('8 of 12'), findsOneWidget);
+      expect(find.text('12 weeks ago'), findsOneWidget);
+      expect(find.text('This week'), findsOneWidget);
+      // The dots' label, word for word from wireframe 40.
+      expect(
+        find.bySemanticsLabel(
+          'Trained in 8 of the last 11 finished weeks, and the last 4 in a '
+          'row. This week is still open.',
+        ),
+        findsOneWidget,
+      );
+      // Current under the flame block's row, best on the right.
+      final current = tester.getRect(find.text('4 weeks'));
+      final best = tester.getRect(find.text('9 weeks'));
+      expect(best.center.dx, greaterThan(current.center.dx));
+      expect(
+        best.top,
+        greaterThanOrEqualTo(tester.getRect(find.text('Best')).bottom),
+      );
+      // The captions sit under the outermost dots.
+      expect(
+        tester.getRect(find.text('12 weeks ago')).left,
+        lessThan(tester.getRect(find.text('This week')).left),
+      );
+      // The scrim closes it.
+      await tester.tapAt(const Offset(195, 120));
+      await settle(tester);
+      expect(find.text('8 of 12'), findsNothing);
+    });
+
+    testWidgets('a workout this week fills the open dot and counts', (
+      tester,
+    ) async {
+      late Exercise squat;
+      final r = await open(tester, Routes.home, (r) async {
+        squat = await seedStreak(r);
+      });
+      await tester.tap(pill);
+      await settle(tester);
+      expect(find.text('8 of 12'), findsOneWidget);
+      await db(
+        tester,
+        () => finished(r, squat, at(2026, 10, 12, 9), [s(5, 100)]),
+      );
+      await settle(tester);
+      expect(find.text('9 of 12'), findsOneWidget);
+      expect(find.text('5 weeks'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          'Trained in 9 of the last 12 weeks, and the last 5 in a row.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tapAt(const Offset(195, 120));
+      await settle(tester);
+      expect(find.text('5 week streak'), findsOneWidget);
+    });
+  });
+
+  group('week start (STREAK-14, STREAK-15)', () {
+    testWidgets('Settings offers Saturday; it moves the week boundaries', (
+      tester,
+    ) async {
+      // Fri 2 Oct and Sat 10 Oct. Monday weeks: 28 Sep and 5 Oct, a
+      // 2-week streak. Saturday weeks: 26 Sep and 10 Oct (this week), with
+      // the week of 3 Oct empty in between: 1.
+      final r = await open(tester, Routes.settings, (r) async {
+        final e = await r.exercises.create(name: 'Squat');
+        await finished(r, e, at(2026, 10, 2, 8), [s(5, 100)]);
+        await finished(r, e, at(2026, 10, 10, 8), [s(5, 100)]);
+      });
+      expect(find.text('Mon'), findsOneWidget);
+      expect(find.text('Sun'), findsOneWidget);
+      await tester.ensureVisible(find.text('Sat'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sat'));
+      await settle(tester);
+      expect((await db(tester, r.settings.load)).weekStart, WeekStart.sat);
+      ProviderScope.containerOf(
+        tester.element(find.text('Sat')),
+      ).read(routerProvider).go(Routes.home);
+      await settle(tester);
+      expect(find.text('1 week streak'), findsOneWidget);
+      await db(tester, () => r.settings.setWeekStart(WeekStart.mon));
+      await settle(tester);
+      expect(find.text('2 week streak'), findsOneWidget);
+      await db(tester, () => r.settings.setWeekStart(WeekStart.sun));
+      await settle(tester);
+      // Sunday weeks: 27 Sep and 4 Oct (Sat 10 Oct); this week (11 Oct)
+      // is open.
+      expect(find.text('2 week streak'), findsOneWidget);
+    });
+  });
+}

@@ -4,6 +4,7 @@ import '../app/providers.dart';
 import '../domain/models/models.dart';
 import '../domain/repositories.dart';
 import '../domain/settings/app_settings.dart';
+import '../domain/streaks.dart';
 import 'database/app_database.dart';
 import 'repositories/drift_backup_repository.dart';
 import 'repositories/drift_body_measurement_repository.dart';
@@ -87,6 +88,12 @@ final bodyMeasurementRepositoryProvider = Provider<BodyMeasurementRepository>(
 
 final statisticsRepositoryProvider = Provider<StatisticsRepository>(
   (ref) => DriftStatisticsRepository(ref.watch(appDatabaseProvider)),
+);
+
+/// Every finished entry's instant, live (workouts for the streak and the
+/// Statistics chart; no sets are loaded).
+final finishedInstantsProvider = StreamProvider.autoDispose<List<EntryInstant>>(
+  (ref) => ref.watch(statisticsRepositoryProvider).watchFinishedInstants(),
 );
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
