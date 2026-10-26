@@ -38,9 +38,9 @@ void main() {
 
     for (final label in [
       Strings.navExercises,
+      Strings.navCardio,
       Strings.navRoutines,
       Strings.navTools,
-      Strings.navSettings,
       Strings.navHome,
     ]) {
       await openDrawer(tester);

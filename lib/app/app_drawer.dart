@@ -11,7 +11,8 @@ import 'theme/app_tokens.dart';
 ///
 /// Home, Exercises, Cardio, Routines, Tools (sprint 3: the Categories page
 /// is gone, CAT-1; Cardio is its own area, CARDIO-1); Settings pinned at
-/// the bottom below a divider.
+/// the bottom below a divider. Sprint 4: the five above it are the swipe
+/// pages; Settings opens over them as a sub-screen (NAV-19, NAV-26).
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
@@ -35,7 +36,12 @@ class AppDrawer extends StatelessWidget {
     final active = sectionFor(GoRouterState.of(context).uri.path);
     void goTo(String route) {
       Navigator.of(context).pop(); // close the drawer
-      if (route != active) context.go(route);
+      if (route == Routes.settings) {
+        // A sub-screen over the pager, closed with Back (NAV-26).
+        context.push(route);
+      } else if (route != active) {
+        context.go(route);
+      }
     }
 
     Widget item(String route, AppIconData icon, String label) => _DrawerItem(

@@ -200,6 +200,9 @@ abstract final class AppSpace {
 /// Corner radii from the wireframe markup. Theme-independent.
 abstract final class AppRadius {
   static const double handle = 2;
+
+  /// A page bar segment (NAV-23).
+  static const double pageBarSegment = 2;
   static const double soonTag = 8;
   static const double segment = 10;
   static const double iconButton = 12;
@@ -248,6 +251,10 @@ abstract final class AppSize {
 
   static const double minTouch = 44;
   static const double appBarHeight = 64;
+
+  /// The main pages' page bar (NAV-23): its row and each segment.
+  static const double pageBarHeight = 10;
+  static const double pageBarSegment = 4;
   static const double iconButton = 44;
   static const double icon = 22;
   static const double iconSmall = 18;

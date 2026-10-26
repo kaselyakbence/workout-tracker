@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/app_scaffold.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/services/draft_expiry.dart';
@@ -75,31 +74,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           )
         : null;
 
-    return AppScaffold(
-      title: Strings.navHome,
-      // The streak banner floats above the content (STREAK-4), never
-      // inside the scrolling list.
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: !loaded
-                ? const SizedBox.shrink()
-                : summary == null
-                ? _FirstRun(
-                    banner: banner,
-                    hasExercises: hasExercises.value!,
-                    onBanner: _openDraft,
-                  )
-                : _Summary(
-                    summary: summary,
-                    routine: routine.value?.routineName,
-                    banner: banner,
-                    onBanner: _openDraft,
-                  ),
-          ),
-          const StreakBannerHost(),
-        ],
-      ),
+    // The body of the main pager's Home page (no +, NAV-24). The streak
+    // banner floats above the content (STREAK-4), never inside the
+    // scrolling list.
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: !loaded
+              ? const SizedBox.shrink()
+              : summary == null
+              ? _FirstRun(
+                  banner: banner,
+                  hasExercises: hasExercises.value!,
+                  onBanner: _openDraft,
+                )
+              : _Summary(
+                  summary: summary,
+                  routine: routine.value?.routineName,
+                  banner: banner,
+                  onBanner: _openDraft,
+                ),
+        ),
+        const StreakBannerHost(),
+      ],
     );
   }
 

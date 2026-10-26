@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/app_drawer.dart';
 import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/app/theme/app_tokens.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/debug/sample_data.dart';
@@ -91,6 +92,10 @@ Future<String> _exercise(AppDatabase db, String name) async =>
       db.exercises,
     )..where((x) => x.name.equals(name))).getSingle()).id;
 
+/// The main pages' page bar under the 64 dp header (sprint 4, NAV-23):
+/// their bodies start 10 dp lower than in sprint 3.
+const _bar = AppSize.pageBarHeight;
+
 /// Expects [finder]'s top (and optionally height) within [tol] dp.
 void _at(
   WidgetTester tester,
@@ -160,10 +165,10 @@ void main() {
   // Sprint 2 (S8): routines, from the RoutineRun/Detail/Edit markup.
   testWidgets('Routines (31)', (tester) async {
     await _open(tester, SampleProfile.routineRun, (_) async => Routes.routines);
-    // 64 app bar + 8; cards 12 apart; 52 play buttons; FAB 28 above.
+    // 64 header + 10 page bar + 8; cards 12 apart; 52 play buttons; FAB 28 above.
     final push = tester.getRect(_card('Push day'));
     final pull = tester.getRect(_card('Pull day'));
-    expect(push.top, closeTo(72, 0.5));
+    expect(push.top, closeTo(72 + _bar, 0.5));
     expect(pull.top - push.bottom, closeTo(12, 0.5));
     expect(
       tester.getSize(
@@ -278,9 +283,9 @@ void main() {
 
   testWidgets('Home with a routine in progress (36)', (tester) async {
     await _open(tester, SampleProfile.routineRun, (_) async => Routes.home);
-    // 64 + 6; 12 above the draft banner.
+    // 64 + 10 + 6; 12 above the draft banner.
     final card = tester.getRect(_card(Strings.routineInProgressTitle));
-    expect(card.top, closeTo(70, 0.5));
+    expect(card.top, closeTo(70 + _bar, 0.5));
     final banner = tester.getRect(
       find
           .ancestor(
@@ -316,7 +321,7 @@ void main() {
 
   testWidgets('Exercises (3)', (tester) async {
     await _open(tester, SampleProfile.base, (_) async => Routes.exercises);
-    _at(tester, pill(Strings.categoryFilterAll), top: 128, height: 44);
+    _at(tester, pill(Strings.categoryFilterAll), top: 128 + _bar, height: 44);
     // Natural width (inline-flex): 16 + 1 before the text.
     final box = tester.getRect(pill(Strings.categoryFilterAll));
     expect(box.left, 20);
@@ -324,8 +329,8 @@ void main() {
       tester.getRect(find.text(Strings.categoryFilterAll)).left - box.left,
       closeTo(17, 0.5),
     );
-    _at(tester, find.byType(AppCard).at(0), top: 184, height: 72);
-    _at(tester, find.byType(AppCard).at(1), top: 266, height: 72);
+    _at(tester, find.byType(AppCard).at(0), top: 184 + _bar, height: 72);
+    _at(tester, find.byType(AppCard).at(1), top: 266 + _bar, height: 72);
     _at(tester, find.byType(FloatingActionButton), top: 756, height: 60);
   });
 
@@ -359,7 +364,7 @@ void main() {
     await tester.tap(inSheet('Chest'));
     await tester.pumpAndSettle();
     expect(find.byType(AppBottomSheet), findsNothing);
-    _at(tester, pill('Chest'), top: 128, height: 44);
+    _at(tester, pill('Chest'), top: 128 + _bar, height: 44);
     expect(
       [
         for (final e in tester.widgetList<Text>(
@@ -577,7 +582,7 @@ void main() {
     tester,
   ) async {
     await _open(tester, SampleProfile.base, (_) async => Routes.exercises);
-    await tester.tap(find.byTooltip(Strings.addExercise));
+    await tester.tap(find.byTooltip(Strings.newExercise));
     await tester.pumpAndSettle();
     // New exercise (4, sprint 3): the 44-high label row 4 under the unit
     // hint, chips 2 into it.
@@ -642,8 +647,13 @@ void main() {
 
   testWidgets('Empty state (16)', (tester) async {
     await _open(tester, SampleProfile.empty, (_) async => Routes.exercises);
-    _at(tester, find.text(Strings.exercisesEmptyTitle), top: 392.5);
-    _at(tester, _material(Strings.addExercise), top: 499.5, height: 56);
+    _at(tester, find.text(Strings.exercisesEmptyTitle), top: 392.5 + _bar / 2);
+    _at(
+      tester,
+      _material(Strings.addExercise),
+      top: 499.5 + _bar / 2,
+      height: 56,
+    );
   });
 
   // ---- Phase 4 ----
@@ -714,42 +724,63 @@ void main() {
 
   testWidgets('Home (1)', (tester) async {
     await _open(tester, SampleProfile.base, (_) async => Routes.home);
-    _at(tester, find.byType(DraftBannerCard), top: 70, height: 63);
-    _at(tester, find.text(Strings.youLastWorkedOut), top: 151);
-    _at(tester, find.text('Today'), top: 171.4, height: 46.4);
+    _at(tester, find.byType(DraftBannerCard), top: 70 + _bar, height: 63);
+    _at(tester, find.text(Strings.youLastWorkedOut), top: 151 + _bar);
+    _at(tester, find.text('Today'), top: 171.4 + _bar, height: 46.4);
     final tile = find.ancestor(
       of: find.text('15'),
       matching: find.byType(Container),
     );
-    _at(tester, tile.first, top: 231.8, height: 71.4);
+    _at(tester, tile.first, top: 231.8 + _bar, height: 71.4);
     // Sprint 3 (HOME-2', HOME-13): the routine line, 18 below the tiles
     // and 10 above the cards, replaces "DETAILS".
     expect(find.text(Strings.details), findsNothing);
-    _at(tester, find.byType(RoutineLine), top: 321.2, height: 19.1);
+    _at(tester, find.byType(RoutineLine), top: 321.2 + _bar, height: 19.1);
     expect(tester.getRect(find.byType(RoutineLine)).left, 22);
-    _at(tester, find.byType(HomeEntryCard).first, top: 350.3, height: 218.2);
-    // Wireframe 1 (sprint 2): no floating "+" button (HOME-6 removed, N1).
-    expect(find.byType(FloatingActionButton), findsNothing);
+    _at(
+      tester,
+      find.byType(HomeEntryCard).first,
+      top: 350.3 + _bar,
+      height: 218.2,
+    );
+    // Wireframe 1 (sprint 2): no floating "+" button (HOME-6 removed, N1);
+    // the shared + is faded out and inert on Home (NAV-24).
+    expect(find.byType(FloatingActionButton).hitTestable(), findsNothing);
   });
 
   testWidgets('Home with no routine (53)', (tester) async {
     await _open(tester, SampleProfile.plainHome, (_) async => Routes.home);
     expect(find.byType(RoutineLine), findsNothing);
-    _at(tester, find.text(Strings.details), top: 325.3);
-    _at(tester, find.byType(HomeEntryCard).first, top: 351.7, height: 218.2);
+    _at(tester, find.text(Strings.details), top: 325.3 + _bar);
+    _at(
+      tester,
+      find.byType(HomeEntryCard).first,
+      top: 351.7 + _bar,
+      height: 218.2,
+    );
   });
 
   testWidgets('Home first run (15)', (tester) async {
     await _open(tester, SampleProfile.empty, (_) async => Routes.home);
-    _at(tester, find.text(Strings.homeEmptyTitle), top: 180, height: 34.5);
-    _at(tester, _material(Strings.addFirstExercise), top: 293.5, height: 56);
-    _at(tester, _material(Strings.importBackup), top: 359.5, height: 52);
-    _at(tester, find.text(Strings.howItWorks), top: 443.5);
+    _at(
+      tester,
+      find.text(Strings.homeEmptyTitle),
+      top: 180 + _bar,
+      height: 34.5,
+    );
+    _at(
+      tester,
+      _material(Strings.addFirstExercise),
+      top: 293.5 + _bar,
+      height: 56,
+    );
+    _at(tester, _material(Strings.importBackup), top: 359.5 + _bar, height: 52);
+    _at(tester, find.text(Strings.howItWorks), top: 443.5 + _bar);
     final card = find.ancestor(
       of: find.text(Strings.howItWorksSteps.first.title),
       matching: find.byType(Container),
     );
-    _at(tester, card.last, top: 469.9, height: 192);
+    _at(tester, card.last, top: 469.9 + _bar, height: 192);
   });
 
   testWidgets('Unfinished sheet (14)', (tester) async {
@@ -768,15 +799,15 @@ void main() {
     // Sprint 4 (FIX-32): Calendar | Weight, Statistics | History, then
     // Import / Export.
     Rect at(String subtitle) => tester.getRect(tile(subtitle).first);
-    _at(tester, tile('Workout days').first, top: 72, height: 150);
+    _at(tester, tile('Workout days').first, top: 72 + _bar, height: 150);
     expect(at('Workout days').left, 20);
-    expect(at('Body stats').top, closeTo(72, 1.5));
+    expect(at('Body stats').top, closeTo(72 + _bar, 1.5));
     expect(at('Body stats').left, greaterThan(195));
-    _at(tester, tile('Totals and trends').first, top: 234, height: 150);
+    _at(tester, tile('Totals and trends').first, top: 234 + _bar, height: 150);
     expect(at('Totals and trends').left, 20);
-    expect(at('All exercises').top, closeTo(234, 1.5));
+    expect(at('All exercises').top, closeTo(234 + _bar, 1.5));
     expect(at('All exercises').left, greaterThan(195));
-    _at(tester, tile('Back up your data').first, top: 396, height: 150);
+    _at(tester, tile('Back up your data').first, top: 396 + _bar, height: 150);
     expect(at('Back up your data').left, 20);
   });
 
@@ -898,13 +929,16 @@ void main() {
 void _cardioLayout() {
   testWidgets('Cardio list (45)', (tester) async {
     await _open(tester, SampleProfile.base, (_) async => Routes.cardio);
-    // Header 64, list padding 8; cards min-height 72, 10 apart, 20 in.
+    // Header 64, page bar 10, list padding 8; cards min-height 72, 10 apart, 20 in.
     final first = tester.getRect(_card('Stairmaster'));
-    expect(first.top, closeTo(72, 0.5));
+    expect(first.top, closeTo(72 + _bar, 0.5));
     expect(first.height, closeTo(72, 0.5));
     expect(first.left, 20);
     expect(first.width, 350);
-    expect(tester.getRect(_card('Treadmill')).top, closeTo(72 + 72 + 10, 0.5));
+    expect(
+      tester.getRect(_card('Treadmill')).top,
+      closeTo(72 + _bar + 72 + 10, 0.5),
+    );
     // Padding 0 16 inside the 1 px border.
     expect(tester.getRect(find.text('Stairmaster')).left, 20 + 16 + 1);
     expect(tester.getRect(find.text('25:00')).right, closeTo(370 - 17, 0.5));
@@ -1075,7 +1109,7 @@ void _cardioLayout() {
 
   testWidgets('Cardio empty (46) and New cardio activity (47)', (tester) async {
     await _open(tester, SampleProfile.empty, (_) async => Routes.cardio);
-    // The shared empty state, centred in 64..844 above 80 dp of padding.
+    // The shared empty state, centred in 74..844 above 80 dp of padding.
     final tile = tester.getRect(
       find
           .ancestor(
@@ -1096,7 +1130,10 @@ void _cardioLayout() {
     expect(button.height, closeTo(56, 0.5));
     expect(button.left, 36);
     expect(button.right, 390 - 36);
-    expect((tile.top + button.bottom) / 2, closeTo((64 + 844 - 80) / 2, 1));
+    expect(
+      (tile.top + button.bottom) / 2,
+      closeTo((64 + _bar + 844 - 80) / 2, 1),
+    );
 
     await tester.tap(find.text(Strings.addCardioActivity));
     await settle(tester);

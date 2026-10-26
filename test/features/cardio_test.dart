@@ -862,7 +862,6 @@ void main() {
         Routes.cardio,
         Routes.routines,
         Routes.tools,
-        Routes.settings,
       ],
     );
     await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));

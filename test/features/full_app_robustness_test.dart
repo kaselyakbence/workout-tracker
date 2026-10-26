@@ -198,7 +198,7 @@ void main() {
           }
           if (screen == 'New exercise sheet') {
             // Sprint 2: three-option Weight unit control (wireframe 4).
-            await tester.tap(find.byTooltip(Strings.addExercise));
+            await tester.tap(find.byTooltip(Strings.newExercise));
             await settle(tester);
             expect(find.text(Strings.fieldWeightUnit), findsOneWidget);
             // Sprint 3 (wireframe 4): the Rename mode of the chips.

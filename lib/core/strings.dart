@@ -42,6 +42,9 @@ abstract final class Strings {
 
   // Icon button semantics
   static const a11yOpenMenu = 'Open menu';
+
+  /// The main pages' page bar (NAV-23, screen 54).
+  static String a11yPageOf(int page, int count) => 'Page $page of $count';
   static const a11yBack = 'Back';
   static const a11yClose = 'Close';
   static const a11yEdit = 'Edit';

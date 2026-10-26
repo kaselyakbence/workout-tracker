@@ -39,8 +39,11 @@ class SettingsScreen extends ConsumerWidget {
 
     Widget divider() => Divider(color: t.line, height: 1);
 
+    // Outside the swipe loop since sprint 4: opened from the menu, closed
+    // with the back arrow (NAV-19, NAV-26; Q35).
     return AppScaffold(
       title: Strings.navSettings,
+      leading: AppBarLeading.back,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpace.screen,

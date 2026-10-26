@@ -298,6 +298,8 @@ void main() {
     expect(find.text('Lower body'), findsOneWidget);
     await tapLabel(tester, Strings.showCategory('Abs'));
     await tapLabel(tester, Strings.backToSettings);
+    // Settings is a sub-screen (NAV-26): back to the pages for the menu.
+    await tapLabel(tester, Strings.a11yBack);
     await openPage(tester, Strings.navExercises);
     expect(find.text('Ab Machine'), findsOneWidget);
     await tester.tap(find.byType(CategoryFilterPill));

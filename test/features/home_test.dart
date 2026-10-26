@@ -95,7 +95,8 @@ void main() {
         expect(find.text(step.title), findsOneWidget);
       }
       expect(find.bySemanticsLabel(_share), findsNothing);
-      expect(find.byType(FloatingActionButton), findsNothing);
+      // The shared + is faded out and inert on Home (NAV-24).
+      expect(find.byType(FloatingActionButton).hitTestable(), findsNothing);
       await tester.tap(find.text(Strings.addFirstExercise));
       await tester.pumpAndSettle();
       expect(find.text(Strings.newExercise), findsOneWidget);
@@ -161,7 +162,8 @@ void main() {
     testWidgets('Home has no + button (HOME-6 removed, N1)', (tester) async {
       await openHome(tester, seedSampleWorkout);
       expect(find.byTooltip(Strings.logAnExercise), findsNothing);
-      expect(find.byType(FloatingActionButton), findsNothing);
+      // The shared + is faded out and inert on Home (NAV-24).
+      expect(find.byType(FloatingActionButton).hitTestable(), findsNothing);
     });
 
     testWidgets('drafts never change the totals (HOME-9)', (tester) async {

@@ -138,7 +138,16 @@ void main() {
         Routes.cardio,
         Routes.routines,
         Routes.tools,
-        Routes.settings,
+      ]);
+    });
+
+    test('Settings is a sub-screen, outside the loop (NAV-19, FIX-26)', () {
+      final settings = [
+        for (final (path, route) in allRoutes(appRoutes))
+          if (path == Routes.settings) route,
+      ];
+      expect(settings, [
+        isA<AppRoute>().having((r) => r.type, 'type', PageType.detail),
       ]);
     });
 
@@ -227,29 +236,27 @@ void main() {
       tester,
     ) async {
       final c = await pumpApp(tester);
-      // On the title row: free of switches and lists on every main page.
-      const y = 40.0;
+      // In the body: only the bodies slide (NAV-21).
       for (final route in [
         Routes.exercises,
         Routes.cardio,
         Routes.routines,
         Routes.tools,
-        Routes.settings,
-        Routes.settings, // the last page: nothing further
+        Routes.tools, // the last page: nothing further (NAV-19)
       ]) {
-        await soft(tester, -260, y: y);
+        await soft(tester, -260);
         expect(location(c), route);
       }
-      expect(find.text(Strings.navSettings), findsOneWidget);
+      expect(find.text(Strings.navTools), findsOneWidget);
+      expect(find.text(Strings.navSettings), findsNothing);
       for (final route in [
-        Routes.tools,
         Routes.routines,
         Routes.cardio,
         Routes.exercises,
         Routes.home,
         Routes.home,
       ]) {
-        await soft(tester, 260, y: y);
+        await soft(tester, 260);
         expect(location(c), route);
       }
       expect(find.text(Strings.navHome), findsOneWidget);
@@ -260,7 +267,7 @@ void main() {
       tester,
     ) async {
       final c = await pumpApp(tester);
-      await soft(tester, -260, y: 40);
+      await soft(tester, -260);
       expect(location(c), Routes.exercises);
 
       await hardRight(tester);
@@ -313,7 +320,7 @@ void main() {
       await settle(tester);
       expect(location(env.c), Routes.tools);
       // The pager is still on Tools: a soft right goes to Routines.
-      await soft(tester, 260, y: 40);
+      await soft(tester, 260);
       expect(location(env.c), Routes.routines);
     });
   });

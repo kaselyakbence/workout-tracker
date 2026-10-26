@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/app_scaffold.dart';
+import '../../app/gestures/main_pager.dart';
 import '../../app/routes.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
@@ -13,7 +13,6 @@ import '../../data/providers.dart';
 import '../../domain/models/models.dart';
 import '../../domain/routine_run.dart';
 import '../../shared/widgets/app_card.dart';
-import '../../shared/widgets/app_fab.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/empty_state.dart';
 import 'routine_providers.dart';
@@ -27,15 +26,13 @@ class RoutinesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final routines = ref.watch(routinesProvider);
     final empty = routines.value?.isEmpty ?? false;
-    return AppScaffold(
-      title: Strings.navRoutines,
-      floatingActionButton: routines.hasValue && !empty
-          ? AppFab(
-              semanticLabel: Strings.newRoutine,
-              onPressed: () => context.push(Routes.newRoutine),
-            )
+    // The body of the main pager's Routines page and what its + does
+    // (NAV-24).
+    return MainPageBody(
+      onAdd: routines.hasValue && !empty
+          ? () => context.push(Routes.newRoutine)
           : null,
-      body: switch (routines) {
+      child: switch (routines) {
         AsyncData(:final value) when value.isEmpty => EmptyState(
           icon: AppIcons.routines,
           title: Strings.routinesEmptyTitle,

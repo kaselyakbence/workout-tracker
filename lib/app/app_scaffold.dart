@@ -38,10 +38,15 @@ enum AppBarLeading {
 /// back arrow or X (so edit screens ask first exactly when Close does). A
 /// page with a period passes [periodSwipe]. In debug builds it checks the
 /// page against the [PageType] its route declared.
+///
+/// Sprint 4: the menu mode is used only by the main pager's shell, which
+/// keeps the header and the + still while the bodies slide (NAV-21 to
+/// NAV-24, `MainPager`).
 class AppScaffold extends StatelessWidget {
   const AppScaffold({
     super.key,
     required this.title,
+    this.titleWidget,
     required this.body,
     this.leading = AppBarLeading.menu,
     this.onLeadingPressed,
@@ -54,6 +59,10 @@ class AppScaffold extends StatelessWidget {
   });
 
   final String title;
+
+  /// Replaces the [title] text: the main pager's cross-fading title
+  /// (NAV-22). It provides its own header semantics.
+  final Widget? titleWidget;
   final Widget body;
   final AppBarLeading leading;
 
@@ -120,6 +129,7 @@ class AppScaffold extends StatelessWidget {
           children: [
             _TopBar(
               title: title,
+              titleWidget: titleWidget,
               leading: leading,
               leadingSemanticLabel: leadingSemanticLabel,
               actions: actions,
@@ -176,6 +186,7 @@ class _BannerSlot extends StatelessWidget {
 class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.title,
+    required this.titleWidget,
     required this.leading,
     required this.leadingSemanticLabel,
     required this.actions,
@@ -184,6 +195,7 @@ class _TopBar extends StatelessWidget {
   });
 
   final String title;
+  final Widget? titleWidget;
   final AppBarLeading leading;
   final String? leadingSemanticLabel;
   final List<Widget> actions;
@@ -240,15 +252,17 @@ class _TopBar extends StatelessWidget {
             ),
             const SizedBox(width: AppSpace.xs),
             Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: detailTitle ? text.detailTitle : text.screenTitle,
-                ),
-              ),
+              child:
+                  titleWidget ??
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: detailTitle ? text.detailTitle : text.screenTitle,
+                    ),
+                  ),
             ),
             ...actions,
           ],

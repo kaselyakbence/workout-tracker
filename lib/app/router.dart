@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/strings.dart';
 import '../core/time.dart';
 import '../features/cardio/cardio_detail_screen.dart';
 import '../features/cardio/cardio_screen.dart';
@@ -52,15 +53,39 @@ final routerProvider = Provider<GoRouter>((ref) {
 /// overrides it to jump straight to a screen for screenshots.
 final initialLocationProvider = Provider<String>((ref) => Routes.home);
 
-/// The main pages in drawer order (NAV-11): Home, Exercises, Cardio,
-/// Routines, Tools, Settings.
+/// The swipe pages in drawer order (NAV-19): Home, Exercises, Cardio,
+/// Routines, Tools. Settings is opened from the menu only (NAV-26).
 final List<MainPage> mainPages = [
-  (route: Routes.home, build: () => const HomeScreen()),
-  (route: Routes.exercises, build: () => const ExercisesScreen()),
-  (route: Routes.cardio, build: () => const CardioScreen()),
-  (route: Routes.routines, build: () => const RoutinesScreen()),
-  (route: Routes.tools, build: () => const ToolsScreen()),
-  (route: Routes.settings, build: () => const SettingsScreen()),
+  (
+    route: Routes.home,
+    title: Strings.navHome,
+    addLabel: null,
+    build: () => const HomeScreen(),
+  ),
+  (
+    route: Routes.exercises,
+    title: Strings.navExercises,
+    addLabel: Strings.newExercise,
+    build: () => const ExercisesScreen(),
+  ),
+  (
+    route: Routes.cardio,
+    title: Strings.navCardio,
+    addLabel: Strings.newCardioActivity,
+    build: () => const CardioScreen(),
+  ),
+  (
+    route: Routes.routines,
+    title: Strings.navRoutines,
+    addLabel: Strings.newRoutine,
+    build: () => const RoutinesScreen(),
+  ),
+  (
+    route: Routes.tools,
+    title: Strings.navTools,
+    addLabel: null,
+    build: () => const ToolsScreen(),
+  ),
 ];
 
 /// The one navigator page every main route shows. The shared key makes
@@ -195,8 +220,12 @@ final appRoutes = <RouteBase>[
       ),
     ],
   ),
-  _main(
-    Routes.settings,
+  // A sub-screen since sprint 4 (NAV-19, NAV-20, NAV-26): the drawer
+  // pushes it over the pager, its back arrow returns there.
+  AppRoute(
+    path: Routes.settings,
+    type: PageType.detail,
+    builder: (_, _) => const SettingsScreen(),
     routes: [
       AppRoute(
         path: 'hidden',

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/app_scaffold.dart';
+import '../../app/gestures/main_pager.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/app_theme.dart';
@@ -13,7 +13,6 @@ import '../../core/time.dart';
 import '../../domain/cardio.dart';
 import '../../domain/models/models.dart';
 import '../../shared/widgets/app_card.dart';
-import '../../shared/widgets/app_fab.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/empty_state.dart';
 import 'cardio_providers.dart';
@@ -29,15 +28,13 @@ class CardioScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final activities = ref.watch(cardioSummariesProvider);
     final empty = activities.value?.isEmpty ?? false;
-    return AppScaffold(
-      title: Strings.navCardio,
-      floatingActionButton: activities.hasValue && !empty
-          ? AppFab(
-              semanticLabel: Strings.addCardioActivity,
-              onPressed: () => showNewCardioSheet(context),
-            )
+    // The body of the main pager's Cardio page and what its + does
+    // (NAV-24).
+    return MainPageBody(
+      onAdd: activities.hasValue && !empty
+          ? () => showNewCardioSheet(context)
           : null,
-      body: switch (activities) {
+      child: switch (activities) {
         AsyncData(:final value) when value.isEmpty => EmptyState(
           icon: AppIcons.cardio,
           title: Strings.cardioEmptyTitle,

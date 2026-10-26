@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/app_scaffold.dart';
+import '../../app/gestures/main_pager.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/app_theme.dart';
@@ -15,7 +15,6 @@ import '../../domain/exercise_filter.dart';
 import '../../domain/exercise_settings.dart';
 import '../../domain/models/models.dart';
 import '../../shared/widgets/app_card.dart';
-import '../../shared/widgets/app_fab.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/empty_state.dart';
@@ -60,18 +59,15 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     final categoryId = activeCategoryFilter(_categoryId, categories);
     final isEmpty = summaries.value?.isEmpty ?? false;
 
-    return AppScaffold(
-      title: Strings.navExercises,
-      floatingActionButton: isEmpty
+    // The body of the main pager's Exercises page and what its + does
+    // (NAV-24).
+    return MainPageBody(
+      onAdd: isEmpty
           ? null
-          : AppFab(
-              semanticLabel: Strings.addExercise,
-              // FIX-25: the filter's category (already None for All or a
-              // category hidden meanwhile).
-              onPressed: () =>
-                  showNewExerciseSheet(context, categoryId: categoryId),
-            ),
-      body: switch (summaries) {
+          // FIX-25: the filter's category (already None for All or a
+          // category hidden meanwhile).
+          : () => showNewExerciseSheet(context, categoryId: categoryId),
+      child: switch (summaries) {
         AsyncData(:final value) when value.isEmpty => EmptyState(
           icon: AppIcons.barbell,
           title: Strings.exercisesEmptyTitle,

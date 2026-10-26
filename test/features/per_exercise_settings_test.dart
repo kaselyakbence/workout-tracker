@@ -298,7 +298,7 @@ void main() {
 
     testWidgets('New exercise saves the chosen unit', (tester) async {
       final env = await open(tester, (_) => Routes.exercises);
-      await tester.tap(find.byTooltip(Strings.addExercise));
+      await tester.tap(find.byTooltip(Strings.newExercise));
       await settle(tester);
       expect(find.text(Strings.newExerciseUnitHint), findsOneWidget);
       await tester.enterText(find.byType(EditableText).last, 'Leg Press');

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/app_scaffold.dart';
 import '../../app/routes.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
@@ -24,43 +23,41 @@ class ToolsScreen extends StatelessWidget {
       (AppIcons.importExport, 2.2, () => showImportExport(context)),
     ];
     final rows = (tiles.length / 2).ceil();
-    return AppScaffold(
-      title: Strings.navTools,
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpace.screen,
-          AppSpace.xs,
-          AppSpace.screen,
-          AppSpace.screen,
-        ),
-        children: [
-          for (var row = 0; row < rows; row++) ...[
-            if (row > 0) const SizedBox(height: AppSpace.md),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var col = 0; col < 2; col++) ...[
-                    if (col > 0) const SizedBox(width: AppSpace.md),
-                    Expanded(
-                      // An odd last tile keeps its grid cell (half width).
-                      child: row * 2 + col < tiles.length
-                          ? _ToolTile(
-                              icon: tiles[row * 2 + col].$1,
-                              title: Strings.tools[row * 2 + col].title,
-                              subtitle: Strings.tools[row * 2 + col].subtitle,
-                              strokeWidth: tiles[row * 2 + col].$2,
-                              onTap: tiles[row * 2 + col].$3,
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ],
+    // The body of the main pager's Tools page (no +, NAV-24).
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.screen,
+        AppSpace.xs,
+        AppSpace.screen,
+        AppSpace.screen,
       ),
+      children: [
+        for (var row = 0; row < rows; row++) ...[
+          if (row > 0) const SizedBox(height: AppSpace.md),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var col = 0; col < 2; col++) ...[
+                  if (col > 0) const SizedBox(width: AppSpace.md),
+                  Expanded(
+                    // An odd last tile keeps its grid cell (half width).
+                    child: row * 2 + col < tiles.length
+                        ? _ToolTile(
+                            icon: tiles[row * 2 + col].$1,
+                            title: Strings.tools[row * 2 + col].title,
+                            subtitle: Strings.tools[row * 2 + col].subtitle,
+                            strokeWidth: tiles[row * 2 + col].$2,
+                            onTap: tiles[row * 2 + col].$3,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

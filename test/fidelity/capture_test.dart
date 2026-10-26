@@ -143,8 +143,30 @@ void main() {
       await _shot(tester, '02-drawer-$th');
       await tester.tapAt(const Offset(370, 400));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip(Strings.addExercise));
+      await tester.tap(find.byTooltip(Strings.newExercise));
       await _shot(tester, '04-newexercise-$th');
+    });
+
+    testWidgets('sprint 4: pager mid-swipe 54 ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (_) async => Routes.exercises,
+      );
+      // A third of the way from Exercises to Cardio, finger still down.
+      final g = await tester.startGesture(const Offset(330, 500));
+      await g.moveBy(const Offset(-20, 0));
+      await tester.pump();
+      await g.moveBy(const Offset(-110, 0));
+      await _shot(tester, '54-pager-swipe-$th');
+      // Towards Home: the + fades.
+      await g.moveBy(const Offset(130 + 160, 0));
+      await _shot(tester, '54b-pager-swipe-home-$th');
+      await g.up();
+      await tester.pumpAndSettle();
     });
 
     testWidgets(
@@ -164,7 +186,7 @@ void main() {
         await _shot(tester, '49-categoryfilter-$th');
         await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
         await _shot(tester, '48-exercises-chest-$th');
-        await tester.tap(find.byTooltip(Strings.addExercise));
+        await tester.tap(find.byTooltip(Strings.newExercise));
         await tester.pumpAndSettle();
         await tester.tap(find.text(Strings.newChip));
         await _shot(tester, '50-newcategory-$th');
@@ -261,7 +283,7 @@ void main() {
           (_) async => Routes.cardio,
         );
         await _shot(tester, '45-cardio-$th');
-        await tester.tap(find.byTooltip(Strings.addCardioActivity));
+        await tester.tap(find.byTooltip(Strings.newCardioActivity));
         await _shot(tester, '47-newcardio-$th');
         await tester.tap(find.text('Speed'));
         await tester.tap(find.text('Incline'));

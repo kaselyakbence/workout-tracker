@@ -252,7 +252,8 @@ void main() {
     testWidgets('Home has no + button and its list ends above the bar '
         '($nav)', (tester) async {
       await open(tester, (_) => Routes.home, inset);
-      expect(find.byType(AppFab), findsNothing);
+      // The shared + is faded out and inert on Home (NAV-24).
+      expect(find.byType(AppFab).hitTestable(), findsNothing);
       expectListsAboveBar(tester, inset, 'Home');
     });
 

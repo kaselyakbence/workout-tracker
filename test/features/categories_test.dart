@@ -225,11 +225,11 @@ void main() {
       expect(find.text('Ab Machine'), findsNothing);
 
       String path() => container.read(routerProvider).state.uri.path;
-      // Soft swipes on the title row (free of lists and switches).
-      await tester.dragFrom(const Offset(330, 40), const Offset(-260, 0));
+      // Soft swipes in the body (only the bodies slide, NAV-21).
+      await tester.dragFrom(const Offset(330, 500), const Offset(-260, 0));
       await settle(tester);
       expect(path(), isNot(Routes.exercises));
-      await tester.dragFrom(const Offset(60, 40), const Offset(260, 0));
+      await tester.dragFrom(const Offset(60, 500), const Offset(260, 0));
       await settle(tester);
       expect(path(), Routes.exercises);
       expect(find.text(Strings.categoryFilterAll), findsOneWidget);
@@ -295,7 +295,7 @@ void main() {
       await seed(tester);
       await pumpApp(tester, db: r.db, location: Routes.exercises);
       await settle(tester);
-      await tester.tap(find.byTooltip(Strings.addExercise));
+      await tester.tap(find.byTooltip(Strings.newExercise));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'Lateral Raise');
       await tester.tap(find.text(Strings.newChip));
@@ -337,7 +337,7 @@ void main() {
       await seed(tester);
       await pumpApp(tester, db: r.db, location: Routes.exercises);
       await settle(tester);
-      await tester.tap(find.byTooltip(Strings.addExercise));
+      await tester.tap(find.byTooltip(Strings.newExercise));
       await tester.pumpAndSettle();
       expect(find.text(Strings.none), findsOneWidget);
       expect(find.text(Strings.newChip), findsOneWidget);
@@ -448,7 +448,7 @@ void main() {
     );
 
     Future<void> openNewExercise(WidgetTester tester) async {
-      await tester.tap(find.byTooltip(Strings.addExercise));
+      await tester.tap(find.byTooltip(Strings.newExercise));
       await tester.pumpAndSettle();
       expect(inSheet(Strings.newExercise), findsOneWidget);
     }
@@ -599,6 +599,9 @@ void main() {
       expect(find.text('CATEGORIES'), findsNothing);
 
       await tester.tap(find.bySemanticsLabel(Strings.backToSettings));
+      await settle(tester);
+      // Settings is a sub-screen (NAV-26): back to the pages first.
+      await tester.tap(find.bySemanticsLabel(Strings.a11yBack));
       await settle(tester);
       await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
       await tester.pumpAndSettle();
