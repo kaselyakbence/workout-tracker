@@ -10,6 +10,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -35,6 +36,14 @@ import '../helpers/test_db.dart';
 
 final _outDir = Platform.environment['CAPTURE_DIR'];
 const _scale = 1080 / 390; // the AVD's px per dp
+
+// Robustness checks: CAPTURE_WIDTH=360, CAPTURE_TEXT_SCALE=1.3 or
+// CAPTURE_INSET=48 (a bottom system inset in dp). Defaults: the wireframe.
+double _env(String name, double fallback) =>
+    double.tryParse(Platform.environment[name] ?? '') ?? fallback;
+final _width = _env('CAPTURE_WIDTH', 390);
+final _textScale = _env('CAPTURE_TEXT_SCALE', 1);
+final _inset = _env('CAPTURE_INSET', 0);
 
 Future<void> _loadFonts() async {
   Future<void> family(String name, List<String> files) async {
@@ -74,9 +83,16 @@ Future<AppDatabase> _open(
   ThemePreference theme,
   Future<String> Function(AppDatabase db) location,
 ) async {
-  tester.view.physicalSize = const Size(1080, 844 * _scale);
+  tester.view.physicalSize = Size(_width * _scale, 844 * _scale);
   tester.view.devicePixelRatio = _scale;
+  if (_inset > 0) {
+    final padding = FakeViewPadding(bottom: _inset * _scale);
+    tester.view.padding = padding;
+    tester.view.viewPadding = padding;
+  }
+  tester.platformDispatcher.textScaleFactorTestValue = _textScale;
   addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final db = openTestDb();
   final route = (await tester.runAsync(() async {
     await seedSampleProfile(db, profile);
@@ -218,6 +234,15 @@ void main() {
       await _shot(tester, '26-editexercise-$th');
       await tester.tap(find.text(Strings.hideExercise));
       await _shot(tester, '26b-hidedialog-$th');
+      await tester.tap(find.text(Strings.cancel));
+      await tester.pumpAndSettle();
+      // DISC-1: a change, then the X.
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Bench Press'),
+        'Bench Press 2',
+      );
+      await tester.tap(find.bySemanticsLabel(Strings.closeWithoutSaving));
+      await _shot(tester, '26c-discard-$th');
     });
 
     testWidgets(
@@ -299,6 +324,12 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text(Strings.hideActivity));
         await _shot(tester, '30b-hideactivity-$th');
+        await tester.tap(find.text(Strings.cancel));
+        await tester.pumpAndSettle();
+        // DISC-1: a change, then the X.
+        await tester.tap(find.text('Heart rate'));
+        await tester.tap(find.bySemanticsLabel(Strings.closeWithoutSaving));
+        await _shot(tester, '30c-discard-$th');
       },
     );
 
@@ -472,6 +503,24 @@ void main() {
       await _shot(tester, '12b-weight-history-$th');
       await tester.tap(find.text(Strings.tabGraph));
       await _shot(tester, '12c-weight-graph-$th');
+    });
+
+    testWidgets('edit weight entry, discard ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(tester, SampleProfile.base, theme, (db) async {
+        final latest =
+            await (db.select(db.bodyMeasurements)
+                  ..orderBy([(m) => OrderingTerm.desc(m.measuredAt)])
+                  ..limit(1))
+                .getSingle();
+        return Routes.editMeasurement(latest.id);
+      });
+      await _shot(tester, '12d-editentry-$th');
+      // DISC-1: a change, then the X.
+      await tester.tap(find.bySemanticsLabel(Strings.increaseBodyFat));
+      await tester.tap(find.bySemanticsLabel(Strings.closeWithoutSaving));
+      await _shot(tester, '12e-discard-$th');
     });
 
     testWidgets('tools empty states ($th)', skip: skip != null, (tester) async {
@@ -652,6 +701,15 @@ void main() {
       await tester.tap(find.text(Strings.deleteRoutine));
       await settle(tester);
       await _shot(tester, '33b-delete-$th');
+      await tester.tap(find.text(Strings.cancel));
+      await settle(tester);
+      // DISC-1: a change, then the X.
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Push day'),
+        'Push day 2',
+      );
+      await tester.tap(find.bySemanticsLabel(Strings.closeWithoutSaving));
+      await _shot(tester, '33d-discard-$th');
     });
 
     testWidgets('log from a routine ($th)', skip: skip != null, (tester) async {
