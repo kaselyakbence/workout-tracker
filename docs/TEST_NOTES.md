@@ -238,7 +238,7 @@ Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merge
 - Type: improvement
 - Where: main pages
 - What: something should show that you can navigate by swiping, not only with the menu.
-- Status: partly fixed: the page bar in phase U5; the swipe hint H4 follows in phase U9
+- Status: fixed (the page bar in phase U5; the swipe hint H4 in phase U9)
 - Spec impact: FIX-27, NAV-23 (page bar), HINT-4 and the swipe hint H4; wireframes 54, 66.
 
 ## 28. Round kg to lb conversions

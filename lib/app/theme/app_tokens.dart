@@ -22,6 +22,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.accent,
     required this.onAccent,
     required this.accentText,
+    required this.hintSurface,
     required this.dangerText,
     required this.dangerLine,
     required this.scrim,
@@ -54,6 +55,10 @@ class AppTokens extends ThemeExtension<AppTokens> {
   /// Same as [accent] in dark mode; a darker shade in light mode, where the
   /// lime fails contrast as text (see DECISIONS.md).
   final Color accentText;
+
+  /// Fill of the one-time hint cards and callouts (HINT-3, `#14180B`).
+  /// Light: a pale lime tint under an `accentText` border (derived, LIGHT-1).
+  final Color hintSurface;
   final Color dangerText;
   final Color dangerLine;
   final Color scrim;
@@ -81,6 +86,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     accent: Color(0xFFC8F25C),
     onAccent: Color(0xFF0E0F11),
     accentText: Color(0xFFC8F25C),
+    hintSurface: Color(0xFF14180B),
     dangerText: Color(0xFFFF9A8F),
     dangerLine: Color(0xFF5A3B3B),
     scrim: Color(0xA8000000), // ~0.66
@@ -102,6 +108,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     accent: Color(0xFFC8F25C),
     onAccent: Color(0xFF0E0F11),
     accentText: Color(0xFF4D6B00),
+    hintSurface: Color(0xFFF1F6E2),
     dangerText: Color(0xFFB3261E),
     dangerLine: Color(0xFFE2B5B0),
     scrim: Color(0x66000000), // 0.40
@@ -124,6 +131,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? accent,
     Color? onAccent,
     Color? accentText,
+    Color? hintSurface,
     Color? dangerText,
     Color? dangerLine,
     Color? scrim,
@@ -144,6 +152,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       accent: accent ?? this.accent,
       onAccent: onAccent ?? this.onAccent,
       accentText: accentText ?? this.accentText,
+      hintSurface: hintSurface ?? this.hintSurface,
       dangerText: dangerText ?? this.dangerText,
       dangerLine: dangerLine ?? this.dangerLine,
       scrim: scrim ?? this.scrim,
@@ -170,6 +179,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       accent: l(accent, other.accent),
       onAccent: l(onAccent, other.onAccent),
       accentText: l(accentText, other.accentText),
+      hintSurface: l(hintSurface, other.hintSurface),
       dangerText: l(dangerText, other.dangerText),
       dangerLine: l(dangerLine, other.dangerLine),
       scrim: l(scrim, other.scrim),
@@ -218,6 +228,11 @@ abstract final class AppRadius {
   static const double statTile = 16;
   static const double settingsCard = 18;
   static const double tile = 18;
+
+  /// Hint cards (H1, H4, H6) and callouts with an arrow (H2, H3, H5),
+  /// HINT-3.
+  static const double hintCard = 18;
+  static const double hintCallout = 16;
   static const double fab = 20;
   static const double toolTile = 20;
   static const double chip = 22;
@@ -255,6 +270,9 @@ abstract final class AppSize {
   static const double border = 1;
 
   static const double minTouch = 44;
+
+  /// The arrow of a hint callout: a 12 dp square turned 45° (HINT-3).
+  static const double hintArrow = 12;
   static const double appBarHeight = 64;
 
   /// The main pages' page bar (NAV-23): its row and each segment.

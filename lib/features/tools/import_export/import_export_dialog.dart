@@ -8,6 +8,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/app_info.dart';
 import '../../../core/strings.dart';
+import '../../../core/time.dart';
 import '../../../data/providers.dart';
 import '../../../domain/backup/backup_codec.dart';
 import '../../../domain/backup/import_plan.dart';
@@ -16,6 +17,7 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_icon.dart';
 import '../../../shared/widgets/count_table.dart';
 import '../../../shared/widgets/icon_square_button.dart';
+import '../../hints/hint_providers.dart';
 
 /// The backup file text for "Export backup" (IO-2): everything but drafts,
 /// with the current settings.
@@ -73,17 +75,23 @@ class _ImportExportDialogState extends ConsumerState<ImportExportDialog> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final files = ref.read(backupFilesProvider);
+    final install = ref.read(installStateRepositoryProvider);
     try {
       final backup = await buildBackup(ref);
+      // BKP-5: only a completed export resets the reminder.
+      final exportedAt = zonedNow(ref).utcMillis;
       bool saved;
       try {
         saved = await files.save(backup.name, backup.text);
       } on Object {
         // No "save as" available: fall back to the share sheet (IO-2).
-        await files.share(backup.name, backup.text);
+        if (await files.share(backup.name, backup.text)) {
+          await install.setLastExportAt(exportedAt);
+        }
         if (mounted) setState(() => _busy = false);
         return;
       }
+      if (saved) await install.setLastExportAt(exportedAt);
       if (!mounted) return;
       setState(() => _busy = false);
       if (saved) {
@@ -213,6 +221,8 @@ class _ImportExportDialogState extends ConsumerState<ImportExportDialog> {
       const SizedBox(height: 6),
       Text(Strings.exportBody, style: text.paragraph),
       const SizedBox(height: AppSpace.md),
+      const _LastExportedRow(),
+      const SizedBox(height: AppSpace.sm),
       AppButton.primary(
         label: Strings.exportBackup,
         compact: true,
@@ -301,5 +311,53 @@ class _ImportExportDialogState extends ConsumerState<ImportExportDialog> {
         ],
       ),
     ];
+  }
+}
+
+/// "Last exported" under the Export text (BKP-7): the date in the app's
+/// format and the age, or "Never". The date is read in the phone's current
+/// offset (only the instant is stored).
+class _LastExportedRow extends ConsumerWidget {
+  const _LastExportedRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final text = context.text;
+    final last = ref.watch(lastExportProvider);
+    final dates = ref.watch(dateFormatterProvider);
+    final offset = zonedNow(ref).offsetMinutes;
+    final value = switch (last) {
+      AsyncData(value: final l?) => Strings.lastExportedValue(
+        dates.mediumDate(ZonedInstant(l.millis, offset).localDate),
+        l.age,
+      ),
+      AsyncData() => Strings.neverExportedValue,
+      _ => '',
+    };
+    return MergeSemantics(
+      child: Container(
+        constraints: const BoxConstraints(minHeight: AppSize.minTouch),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: t.bg,
+          borderRadius: BorderRadius.circular(AppRadius.input),
+          border: Border.all(color: t.line),
+        ),
+        child: Row(
+          children: [
+            Text(Strings.lastExported, style: text.secondary),
+            const SizedBox(width: AppSpace.sm),
+            Expanded(
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                style: text.secondary.copyWith(color: t.text),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

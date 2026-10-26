@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
+import '../domain/hints.dart';
 import '../domain/models/models.dart';
 import '../domain/repositories.dart';
 import '../domain/settings/app_settings.dart';
@@ -111,6 +112,12 @@ final finishedInstantsProvider = StreamProvider.autoDispose<List<EntryInstant>>(
 /// Per-install state: the first-run flow and, from U9, hints (sprint 4).
 final installStateRepositoryProvider = Provider<InstallStateRepository>(
   (ref) => DriftInstallStateRepository(ref.watch(appDatabaseProvider)),
+);
+
+/// The hints' seen flags, the first launch, the last export and the backup
+/// reminder's snooze, live (U9).
+final tutorialStateProvider = StreamProvider.autoDispose<TutorialState>(
+  (ref) => ref.watch(installStateRepositoryProvider).watchTutorial(),
 );
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(

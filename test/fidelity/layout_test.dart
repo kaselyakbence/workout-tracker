@@ -36,6 +36,7 @@ import 'package:workoutlog/shared/widgets/date_range_chips.dart';
 import 'package:workoutlog/shared/widgets/date_time_button.dart';
 import 'package:workoutlog/shared/widgets/date_time_chips.dart';
 import 'package:workoutlog/shared/widgets/empty_state.dart';
+import 'package:workoutlog/shared/widgets/hint_card.dart';
 import 'package:workoutlog/shared/widgets/lolli_chart.dart';
 import 'package:workoutlog/shared/widgets/notes_field.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
@@ -757,6 +758,75 @@ void main() {
     expect(find.byType(FloatingActionButton).hitTestable(), findsNothing);
   });
 
+  // ---- Sprint 4, U9: hints (66, 67, 69, 70, 65, 68) ----
+
+  testWidgets('Home swipe hint (66)', (tester) async {
+    await _open(tester, SampleProfile.hintSwipe, (_) async => Routes.home);
+    // margin 6 0 12 0 under the content's 6 dp padding; 350 wide.
+    final card = tester.getRect(find.byType(HintCard));
+    expect(card.top, closeTo(76 + _bar, 0.5));
+    expect(card.left, 20);
+    expect(card.width, 350);
+    // Two title lines and three body lines: 12 + 95.8 + 12 + 2 (borders).
+    expect(card.height, closeTo(121.8, 1.5));
+    _at(tester, find.byType(DraftBannerCard), top: card.bottom + 12);
+  });
+
+  testWidgets('Home streak hint (67)', (tester) async {
+    await _open(tester, SampleProfile.hintStreak, (_) async => Routes.home);
+    // Absolute: top 84, right 20, 268 wide (over the content).
+    final card = tester.getRect(find.byType(HintCard));
+    expect(card.top, closeTo(84, 0.5));
+    expect(card.right, 370);
+    expect(card.width, 268);
+    _at(tester, find.byType(DraftBannerCard), top: 70 + _bar, height: 63);
+  });
+
+  testWidgets('Home unfinished hint (69)', (tester) async {
+    await _open(tester, SampleProfile.hintUnfinished, (_) async => Routes.home);
+    // 18 under the banner (the margins collapse), 14 above the label.
+    final card = tester.getRect(find.byType(HintCard));
+    expect(card.top, closeTo(70 + _bar + 63 + 18, 1.5));
+    _at(tester, find.text(Strings.youLastWorkedOut), top: card.bottom + 14);
+  });
+
+  testWidgets('Home backup hint (70)', (tester) async {
+    await _open(tester, SampleProfile.hintBackup, (_) async => Routes.home);
+    final card = tester.getRect(find.byType(HintCard));
+    expect(card.top, closeTo(76 + _bar, 0.5));
+    // 44 dp targets for the link and Got it.
+    expect(
+      tester.getSize(find.bySemanticsLabel(Strings.openImportExport)).height,
+      44,
+    );
+    expect(
+      tester.getSize(find.bySemanticsLabel(Strings.a11yDismissHint)).height,
+      44,
+    );
+  });
+
+  Future<String> bench(AppDatabase db) async {
+    final row = await (db.select(
+      db.exercises,
+    )..where((x) => x.name.equals('Bench Press'))).getSingle();
+    return Routes.exercise(row.id);
+  }
+
+  testWidgets('Log first-set hint (65)', (tester) async {
+    await _open(tester, SampleProfile.hintFirstSet, bench);
+    final row = tester.getRect(find.byType(DateTimeButton));
+    final card = tester.getRect(find.byType(HintCard));
+    expect(card.top, closeTo(row.bottom + 14, 0.5));
+    expect(card.width, 350);
+  });
+
+  testWidgets('Log date hint (68)', (tester) async {
+    await _open(tester, SampleProfile.hintDate, bench);
+    final row = tester.getRect(find.byType(DateTimeButton));
+    final card = tester.getRect(find.byType(HintCard));
+    expect(card.top, closeTo(row.bottom + 12, 0.5));
+  });
+
   testWidgets('Home with no routine (53)', (tester) async {
     await _open(tester, SampleProfile.plainHome, (_) async => Routes.home);
     expect(find.byType(RoutineLine), findsNothing);
@@ -816,8 +886,13 @@ void main() {
     expect(at('Totals and trends').left, 20);
     expect(at('All exercises').top, closeTo(234 + _bar, 1.5));
     expect(at('All exercises').left, greaterThan(195));
-    _at(tester, tile('Back up your data').first, top: 396 + _bar, height: 150);
-    expect(at('Back up your data').left, 20);
+    _at(
+      tester,
+      tile('Last exported 3 weeks ago').first,
+      top: 396 + _bar,
+      height: 150,
+    );
+    expect(at('Last exported 3 weeks ago').left, 20);
   });
 
   testWidgets('Statistics (39)', (tester) async {
@@ -890,23 +965,33 @@ void main() {
 
   testWidgets('Import / Export idle (24)', (tester) async {
     await _open(tester, SampleProfile.base, (_) async => Routes.tools);
-    await tester.tap(find.text('Back up your data'));
+    await tester.tap(find.text('Last exported 3 weeks ago'));
     await tester.pumpAndSettle();
     final box = tester.getRect(dialogBox(Strings.exportLabel));
     // Centred (Phase 2 decision); everything else relative to its top.
-    expect(box.height, closeTo(387.8, 1.5));
-    expect(box.top, closeTo((844 - 387.8) / 2, 1.5));
+    // Sprint 4 (BKP-7): the "Last exported" row (12 dp margin, 44 dp) and
+    // 10 dp before Export backup add 54 dp.
+    expect(box.height, closeTo(441.8, 1.5));
+    expect(box.top, closeTo((844 - 441.8) / 2, 1.5));
     _at(tester, find.text(Strings.importExport).last, top: box.top + 21);
+    final row = find
+        .ancestor(
+          of: find.text(Strings.lastExported),
+          matching: find.byType(Container),
+        )
+        .first;
+    _at(tester, row, top: box.top + 143.4, height: 44);
+    expect(tester.getRect(row).left, closeTo(box.left + 21, 0.5));
     _at(
       tester,
       _material(Strings.exportBackup),
-      top: box.top + 143.4,
+      top: box.top + 197.4,
       height: 52,
     );
     _at(
       tester,
       _material(Strings.chooseFile),
-      top: box.top + 314.8,
+      top: box.top + 368.8,
       height: 52,
     );
   });

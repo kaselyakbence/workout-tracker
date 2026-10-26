@@ -14,6 +14,7 @@ import '../data/repositories/drift_routine_repository.dart';
 import '../data/repositories/drift_run_repository.dart';
 import '../data/repositories/drift_settings_repository.dart';
 import '../domain/first_run.dart';
+import '../domain/hints.dart';
 import '../domain/models/models.dart';
 import '../domain/settings/app_settings.dart';
 import '../domain/settings/theme_preference.dart';
@@ -59,6 +60,30 @@ enum SampleProfile {
   /// Screens 59 to 62 (sprint 4 appendix 2): a fresh install, empty, kg,
   /// km and Monday, with `firstRunDone = false`.
   firstRun,
+
+  /// Hint profiles (sprint 4 appendix 4). Every other profile has H1 to H5
+  /// seen and the last export on 21 Sep 2026 (appendix 5), so no hint
+  /// shows. 65: `log` with one unfinished set and no hint seen.
+  hintFirstSet,
+
+  /// 68: `hintFirstSet` with H1 seen.
+  hintDate,
+
+  /// 69, 66, 67: `base` with only H3, H4 or H5 unseen. The boards draw
+  /// `base` (the banner, three entries, a 4-week pill), so these use it
+  /// rather than the appendix's one-exercise and first-week examples.
+  hintUnfinished,
+  hintSwipe,
+  hintStreak,
+
+  /// 70: `base`, never exported (and 14 days since the first launch).
+  hintBackup,
+
+  /// 71: `base`, last export 6 Jul 2026 (14 weeks before the clock).
+  hintBackupOld,
+
+  /// Tools and Import / Export never exported (appendix 5).
+  neverExported,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -148,8 +173,53 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
         SampleProfile.plainHome ||
         SampleProfile.routineFresh ||
         SampleProfile.stats ||
-        SampleProfile.streak:
+        SampleProfile.streak ||
+        SampleProfile.hintFirstSet ||
+        SampleProfile.hintDate ||
+        SampleProfile.hintUnfinished ||
+        SampleProfile.hintSwipe ||
+        SampleProfile.hintStreak ||
+        SampleProfile.hintBackup ||
+        SampleProfile.hintBackupOld ||
+        SampleProfile.neverExported:
       await _Seeder(db).run(profile);
+  }
+  await _seedTutorial(db, profile);
+}
+
+/// The per-install keys of each profile (appendices 4 and 5).
+Future<void> _seedTutorial(AppDatabase db, SampleProfile profile) async {
+  if (profile == SampleProfile.firstRun) return;
+  const zone = BerlinZone();
+  int at(int month, int day) =>
+      zone.fromWallClock(DateTime(2026, month, day, 17)).utcMillis;
+  final install = DriftInstallStateRepository(db);
+  await install.prepare(
+    freshDatabase: false,
+    // 14 days before the clock, which also makes `hintBackup` due (BKP-2).
+    nowMillis: at(9, 28),
+    region: RegionDefaults.of(null),
+  );
+  final unseen = switch (profile) {
+    SampleProfile.hintFirstSet => Hint.values.toSet(),
+    SampleProfile.hintDate => Hint.values.toSet()..remove(Hint.firstSet),
+    SampleProfile.hintUnfinished => {Hint.unfinished},
+    SampleProfile.hintSwipe => {Hint.swipe},
+    SampleProfile.hintStreak => {Hint.streak},
+    _ => const <Hint>{},
+  };
+  for (final h in Hint.values) {
+    if (!unseen.contains(h)) await install.markHintSeen(h);
+  }
+  switch (profile) {
+    case SampleProfile.empty ||
+        SampleProfile.hintBackup ||
+        SampleProfile.neverExported:
+      break;
+    case SampleProfile.hintBackupOld:
+      await install.setLastExportAt(at(7, 6));
+    default:
+      await install.setLastExportAt(at(9, 21));
   }
 }
 
@@ -491,7 +561,12 @@ class _Seeder {
 
     // The Bench Press draft (created "yesterday", or now for `log`);
     // `routineFresh` has none, so its run offers Discard (ROUT-17).
+    // Screens 65 and 68: one set, added now.
+    final oneSet =
+        profile == SampleProfile.hintFirstSet ||
+        profile == SampleProfile.hintDate;
     final logLike =
+        oneSet ||
         profile == SampleProfile.log ||
         profile == SampleProfile.logChanged ||
         profile == SampleProfile.routineLog;
@@ -504,8 +579,10 @@ class _Seeder {
         draftAt,
         sets([
           [8, 88],
-          [8, 88],
-          [6, 88],
+          if (!oneSet) ...[
+            [8, 88],
+            [6, 88],
+          ],
         ]),
         finish: false,
       );

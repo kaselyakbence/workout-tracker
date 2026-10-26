@@ -53,8 +53,12 @@ void main() {
       await open(tester, Routes.tools);
       for (final tool in Strings.tools) {
         expect(find.text(tool.title), findsOneWidget);
-        expect(find.text(tool.subtitle), findsOneWidget);
+        if (tool.subtitle.isNotEmpty) {
+          expect(find.text(tool.subtitle), findsOneWidget);
+        }
       }
+      // BKP-6: the Import / Export tile shows the last export's age.
+      expect(find.text(Strings.neverExported), findsOneWidget);
       await tester.tap(find.text('All exercises'));
       await settle(tester);
       expect(find.text(Strings.historyEmptyTitle), findsOneWidget);
@@ -64,7 +68,7 @@ void main() {
       tester,
     ) async {
       await open(tester, Routes.tools);
-      await tester.tap(find.text('Back up your data'));
+      await tester.tap(find.text('Never exported'));
       await tester.pumpAndSettle();
       expect(find.text(Strings.exportBackup), findsOneWidget);
     });

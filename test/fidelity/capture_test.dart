@@ -627,7 +627,7 @@ void main() {
 
     testWidgets('import / export ($th)', skip: skip != null, (tester) async {
       await _open(tester, SampleProfile.base, theme, (_) async => Routes.tools);
-      await tester.tap(find.text('Back up your data'));
+      await tester.tap(find.text('Last exported 3 weeks ago'));
       await _shot(tester, '24-importexport-$th');
       await tester.tap(find.bySemanticsLabel(Strings.a11yClose));
       await tester.pumpAndSettle();
@@ -919,6 +919,46 @@ void main() {
         await _shot(tester, '40-home-streak-$th');
       },
     );
+
+    // Sprint 4 hints (65 to 71), one profile per test.
+    for (final (shot, profile, onLog) in [
+      ('65-log-hint-firstset', SampleProfile.hintFirstSet, true),
+      ('68-log-hint-date', SampleProfile.hintDate, true),
+      ('66-home-hint-swipe', SampleProfile.hintSwipe, false),
+      ('67-home-hint-streak', SampleProfile.hintStreak, false),
+      ('69-home-hint-unfinished', SampleProfile.hintUnfinished, false),
+      ('70-home-hint-backup', SampleProfile.hintBackup, false),
+      ('71-home-hint-backup-old', SampleProfile.hintBackupOld, false),
+    ]) {
+      testWidgets('sprint 4: hint $shot ($th)', skip: skip != null, (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          profile,
+          theme,
+          (db) async => onLog
+              ? Routes.exercise(await _exerciseId(db, 'Bench Press'))
+              : Routes.home,
+        );
+        await _shot(tester, '$shot-$th');
+      });
+    }
+
+    testWidgets('sprint 4: never exported 6, 24 ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.neverExported,
+        theme,
+        (_) async => Routes.tools,
+      );
+      await _shot(tester, '06b-tools-never-$th');
+      await tester.tap(find.text(Strings.neverExported));
+      await tester.pumpAndSettle();
+      await _shot(tester, '24b-importexport-never-$th');
+    });
 
     testWidgets('log empty ($th)', skip: skip != null, (tester) async {
       await _open(

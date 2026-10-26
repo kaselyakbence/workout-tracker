@@ -12,6 +12,7 @@ import '../../core/relative_time.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
 import '../../domain/exercise_settings.dart';
+import '../../domain/hints.dart';
 import '../../domain/home_summary.dart';
 import '../../domain/models/models.dart';
 import '../../shared/entry_time_pickers.dart';
@@ -22,8 +23,12 @@ import '../../shared/widgets/confirm_dialog.dart';
 import '../../shared/widgets/routine_line.dart';
 import '../../shared/widgets/set_row.dart';
 import '../exercises/new_exercise_sheet.dart';
+import '../hints/hint_providers.dart';
+import '../hints/hint_visit.dart';
+import '../streak/streak_pill.dart';
 import '../tools/import_export/show_import_export.dart';
 import 'draft_banner_card.dart';
+import 'home_hints.dart';
 import 'home_providers.dart';
 import 'routine_run_card.dart';
 import 'unfinished_sheet.dart';
@@ -39,7 +44,8 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with HintVisitState<HomeScreen, HomeHint> {
   @override
   void initState() {
     super.initState();
@@ -87,7 +93,54 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             routine: routine.value?.routineName,
             banner: banner,
             onBanner: _openDraft,
+            hint: _hint(bannerShown: banner != null),
           );
+  }
+
+  /// The one hint of this visit (HINT-2: H3, H4, H5, H6), once everything
+  /// it depends on has loaded, so the order never depends on load timing.
+  _HomeHintView? _hint({required bool bannerShown}) {
+    final tutorial = ref.watch(tutorialStateProvider).value;
+    final streak = ref.watch(streakSheetProvider);
+    final backup = ref.watch(backupReminderProvider);
+    final loaded =
+        tutorial != null &&
+        streak != null &&
+        ref.watch(finishedInstantsProvider).hasValue;
+    final due = loaded
+        ? HintRules.homeDue(
+            seen: tutorial.seen,
+            hasWorkout: true,
+            bannerShown: bannerShown,
+            streak: streak.current,
+            backup: backup,
+          )
+        : const <HomeHint>[];
+    final hint = visitHint(
+      due,
+      onShown: (h) {
+        if (h is HomeSeenHint) {
+          ref.read(installStateRepositoryProvider).markHintSeen(h.hint);
+        }
+      },
+    );
+    return hint == null
+        ? null
+        : _HomeHintView(hint, onDismiss: () => _dismiss(hint));
+  }
+
+  void _dismiss(HomeHint hint) {
+    dismissHint();
+    if (hint is HomeBackupHint) {
+      // BKP-5: "Got it" snoozes the reminder; it is not a permanent flag.
+      ref
+          .read(installStateRepositoryProvider)
+          .snoozeBackupReminder(
+            untilMillis: BackupReminderRules.snoozeUntil(
+              zonedNow(ref).utcMillis,
+            ),
+          );
+    }
   }
 
   /// The Unfinished sheet and its actions (DRAFT-6).
@@ -121,6 +174,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
+/// The hint a Home visit shows and its "Got it".
+final class _HomeHintView {
+  const _HomeHintView(this.hint, {required this.onDismiss});
+
+  final HomeHint hint;
+  final VoidCallback onDismiss;
+
+  /// H4 or H6: a card at the top of Home (wireframes 66, 70, 71).
+  Widget? top(BuildContext context) => switch (hint) {
+    HomeSeenHint(hint: Hint.swipe) => SwipeHintCard(onDismiss: onDismiss),
+    HomeBackupHint(:final reminder) => BackupHintCard(
+      reminder: reminder,
+      onOpen: () => showImportExport(context),
+      onDismiss: onDismiss,
+    ),
+    _ => null,
+  };
+
+  bool get underBanner => hint == const HomeSeenHint(Hint.unfinished);
+  bool get atPill => hint == const HomeSeenHint(Hint.streak);
+}
+
 /// The latest workout (wireframe 1).
 class _Summary extends ConsumerWidget {
   const _Summary({
@@ -128,6 +203,7 @@ class _Summary extends ConsumerWidget {
     required this.routine,
     required this.banner,
     required this.onBanner,
+    required this.hint,
   });
 
   final HomeSummary summary;
@@ -136,17 +212,20 @@ class _Summary extends ConsumerWidget {
   final String? routine;
   final DraftBanner? banner;
   final ValueChanged<DraftBanner> onBanner;
+  final _HomeHintView? hint;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = context.text;
+    final hint = this.hint;
+    final topHint = hint?.top(context);
     final dates = ref.watch(dateFormatterProvider);
     final numbers = ref.watch(numberFormatterProvider);
     final unit = ref.watch(currentSettingsProvider).weightUnit;
     final totals = summary.totals;
     final entries = summary.entries;
 
-    return CustomScrollView(
+    final list = CustomScrollView(
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(
@@ -157,6 +236,12 @@ class _Summary extends ConsumerWidget {
           ),
           sliver: SliverList.list(
             children: [
+              // H4 and H6 (margin 6 0 12 0 in the markup).
+              if (topHint != null) ...[
+                const SizedBox(height: 6),
+                topHint,
+                const SizedBox(height: AppSpace.md),
+              ],
               const RoutineRunCard(),
               if (banner != null) ...[
                 DraftBannerCard(
@@ -164,6 +249,11 @@ class _Summary extends ConsumerWidget {
                   onTap: () => onBanner(banner!),
                 ),
                 const SizedBox(height: 18),
+                // H3: its 10 dp top margin collapses into the banner's 18.
+                if (hint != null && hint.underBanner) ...[
+                  UnfinishedHintCallout(onDismiss: hint.onDismiss),
+                  const SizedBox(height: 14),
+                ],
               ],
               Text(Strings.youLastWorkedOut, style: text.sectionLabel),
               const SizedBox(height: AppSpace.xxs),
@@ -239,6 +329,20 @@ class _Summary extends ConsumerWidget {
             itemBuilder: (_, i) => HomeEntryCard(entry: entries[i]),
           ),
         ),
+      ],
+    );
+    // Always a Stack, so dismissing H5 keeps the list's scroll position.
+    return Stack(
+      children: [
+        list,
+        // H5 floats over the content under the header's pill (wireframe
+        // 67: top 84 on the screen, 10 dp below the page bar).
+        if (hint != null && hint.atPill)
+          Positioned(
+            top: 10,
+            right: AppSpace.screen,
+            child: StreakHintCallout(onDismiss: hint.onDismiss),
+          ),
       ],
     );
   }

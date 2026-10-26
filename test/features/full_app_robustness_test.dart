@@ -125,6 +125,10 @@ void main() {
           final clock = FakeClock(DateTime(2026, 10, 12, 17));
           final r = TestRepos.over(openTestDb(), clock);
           final ids = (await tester.runAsync(() => seed(r)))!;
+          if (screen == 'Editing a set') {
+            // The set rows, not H1 under Add set (U9).
+            await tester.runAsync(r.seeAllHints);
+          }
           if (screen == 'Streak sheet') {
             // A two-digit streak: the widest pill (STREAK-10).
             await tester.runAsync(() async {

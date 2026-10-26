@@ -31,13 +31,19 @@ void main() {
         final files = FakeBackupFiles(toPick: 'not json');
         await pumpApp(tester, files: files, location: Routes.tools);
         await settle(tester);
-        await tester.tap(find.text('Back up your data'));
+        await tester.tap(find.text('Never exported'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: 'idle');
+        // The dialog scrolls (the "Last exported" row, BKP-7, makes it
+        // taller than a 780 dp screen at 1.3x).
+        await tester.ensureVisible(find.text(Strings.chooseFile));
+        await tester.pumpAndSettle();
         await tester.tap(find.text(Strings.chooseFile));
         await settle(tester);
         expect(tester.takeException(), isNull, reason: 'error');
         files.toPick = fixture();
+        await tester.ensureVisible(find.text(Strings.chooseFile));
+        await tester.pumpAndSettle();
         await tester.tap(find.text(Strings.chooseFile));
         await settle(tester);
         expect(find.text(Strings.importBackupTitle), findsOneWidget);

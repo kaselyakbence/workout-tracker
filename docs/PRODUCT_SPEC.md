@@ -456,7 +456,7 @@ The swipe convention applies to every page, including pages added later.
 - **RUN-1.** Shown on the first launch of a fresh install (screens 59, 60, 61). Every step has a back button. Nothing in the flow is a hint (HINT-1).
 - **RUN-2. Welcome (59).** App name (placeholder "Workout Log"), one line, three facts including "Everything stays on this phone. No account, no cloud." Button "Get started". "Skip" top right goes to Home with the defaults.
 - **RUN-3. Units (60).** Three segmented choices: Weight kg or lb, Distance and speed km or mi, Week starts on Monday, Sunday or Saturday (*Monday or Sunday only, D84*). Helper under the week choice: "Your streak counts whole weeks." Values are written to the same settings Settings uses. "Skip" goes to Home with the preselected values.
-- **RUN-4.** The choices are preselected from the phone's region. **PROPOSED:** lb and Sunday for regions that use them, otherwise kg, km and Monday.
+- **RUN-4.** The choices are preselected from the phone's region. **PROPOSED:** lb and Sunday for regions that use them, otherwise kg, km and Monday. *(Decided in U9, Q39: kept as built, D86.)*
 - **RUN-5. Start (61).** Two cards: "Load presets" (opens screen 62) and "Start empty" (goes to Home). Start empty is the same as skipping.
 - **RUN-6.** A three-segment progress bar shows the step. The flow ends on Home (screen 15 if nothing was loaded, otherwise screen 1).
 - **RUN-7.** Ending or skipping the flow sets `firstRunDone`. The flow is not shown again.

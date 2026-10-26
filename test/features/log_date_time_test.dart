@@ -399,6 +399,8 @@ void main() {
     final r = TestRepos.over(openTestDb(), clock);
     final x = (await tester.runAsync(() async {
       await r.settings.setWeightUnit(WeightUnit.lb);
+      // N15 measures the rows without H1 under Add set (U9).
+      await r.seeAllHints();
       final x = await r.exercises.create(name: 'Bench');
       for (var i = 0; i < 6; i++) {
         await r.entries.addDraftSet(

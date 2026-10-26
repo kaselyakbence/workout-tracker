@@ -162,6 +162,24 @@ abstract final class AppIcons {
     ['M17 14.8V17l1.6 1'],
     circles: [(17, 17, 4.5)],
   );
+
+  /// The swipe hint H4 (wireframe 66): a 44 × 28 viewBox, so it is drawn
+  /// with `AppIcon(size: 44, height: 28)`.
+  static const swipe = AppIconData(
+    ['M10 6L3 14l7 8M34 6l7 8-7 8'],
+    rects: [(14, 5, 16, 18, 4)],
+    grid: 44,
+    strokeWidth: 2.2,
+  );
+
+  /// The first-set hint H1 (wireframe 65).
+  static const info = AppIconData(
+    ['M12 11v5M12 8h.01'],
+    circles: [(12, 12, 9)],
+  );
+
+  /// The backup reminder H6 (wireframes 70, 71).
+  static const download = AppIconData(['M12 4v11M7 10l5 5 5-5M5 20h14']);
 }
 
 /// The calendar-clock icon (wireframe 7): a calendar whose corner is
@@ -208,12 +226,18 @@ class AppIcon extends StatelessWidget {
     this.icon, {
     super.key,
     this.size = 22,
+    this.height,
     this.color,
     this.strokeWidth,
   });
 
   final AppIconData icon;
+
+  /// The width; the grid is scaled to it.
   final double size;
+
+  /// For a viewBox that is not square (e.g. 44 × 28): the box's height.
+  final double? height;
   final Color? color;
 
   /// Stroke width in grid units (as in the wireframe markup).
@@ -222,8 +246,9 @@ class AppIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
-      child: SizedBox.square(
-        dimension: size,
+      child: SizedBox(
+        width: size,
+        height: height ?? size,
         child: CustomPaint(
           painter: _AppIconPainter(
             icon,

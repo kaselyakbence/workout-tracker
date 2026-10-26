@@ -9,6 +9,7 @@ class FakeBackupFiles implements BackupFiles {
     this.saveResult = true,
     this.saveThrows = false,
     this.shareThrows = false,
+    this.shareResult = true,
     this.tooLarge = false,
   });
 
@@ -17,6 +18,7 @@ class FakeBackupFiles implements BackupFiles {
   bool saveResult;
   bool saveThrows;
   bool shareThrows;
+  bool shareResult;
   bool tooLarge;
 
   final saved = <({String name, String text})>[];
@@ -30,9 +32,10 @@ class FakeBackupFiles implements BackupFiles {
   }
 
   @override
-  Future<void> share(String fileName, String text) async {
+  Future<bool> share(String fileName, String text) async {
     if (shareThrows) throw const FileSystemException('No space left');
     shared.add((name: fileName, text: text));
+    return shareResult;
   }
 
   @override

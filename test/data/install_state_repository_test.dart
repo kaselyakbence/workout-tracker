@@ -8,6 +8,7 @@ import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/data/repositories/drift_install_state_repository.dart';
 import 'package:workoutlog/data/repositories/drift_settings_repository.dart';
 import 'package:workoutlog/domain/first_run.dart';
+import 'package:workoutlog/domain/hints.dart';
 import 'package:workoutlog/domain/settings/app_settings.dart';
 
 import '../helpers/test_db.dart';
@@ -123,5 +124,37 @@ void main() {
     expect(k['firstRunDone'], 'true');
     expect(k['weightUnit'], 'lb');
     expect(await counts(r.db), before);
+  });
+
+  test('hint flags, the backup snooze and the last export (U9)', () async {
+    final r = TestRepos();
+    await r.install.prepare(freshDatabase: true, nowMillis: now, region: us);
+    expect(
+      await r.install.watchTutorial().first,
+      const TutorialState(firstLaunchAt: now),
+    );
+
+    await r.install.markHintSeen(Hint.swipe);
+    await r.install.markHintSeen(Hint.firstSet);
+    await r.install.markHintSeen(Hint.swipe);
+    await r.install.snoozeBackupReminder(untilMillis: 42);
+    await r.install.setLastExportAt(7);
+
+    expect(
+      await r.install.watchTutorial().first,
+      const TutorialState(
+        seen: {Hint.firstSet, Hint.swipe},
+        firstLaunchAt: now,
+        lastExportAt: 7,
+        backupSnoozedUntil: 42,
+      ),
+    );
+    expect(await keys(r.db), containsPair('hintsSeen', 'H1,H4'));
+
+    await r.install.resetTutorial();
+    expect(
+      await r.install.watchTutorial().first,
+      const TutorialState(firstLaunchAt: now, lastExportAt: 7),
+    );
   });
 }

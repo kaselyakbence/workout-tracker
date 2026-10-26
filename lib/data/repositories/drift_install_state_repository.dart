@@ -1,4 +1,5 @@
 import '../../domain/first_run.dart';
+import '../../domain/hints.dart';
 import '../../domain/repositories.dart';
 import '../database/app_database.dart';
 import 'drift_settings_repository.dart';
@@ -17,6 +18,9 @@ final class DriftInstallStateRepository implements InstallStateRepository {
   /// Written by the hints (U9); cleared by Replay tutorial (RUN-8).
   static const hintsSeenKey = 'hintsSeen';
   static const backupHintSnoozedUntilKey = 'backupHintSnoozedUntil';
+
+  /// A completed export (BKP-5); an import never writes it.
+  static const lastExportAtKey = 'lastExportAt';
 
   Future<String?> _get(String key) async => (await (_db.select(
     _db.settings,
@@ -67,4 +71,43 @@ final class DriftInstallStateRepository implements InstallStateRepository {
   Future<void> resetTutorial() => (_db.delete(
     _db.settings,
   )..where((s) => s.key.isIn([hintsSeenKey, backupHintSnoozedUntilKey]))).go();
+
+  @override
+  Stream<TutorialState> watchTutorial() =>
+      _db.watchTables([_db.settings], _tutorial).distinct();
+
+  Future<TutorialState> _tutorial() async {
+    final rows =
+        await (_db.select(_db.settings)..where(
+              (s) => s.key.isIn([
+                hintsSeenKey,
+                firstLaunchAtKey,
+                lastExportAtKey,
+                backupHintSnoozedUntilKey,
+              ]),
+            ))
+            .get();
+    final v = {for (final r in rows) r.key: r.value};
+    int? ms(String key) => int.tryParse(v[key] ?? '');
+    return TutorialState(
+      seen: TutorialState.decodeSeen(v[hintsSeenKey]),
+      firstLaunchAt: ms(firstLaunchAtKey),
+      lastExportAt: ms(lastExportAtKey),
+      backupSnoozedUntil: ms(backupHintSnoozedUntilKey),
+    );
+  }
+
+  @override
+  Future<void> markHintSeen(Hint hint) => _db.transaction(() async {
+    final seen = TutorialState.decodeSeen(await _get(hintsSeenKey));
+    if (seen.contains(hint)) return;
+    await _put(hintsSeenKey, TutorialState.encodeSeen({...seen, hint}));
+  });
+
+  @override
+  Future<void> snoozeBackupReminder({required int untilMillis}) =>
+      _put(backupHintSnoozedUntilKey, '$untilMillis');
+
+  @override
+  Future<void> setLastExportAt(int millis) => _put(lastExportAtKey, '$millis');
 }

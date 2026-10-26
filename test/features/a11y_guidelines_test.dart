@@ -4,6 +4,7 @@ import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
+import 'package:workoutlog/domain/hints.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/settings/theme_preference.dart';
 
@@ -139,7 +140,7 @@ void main() {
           ('Edit session', (ids) => Routes.editEntry(ids['entry']!), null),
           ('Home', (ids) => Routes.home, null),
           ('Tools', (ids) => Routes.tools, null),
-          ('Import / Export', (ids) => Routes.tools, 'Back up your data'),
+          ('Import / Export', (ids) => Routes.tools, 'Never exported'),
           (
             'History (all)',
             (ids) => Routes.toolsHistoryRange(
@@ -279,6 +280,55 @@ void main() {
       });
     }
 
+    // Sprint 4 hints (H2, H4, H5, H6); H1 and H3 show on Log and Home above.
+    for (final (name, unseen, onLog) in <(String, Hint?, bool)>[
+      ('Log date hint', Hint.dateButton, true),
+      ('Home swipe hint', Hint.swipe, false),
+      ('Home streak hint', Hint.streak, false),
+      ('Home backup hint', null, false),
+    ]) {
+      testWidgets('$name meets tap-target, label and contrast guidelines '
+          '(${theme.name})', (tester) async {
+        final handle = tester.ensureSemantics();
+        useTallView(tester);
+        final clock = FakeClock(DateTime(2026, 10, 12, 17));
+        final r = TestRepos.over(openTestDb(), clock);
+        final ids = (await tester.runAsync(() async {
+          final ids = await seed(r);
+          await r.settings.setTheme(theme);
+          // Last week trained (a 1-week streak); first launch 30 days ago.
+          final d = await r.entries.addDraftSet(
+            exerciseId: ids['squat']!,
+            set: const SetData(reps: 5, weightKg: 100),
+            performedAt: ZonedInstant.fromDateTime(DateTime(2026, 10, 8, 8)),
+          );
+          await r.entries.finishDraft(d.entry.id);
+          await r.install.prepare(
+            freshDatabase: false,
+            nowMillis: DateTime(2026, 9, 12).millisecondsSinceEpoch,
+            region: .of(null),
+          );
+          for (final h in Hint.values) {
+            if (h != unseen) await r.install.markHintSeen(h);
+          }
+          return ids;
+        }))!;
+        await pumpApp(
+          tester,
+          db: r.db,
+          clock: clock,
+          location: onLog ? Routes.exercise(ids['bench']!) : Routes.home,
+        );
+        await settle(tester);
+        expect(find.text(Strings.gotIt), findsOneWidget);
+        await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(activatableButtonGuideline));
+        handle.dispose();
+      });
+    }
+
     testWidgets('Home first run meets tap-target, label and contrast '
         'guidelines (${theme.name})', (tester) async {
       final handle = tester.ensureSemantics();
@@ -344,7 +394,7 @@ void main() {
         location: Routes.tools,
       );
       await settle(tester);
-      await tester.tap(find.text('Back up your data'));
+      await tester.tap(find.text('Never exported'));
       await tester.pumpAndSettle();
       await tester.tap(find.text(Strings.chooseFile));
       await settle(tester);

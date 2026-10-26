@@ -24,8 +24,10 @@ abstract interface class BackupFiles {
   /// when no save dialog is available (the caller then shares instead).
   Future<bool> save(String fileName, String text);
 
-  /// The share-sheet fallback: shares the file.
-  Future<void> share(String fileName, String text);
+  /// The share-sheet fallback: shares the file. `true` when the user
+  /// picked a target (BKP-5 counts it as an export), `false` when the
+  /// sheet was dismissed or the platform cannot tell.
+  Future<bool> share(String fileName, String text);
 
   /// Lets the user choose a file; its text, or `null` when cancelled.
   /// Bytes that are not UTF-8 come back as an empty string (not a backup).
@@ -49,13 +51,14 @@ final class SystemBackupFiles implements BackupFiles {
   }
 
   @override
-  Future<void> share(String fileName, String text) async {
+  Future<bool> share(String fileName, String text) async {
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/$fileName');
     await file.writeAsString(text, flush: true);
-    await SharePlus.instance.share(
+    final result = await SharePlus.instance.share(
       ShareParams(files: [XFile(file.path, mimeType: _mime)]),
     );
+    return result.status == ShareResultStatus.success;
   }
 
   @override

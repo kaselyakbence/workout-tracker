@@ -16,6 +16,7 @@ import 'package:workoutlog/data/repositories/drift_routine_repository.dart';
 import 'package:workoutlog/data/repositories/drift_run_repository.dart';
 import 'package:workoutlog/data/repositories/drift_settings_repository.dart';
 import 'package:workoutlog/data/repositories/drift_statistics_repository.dart';
+import 'package:workoutlog/domain/hints.dart';
 
 import 'fake_clock.dart';
 
@@ -65,6 +66,14 @@ class TestRepos {
   late final DriftStatisticsRepository statistics;
   late final DriftPresetRepository presets;
   late final DriftInstallStateRepository install;
+
+  /// Marks H1 to H5 seen, for layout tests that measure a screen without
+  /// its one-time hint (U9).
+  Future<void> seeAllHints() async {
+    for (final h in Hint.values) {
+      await install.markHintSeen(h);
+    }
+  }
 }
 
 /// An instant at the given UTC wall time with an offset (default UTC).

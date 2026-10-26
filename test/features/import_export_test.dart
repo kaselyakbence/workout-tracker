@@ -40,7 +40,7 @@ Future<Env> openModal(
     location: Routes.tools,
   );
   await settle(tester);
-  await tester.tap(find.text('Back up your data'));
+  await tester.tap(find.text('Never exported'));
   await tester.pumpAndSettle();
   expect(find.text(Strings.exportBackup), findsOneWidget);
   return (r: r, files: f);
@@ -213,7 +213,7 @@ void main() {
       );
       await tapAndSettle(tester, Strings.chooseFile);
       await tapAndSettle(tester, Strings.import);
-      await tester.tap(find.text('Back up your data'));
+      await tester.tap(find.text('Never exported'));
       await tester.pumpAndSettle();
       await tapAndSettle(tester, Strings.chooseFile);
       expect(

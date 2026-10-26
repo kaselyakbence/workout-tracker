@@ -1,6 +1,7 @@
 import '../domain/body_metrics.dart';
 import '../domain/cardio.dart';
 import '../domain/draft_policy.dart';
+import '../domain/hints.dart';
 import '../domain/metrics.dart';
 import '../domain/models/models.dart';
 import '../domain/presets.dart';
@@ -455,7 +456,8 @@ abstract final class Strings {
     (title: 'Weight', subtitle: 'Body stats'),
     (title: 'Statistics', subtitle: 'Totals and trends'),
     (title: 'History', subtitle: 'All exercises'),
-    (title: 'Import / Export', subtitle: 'Back up your data'),
+    // The subtitle is the last export's age (BKP-6, [lastExportedTile]).
+    (title: 'Import / Export', subtitle: ''),
   ];
   static const backToTools = 'Back to tools';
 
@@ -937,6 +939,51 @@ abstract final class Strings {
         ? 'Nothing added: everything already exists.'
         : 'Added ${parts.join(', ')}';
   }
+
+  // Hints (65 to 71, HINT-1 to HINT-4, H1 to H6)
+  static const gotIt = 'Got it';
+  static const a11yDismissHint = 'Dismiss hint';
+  static const hintFirstSet =
+      'Add set saves one set. Finish exercise saves the whole exercise. '
+      'An unfinished exercise is kept for about 3 days.';
+  static const hintDateTitle = 'Logging an old workout?';
+  static const hintDateBody = 'Tap the date to change when it happened.';
+  static const hintUnfinished =
+      'Unfinished exercises stay here for about 3 days. Tap to continue.';
+  static const hintSwipeTitle = 'Swipe to move between pages';
+  static const hintSwipeBody =
+      'Home, Exercises, Cardio, Routines and Tools are one swipe apart.';
+  static const hintStreakTitle = 'Your first streak week';
+  static const hintStreakBody =
+      'Train at least once a week to keep your streak going.';
+
+  // Backup reminder and "Last exported" (BKP-1 to BKP-7)
+  static const backupHintTitle = 'Back up your data';
+  static String backupHintOldTitle(int weeks) =>
+      'Your last backup is ${Strings.weeks(weeks)} old';
+  static const backupHintBody =
+      'Your data stays private on this phone, with no account and no cloud '
+      'copy. If the phone is lost or reset, it is gone. Export a backup in '
+      'Tools > Import / Export.';
+  static const openImportExport = 'Open Import / Export';
+  static const lastExported = 'Last exported';
+  static const neverExportedValue = 'Never';
+  static const neverExported = 'Never exported';
+
+  /// BKP-6 (PROPOSED wording): "today", "3 days ago", "3 weeks ago".
+  static String exportAge(ExportAge age) => switch (age) {
+    ExportToday() => 'today',
+    ExportDays(:final days) => '${Strings.days(days)} ago',
+    ExportWeeks(:final weeks) => '${Strings.weeks(weeks)} ago',
+  };
+
+  /// The Tools tile's subtitle (BKP-6).
+  static String lastExportedTile(ExportAge? age) =>
+      age == null ? neverExported : '$lastExported ${exportAge(age)}';
+
+  /// The Import / Export row's value (BKP-7): "21 Sep 2026 · 3 weeks ago".
+  static String lastExportedValue(String date, ExportAge age) =>
+      '$date · ${exportAge(age)}';
 
   // Placeholders (removed as each phase lands)
   static const placeholderTitle = 'Coming soon';

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
@@ -6,15 +7,24 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 import '../../shared/widgets/app_icon.dart';
+import '../hints/hint_providers.dart';
 import 'import_export/show_import_export.dart';
 
 /// Tools (wireframe 6): a two-column grid of tiles for Calendar, Weight,
-/// Statistics (sprint 3, STATS-1), History and Import / Export (FIX-32).
-class ToolsScreen extends StatelessWidget {
+/// Statistics (sprint 3, STATS-1), History and Import / Export (FIX-32),
+/// whose subtitle is the last export's age (BKP-6).
+class ToolsScreen extends ConsumerWidget {
   const ToolsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lastExport = ref.watch(lastExportProvider);
+    String subtitle(int i) => i == Strings.tools.length - 1
+        // Blank (one line high) for the frame the state takes to load.
+        ? (lastExport.hasValue
+              ? Strings.lastExportedTile(lastExport.value?.age)
+              : '')
+        : Strings.tools[i].subtitle;
     final tiles = [
       (AppIcons.calendar, 2.2, () => context.push(Routes.toolsCalendar)),
       (AppIcons.scale, 2.2, () => context.push(Routes.toolsWeight)),
@@ -46,7 +56,7 @@ class ToolsScreen extends StatelessWidget {
                         ? _ToolTile(
                             icon: tiles[row * 2 + col].$1,
                             title: Strings.tools[row * 2 + col].title,
-                            subtitle: Strings.tools[row * 2 + col].subtitle,
+                            subtitle: subtitle(row * 2 + col),
                             strokeWidth: tiles[row * 2 + col].$2,
                             onTap: tiles[row * 2 + col].$3,
                           )
@@ -121,7 +131,10 @@ class _ToolTile extends StatelessWidget {
                         color: t.onAccent,
                       ),
                     ),
-                    const SizedBox(height: AppSpace.md),
+                    // The board has none (space-between in a 150 dp tile);
+                    // 4 dp keeps them apart when the text grows (BKP-6's
+                    // subtitle wraps, 1.3x) and the tile stays 150 dp.
+                    const SizedBox(height: AppSpace.xxs),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

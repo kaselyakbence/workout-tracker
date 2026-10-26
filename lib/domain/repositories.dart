@@ -4,6 +4,7 @@ import 'backup/backup_codec.dart';
 import 'backup/import_plan.dart';
 import 'cardio.dart';
 import 'first_run.dart';
+import 'hints.dart';
 import 'models/models.dart';
 import 'presets.dart';
 import 'settings/app_settings.dart';
@@ -325,6 +326,19 @@ abstract interface class InstallStateRepository {
   /// RUN-8: every hint is unseen again and the backup reminder's snooze
   /// ends. Never touches data, settings or `lastExportAt`.
   Future<void> resetTutorial();
+
+  /// The hints' seen flags, the first launch, the last export and the
+  /// backup reminder's snooze (U9), live.
+  Stream<TutorialState> watchTutorial();
+
+  /// HINT-1: [hint] has been shown; it never shows again (until RUN-8).
+  Future<void> markHintSeen(Hint hint);
+
+  /// BKP-5: "Got it" on the backup card.
+  Future<void> snoozeBackupReminder({required int untilMillis});
+
+  /// BKP-5: a completed export (UTC ms). An import never calls this.
+  Future<void> setLastExportAt(int millis);
 }
 
 /// Backup export and import (IO-2..7, EXPORT_FORMAT).

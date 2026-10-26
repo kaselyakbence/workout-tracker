@@ -15,6 +15,7 @@ import '../../core/time.dart';
 import '../../core/units.dart';
 import '../../data/providers.dart';
 import '../../domain/exercise_settings.dart';
+import '../../domain/hints.dart';
 import '../../domain/log_rules.dart';
 import '../../domain/models/models.dart';
 import '../../domain/timer_alerts.dart';
@@ -29,9 +30,11 @@ import '../../shared/widgets/number_entry_dialog.dart';
 import '../../shared/widgets/set_row.dart';
 import '../../shared/widgets/stepper_card.dart';
 import '../../shared/widgets/unit_switch.dart';
+import '../hints/hint_visit.dart';
 import '../routines/run_flow.dart';
 import '../routines/run_strip.dart';
 import 'exercise_rest_time.dart';
+import 'log_hints.dart';
 import 'log_providers.dart';
 import 'rest_timer_bar.dart';
 import 'rest_timer_controller.dart';
@@ -50,7 +53,8 @@ class LogTab extends ConsumerStatefulWidget {
   ConsumerState<LogTab> createState() => _LogTabState();
 }
 
-class _LogTabState extends ConsumerState<LogTab> {
+class _LogTabState extends ConsumerState<LogTab>
+    with HintVisitState<LogTab, Hint> {
   StepperValues? _values;
 
   /// The sets of the most recent finished session, for the set-by-set
@@ -201,6 +205,17 @@ class _LogTabState extends ConsumerState<LogTab> {
     }
   }
 
+  /// This visit's hint (H1, then H2 on a later visit), once a set exists.
+  Hint? _hint(int setCount) {
+    final seen = ref.watch(tutorialStateProvider).value?.seen;
+    return visitHint(
+      seen == null
+          ? const []
+          : HintRules.logDue(seen: seen, setCount: setCount),
+      onShown: ref.read(installStateRepositoryProvider).markHintSeen,
+    );
+  }
+
   // ---- Add set (LOG-4) and notes (DRAFT-2) ----
 
   Future<void> _addSet(EntryDetail? draft) async {
@@ -342,6 +357,7 @@ class _LogTabState extends ConsumerState<LogTab> {
     final sets = draft?.sets ?? const <WorkoutSet>[];
     final editing = sets.where((s) => s.id == _editingSetId).firstOrNull;
     final hasWeight = widget.exercise.type.hasWeight;
+    final hint = _hint(sets.length);
 
     final reps = StepperCard(
       label: Strings.fieldReps,
@@ -452,6 +468,16 @@ class _LogTabState extends ConsumerState<LogTab> {
               ),
           ],
         ),
+        // H1 and H2 (wireframes 65, 68); hidden while a set is edited,
+        // when the date button they explain gives way to Cancel.
+        if (editing == null && hint == Hint.firstSet) ...[
+          const SizedBox(height: 14),
+          FirstSetHintCard(onDismiss: dismissHint),
+        ],
+        if (editing == null && hint == Hint.dateButton) ...[
+          const SizedBox(height: AppSpace.md),
+          DateHintCallout(onDismiss: dismissHint),
+        ],
         const SizedBox(height: 18),
         Row(
           children: [
