@@ -245,14 +245,14 @@ Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merge
 - Type: improvement
 - Where: every place that shows a weight converted between kg and lb (the Log screen's Weight card and `kg | lb` switch first)
 - What: kg to lb conversions should be rounded. 8 kg should not become 17.64 lb.
-- Status: open (phase U2)
+- Status: fixed (phase U2)
 - Spec impact: FIX-28 (one decimal for conversions; the stored value is not changed); wireframe 7.
 
 ## 29. Suggestion from the original measurement
 - Type: improvement
 - Where: Log tab, the reps and weight steppers
 - What: the suggestion should be taken from the last record with the same original measurement.
-- Status: open (phase U2)
+- Status: fixed (phase U2)
 - Spec impact: FIX-29 (prefill from the last record's original number and unit, converted and rounded as FIX-28); check 1 of phase U0.
 
 ## 30. A Cardio choice in the add-to-routine picker

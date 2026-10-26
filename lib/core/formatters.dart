@@ -20,8 +20,14 @@ final class NumberFormatter {
   /// `88`, `112.5`, `63.55`.
   String decimal(double value) => _upTo2.format(roundHalfUp(value));
 
-  /// A stored kg value in the display unit (UNIT-4).
+  /// An exercise weight in the display unit: the typed number, or a
+  /// conversion with one decimal (UNIT-4, FIX-28, Q36).
   String weight(double kg, WeightUnit unit) =>
+      decimal(ExerciseWeights.shown(kg, unit));
+
+  /// A body weight in the display unit, up to 2 decimals (UNIT-4; FIX-28
+  /// does not apply to body weight, Q36).
+  String bodyWeight(double kg, WeightUnit unit) =>
       decimal(UnitConverter.kgToDisplay(kg, unit));
 
   /// A stored cm value in the display length unit (UNIT-8).

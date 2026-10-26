@@ -20,7 +20,7 @@ import 'log_test.dart' show stopTimer;
 /// and rest time (EX-14).
 ///
 /// Settings are in lb. Bench Press uses its own **kg**, with 40 kg sets; in
-/// lb that would read 88.18. Squat follows Settings: 45.359237 kg is 100 lb.
+/// lb that would read 88.2 (FIX-28). Squat follows Settings: 45.359237 kg is 100 lb.
 typedef Env = ({
   TestRepos r,
   ProviderContainer container,
@@ -80,7 +80,7 @@ Future<Env> open(WidgetTester tester, String Function(Env e) route) async {
 /// Bench Press in kg: `40 kg` somewhere, its lb value nowhere.
 void expectBenchInKg() {
   expect(find.textContaining('40 kg', skipOffstage: false), findsWidgets);
-  expect(find.textContaining('88.18', skipOffstage: false), findsNothing);
+  expect(find.textContaining('88.2', skipOffstage: false), findsNothing);
 }
 
 void main() {
@@ -182,7 +182,7 @@ void main() {
       await env.r.settings.setWeightUnit(WeightUnit.kg);
     });
     await settle(tester);
-    expect(find.text('8 reps × 88.18 lb'), findsOneWidget); // now lb
+    expect(find.text('8 reps × 88.2 lb'), findsOneWidget); // now lb
     expect(await db(tester, stored), before);
   });
 
@@ -293,7 +293,7 @@ void main() {
         tester.getSemantics(find.bySemanticsLabel(Strings.useLb)),
         isSemantics(isSelected: true),
       );
-      expect(find.text('3 reps × 88.18 lb'), findsOneWidget);
+      expect(find.text('3 reps × 88.2 lb'), findsOneWidget);
     });
 
     testWidgets('New exercise saves the chosen unit', (tester) async {

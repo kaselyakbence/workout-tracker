@@ -35,22 +35,36 @@ abstract final class LogRules {
   static int stepReps(int reps, int delta) => (reps + delta).clamp(0, _max);
 
   /// Weight ± [delta] in the display unit (LOG-2), kept within 0..9999 of
-  /// that unit. The displayed value is rounded first, so 88 lb + 1 is
-  /// exactly 89 lb, not 89.0004.
+  /// that unit. Steps start from the number shown, so 88 lb + 1 is exactly
+  /// 89 lb, not 89.0004, and 8 kg shown as 17.6 lb + 1 is 18.6 lb.
   static double stepWeightKg(double weightKg, int delta, WeightUnit unit) {
-    final shown = roundHalfUp(UnitConverter.kgToDisplay(weightKg, unit));
-    final next = (shown + delta).clamp(0, _max).toDouble();
+    final next = (displayWeight(weightKg, unit) + delta)
+        .clamp(0, _max)
+        .toDouble();
     return UnitConverter.displayToKg(next, unit);
   }
 
   /// A weight typed in the display unit, stored as kg (UNIT-1, UNIT-5).
-  /// The value was already validated by `NumberInput.parseDecimal`.
-  static double typedWeightKg(double typed, WeightUnit unit) =>
-      UnitConverter.displayToKg(typed.clamp(0, _max).toDouble(), unit);
+  /// The value was already validated by `NumberInput.parseDecimal`. When
+  /// the number typed is the one [currentKg] shows as, the stored weight
+  /// is kept: confirming 17.6 lb (8 kg) does not store 7.98 kg (FIX-28b).
+  static double typedWeightKg(
+    double typed,
+    WeightUnit unit, {
+    double? currentKg,
+  }) {
+    if (currentKg != null && typed == displayWeight(currentKg, unit)) {
+      return currentKg;
+    }
+    return UnitConverter.displayToKg(typed.clamp(0, _max).toDouble(), unit);
+  }
 
-  /// The weight in the display unit, rounded for showing/editing.
+  /// The weight in the display unit, as shown: the typed number, or a
+  /// conversion with one decimal (FIX-28). The steppers hold the stored
+  /// kg, so a switch never changes the weight (FIX-28b), and the
+  /// suggestion is the last record's original number converted (FIX-29a).
   static double displayWeight(double weightKg, WeightUnit unit) =>
-      roundHalfUp(UnitConverter.kgToDisplay(weightKg, unit));
+      ExerciseWeights.shown(weightKg, unit);
 
   /// The set Add set would save, or `null` when reps < 1 (LOG-4).
   static SetData? setToAdd(StepperValues v, ExerciseType type) {

@@ -48,6 +48,50 @@ abstract final class UnitConverter {
       unit == WeightUnit.kg ? value : value * cmPerInch;
 }
 
+/// A weight as it was typed: the number and its unit (FIX-29).
+typedef TypedWeight = ({double value, WeightUnit unit});
+
+/// Exercise weights shown in a unit (FIX-28, FIX-29, Q34, Q36). No unit is
+/// stored with a set, but a typed weight has at most 2 decimals (UNIT-5),
+/// so the stored kg tells which unit it was typed in: a value typed in lb
+/// never lands on the 0.01 kg grid, and a value typed in kg never on the
+/// 0.01 lb grid (U0 check 1). Body weight does not use this (Q36).
+abstract final class ExerciseWeights {
+  /// A backup keeps kg with 6 decimals (EXPORT_FORMAT), so a restored
+  /// value can be up to 5e-7 kg away from what was typed. About 1 in 2,500
+  /// of all typable values then fit both units (none of the usual gym
+  /// weights); the unit shown wins, so they show as they were typed.
+  static const _tolerance = 6e-7;
+
+  /// The number and unit [kg] was typed in. When both units fit, the
+  /// [prefer] unit wins; when neither fits (not typed in the app, such as
+  /// a computed value), the kg value itself.
+  static TypedWeight original(double kg, {required WeightUnit prefer}) {
+    final other = prefer == WeightUnit.kg ? WeightUnit.lb : WeightUnit.kg;
+    for (final unit in [prefer, other]) {
+      final value = _onGrid(kg, unit);
+      if (value != null) return (value: value, unit: unit);
+    }
+    return (value: kg, unit: WeightUnit.kg);
+  }
+
+  /// The number to show for [kg] in [unit]: the typed number when it was
+  /// typed in [unit] (2 decimals, UNIT-4), else the conversion rounded to
+  /// one decimal (FIX-28a). 8 kg shows as 17.6 lb, and back as 8 kg.
+  static double shown(double kg, WeightUnit unit) {
+    final typed = original(kg, prefer: unit);
+    if (typed.unit == unit) return roundHalfUp(typed.value);
+    return roundHalfUp(UnitConverter.kgToDisplay(kg, unit), 1);
+  }
+
+  /// The 2-decimal number in [unit] that [kg] was typed as, or `null`.
+  static double? _onGrid(double kg, WeightUnit unit) {
+    final value = roundHalfUp(UnitConverter.kgToDisplay(kg, unit));
+    final back = UnitConverter.displayToKg(value, unit);
+    return (back - kg).abs() <= _tolerance ? value : null;
+  }
+}
+
 /// Rounds half away from zero to [decimals] places (UNIT-4 "half up").
 ///
 /// Binary floating point makes `1.005 * 100` come out as `100.4999...`, so

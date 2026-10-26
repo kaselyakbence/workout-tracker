@@ -187,6 +187,16 @@ abstract final class BodyMetrics {
         .toDouble();
   }
 
+  /// Weight ± [direction] in the display unit, from the number shown (2
+  /// decimals; FIX-28 does not apply to body weight, Q36).
+  static double stepWeightKg(double weightKg, int direction, WeightUnit unit) {
+    final shown = roundHalfUp(UnitConverter.kgToDisplay(weightKg, unit));
+    final next = (shown + direction.sign)
+        .clamp(0, NumberInput.maxValue)
+        .toDouble();
+    return UnitConverter.displayToKg(next, unit);
+  }
+
   /// Parses a typed weight in the display unit (must be > 0, BODY-2).
   static ParsedNumber<double> parseWeight(String raw) =>
       NumberInput.parseDecimal(raw, min: 0.01);

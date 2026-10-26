@@ -51,11 +51,11 @@ Visuals are defined by the wireframes and `DESIGN_TOKENS.md`. Screens and states
 
 ### kg and lb rounding, original measurement (sprint 4, N28, N29, D67, D68)
 
-- **FIX-28a.** A conversion between kg and lb is shown rounded to **one decimal**. 8 kg shows as 17.6 lb. This also applies to a number being typed when the unit is switched.
+- **FIX-28a.** A conversion between kg and lb is shown rounded to **one decimal**. 8 kg shows as 17.6 lb. This also applies to a number being typed when the unit is switched. *(Q36, D82: everywhere a single exercise weight is shown converted; body weight keeps 2 decimals and totals stay whole numbers.)*
 - **FIX-28b.** The stored value is not changed by display rounding. Switching back shows the original value (8), not a rounded round trip (7.98).
 - **FIX-28c.** Screen 7 shows 88 lb as 39.9 kg.
 - **FIX-29a.** The steppers are prefilled from the last record's **original number and unit**, converted to the unit currently shown and rounded as in FIX-28a. Example: 8 kg logged earlier, exercise now shown in lb, suggestion 17.6 lb.
-- **FIX-29b. CHECK:** whether the original number and unit are recoverable from what is stored (stored kg value). If they are not exact, ask the owner before adding columns (see `DATA_MODEL_V4.md`).
+- **FIX-29b. CHECK:** whether the original number and unit are recoverable from what is stored (stored kg value). If they are not exact, ask the owner before adding columns (see `DATA_MODEL_V4.md`). *(Q34, D81: inferred from the stored kg; no new columns, no migration.)*
 
 ## 3. Time
 

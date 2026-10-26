@@ -157,7 +157,8 @@ void main() {
         to: to,
       ).best!;
       expect(best(WeightUnit.kg), 100);
-      expect(best(WeightUnit.lb), 220.46);
+      // A converted weight has one decimal (FIX-28, Q36).
+      expect(best(WeightUnit.lb), 220.5);
     });
 
     test('no points: no scale, best null, sessions 0 (GRAPH-5)', () {

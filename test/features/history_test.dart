@@ -322,7 +322,7 @@ void main() {
             .widget<EditableText>(field(Strings.weightForSet(1)))
             .controller
             .text,
-        '88.18',
+        '88.2',
       );
       await tester.enterText(field(Strings.repsForSet(1)), '9');
       await tester.tap(find.text(Strings.saveChanges));

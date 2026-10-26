@@ -117,7 +117,7 @@ class MeasurementFormState extends ConsumerState<MeasurementForm> {
   // ---- steppers ----
 
   void _stepWeight(int direction) => setState(
-    () => _weightKg = LogRules.stepWeightKg(_weightKg, direction, _unit),
+    () => _weightKg = BodyMetrics.stepWeightKg(_weightKg, direction, _unit),
   );
 
   void _stepBodyFat(int direction) =>
@@ -128,7 +128,7 @@ class MeasurementFormState extends ConsumerState<MeasurementForm> {
     final typed = await showNumberEntryDialog(
       context: context,
       title: Strings.fieldWeight(_unit),
-      initialText: _weightKg > 0 ? numbers.weight(_weightKg, _unit) : '',
+      initialText: _weightKg > 0 ? numbers.bodyWeight(_weightKg, _unit) : '',
       decimal: true,
       parse: BodyMetrics.parseWeight,
     );
@@ -262,7 +262,9 @@ class MeasurementFormState extends ConsumerState<MeasurementForm> {
       _at,
       force24h: MediaQuery.alwaysUse24HourFormatOf(context),
     );
-    final weightText = _weightKg > 0 ? numbers.weight(_weightKg, unit) : '0';
+    final weightText = _weightKg > 0
+        ? numbers.bodyWeight(_weightKg, unit)
+        : '0';
     final fatText = _bodyFat == null
         ? Strings.noValue
         : numbers.decimal(_bodyFat!);

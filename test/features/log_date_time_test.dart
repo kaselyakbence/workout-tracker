@@ -241,8 +241,8 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel(Strings.useKg));
       await settle(tester);
-      expect(find.text('39.92'), findsOneWidget);
-      expect(find.text('8 reps × 39.92 kg'), findsOneWidget);
+      expect(find.text('39.9'), findsOneWidget);
+      expect(find.text('8 reps × 39.9 kg'), findsOneWidget);
       final x = await _bench(tester, env.r);
       expect(x.weightUnit, WeightUnit.kg);
       final settings = await db(tester, () => env.r.settings.load());
@@ -252,14 +252,14 @@ void main() {
       // Steps are now in kg; switching back shows lb again, exactly.
       await tester.tap(find.bySemanticsLabel(Strings.increaseWeight));
       await tester.pump();
-      expect(find.text('40.92'), findsOneWidget);
+      expect(find.text('40.9'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel(Strings.useLb));
       await settle(tester);
-      expect(find.text('90.21'), findsOneWidget);
+      expect(find.text('90.2'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel(Strings.decreaseWeight));
       await tester.tap(find.bySemanticsLabel(Strings.useKg));
       await settle(tester);
-      expect(find.text('40.46'), findsOneWidget);
+      expect(find.text('40.5'), findsOneWidget);
     });
 
     testWidgets('the exercise then shows kg in History and Graph', (
@@ -278,7 +278,7 @@ void main() {
       await settle(tester);
       await tester.tap(find.text(Strings.tabHistory));
       await settle(tester);
-      expect(find.text('8 reps × 39.92 kg'), findsOneWidget);
+      expect(find.text('8 reps × 39.9 kg'), findsOneWidget);
       await tester.tap(find.text(Strings.tabGraph));
       await settle(tester);
       expect(find.textContaining('kg'), findsWidgets);
@@ -306,7 +306,7 @@ void main() {
         tester.getSemantics(find.bySemanticsLabel(Strings.useKg)),
         isSemantics(isSelected: true),
       );
-      expect(find.text('39.92'), findsOneWidget);
+      expect(find.text('39.9'), findsOneWidget);
 
       final squat = (await db(
         tester,
@@ -337,6 +337,49 @@ void main() {
       final sets = (await draftOf(tester, env.r))!.sets;
       expect(sets, hasLength(2));
       expect(sets.last.weightKg, kg);
+      stopTimer(env.container);
+    });
+
+    testWidgets('8 kg logged earlier is suggested as 17.6 lb, switches back '
+        'to 8 kg, and is saved unchanged (FIX-28, FIX-29a)', (tester) async {
+      final env = await openLog(
+        tester,
+        setUp: (r) async {
+          final x = await bench(r);
+          await r.exercises.setWeightUnit(x.id, WeightUnit.kg);
+          final at = ZonedInstant.fromDateTime(DateTime(2026, 10, 5, 17));
+          await r.entries.addDraftSet(
+            exerciseId: x.id,
+            set: const SetData(reps: 8, weightKg: 8),
+            performedAt: at,
+          );
+          final d = (await r.entries.draftFor(x.id))!;
+          await r.entries.finishDraft(d.entry.id);
+          await r.exercises.setWeightUnit(x.id, WeightUnit.lb);
+          return x;
+        },
+      );
+      expect(find.text('17.6'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(Strings.useKg));
+      await settle(tester);
+      expect(find.text('8'), findsNWidgets(2)); // reps and weight
+      await tester.tap(find.bySemanticsLabel(Strings.useLb));
+      await settle(tester);
+      expect(find.text('17.6'), findsOneWidget);
+
+      // Confirming the number shown keeps the stored weight (FIX-28b).
+      await tester.tap(find.bySemanticsLabel(RegExp('^Weight')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        '17.6',
+      );
+      await tester.tap(find.text(Strings.save));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.addSet));
+      await settle(tester);
+      expect(find.text('8 reps × 17.6 lb'), findsOneWidget);
+      expect((await draftOf(tester, env.r))!.sets.single.weightKg, 8);
       stopTimer(env.container);
     });
 

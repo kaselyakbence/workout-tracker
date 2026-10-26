@@ -142,7 +142,7 @@ void main() {
 
     await db(tester, () => r.settings.setWeightUnit(WeightUnit.kg));
     await settle(tester);
-    expect(find.text('44.91 kg'), findsOneWidget);
+    expect(find.text('44.9 kg'), findsOneWidget);
   });
 
   testWidgets('200+ points scroll horizontally, newest end first (GRAPH-6)', (

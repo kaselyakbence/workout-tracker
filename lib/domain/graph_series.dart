@@ -108,17 +108,18 @@ abstract final class GraphBuilder {
     );
   }
 
-  /// A metric value in the display unit: weights to 2 decimals (UNIT-4),
-  /// volume as a whole number (a total), reps unchanged.
-  static double displayValue(
-    GraphMetric metric,
-    double raw,
-    WeightUnit unit,
-  ) => switch (metric) {
-    GraphMetric.maxWeight => roundHalfUp(UnitConverter.kgToDisplay(raw, unit)),
-    GraphMetric.volume => roundHalfUp(UnitConverter.kgToDisplay(raw, unit), 0),
-    GraphMetric.maxReps || GraphMetric.totalReps => raw,
-  };
+  /// A metric value in the display unit: weights as typed or converted
+  /// with one decimal (UNIT-4, FIX-28), volume as a whole number (a
+  /// total), reps unchanged.
+  static double displayValue(GraphMetric metric, double raw, WeightUnit unit) =>
+      switch (metric) {
+        GraphMetric.maxWeight => ExerciseWeights.shown(raw, unit),
+        GraphMetric.volume => roundHalfUp(
+          UnitConverter.kgToDisplay(raw, unit),
+          0,
+        ),
+        GraphMetric.maxReps || GraphMetric.totalReps => raw,
+      };
 
   /// A y axis with [intervals] equal steps of 1, 2 or 5 × 10ⁿ (at least 1)
   /// that contains `[lo, hi]`. Spare steps go below the data first (half,

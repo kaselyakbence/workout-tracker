@@ -59,32 +59,73 @@ void main() {
     // weight stays the same and switching back restores the number.
     final kg88lb = UnitConverter.displayToKg(88, WeightUnit.lb);
 
-    test('88 lb shows as 39.92 kg, and back as 88 lb', () {
-      expect(LogRules.displayWeight(kg88lb, WeightUnit.kg), 39.92);
+    test('88 lb shows as 39.9 kg, and back as 88 lb (FIX-28c)', () {
+      expect(LogRules.displayWeight(kg88lb, WeightUnit.kg), 39.9);
       expect(LogRules.displayWeight(kg88lb, WeightUnit.lb), 88);
     });
 
-    test('a typed kg value round-trips through lb', () {
-      final kg = LogRules.typedWeightKg(40, WeightUnit.kg);
-      expect(LogRules.displayWeight(kg, WeightUnit.lb), 88.18);
-      expect(LogRules.displayWeight(kg, WeightUnit.kg), 40);
+    test('8 kg shows as 17.6 lb, and back as 8 kg (FIX-28a, b)', () {
+      final kg = LogRules.typedWeightKg(8, WeightUnit.kg);
+      expect(LogRules.displayWeight(kg, WeightUnit.lb), 17.6);
+      expect(LogRules.displayWeight(kg, WeightUnit.kg), 8);
     });
 
     test('many switches never drift', () {
-      for (final start in [88.0, 112.5, 63.55, 0.0, 9999.0]) {
-        final kg = LogRules.typedWeightKg(start, WeightUnit.lb);
-        var shown = 0.0;
-        for (var i = 0; i < 10; i++) {
-          final unit = i.isEven ? WeightUnit.kg : WeightUnit.lb;
-          shown = LogRules.displayWeight(kg, unit);
+      for (final start in [88.0, 112.5, 63.55, 17.64, 0.0, 9999.0]) {
+        for (final typedIn in WeightUnit.values) {
+          final kg = LogRules.typedWeightKg(start, typedIn);
+          var shown = 0.0;
+          for (var i = 0; i < 11; i++) {
+            final unit = WeightUnit.values[(typedIn.index + i) % 2];
+            shown = LogRules.displayWeight(kg, unit);
+          }
+          expect(shown, start, reason: '$start $typedIn');
         }
-        expect(shown, start, reason: '$start lb');
       }
     });
 
-    test('after a switch the steppers step in the new unit', () {
+    test('after a switch the steppers step from the number shown', () {
       final up = LogRules.stepWeightKg(kg88lb, 1, WeightUnit.kg);
-      expect(LogRules.displayWeight(up, WeightUnit.kg), 40.92);
+      expect(LogRules.displayWeight(up, WeightUnit.kg), 40.9);
+      final upLb = LogRules.stepWeightKg(8, 1, WeightUnit.lb);
+      expect(LogRules.displayWeight(upLb, WeightUnit.lb), 18.6);
+      final downLb = LogRules.stepWeightKg(upLb, -1, WeightUnit.lb);
+      expect(LogRules.displayWeight(downLb, WeightUnit.lb), 17.6);
+      expect(LogRules.displayWeight(downLb, WeightUnit.kg), 8);
+    });
+
+    test('confirming the number shown keeps the stored weight (FIX-28b)', () {
+      expect(LogRules.typedWeightKg(17.6, WeightUnit.lb, currentKg: 8), 8);
+      expect(
+        LogRules.typedWeightKg(18, WeightUnit.lb, currentKg: 8),
+        UnitConverter.displayToKg(18, WeightUnit.lb),
+      );
+      expect(
+        LogRules.typedWeightKg(17.6, WeightUnit.lb),
+        UnitConverter.displayToKg(17.6, WeightUnit.lb),
+      );
+    });
+  });
+
+  group('suggestion from the original measurement (FIX-29a)', () {
+    test('8 kg logged earlier is suggested as 17.6 lb', () {
+      final v = LogRules.prefill(
+        lastSession: const [SetData(reps: 8, weightKg: 8)],
+        current: const [],
+      );
+      expect(v.weightKg, 8);
+      expect(LogRules.displayWeight(v.weightKg, WeightUnit.lb), 17.6);
+      expect(LogRules.displayWeight(v.weightKg, WeightUnit.kg), 8);
+    });
+
+    test('88 lb logged earlier is suggested as 39.9 kg', () {
+      final kg88lb = UnitConverter.displayToKg(88, WeightUnit.lb);
+      final v = LogRules.prefill(
+        lastSession: [SetData(reps: 8, weightKg: kg88lb)],
+        current: const [],
+      );
+      expect(LogRules.displayWeight(v.weightKg, WeightUnit.kg), 39.9);
+      expect(LogRules.displayWeight(v.weightKg, WeightUnit.lb), 88);
     });
   });
 

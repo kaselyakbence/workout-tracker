@@ -80,4 +80,126 @@ void main() {
       expect(f.weight(stored, WeightUnit.lb), '88');
     });
   });
+
+  group('ExerciseWeights (FIX-28, FIX-29, Q34)', () {
+    final f = NumberFormatter('en');
+    double kg(double typed, WeightUnit unit) =>
+        UnitConverter.displayToKg(typed, unit);
+    // A backup writes kg with 6 decimals (EXPORT_FORMAT).
+    double restored(double kg) => roundHalfUp(kg, 6);
+    WeightUnit otherThan(WeightUnit unit) =>
+        unit == WeightUnit.kg ? WeightUnit.lb : WeightUnit.kg;
+
+    test('8 kg shows as 17.6 lb, and back as 8 kg (FIX-28a, b)', () {
+      expect(ExerciseWeights.shown(8, WeightUnit.lb), 17.6);
+      expect(ExerciseWeights.shown(8, WeightUnit.kg), 8);
+      expect(f.weight(8, WeightUnit.lb), '17.6');
+      expect(f.weight(8, WeightUnit.kg), '8');
+    });
+
+    test('88 lb shows as 39.9 kg (FIX-28c)', () {
+      expect(ExerciseWeights.shown(kg(88, WeightUnit.lb), WeightUnit.kg), 39.9);
+      expect(ExerciseWeights.shown(kg(88, WeightUnit.lb), WeightUnit.lb), 88);
+    });
+
+    test('a weight typed in the unit shown keeps 2 decimals (UNIT-4)', () {
+      expect(f.weight(63.55, WeightUnit.kg), '63.55');
+      expect(f.weight(kg(63.55, WeightUnit.lb), WeightUnit.lb), '63.55');
+      // Converted, it has one decimal: 24 kg is 52.9 lb (UNIT-6').
+      expect(f.weight(24, WeightUnit.lb), '52.9');
+      expect(f.weight(kg(63.55, WeightUnit.lb), WeightUnit.kg), '28.8');
+    });
+
+    test('body weight keeps 2 decimals (Q36)', () {
+      expect(f.bodyWeight(24, WeightUnit.lb), '52.91');
+    });
+
+    test('the original number and unit are recovered (FIX-29b)', () {
+      expect(ExerciseWeights.original(8, prefer: WeightUnit.lb), (
+        value: 8.0,
+        unit: WeightUnit.kg,
+      ));
+      expect(
+        ExerciseWeights.original(
+          kg(17.6, WeightUnit.lb),
+          prefer: WeightUnit.kg,
+        ),
+        (value: 17.6, unit: WeightUnit.lb),
+      );
+      expect(ExerciseWeights.original(0, prefer: WeightUnit.lb), (
+        value: 0.0,
+        unit: WeightUnit.lb,
+      ));
+    });
+
+    test('migrated history rounded to 0.25 kg reads as kg (Q34)', () {
+      // 88 lb was stored as 40 kg by the old-app script.
+      expect(ExerciseWeights.original(40, prefer: WeightUnit.lb), (
+        value: 40.0,
+        unit: WeightUnit.kg,
+      ));
+      expect(f.weight(40, WeightUnit.lb), '88.2');
+    });
+
+    test('a value not typed in the app converts like a kg value', () {
+      expect(ExerciseWeights.shown(40.123456, WeightUnit.kg), 40.12);
+      expect(ExerciseWeights.shown(40.123456, WeightUnit.lb), 88.5);
+    });
+
+    // Every value a user can type (UNIT-5: 0.01..9999.99, 2 decimals), in
+    // both units, as stored and after a backup: shown in its own unit it is
+    // the typed number, and shown in the other unit it is the conversion
+    // with one decimal. Switching only changes the unit shown, so this is
+    // also the no-drift property. A value that fits both grids (Q34) is
+    // counted: it shows in the other unit as typed in that unit.
+    for (final unit in WeightUnit.values) {
+      final other = otherThan(unit);
+      for (final (name, store) in [
+        ('as stored', (double typed) => kg(typed, unit)),
+        ('after a backup', (double typed) => restored(kg(typed, unit))),
+      ]) {
+        test('$unit, $name: every typed value shows unchanged', () {
+          var eitherUnit = 0;
+          for (var c = 1; c <= 999999; c++) {
+            final typed = c / 100;
+            final stored = store(typed);
+            if (ExerciseWeights.original(stored, prefer: unit) !=
+                (value: typed, unit: unit)) {
+              fail('typed $typed $unit reads back as another number');
+            }
+            if (ExerciseWeights.shown(stored, unit) != typed) {
+              fail('typed $typed $unit shows as another number');
+            }
+            if (ExerciseWeights.original(stored, prefer: other).unit != unit) {
+              eitherUnit++;
+              continue;
+            }
+            final converted = roundHalfUp(
+              UnitConverter.kgToDisplay(stored, other),
+              1,
+            );
+            if (ExerciseWeights.shown(stored, other) != converted) {
+              fail('typed $typed $unit: the conversion is not one decimal');
+            }
+          }
+          // About 1 in 2,500 values fit both grids (Q34).
+          expect(eitherUnit, lessThan(999999 ~/ 1000));
+        });
+      }
+    }
+
+    test('gym weights keep their unit after a backup (Q34)', () {
+      for (final unit in WeightUnit.values) {
+        for (var q = 1; q <= 2000; q++) {
+          final typed = q / 4; // 0.25 steps up to 500
+          final stored = restored(kg(typed, unit));
+          expect(
+            ExerciseWeights.original(stored, prefer: otherThan(unit)),
+            (value: typed, unit: unit),
+            reason: 'typed $typed $unit',
+          );
+        }
+      }
+    });
+  });
 }

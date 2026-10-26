@@ -185,7 +185,11 @@ class _LogTabState extends ConsumerState<LogTab> {
       _update(
         (v) => (
           reps: v.reps,
-          weightKg: LogRules.typedWeightKg(value.toDouble(), unit),
+          weightKg: LogRules.typedWeightKg(
+            value.toDouble(),
+            unit,
+            currentKg: v.weightKg,
+          ),
         ),
       );
     }

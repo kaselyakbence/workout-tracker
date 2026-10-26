@@ -245,7 +245,7 @@ void main() {
 
     await db(tester, () => env.r.settings.setWeightUnit(WeightUnit.kg));
     await settle(tester);
-    expect(find.text('8 reps × 39.92 kg'), findsOneWidget);
+    expect(find.text('8 reps × 39.9 kg'), findsOneWidget);
     // The switch follows the Settings unit (the exercise has none).
     expect(
       tester.getSemantics(find.bySemanticsLabel(Strings.useKg)),
