@@ -447,8 +447,9 @@ void main() {
       expect(find.byType(AppDrawer), findsNothing);
     });
 
-    testWidgets('Edit exercise with unsaved changes closes without asking '
-        '(current behaviour: DECISIONS T4, Q23)', (tester) async {
+    testWidgets('Edit exercise with unsaved changes asks first (DISC-2)', (
+      tester,
+    ) async {
       final env = await openAt(
         tester,
         (_) => Routes.exercises,
@@ -463,7 +464,9 @@ void main() {
       );
       await tester.pump();
       await hardRight(tester);
-      expect(find.text(Strings.discardChangesTitle), findsNothing);
+      expect(find.text(Strings.discardChangesTitle), findsOneWidget);
+      await tester.tap(find.text(Strings.discard));
+      await settle(tester);
       expect(location(env.c), Routes.exercises);
       final exercise = await db(tester, () => env.r.exercises.byId(id));
       expect(exercise!.name, 'Bench Press', reason: 'not saved');
@@ -522,7 +525,7 @@ void main() {
     });
 
     testWidgets('Edit cardio activity: hard right is its X; unsaved changes '
-        'are dropped without asking (current behaviour: Q23)', (tester) async {
+        'ask first (DISC-2)', (tester) async {
       final env = await openAt(tester, (_) => Routes.cardio, seed: seedCardio);
       final id = env.ids['cardio']!;
       final router = env.c.read(routerProvider);
@@ -538,7 +541,9 @@ void main() {
       await tester.tap(find.text('Heart rate'));
       await tester.pump();
       await hardRight(tester);
-      expect(find.text(Strings.discardChangesTitle), findsNothing);
+      expect(find.text(Strings.discardChangesTitle), findsOneWidget);
+      await tester.tap(find.text(Strings.discard));
+      await settle(tester);
       expect(find.text(Strings.titleEditCardio), findsNothing);
       expect(location(env.c), Routes.cardioActivity(id));
       expect(find.byType(AppDrawer), findsNothing);

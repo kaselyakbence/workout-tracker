@@ -113,6 +113,12 @@ void main() {
           ('Settings', (ids) => Routes.settings, null),
           ('Hidden items', (ids) => Routes.settingsHidden, null),
           ('Log', (ids) => Routes.exercise(ids['bench']!), null),
+          // Sprint 4 (wireframe 57, FIX-33): opened with the set's pencil.
+          (
+            'Log editing a set',
+            (ids) => Routes.exercise(ids['bench']!),
+            Strings.editSet(1),
+          ),
           ('Edit exercise', (ids) => Routes.editExercise(ids['bench']!), null),
           (
             'History',
@@ -227,7 +233,10 @@ void main() {
         await pumpApp(tester, db: r.db, clock: clock, location: route(ids));
         await settle(tester);
         if (tab != null) {
-          await tester.tap(find.text(tab));
+          final byText = find.text(tab);
+          await tester.tap(
+            byText.evaluate().isEmpty ? find.bySemanticsLabel(tab) : byText,
+          );
           await settle(tester);
         }
 

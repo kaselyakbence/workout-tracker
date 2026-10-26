@@ -231,6 +231,9 @@ abstract final class AppRadius {
   /// The flame square of the streak card and banner (wireframes 39, 40).
   static const double flame = 16;
   static const double flameSmall = 13;
+
+  /// The set being edited on Log (wireframe 57, FIX-33b).
+  static const double editingSet = 12;
 }
 
 /// Fixed sizes from the wireframe markup. Theme-independent.
@@ -246,6 +249,9 @@ abstract final class AppSize {
   static const double icon = 22;
   static const double iconSmall = 18;
   static const double primaryButtonHeight = 54;
+
+  /// Cancel beside "Save set N" while a set is edited (wireframe 57).
+  static const double cancelEditWidth = 104;
   static const double compactButtonHeight = 52;
   static const double emptyButtonHeight = 56;
   static const double inputHeight = 52;

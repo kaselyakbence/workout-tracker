@@ -7,6 +7,7 @@ import '../../../app/theme/app_tokens.dart';
 import '../../../core/strings.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/models.dart';
+import '../../../shared/discard_changes.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/bottom_action_bar.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
@@ -62,38 +63,44 @@ class _EditMeasurementScreenState extends ConsumerState<EditMeasurementScreen> {
   @override
   Widget build(BuildContext context) {
     final entry = ref.watch(_measurementProvider(widget.id)).value;
-    return AppScaffold(
-      title: Strings.titleEditEntry,
-      leading: AppBarLeading.close,
-      detailTitle: true,
-      bottomBar: entry == null
-          ? null
-          : BottomActionBar(
-              children: [
-                AppButton.primary(
-                  label: Strings.saveChanges,
-                  onPressed: _busy ? null : _save,
-                ),
-                const SizedBox(height: AppSpace.sm),
-                AppButton(
-                  kind: AppButtonKind.danger,
-                  label: Strings.deleteEntry,
-                  compact: true,
-                  onPressed: _busy ? null : () => _delete(entry),
-                ),
-              ],
-            ),
-      body: entry == null
-          ? const SizedBox.shrink()
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.screen,
-                0,
-                AppSpace.screen,
-                AppSpace.screen,
+    return DiscardChangesGuard(
+      hasChanges: () => _form.currentState?.hasChanges ?? false,
+      message: Strings.discardEntryChangesBody,
+      child: AppScaffold(
+        title: Strings.titleEditEntry,
+        leading: AppBarLeading.close,
+        leadingSemanticLabel: Strings.closeWithoutSaving,
+        onLeadingPressed: () => DiscardChangesGuard.close(context),
+        detailTitle: true,
+        bottomBar: entry == null
+            ? null
+            : BottomActionBar(
+                children: [
+                  AppButton.primary(
+                    label: Strings.saveChanges,
+                    onPressed: _busy ? null : _save,
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  AppButton(
+                    kind: AppButtonKind.danger,
+                    label: Strings.deleteEntry,
+                    compact: true,
+                    onPressed: _busy ? null : () => _delete(entry),
+                  ),
+                ],
               ),
-              children: [MeasurementForm(key: _form, existing: entry)],
-            ),
+        body: entry == null
+            ? const SizedBox.shrink()
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.screen,
+                  0,
+                  AppSpace.screen,
+                  AppSpace.screen,
+                ),
+                children: [MeasurementForm(key: _form, existing: entry)],
+              ),
+      ),
     );
   }
 }

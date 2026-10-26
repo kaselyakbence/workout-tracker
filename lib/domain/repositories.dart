@@ -163,6 +163,10 @@ abstract interface class EntryRepository {
   /// deletes the draft (LOG-5, LOG-10).
   Future<void> removeDraftSet(String setId);
 
+  /// Replaces one draft set's reps and weight, keeping its position and
+  /// the draft's time (FIX-33b, FIX-33d).
+  Future<void> updateDraftSet(String setId, SetData set);
+
   Future<void> setDraftPerformedAt(String entryId, ZonedInstant performedAt);
 
   Future<void> setDraftNotes(String entryId, String? notes);

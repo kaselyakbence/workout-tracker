@@ -12,6 +12,7 @@ import '../../data/providers.dart';
 import '../../domain/cardio.dart';
 import '../../domain/models/models.dart';
 import '../../shared/cardio_text.dart';
+import '../../shared/discard_changes.dart';
 import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_text_field.dart';
@@ -171,14 +172,7 @@ class _EditCardioSessionFormState extends ConsumerState<EditCardioSessionForm> {
   }
 
   Future<void> _confirmDiscard() async {
-    final discard = await showConfirmDialog(
-      context: context,
-      title: Strings.discardChangesTitle,
-      message: Strings.discardChangesBody,
-      cancelLabel: Strings.keepEditing,
-      confirmLabel: Strings.discard,
-      confirmKind: AppButtonKind.dangerConfirm,
-    );
+    final discard = await confirmDiscardChanges(context);
     if (!discard || !mounted) return;
     setState(() => _done = true);
     Navigator.of(context).pop();

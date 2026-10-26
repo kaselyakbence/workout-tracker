@@ -353,6 +353,12 @@ void main() {
       await tester.tap(find.bySemanticsLabel(Strings.useLb));
       await settle(tester);
       await _shot(tester, '07b-log-lb-$th');
+      // Wireframe 57: editing set 3 (FIX-33).
+      await tester.tap(find.bySemanticsLabel(Strings.editSet(3)));
+      await settle(tester);
+      await _shot(tester, '57-log-editset-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.cancelEditingSet));
+      await settle(tester);
       await tester.tap(find.bySemanticsLabel(Strings.useKg));
       await tester.tap(find.byType(DateTimeButton));
       await settle(tester);

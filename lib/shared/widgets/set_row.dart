@@ -6,23 +6,34 @@ import 'app_icon.dart';
 import 'icon_square_button.dart';
 
 /// One set: a 26 dp round number badge and mono text (`8 reps × 88 lb`),
-/// optionally an X to remove it, with a hairline below (wireframes 1, 7,
-/// 8, 14).
+/// optionally a pencil to edit it and an X to remove it (44 dp targets),
+/// with a hairline below (wireframes 1, 7, 8, 14, 57). While [editing],
+/// the row is outlined instead (FIX-33b): 1.5 dp `accentText`, radius 12,
+/// `surface` fill, 8 dp left padding and an `accentText` pencil.
 class SetRow extends StatelessWidget {
   const SetRow({
     super.key,
     required this.number,
     required this.text,
+    this.onEdit,
+    this.editLabel,
+    this.editing = false,
     this.onRemove,
     this.removeLabel,
     this.divider = true,
-  }) : assert(onRemove == null || removeLabel != null);
+  }) : assert(onRemove == null || removeLabel != null),
+       assert(onEdit == null || editLabel != null);
 
   final int number;
   final String text;
+  final VoidCallback? onEdit;
+  final String? editLabel;
+  final bool editing;
   final VoidCallback? onRemove;
   final String? removeLabel;
   final bool divider;
+
+  static const _editBorder = 1.5;
 
   @override
   Widget build(BuildContext context) {
@@ -30,15 +41,23 @@ class SetRow extends StatelessWidget {
     final styles = context.text;
     return Container(
       constraints: const BoxConstraints(minHeight: AppSize.minTouch),
-      decoration: divider
+      padding: EdgeInsets.only(left: editing ? AppSpace.xs : 0),
+      decoration: editing
+          ? BoxDecoration(
+              color: t.surface,
+              border: Border.all(color: t.accentText, width: _editBorder),
+              borderRadius: BorderRadius.circular(AppRadius.editingSet),
+            )
+          : divider
           ? BoxDecoration(
               border: Border(bottom: BorderSide(color: t.hairline)),
             )
           : null,
-      // One node per row: number and set text read together; the delete
-      // button stays a separate action.
+      // One node per row: number and set text read together; the edit and
+      // delete buttons stay separate actions.
       child: Semantics(
         container: true,
+        selected: editing ? true : null,
         child: Row(
           children: [
             Expanded(
@@ -52,6 +71,14 @@ class SetRow extends StatelessWidget {
                 ),
               ),
             ),
+            if (onEdit != null)
+              IconSquareButton(
+                icon: AppIcons.pencil,
+                iconSize: 16,
+                color: editing ? t.accentText : t.muted,
+                semanticLabel: editLabel!,
+                onPressed: onEdit,
+              ),
             if (onRemove != null)
               IconSquareButton(
                 icon: AppIcons.close,

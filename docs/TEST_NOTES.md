@@ -280,7 +280,7 @@ Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merge
 - Type: improvement
 - Where: Log tab, "This session" list
 - What: there should be a way to edit a set before adding the whole exercise, with an edit icon beside the delete X.
-- Status: open (phase U3)
+- Status: fixed (2026-10-26, phase U3): each set of the unfinished exercise has a pencil beside the X; it loads the set into the steppers, Add set reads "Save set N" and Cancel replaces the date button.
 - Spec impact: FIX-33; wireframe 57.
 
 ## 34. Static header and + button

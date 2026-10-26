@@ -114,6 +114,30 @@ void main() {
       expect(after.setData, [kg(7, 40), kg(6, 40)]);
     });
 
+    test('updating a draft set keeps its position and time (FIX-33)', () async {
+      await addSet(bench, kg(8, 40));
+      final d = await addSet(bench, kg(7, 40));
+      await r.entries.updateDraftSet(d.sets[0].id, kg(10, 42.5));
+      final after = (await r.entries.draftFor(bench.id))!;
+      expect(after.sets.map((s) => s.position), [1, 2]);
+      expect(after.setData, [kg(10, 42.5), kg(7, 40)]);
+      expect(after.entry.performedAt, d.entry.performedAt);
+      expect(after.entry.createdAtMillis, d.entry.createdAtMillis);
+    });
+
+    test('updating a draft set validates it (FIX-33)', () async {
+      final d = await addSet(bench, kg(8, 40));
+      await expectLater(
+        r.entries.updateDraftSet(d.sets.single.id, kg(0, 40)),
+        throwsA(isA<InvalidSetException>()),
+      );
+      await expectLater(
+        r.entries.updateDraftSet('missing', kg(8, 40)),
+        throwsA(isA<NotFoundException>()),
+      );
+      expect((await r.entries.draftFor(bench.id))!.setData, [kg(8, 40)]);
+    });
+
     test('removing the last set deletes the draft (LOG-10)', () async {
       final d = await addSet(bench, kg(8, 40));
       await r.entries.removeDraftSet(d.sets.single.id);

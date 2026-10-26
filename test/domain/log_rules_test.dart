@@ -7,6 +7,31 @@ import 'package:workoutlog/domain/models/models.dart';
 void main() {
   // Pre-fill (LOG-3', replacing LOG-3 / Q8): see prefill_test.dart.
 
+  group('editing a set (FIX-33b)', () {
+    test('loads the set into the steppers; no weight shows as 0', () {
+      expect(LogRules.valuesOf(const SetData(reps: 6, weightKg: 39.9)), (
+        reps: 6,
+        weightKg: 39.9,
+      ));
+      expect(LogRules.valuesOf(const SetData(reps: 12)), (
+        reps: 12,
+        weightKg: 0.0,
+      ));
+    });
+
+    test('saving goes through the same check as Add set', () {
+      final edited = LogRules.valuesOf(const SetData(reps: 6, weightKg: 40));
+      expect(
+        LogRules.setToAdd(edited, ExerciseType.repsWeight),
+        const SetData(reps: 6, weightKg: 40),
+      );
+      expect(
+        LogRules.setToAdd((reps: 0, weightKg: 40), ExerciseType.repsWeight),
+        isNull,
+      );
+    });
+  });
+
   group('steppers (LOG-2, UNIT-5)', () {
     test('reps step by 1 within 0..9999', () {
       expect(LogRules.stepReps(8, 1), 9);

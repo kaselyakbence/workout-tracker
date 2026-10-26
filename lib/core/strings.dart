@@ -313,6 +313,9 @@ abstract final class Strings {
   static const thisSession = 'This session';
   static String setCount(int n) => n == 1 ? '1 set' : '$n sets';
   static String deleteSet(int n) => 'Delete set $n';
+  static String editSet(int n) => 'Edit set $n';
+  static String saveSet(int n) => 'Save set $n';
+  static const cancelEditingSet = 'Cancel editing set';
   static const notes = 'Notes';
   static const notesPlaceholder = 'Add a note (optional)';
   static const noSetsTitle = 'No sets yet';
@@ -570,6 +573,14 @@ abstract final class Strings {
   static const discardChangesTitle = 'Discard changes?';
   static const discardChangesBody =
       'Your changes to this session will be lost.';
+  static const discardExerciseChangesBody =
+      'Your changes to this exercise will be lost.';
+  static const discardRoutineChangesBody =
+      'Your changes to this routine will be lost.';
+  static const discardEntryChangesBody =
+      'Your changes to this entry will be lost.';
+  static const discardActivityChangesBody =
+      'Your changes to this activity will be lost.';
   static const keepEditing = 'Keep editing';
   static const discard = 'Discard';
 

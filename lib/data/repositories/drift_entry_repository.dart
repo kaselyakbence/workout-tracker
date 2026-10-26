@@ -204,6 +204,24 @@ final class DriftEntryRepository implements EntryRepository {
   });
 
   @override
+  Future<void> updateDraftSet(String setId, SetData set) =>
+      _db.transaction(() async {
+        final row = await (_db.select(
+          _s,
+        )..where((s) => s.id.equals(setId))).getSingleOrNull();
+        if (row == null) throw NotFoundException('set', setId);
+        final entry = await _requireEntry(row.entryId, EntryStatus.draft);
+        final exercise = await _requireExercise(entry.exerciseId);
+        SetRules.check(set, exercise.type);
+        await (_db.update(_s)..where((s) => s.id.equals(setId))).write(
+          WorkoutSetsCompanion(
+            reps: Value(set.reps),
+            weightKg: Value(set.weightKg),
+          ),
+        );
+      });
+
+  @override
   Future<void> setDraftPerformedAt(String entryId, ZonedInstant performedAt) =>
       _db.transaction(() async {
         await _requireEntry(entryId, EntryStatus.draft);

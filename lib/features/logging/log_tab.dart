@@ -39,7 +39,8 @@ import 'rest_timer_controller.dart';
 /// The Log tab (wireframes 7, 18 and 42, PRODUCT_SPEC LOG-1..12).
 ///
 /// Every Add set is written to the exercise's draft straight away (LOG-9);
-/// leaving the screen never discards anything (LOG-7).
+/// leaving the screen never discards anything (LOG-7), except a set edit
+/// not yet saved (FIX-33e).
 class LogTab extends ConsumerStatefulWidget {
   const LogTab({super.key, required this.exercise});
 
@@ -60,6 +61,11 @@ class _LogTabState extends ConsumerState<LogTab> {
   /// unchanged, and the first Add set then stamps the draft with "now", so
   /// its time equals its `createdAt` and it doesn't read as changed (A58).
   ZonedInstant? _pickedAt;
+
+  /// The draft set loaded into the steppers to be edited (FIX-33), or
+  /// `null` while adding. It lives only in this state, so leaving the
+  /// screen drops the edit without asking (FIX-33e).
+  String? _editingSetId;
   final _notes = TextEditingController();
   bool _notesLoaded = false;
   Timer? _notesDebounce;
@@ -236,6 +242,47 @@ class _LogTabState extends ConsumerState<LogTab> {
     }
   }
 
+  // ---- editing a draft set (FIX-33) ----
+
+  /// Loads [set] into the steppers and highlights its row (FIX-33b).
+  void _startEdit(WorkoutSet set) => setState(() {
+    _editingSetId = set.id;
+    _values = LogRules.valuesOf(set.data);
+  });
+
+  /// Back to adding: the steppers show the next set again (LOG-3').
+  void _endEdit(List<SetData> current) => setState(() {
+    _editingSetId = null;
+    _values = LogRules.prefill(lastSession: _lastSession, current: current);
+  });
+
+  void _cancelEdit() =>
+      _endEdit(ref.read(draftProvider(_exerciseId)).value?.setData ?? const []);
+
+  /// "Save set N": replaces the set's reps and weight. The draft's date and
+  /// time stay as they are (FIX-33d), and the rest timer doesn't start: no
+  /// set was added.
+  Future<void> _saveEdit(String setId) async {
+    final set = LogRules.setToAdd(_values!, widget.exercise.type);
+    if (set == null) {
+      _snack(Strings.needOneRep);
+      return;
+    }
+    final entries = ref.read(entryRepositoryProvider);
+    await entries.updateDraftSet(setId, set);
+    final fresh = await entries.draftFor(_exerciseId);
+    if (mounted && _editingSetId == setId) _endEdit(fresh?.setData ?? const []);
+  }
+
+  /// The X on a set; removing the set being edited ends the edit.
+  Future<void> _removeSet(String setId) async {
+    final entries = ref.read(entryRepositoryProvider);
+    await entries.removeDraftSet(setId);
+    if (!mounted || _editingSetId != setId) return;
+    final fresh = await entries.draftFor(_exerciseId);
+    if (mounted) _endEdit(fresh?.setData ?? const []);
+  }
+
   void _onNotesChanged(EntryDetail? draft) {
     if (draft == null) return; // saved with the first set
     _notesDebounce?.cancel();
@@ -293,6 +340,7 @@ class _LogTabState extends ConsumerState<LogTab> {
             force24h: MediaQuery.alwaysUse24HourFormatOf(context),
           );
     final sets = draft?.sets ?? const <WorkoutSet>[];
+    final editing = sets.where((s) => s.id == _editingSetId).firstOrNull;
     final hasWeight = widget.exercise.type.hasWeight;
 
     final reps = StepperCard(
@@ -367,20 +415,41 @@ class _LogTabState extends ConsumerState<LogTab> {
           children: [
             Expanded(
               child: AppButton.primary(
-                label: Strings.addSet,
+                label: editing == null
+                    ? Strings.addSet
+                    : Strings.saveSet(editing.position),
                 expand: true,
-                onPressed: () => _addSet(draft),
+                onPressed: editing == null
+                    ? () => _addSet(draft)
+                    : () => _saveEdit(editing.id),
               ),
             ),
             const SizedBox(width: AppSpace.sm),
-            DateTimeButton(
-              changed: changedText != null,
-              semanticLabel: Strings.changeDateTime,
-              semanticValue: changedText == null
-                  ? null
-                  : Strings.sessionTimeChanged(changedText),
-              onPressed: () => _openDateTime(draft),
-            ),
+            // FIX-33c: Cancel replaces the date button while editing.
+            if (editing != null)
+              SizedBox(
+                width: AppSize.cancelEditWidth,
+                child: Semantics(
+                  label: Strings.cancelEditingSet,
+                  excludeSemantics: true,
+                  button: true,
+                  onTap: _cancelEdit,
+                  child: AppButton.secondary(
+                    label: Strings.cancel,
+                    expand: true,
+                    onPressed: _cancelEdit,
+                  ),
+                ),
+              )
+            else
+              DateTimeButton(
+                changed: changedText != null,
+                semanticLabel: Strings.changeDateTime,
+                semanticValue: changedText == null
+                    ? null
+                    : Strings.sessionTimeChanged(changedText),
+                onPressed: () => _openDateTime(draft),
+              ),
           ],
         ),
         const SizedBox(height: 18),
@@ -431,9 +500,11 @@ class _LogTabState extends ConsumerState<LogTab> {
             SetRow(
               number: s.position,
               text: numbers.set(s.reps, s.weightKg, unit),
+              editing: s.id == editing?.id,
+              editLabel: Strings.editSet(s.position),
+              onEdit: () => _startEdit(s),
               removeLabel: Strings.deleteSet(s.position),
-              onRemove: () =>
-                  ref.read(entryRepositoryProvider).removeDraftSet(s.id),
+              onRemove: () => _removeSet(s.id),
             ),
           const SizedBox(height: AppSpace.md),
           NotesField(

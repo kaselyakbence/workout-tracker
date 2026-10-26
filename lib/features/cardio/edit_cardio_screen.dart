@@ -12,6 +12,7 @@ import '../../domain/cardio.dart';
 import '../../domain/errors.dart';
 import '../../domain/models/models.dart';
 import '../../domain/validation/names.dart';
+import '../../shared/discard_changes.dart';
 import '../../shared/domain_messages.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_text_field.dart';
@@ -91,6 +92,15 @@ class _EditCardioFormState extends ConsumerState<_EditCardioForm> {
     super.dispose();
   }
 
+  /// DISC-1: whether closing would lose something.
+  bool get _hasChanges =>
+      NameRules.normalize(_name.text) != widget.exercise.name ||
+      CardioFieldEdits.changes(
+        before: widget.fields,
+        presetsOn: _presets,
+        customs: _customs,
+      ).isNotEmpty;
+
   Future<void> _save() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -141,59 +151,64 @@ class _EditCardioFormState extends ConsumerState<_EditCardioForm> {
   @override
   Widget build(BuildContext context) {
     final text = context.text;
-    return AppScaffold(
-      title: Strings.titleEditCardio,
-      leading: AppBarLeading.close,
-      leadingSemanticLabel: Strings.closeWithoutSaving,
-      detailTitle: true,
-      bottomBar: BottomActionBar(
-        children: [
-          AppButton.primary(
-            label: Strings.saveChanges,
-            onPressed: _busy ? null : _save,
-          ),
-          const SizedBox(height: AppSpace.sm),
-          AppButton.secondary(
-            label: Strings.hideActivity,
-            compact: true,
-            onPressed: _busy ? null : _hide,
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpace.screen,
-          AppSpace.xs,
-          AppSpace.screen,
-          AppSpace.xxl,
+    return DiscardChangesGuard(
+      hasChanges: () => _hasChanges,
+      message: Strings.discardActivityChangesBody,
+      child: AppScaffold(
+        title: Strings.titleEditCardio,
+        leading: AppBarLeading.close,
+        leadingSemanticLabel: Strings.closeWithoutSaving,
+        onLeadingPressed: () => DiscardChangesGuard.close(context),
+        detailTitle: true,
+        bottomBar: BottomActionBar(
+          children: [
+            AppButton.primary(
+              label: Strings.saveChanges,
+              onPressed: _busy ? null : _save,
+            ),
+            const SizedBox(height: AppSpace.sm),
+            AppButton.secondary(
+              label: Strings.hideActivity,
+              compact: true,
+              onPressed: _busy ? null : _hide,
+            ),
+          ],
         ),
-        children: [
-          AppTextField(
-            label: Strings.fieldName,
-            controller: _name,
-            maxLength: NameRules.exerciseMaxLength,
-            hint: Strings.renameHint,
-            error: _error,
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.screen,
+            AppSpace.xs,
+            AppSpace.screen,
+            AppSpace.xxl,
           ),
-          // No Type row for a cardio activity (CLN-1, wireframe 30).
-          const SizedBox(height: 18),
-          Text(Strings.fieldsToLog, style: text.fieldLabel),
-          const SizedBox(height: 6),
-          CardioFieldsGroup(
-            presetsOn: _presets,
-            customs: _customs,
-            onChanged: (change) => setState(() {
-              final (presets, customs) = change(_presets, _customs);
-              _presets = presets;
-              _customs = customs;
-            }),
-          ),
-          const SizedBox(height: 6),
-          Text(Strings.editCardioFieldsHint, style: text.hint),
-        ],
+          children: [
+            AppTextField(
+              label: Strings.fieldName,
+              controller: _name,
+              maxLength: NameRules.exerciseMaxLength,
+              hint: Strings.renameHint,
+              error: _error,
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+            ),
+            // No Type row for a cardio activity (CLN-1, wireframe 30).
+            const SizedBox(height: 18),
+            Text(Strings.fieldsToLog, style: text.fieldLabel),
+            const SizedBox(height: 6),
+            CardioFieldsGroup(
+              presetsOn: _presets,
+              customs: _customs,
+              onChanged: (change) => setState(() {
+                final (presets, customs) = change(_presets, _customs);
+                _presets = presets;
+                _customs = customs;
+              }),
+            ),
+            const SizedBox(height: 6),
+            Text(Strings.editCardioFieldsHint, style: text.hint),
+          ],
+        ),
       ),
     );
   }

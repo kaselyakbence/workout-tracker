@@ -171,6 +171,35 @@ class MeasurementFormState extends ConsumerState<MeasurementForm> {
     WidgetsBinding.instance.addPostFrameCallback((_) => x.dispose());
   }
 
+  /// Whether an existing entry's form differs from what is stored
+  /// (DISC-1). Always false for a new entry.
+  bool get hasChanges {
+    final e = widget.existing;
+    if (e == null) return false;
+    if (_at != e.measuredAt ||
+        _weightKg != e.weightKg ||
+        _bodyFat != e.bodyFatPercent ||
+        _notes.text.trim() != (e.notes ?? '').trim() ||
+        _extras.length != e.values.length) {
+      return true;
+    }
+    for (var i = 0; i < _extras.length; i++) {
+      final x = _extras[i];
+      final original = x.original;
+      if (original == null ||
+          !identical(original, e.values[i]) ||
+          x.value.text.trim() != x.originalText) {
+        return true;
+      }
+      if (x.kind == MeasurementKind.custom &&
+          (x.name.text.trim() != (original.name ?? '') ||
+              x.unit.text.trim() != (original.unit ?? ''))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   // ---- save ----
 
   /// Validates and saves (BODY-2/3, BODY-6). Returns whether it saved.

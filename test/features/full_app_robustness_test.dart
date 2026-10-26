@@ -13,6 +13,7 @@ import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/features/home/home_screen.dart';
+import 'package:workoutlog/features/logging/rest_timer_controller.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -97,7 +98,9 @@ void main() {
         'Hidden items',
         'Exercise',
         'Date and time modal',
+        'Editing a set',
         'Edit exercise',
+        'Discard changes dialog',
         'New category dialog',
         'Rename category dialog',
         'Edit session',
@@ -133,8 +136,10 @@ void main() {
             'Settings' => Routes.settings,
             'Hidden items' => Routes.settingsHidden,
             'Exercise' ||
-            'Date and time modal' => Routes.exercise(ids.exercise),
+            'Date and time modal' ||
+            'Editing a set' => Routes.exercise(ids.exercise),
             'Edit exercise' ||
+            'Discard changes dialog' ||
             'New category dialog' ||
             'Rename category dialog' => Routes.editExercise(ids.exercise),
             'Edit session' => Routes.editEntry(ids.entry),
@@ -167,6 +172,29 @@ void main() {
             await tester.tap(find.text('OK'));
             await settle(tester);
             expect(find.text(Strings.resetToNow), findsOneWidget);
+          }
+          if (screen == 'Editing a set') {
+            // Sprint 4 (wireframe 57): Save set N and the 104 dp Cancel.
+            await tester.tap(find.text(Strings.addSet));
+            await settle(tester);
+            final pencil = find.bySemanticsLabel(Strings.editSet(1));
+            await tester.ensureVisible(pencil);
+            await settle(tester);
+            await tester.tap(pencil);
+            await settle(tester);
+            expect(find.text(Strings.saveSet(1)), findsOneWidget);
+            expect(find.text(Strings.cancel), findsOneWidget);
+            ProviderScope.containerOf(
+              tester.element(find.text(Strings.cancel)),
+            ).read(restTimerProvider.notifier).reset();
+          }
+          if (screen == 'Discard changes dialog') {
+            // Sprint 4 (DISC-1).
+            await tester.enterText(find.byType(TextField).first, 'Renamed');
+            await tester.pump();
+            await tester.tap(find.bySemanticsLabel(Strings.closeWithoutSaving));
+            await settle(tester);
+            expect(find.text(Strings.discardChangesTitle), findsOneWidget);
           }
           if (screen == 'New exercise sheet') {
             // Sprint 2: three-option Weight unit control (wireframe 4).

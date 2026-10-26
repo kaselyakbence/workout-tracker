@@ -13,6 +13,7 @@ import '../../domain/exercise_settings.dart';
 import '../../domain/models/models.dart';
 import '../../domain/session_edit.dart';
 import '../../domain/validation/number_input.dart';
+import '../../shared/discard_changes.dart';
 import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_icon.dart';
@@ -238,14 +239,7 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
 
   /// Back or close with unsaved changes (HIST-5).
   Future<void> _confirmDiscard() async {
-    final discard = await showConfirmDialog(
-      context: context,
-      title: Strings.discardChangesTitle,
-      message: Strings.discardChangesBody,
-      cancelLabel: Strings.keepEditing,
-      confirmLabel: Strings.discard,
-      confirmKind: AppButtonKind.dangerConfirm,
-    );
+    final discard = await confirmDiscardChanges(context);
     if (!discard || !mounted) return;
     setState(() => _done = true);
     Navigator.of(context).pop();

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +14,7 @@ import '../../core/strings.dart';
 import '../../data/providers.dart';
 import '../../domain/models/models.dart';
 import '../../domain/validation/names.dart';
+import '../../shared/discard_changes.dart';
 import '../../shared/domain_messages.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_icon.dart';
@@ -91,6 +93,15 @@ class _RoutineFormState extends ConsumerState<_RoutineForm> {
     });
   }
 
+  /// DISC-1: whether closing Edit routine would lose something. New
+  /// routine closes without asking, as before (DISC-1 names Edit only).
+  bool get _hasChanges {
+    final routine = widget.routine;
+    if (routine == null) return false;
+    return NameRules.normalize(_name.text) != routine.name ||
+        !listEquals(_ids, routine.exerciseIds);
+  }
+
   Future<void> _save() async {
     if (_busy) return;
     if (_ids.isEmpty) {
@@ -140,123 +151,128 @@ class _RoutineFormState extends ConsumerState<_RoutineForm> {
     final text = context.text;
     final summaries = ref.watch(exerciseSummariesProvider) ?? const {};
     final editing = widget.routine != null;
-    return AppScaffold(
-      title: editing ? Strings.editRoutine : Strings.newRoutine,
-      leading: AppBarLeading.close,
-      leadingSemanticLabel: Strings.closeWithoutSaving,
-      detailTitle: true,
-      bottomBar: BottomActionBar(
-        children: [
-          AppButton.primary(
-            label: Strings.saveRoutine,
-            onPressed: _busy ? null : _save,
-          ),
-          if (editing) ...[
-            const SizedBox(height: AppSpace.sm),
-            AppButton(
-              kind: AppButtonKind.danger,
-              label: Strings.deleteRoutine,
-              compact: true,
-              onPressed: _busy ? null : _delete,
+    return DiscardChangesGuard(
+      hasChanges: () => _hasChanges,
+      message: Strings.discardRoutineChangesBody,
+      child: AppScaffold(
+        title: editing ? Strings.editRoutine : Strings.newRoutine,
+        leading: AppBarLeading.close,
+        leadingSemanticLabel: Strings.closeWithoutSaving,
+        onLeadingPressed: () => DiscardChangesGuard.close(context),
+        detailTitle: true,
+        bottomBar: BottomActionBar(
+          children: [
+            AppButton.primary(
+              label: Strings.saveRoutine,
+              onPressed: _busy ? null : _save,
             ),
+            if (editing) ...[
+              const SizedBox(height: AppSpace.sm),
+              AppButton(
+                kind: AppButtonKind.danger,
+                label: Strings.deleteRoutine,
+                compact: true,
+                onPressed: _busy ? null : _delete,
+              ),
+            ],
           ],
-        ],
-      ),
-      body: CustomScrollView(
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.screen,
-              AppSpace.xs,
-              AppSpace.screen,
-              0,
-            ),
-            sliver: SliverList.list(
-              children: [
-                AppTextField(
-                  label: Strings.fieldName,
-                  controller: _name,
-                  placeholder: Strings.routineNamePlaceholder,
-                  maxLength: NameRules.routineMaxLength,
-                  error: _nameError,
-                  onChanged: (_) {
-                    if (_nameError != null) setState(() => _nameError = null);
-                  },
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 20, bottom: 6),
-                  child: Semantics(
-                    header: true,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            Strings.routineExercises.toUpperCase(),
-                            style: text.sectionLabel,
+        ),
+        body: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.screen,
+                AppSpace.xs,
+                AppSpace.screen,
+                0,
+              ),
+              sliver: SliverList.list(
+                children: [
+                  AppTextField(
+                    label: Strings.fieldName,
+                    controller: _name,
+                    placeholder: Strings.routineNamePlaceholder,
+                    maxLength: NameRules.routineMaxLength,
+                    error: _nameError,
+                    onChanged: (_) {
+                      if (_nameError != null) setState(() => _nameError = null);
+                    },
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 20, bottom: 6),
+                    child: Semantics(
+                      header: true,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              Strings.routineExercises.toUpperCase(),
+                              style: text.sectionLabel,
+                            ),
                           ),
-                        ),
-                        Text(Strings.inOrder(_ids.length), style: text.hint),
-                      ],
+                          Text(Strings.inOrder(_ids.length), style: text.hint),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
-            sliver: SliverReorderableList(
-              itemCount: _ids.length,
-              onReorderItem: (from, to) => setState(() {
-                final id = _ids.removeAt(from);
-                _ids.insert(to, id);
-              }),
-              itemBuilder: (context, i) {
-                final id = _ids[i];
-                final summary = summaries[id];
-                return Padding(
-                  key: ValueKey(id),
-                  padding: EdgeInsets.only(top: i == 0 ? 0 : AppSpace.xs),
-                  child: _ItemCard(
-                    index: i,
-                    count: _ids.length,
-                    name: summary?.exercise.name ?? '',
-                    meta: summary?.category?.name,
-                    hidden: summary?.exercise.hidden ?? false,
-                    onRemove: () => setState(() => _ids.removeAt(i)),
-                    onMove: (to) => setState(() {
-                      final moved = _ids.removeAt(i);
-                      _ids.insert(to, moved);
-                    }),
-                  ),
-                );
-              },
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.screen,
-              AppSpace.sm,
-              AppSpace.screen,
-              AppSpace.xxl,
-            ),
-            sliver: SliverList.list(
-              children: [
-                DashedButton(
-                  label: Strings.addExercises,
-                  onPressed: () => unawaited(_add()),
-                ),
-                if (_listError) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    Strings.routineNeedsExercise,
-                    style: text.hint.copyWith(color: t.dangerText),
-                  ),
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
+              sliver: SliverReorderableList(
+                itemCount: _ids.length,
+                onReorderItem: (from, to) => setState(() {
+                  final id = _ids.removeAt(from);
+                  _ids.insert(to, id);
+                }),
+                itemBuilder: (context, i) {
+                  final id = _ids[i];
+                  final summary = summaries[id];
+                  return Padding(
+                    key: ValueKey(id),
+                    padding: EdgeInsets.only(top: i == 0 ? 0 : AppSpace.xs),
+                    child: _ItemCard(
+                      index: i,
+                      count: _ids.length,
+                      name: summary?.exercise.name ?? '',
+                      meta: summary?.category?.name,
+                      hidden: summary?.exercise.hidden ?? false,
+                      onRemove: () => setState(() => _ids.removeAt(i)),
+                      onMove: (to) => setState(() {
+                        final moved = _ids.removeAt(i);
+                        _ids.insert(to, moved);
+                      }),
+                    ),
+                  );
+                },
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.screen,
+                AppSpace.sm,
+                AppSpace.screen,
+                AppSpace.xxl,
+              ),
+              sliver: SliverList.list(
+                children: [
+                  DashedButton(
+                    label: Strings.addExercises,
+                    onPressed: () => unawaited(_add()),
+                  ),
+                  if (_listError) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      Strings.routineNeedsExercise,
+                      style: text.hint.copyWith(color: t.dangerText),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

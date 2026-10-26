@@ -13,6 +13,7 @@ import '../../data/providers.dart';
 import '../../domain/models/models.dart';
 import '../../domain/settings/app_settings.dart';
 import '../../domain/validation/names.dart';
+import '../../shared/discard_changes.dart';
 import '../../shared/domain_messages.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_icon.dart';
@@ -81,6 +82,15 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
     super.dispose();
   }
 
+  /// DISC-1: whether closing would lose something.
+  bool get _hasChanges {
+    final x = widget.exercise;
+    return NameRules.normalize(_name.text) != x.name ||
+        _categoryId != x.categoryId ||
+        (x.type.isStrength &&
+            (_unit != x.weightUnit || _rest != x.restSeconds));
+  }
+
   Future<void> _save() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -125,105 +135,112 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final text = context.text;
-    return AppScaffold(
-      title: Strings.titleEditExercise,
-      leading: AppBarLeading.close,
-      leadingSemanticLabel: Strings.closeWithoutSaving,
-      detailTitle: true,
-      bottomBar: BottomActionBar(
-        children: [
-          AppButton.primary(
-            label: Strings.saveChanges,
-            onPressed: _busy ? null : _save,
-          ),
-          const SizedBox(height: AppSpace.sm),
-          AppButton.secondary(
-            label: Strings.hideExercise,
-            compact: true,
-            onPressed: _busy ? null : _hide,
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpace.screen,
-          AppSpace.xs,
-          AppSpace.screen,
-          AppSpace.xxl,
-        ),
-        children: [
-          AppTextField(
-            label: Strings.fieldName,
-            controller: _name,
-            maxLength: NameRules.exerciseMaxLength,
-            hint: Strings.renameHint,
-            error: _error,
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-          ),
-          const SizedBox(height: 18),
-          Text(Strings.fieldType, style: text.fieldLabel),
-          const SizedBox(height: 6),
-          Semantics(
-            label: Strings.typeLocked,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: AppSize.inputHeight),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: t.surfaceDeep,
-                borderRadius: BorderRadius.circular(AppRadius.input),
-                border: Border.all(color: t.line),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(switch (widget.exercise.type) {
-                      ExerciseType.repsWeight => Strings.typeRepsWeight,
-                      ExerciseType.repsOnly => Strings.typeRepsOnly,
-                      ExerciseType.cardio => Strings.typeCardio,
-                    }, style: text.input.copyWith(color: t.muted)),
-                  ),
-                  AppIcon(
-                    AppIcons.lock,
-                    size: AppSize.iconSmall,
-                    color: t.muted,
-                  ),
-                ],
-              ),
+    return DiscardChangesGuard(
+      hasChanges: () => _hasChanges,
+      message: Strings.discardExerciseChangesBody,
+      child: AppScaffold(
+        title: Strings.titleEditExercise,
+        leading: AppBarLeading.close,
+        leadingSemanticLabel: Strings.closeWithoutSaving,
+        onLeadingPressed: () => DiscardChangesGuard.close(context),
+        detailTitle: true,
+        bottomBar: BottomActionBar(
+          children: [
+            AppButton.primary(
+              label: Strings.saveChanges,
+              onPressed: _busy ? null : _save,
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(Strings.typeLockedHint, style: text.hint),
-          if (widget.exercise.type.isStrength) ...[
-            // Sprint 2 (wireframe 26): UNIT-10 and EX-14.
-            const SizedBox(height: 18),
-            Text(Strings.fieldWeightUnit, style: text.fieldLabel),
-            const SizedBox(height: 6),
-            WeightUnitPicker(
-              track: SegmentedTrack.field,
-              settingsUnit: ref.watch(currentSettingsProvider).weightUnit,
-              selected: _unit,
-              onChanged: (u) => setState(() => _unit = u),
-            ),
-            const SizedBox(height: 6),
-            Text(Strings.editExerciseUnitHint, style: text.hint),
-            const SizedBox(height: 18),
-            Text(Strings.fieldRestTime, style: text.fieldLabel),
-            const SizedBox(height: 6),
-            _RestTimeCard(
-              own: _rest,
-              settingsSeconds: ref.watch(currentSettingsProvider).restSeconds,
-              onChanged: (s) => setState(() => _rest = s),
+            const SizedBox(height: AppSpace.sm),
+            AppButton.secondary(
+              label: Strings.hideExercise,
+              compact: true,
+              onPressed: _busy ? null : _hide,
             ),
           ],
-          // Wireframe 26 (sprint 3): the label row starts 14 below.
-          const SizedBox(height: 14),
-          CategoryPicker(
-            selectedId: _categoryId,
-            onChanged: (id) => setState(() => _categoryId = id),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.screen,
+            AppSpace.xs,
+            AppSpace.screen,
+            AppSpace.xxl,
           ),
-        ],
+          children: [
+            AppTextField(
+              label: Strings.fieldName,
+              controller: _name,
+              maxLength: NameRules.exerciseMaxLength,
+              hint: Strings.renameHint,
+              error: _error,
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+            ),
+            const SizedBox(height: 18),
+            Text(Strings.fieldType, style: text.fieldLabel),
+            const SizedBox(height: 6),
+            Semantics(
+              label: Strings.typeLocked,
+              child: Container(
+                constraints: const BoxConstraints(
+                  minHeight: AppSize.inputHeight,
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: t.surfaceDeep,
+                  borderRadius: BorderRadius.circular(AppRadius.input),
+                  border: Border.all(color: t.line),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(switch (widget.exercise.type) {
+                        ExerciseType.repsWeight => Strings.typeRepsWeight,
+                        ExerciseType.repsOnly => Strings.typeRepsOnly,
+                        ExerciseType.cardio => Strings.typeCardio,
+                      }, style: text.input.copyWith(color: t.muted)),
+                    ),
+                    AppIcon(
+                      AppIcons.lock,
+                      size: AppSize.iconSmall,
+                      color: t.muted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(Strings.typeLockedHint, style: text.hint),
+            if (widget.exercise.type.isStrength) ...[
+              // Sprint 2 (wireframe 26): UNIT-10 and EX-14.
+              const SizedBox(height: 18),
+              Text(Strings.fieldWeightUnit, style: text.fieldLabel),
+              const SizedBox(height: 6),
+              WeightUnitPicker(
+                track: SegmentedTrack.field,
+                settingsUnit: ref.watch(currentSettingsProvider).weightUnit,
+                selected: _unit,
+                onChanged: (u) => setState(() => _unit = u),
+              ),
+              const SizedBox(height: 6),
+              Text(Strings.editExerciseUnitHint, style: text.hint),
+              const SizedBox(height: 18),
+              Text(Strings.fieldRestTime, style: text.fieldLabel),
+              const SizedBox(height: 6),
+              _RestTimeCard(
+                own: _rest,
+                settingsSeconds: ref.watch(currentSettingsProvider).restSeconds,
+                onChanged: (s) => setState(() => _rest = s),
+              ),
+            ],
+            // Wireframe 26 (sprint 3): the label row starts 14 below.
+            const SizedBox(height: 14),
+            CategoryPicker(
+              selectedId: _categoryId,
+              onChanged: (id) => setState(() => _categoryId = id),
+            ),
+          ],
+        ),
       ),
     );
   }

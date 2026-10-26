@@ -28,8 +28,13 @@ abstract final class LogRules {
       empty: null,
     );
     if (source == null) return (reps: 0, weightKg: 0);
-    return (reps: source.reps, weightKg: source.weightKg ?? 0);
+    return valuesOf(source);
   }
+
+  /// The stepper values that show [set]: for the next set, and when a set
+  /// is loaded to be edited (FIX-33b). No weight shows as 0.
+  static StepperValues valuesOf(SetData set) =>
+      (reps: set.reps, weightKg: set.weightKg ?? 0);
 
   /// Reps ± [delta], kept within 0..9999.
   static int stepReps(int reps, int delta) => (reps + delta).clamp(0, _max);
