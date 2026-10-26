@@ -470,7 +470,7 @@ void main() {
     expect(find.text(Strings.fieldWeightPlain), findsOneWidget);
   });
 
-  testWidgets('Log, date changed (42) and the Date and time modal (41)', (
+  testWidgets('Log, date changed (42) and the Date and time modal (41, 72)', (
     tester,
   ) async {
     await _open(
@@ -511,7 +511,8 @@ void main() {
     expect(time.size, const Size(124, 56));
     expect(time.right, closeTo(349, 0.5));
     expect(time.left - date.right, closeTo(10, 0.5));
-    final reset = tester.getRect(find.text(Strings.resetToNow));
+    // The draft has sets: "Reset to start" (72, DT-2).
+    final reset = tester.getRect(find.text(Strings.resetToStart));
     expect(reset.center.dx, closeTo(195, 0.5));
     _at(
       tester,
@@ -587,8 +588,8 @@ void main() {
       tester.getRect(_material(Strings.none)).top - rename.bottom,
       closeTo(-2, 0.5),
     );
-    // "+ New" is content-box in the markup: 44 plus a 1 px border twice.
-    expect(tester.getSize(_material(Strings.newChip)).height, closeTo(46, 0.5));
+    // "+ New" is 44 like the other chips (CLN-2).
+    expect(tester.getSize(_material(Strings.newChip)).height, closeTo(44, 0.5));
     await tester.tap(find.text(Strings.newChip));
     await tester.pumpAndSettle();
     Rect dialog() => tester.getRect(
@@ -764,13 +765,19 @@ void main() {
     await _open(tester, SampleProfile.base, (_) async => Routes.tools);
     Finder tile(String title) =>
         find.ancestor(of: find.text(title), matching: find.byType(Material));
-    _at(tester, tile('All exercises').first, top: 72, height: 150);
-    _at(tester, tile('Body stats').first, top: 234, height: 150);
-    // Sprint 3 (STATS-1): Statistics beside Weight, Import / Export below.
-    final stats = tester.getRect(tile('Totals and trends').first);
-    expect(stats.top, closeTo(234, 1.5));
-    expect(stats.left, greaterThan(195));
+    // Sprint 4 (FIX-32): Calendar | Weight, Statistics | History, then
+    // Import / Export.
+    Rect at(String subtitle) => tester.getRect(tile(subtitle).first);
+    _at(tester, tile('Workout days').first, top: 72, height: 150);
+    expect(at('Workout days').left, 20);
+    expect(at('Body stats').top, closeTo(72, 1.5));
+    expect(at('Body stats').left, greaterThan(195));
+    _at(tester, tile('Totals and trends').first, top: 234, height: 150);
+    expect(at('Totals and trends').left, 20);
+    expect(at('All exercises').top, closeTo(234, 1.5));
+    expect(at('All exercises').left, greaterThan(195));
     _at(tester, tile('Back up your data').first, top: 396, height: 150);
+    expect(at('Back up your data').left, 20);
   });
 
   testWidgets('Statistics (39)', (tester) async {
@@ -969,7 +976,7 @@ void _cardioLayout() {
     expect(bar.bottom, 844);
     expect(bar.height, closeTo(1 + 12 + 54 + 20, 0.5));
     final finish = tester.getRect(
-      find.widgetWithText(AppButton, Strings.finishExercise),
+      find.widgetWithText(AppButton, Strings.finishSession),
     );
     final dt = tester.getRect(find.byType(DateTimeButton));
     expect(dt.size, const Size(54, 54));
@@ -1106,13 +1113,13 @@ void _cardioLayout() {
     final label = text(Strings.fieldsToLog);
     expect(label.top - field.bottom, closeTo(18, 0.5));
     final duration = text(Strings.fieldDuration);
-    // The Duration chip is content-box in the markup (44 + 2 borders): 46
-    // high, its text centred 23 below the chip's top.
+    // The Duration chip is 44 high like the presets (CLN-2), its text
+    // centred 22 below the chip's top.
     expect(
       tester.getRect(_durationChip(Strings.fieldDuration)).height,
-      closeTo(46, 0.5),
+      closeTo(44, 0.5),
     );
-    expect(duration.center.dy - label.bottom, closeTo(6 + 23, 0.5));
+    expect(duration.center.dy - label.bottom, closeTo(6 + 22, 0.5));
     final hint = text(Strings.newCardioFieldsHint);
     final cancel = tester.getRect(
       find.widgetWithText(AppButton, Strings.cancel).last,
@@ -1157,12 +1164,12 @@ void _cardioLayout() {
     );
     // Preset chips 44 high, 8 apart; Duration: 14 + border, check 14, gap
     // 6. The Duration chip, custom field chips and "+ Custom field" are
-    // content-box in the markup: 46 high. Each row is centred.
+    // 44 high too (CLN-2).
     // (Text rects: chip finders by ancestor also match the Wrap.)
     final durationText = tester.getRect(find.text('Duration'));
     final distanceText = tester.getRect(find.text('Distance'));
     expect(durationText.center.dy, closeTo(distanceText.center.dy, 0.5));
-    expect(tester.getRect(_durationChip('Duration')).height, closeTo(46, 0.5));
+    expect(tester.getRect(_durationChip('Duration')).height, closeTo(44, 0.5));
     expect(tester.getRect(_material('Distance')).height, closeTo(44, 0.5));
     expect(
       tester.getRect(_durationChip('Duration')).center.dy,
@@ -1170,21 +1177,20 @@ void _cardioLayout() {
     );
     // Duration's right padding 15, the gap 8, Distance's left padding 15.
     expect(distanceText.left - durationText.right, closeTo(15 + 8 + 15, 0.5));
-    // Row 1 (with Duration) 46, row 2 (presets only) 44, row 3 (Floors and
-    // "+ Custom field") 46, 8 apart: Floors starts the third row, 15 in
-    // from the screen padding.
+    // Three rows of 44, 8 apart: Floors (with "+ Custom field") starts the
+    // third row, 15 in from the screen padding.
     final floors = tester.getRect(find.text('Floors'));
     expect(
       floors.center.dy - durationText.center.dy,
-      closeTo(23 + 8 + 44 + 8 + 23, 0.5),
+      closeTo(22 + 8 + 44 + 8 + 22, 0.5),
     );
     expect(floors.left, closeTo(20 + 15, 0.5));
     final floorsChip = tester.getRect(_material('Floors'));
-    expect(floorsChip.height, closeTo(46, 0.5));
+    expect(floorsChip.height, closeTo(44, 0.5));
     final addChip = tester.getRect(
       find.widgetWithText(PillChip, Strings.addCustomField),
     );
-    expect(addChip.height, closeTo(46, 0.5));
+    expect(addChip.height, closeTo(44, 0.5));
     expect(addChip.top, closeTo(floorsChip.top, 0.5));
     // The text of "+ Custom field" lines up with Floors'.
     expect(

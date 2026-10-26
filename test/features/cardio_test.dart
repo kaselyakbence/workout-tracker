@@ -108,7 +108,7 @@ Future<EntryDetail?> draftOf(WidgetTester tester, Env env, Exercise x) =>
     db(tester, () => env.r.entries.draftFor(x.id));
 
 AppButton finishButton(WidgetTester tester) => tester.widget<AppButton>(
-  find.widgetWithText(AppButton, Strings.finishExercise),
+  find.widgetWithText(AppButton, Strings.finishSession),
 );
 
 Future<void> tapLabel(WidgetTester tester, String label) async {
@@ -234,7 +234,7 @@ void main() {
     // Opening the page never creates a draft.
     expect(await draftOf(tester, env, env.stairs), isNull);
 
-    await tester.tap(find.text(Strings.finishExercise));
+    await tester.tap(find.text(Strings.finishSession));
     await settle(tester);
     expect(location(env), Routes.home);
     final history = await db(
@@ -259,7 +259,7 @@ void main() {
       tester,
       route: (e) => Routes.cardioActivity(e.stairs.id),
     );
-    final finish = find.text(Strings.finishExercise);
+    final finish = find.text(Strings.finishSession);
     await tester.tap(finish);
     await tester.tap(finish, warnIfMissed: false);
     await settle(tester);
@@ -456,9 +456,8 @@ void main() {
   });
 
   testWidgets('date/time button: a time picked before the draft stamps it; '
-      'the dot shows; no Reset while unchanged (LOG-11, LOG-12)', (
-    tester,
-  ) async {
+      'the dot shows; no Reset while unchanged; with a draft "Reset to '
+      'start" (LOG-11, LOG-12, DT-2)', (tester) async {
     final env = await open(
       tester,
       route: (e) => Routes.cardioActivity(e.tread.id),
@@ -485,6 +484,17 @@ void main() {
       reason: 'the picked time, not now',
     );
     expect(dateTimeChangedDot, findsOneWidget);
+
+    // With a draft, Reset goes back to its start (DT-1, DT-2).
+    await openDateTimeModal(tester);
+    expect(find.text(Strings.resetToNow), findsNothing);
+    await tester.tap(find.text(Strings.resetToStart));
+    await tester.pump();
+    expect(find.text('17:00'), findsOneWidget);
+    expect(find.text(Strings.resetToStart), findsNothing);
+    await tester.tap(find.text(Strings.done));
+    await settle(tester);
+    expect(dateTimeChangedDot, findsNothing);
   });
 
   testWidgets('date/time button: an unchanged session is stamped now and '
@@ -615,7 +625,7 @@ void main() {
       'Felt strong',
     );
     await tester.pump();
-    await tester.tap(find.text(Strings.finishExercise));
+    await tester.tap(find.text(Strings.finishSession));
     await settle(tester);
     expect(location(env), Routes.home);
     final history = await db(
@@ -638,7 +648,9 @@ void main() {
     );
     await tapLabel(tester, Strings.editCardio);
     expect(find.text(Strings.titleEditCardio), findsOneWidget);
-    expect(find.text(Strings.typeCardio), findsOneWidget);
+    // No Type row (CLN-1).
+    expect(find.text(Strings.fieldType), findsNothing);
+    expect(find.text(Strings.typeCardio), findsNothing);
     expect(find.text(Strings.fieldCategoryOptional), findsNothing);
     expect(find.text(Strings.fieldRestTime), findsNothing);
 
@@ -755,7 +767,7 @@ void main() {
     final active = await db(tester, env.r.runs.active);
     expect(active!.draftDurations, {env.stairs.id: 1560});
 
-    await tester.tap(find.text(Strings.finishExercise));
+    await tester.tap(find.text(Strings.finishSession));
     await settle(tester);
     // D44: the next item to do is Bench Press (before it in the run).
     expect(location(env), Routes.exerciseInRun(env.bench.id));

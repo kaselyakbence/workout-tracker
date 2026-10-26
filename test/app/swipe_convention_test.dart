@@ -514,7 +514,7 @@ void main() {
       unawaited(env.c.read(routerProvider).push(Routes.exerciseInRun(stairs)));
       await settle(tester);
       expect(location(env.c), Routes.exercise(stairs));
-      expect(find.text(Strings.finishExercise), findsOneWidget);
+      expect(find.text(Strings.finishSession), findsOneWidget);
       await hardRight(tester);
       expect(location(env.c), Routes.routineRun);
       expect(find.text('Mixed'), findsWidgets);
@@ -694,7 +694,7 @@ void main() {
           .entryDate(LocalDate(2026, 10, 11));
       void onTab(String tab) {
         expect(
-          find.text(Strings.finishExercise),
+          find.text(Strings.finishSession),
           tab == Strings.tabLog ? findsOneWidget : findsNothing,
           reason: tab,
         );

@@ -18,18 +18,25 @@ import 'weight_unit_picker.dart';
 
 /// Opens the New exercise sheet (wireframe 4, PRODUCT_SPEC EX-1/EX-2).
 /// Resolves to the created exercise, or `null` when cancelled.
-Future<Exercise?> showNewExerciseSheet(BuildContext context) =>
-    showAppBottomSheet<Exercise>(
-      context: context,
-      title: Strings.newExercise,
-      // Sprint 2 (wireframe 4): 16 under the handle and the title.
-      handleGap: AppSpace.lg,
-      titleGap: AppSpace.lg,
-      builder: (_) => const _NewExerciseBody(),
-    );
+///
+/// [categoryId] starts selected: the Exercises filter's category (FIX-25,
+/// wireframe 58). Callers pass a visible category only, otherwise `null`.
+Future<Exercise?> showNewExerciseSheet(
+  BuildContext context, {
+  String? categoryId,
+}) => showAppBottomSheet<Exercise>(
+  context: context,
+  title: Strings.newExercise,
+  // Sprint 2 (wireframe 4): 16 under the handle and the title.
+  handleGap: AppSpace.lg,
+  titleGap: AppSpace.lg,
+  builder: (_) => _NewExerciseBody(categoryId: categoryId),
+);
 
 class _NewExerciseBody extends ConsumerStatefulWidget {
-  const _NewExerciseBody();
+  const _NewExerciseBody({this.categoryId});
+
+  final String? categoryId;
 
   @override
   ConsumerState<_NewExerciseBody> createState() => _NewExerciseBodyState();
@@ -41,7 +48,7 @@ class _NewExerciseBodyState extends ConsumerState<_NewExerciseBody> {
 
   /// The exercise's own unit, or null to follow Settings (UNIT-10).
   WeightUnit? _unit;
-  String? _categoryId;
+  late String? _categoryId = widget.categoryId;
   String? _error;
   bool _saving = false;
 

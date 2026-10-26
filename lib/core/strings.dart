@@ -71,7 +71,7 @@ abstract final class Strings {
   static const unitPounds = 'Pounds (lb)';
   static const unitKilograms = 'Kilograms (kg)';
   static const settingsDistance = 'Distance and speed';
-  static const settingsDistanceHint = 'Used by cardio exercises.';
+  static const settingsDistanceHint = 'Used by cardio activities.';
   static const unitKm = 'km and km/h';
   static const unitMi = 'mi and mph';
   static const settingsTraining = 'Training';
@@ -320,6 +320,7 @@ abstract final class Strings {
       'Enter reps and weight, then tap Add set. Sets are saved when you tap '
       'Finish exercise.';
   static const finishExercise = 'Finish exercise';
+  static const finishSession = 'Finish session'; // cardio Log (29, CLN-3)
   static const needOneRep = 'Enter at least 1 rep.';
   static const noFutureTimes = "Future times can't be chosen.";
   static String dateChip(String date) => 'Date, $date';
@@ -337,6 +338,7 @@ abstract final class Strings {
   static const dateTimeNote =
       "When you did this session. It can't be in the future.";
   static const resetToNow = 'Reset to now';
+  static const resetToStart = 'Reset to start'; // with sets (72, DT-2)
   static const done = 'Done';
 
   // Home (1, 15) and the Unfinished sheet (14)
@@ -433,10 +435,10 @@ abstract final class Strings {
 
   // Tools (6)
   static const tools = [
-    (title: 'History', subtitle: 'All exercises'),
     (title: 'Calendar', subtitle: 'Workout days'),
     (title: 'Weight', subtitle: 'Body stats'),
     (title: 'Statistics', subtitle: 'Totals and trends'),
+    (title: 'History', subtitle: 'All exercises'),
     (title: 'Import / Export', subtitle: 'Back up your data'),
   ];
   static const backToTools = 'Back to tools';

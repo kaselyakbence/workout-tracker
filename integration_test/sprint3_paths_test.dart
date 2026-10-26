@@ -141,7 +141,7 @@ void main() {
     expect(find.text('2'), findsOneWidget);
 
     // Finish: Home shows the session's values (CARDIO-11).
-    await tapText(tester, Strings.finishExercise);
+    await tapText(tester, Strings.finishSession);
     expect(find.text(Strings.youLastWorkedOut), findsOneWidget);
     expect(find.text('Stairmaster'), findsOneWidget);
     expect(find.text('1 floors'), findsOneWidget);

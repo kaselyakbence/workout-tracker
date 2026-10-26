@@ -39,11 +39,6 @@ class CardioFieldsGroup extends StatelessWidget {
   /// Wireframes 30, 47: chips are padded 14 (presets) inside the outline.
   static const _chipPadding = 14.0;
 
-  /// The markup's Duration chip, custom field chips and "+ Custom field" are
-  /// content-box (`div`/`a`, not `button`): min-height 44 plus a 1 px border
-  /// on both sides, as the "+ New" category chip (wireframes 30, 47).
-  static const _contentBoxChipHeight = AppSize.chipHeight + 2 * AppSize.border;
-
   void _togglePreset(CardioPreset p) => onChanged(
     (presets, customs) => (
       presets.contains(p) ? ({...presets}..remove(p)) : {...presets, p},
@@ -93,8 +88,7 @@ class CardioFieldsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Centred: the markup's flex rows stretch a 44 dp button beside a 46 dp
-    // content-box chip, so their text lines up.
+    // Every chip is 44 dp, the outline included (CLN-2).
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: AppSpace.xs,
@@ -115,14 +109,11 @@ class CardioFieldsGroup extends StatelessWidget {
             onToggle: () => _changeCustom(i, (c) => c.copyWith(on: !c.on)),
             onEdit: () => _edit(context, i),
           ),
-        SizedBox(
-          height: _contentBoxChipHeight,
-          child: PillChip(
-            label: Strings.addCustomField,
-            variant: PillChipVariant.dashed,
-            padding: _chipPadding,
-            onPressed: () => _add(context),
-          ),
+        PillChip(
+          label: Strings.addCustomField,
+          variant: PillChipVariant.dashed,
+          padding: _chipPadding,
+          onPressed: () => _add(context),
         ),
       ],
     );
@@ -141,9 +132,7 @@ class _DurationChip extends StatelessWidget {
       label: Strings.durationAlwaysLogged,
       excludeSemantics: true,
       child: Container(
-        constraints: const BoxConstraints(
-          minHeight: CardioFieldsGroup._contentBoxChipHeight,
-        ),
+        constraints: const BoxConstraints(minHeight: AppSize.chipHeight),
         // The decorated Container insets its border itself (border-box).
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
@@ -197,42 +186,41 @@ class _CustomChip extends StatelessWidget {
         side: BorderSide(color: on ? t.accentText : t.lineStrong),
       ),
       clipBehavior: Clip.antiAlias,
-      // The outline is painted over the content: 1 dp above and below.
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSize.border),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // A long name (up to 30 characters) shrinks with an ellipsis so
-            // the chip and its pencil stay on screen.
-            Flexible(
-              child: Semantics(
-                container: true,
-                button: true,
-                selected: on,
-                label: field.name,
+      // 44 dp with the outline painted over the content's edge (CLN-2), so
+      // the toggle and the pencil keep 44 dp targets. (The markup's 44 dp
+      // pencil link would make the box 46; the rule says 44.)
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // A long name (up to 30 characters) shrinks with an ellipsis so
+          // the chip and its pencil stay on screen.
+          Flexible(
+            child: Semantics(
+              container: true,
+              button: true,
+              selected: on,
+              label: field.name,
+              onTap: onToggle,
+              excludeSemantics: true,
+              child: InkWell(
                 onTap: onToggle,
-                excludeSemantics: true,
-                child: InkWell(
-                  onTap: onToggle,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: AppSize.chipHeight,
-                      minWidth: AppSize.minTouch,
-                    ),
-                    child: Padding(
-                      // 14 + the outline; the pencil's target makes the rest.
-                      padding: const EdgeInsets.only(left: 14 + AppSize.border),
-                      child: Center(
-                        widthFactor: 1,
-                        child: Text(
-                          field.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.chip.copyWith(
-                            color: color,
-                            fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                          ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppSize.chipHeight,
+                    minWidth: AppSize.minTouch,
+                  ),
+                  child: Padding(
+                    // 14 + the outline; the pencil's target makes the rest.
+                    padding: const EdgeInsets.only(left: 14 + AppSize.border),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text(
+                        field.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.chip.copyWith(
+                          color: color,
+                          fontWeight: on ? FontWeight.w700 : FontWeight.w500,
                         ),
                       ),
                     ),
@@ -240,30 +228,30 @@ class _CustomChip extends StatelessWidget {
                 ),
               ),
             ),
-            Semantics(
-              container: true,
-              button: true,
-              label: Strings.editCustomField(field.name),
+          ),
+          Semantics(
+            container: true,
+            button: true,
+            label: Strings.editCustomField(field.name),
+            onTap: onEdit,
+            excludeSemantics: true,
+            child: InkWell(
               onTap: onEdit,
-              excludeSemantics: true,
-              child: InkWell(
-                onTap: onEdit,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 4 + AppSize.border),
-                  // Markup: 36 wide; 39 makes the target (with the padding)
-                  // the 44 dp minimum. The pencil sits 1.5 dp further right.
-                  child: SizedBox(
-                    width: AppSize.minTouch - 4 - AppSize.border,
-                    height: AppSize.chipHeight,
-                    child: Center(
-                      child: AppIcon(AppIcons.pencil, size: 14, color: color),
-                    ),
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4 + AppSize.border),
+                // Markup: 36 wide; 39 makes the target (with the padding)
+                // the 44 dp minimum. The pencil sits 1.5 dp further right.
+                child: SizedBox(
+                  width: AppSize.minTouch - 4 - AppSize.border,
+                  height: AppSize.chipHeight,
+                  child: Center(
+                    child: AppIcon(AppIcons.pencil, size: 14, color: color),
                   ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

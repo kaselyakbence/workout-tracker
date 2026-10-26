@@ -224,7 +224,7 @@ Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merge
 - Type: improvement
 - Where: Exercises (category filter) and New exercise
 - What: when I add a new exercise and a category is already chosen in the list, the new exercise should have that category as default. Example: I pick Abs, the exercise I want is not in the list, I tap Add and want Abs preselected.
-- Status: open (phase U1)
+- Status: fixed (2026-10-26, phase U1): New exercise opened with the + on Exercises preselects the category chosen in the filter; from All, or if that category was hidden meanwhile, it stays None.
 - Spec impact: FIX-25; wireframes 58, 4.
 
 ## 26. Settings should not be reachable by swiping
@@ -273,7 +273,7 @@ Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merge
 - Type: improvement
 - Where: Tools
 - What: Tools order: Calendar, Weight, Statistics, History, Import / Export.
-- Status: open (phase U1)
+- Status: fixed (2026-10-26, phase U1): Tools reads Calendar, Weight, Statistics, History, Import / Export.
 - Spec impact: FIX-32; wireframe 6.
 
 ## 33. Edit a set before finishing the exercise

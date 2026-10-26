@@ -14,7 +14,6 @@ import '../../domain/models/models.dart';
 import '../../domain/validation/names.dart';
 import '../../shared/domain_messages.dart';
 import '../../shared/widgets/app_button.dart';
-import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/confirm_dialog.dart';
@@ -141,7 +140,6 @@ class _EditCardioFormState extends ConsumerState<_EditCardioForm> {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final text = context.text;
     return AppScaffold(
       title: Strings.titleEditCardio,
@@ -180,39 +178,7 @@ class _EditCardioFormState extends ConsumerState<_EditCardioForm> {
               if (_error != null) setState(() => _error = null);
             },
           ),
-          // Wireframe 30 keeps the locked Type row (DECISIONS T8).
-          const SizedBox(height: 18),
-          Text(Strings.fieldType, style: text.fieldLabel),
-          const SizedBox(height: 6),
-          Semantics(
-            label: Strings.typeLocked,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: AppSize.inputHeight),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: t.surfaceDeep,
-                borderRadius: BorderRadius.circular(AppRadius.input),
-                border: Border.all(color: t.line),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      Strings.typeCardio,
-                      style: text.input.copyWith(color: t.muted),
-                    ),
-                  ),
-                  AppIcon(
-                    AppIcons.lock,
-                    size: AppSize.iconSmall,
-                    color: t.muted,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(Strings.typeLockedHint, style: text.hint),
+          // No Type row for a cardio activity (CLN-1, wireframe 30).
           const SizedBox(height: 18),
           Text(Strings.fieldsToLog, style: text.fieldLabel),
           const SizedBox(height: 6),

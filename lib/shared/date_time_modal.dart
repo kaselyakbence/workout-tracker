@@ -14,21 +14,25 @@ import 'widgets/app_icon.dart';
 /// Opens the Date and time modal (wireframe 41, LOG-11) on [initial].
 ///
 /// The Date and Time fields open the platform pickers, which keep the
-/// wall-clock time and block the future (TIME-4, TIME-5). "Reset to now"
+/// wall-clock time and block the future (TIME-4, TIME-5). The Reset button
 /// sets the fields to [resetTo] and is shown only while they are changed
-/// from [referenceMillis] (LOG-12, A58). Nothing is saved before Done.
+/// from [referenceMillis] (LOG-12, A58). It reads "Reset to start" when
+/// [hasStart] (the session already has a draft, so [resetTo] is its start)
+/// and "Reset to now" otherwise (DT-1, DT-2). Nothing is saved before Done.
 /// Resolves to the chosen time on Done, `null` on Cancel or Back.
 Future<ZonedInstant?> showDateTimeModal(
   BuildContext context, {
   required ZonedInstant initial,
   required ZonedInstant resetTo,
   required int referenceMillis,
+  bool hasStart = false,
 }) => showDialog<ZonedInstant>(
   context: context,
   builder: (_) => DateTimeModal(
     initial: initial,
     resetTo: resetTo,
     referenceMillis: referenceMillis,
+    hasStart: hasStart,
   ),
 );
 
@@ -38,11 +42,13 @@ class DateTimeModal extends ConsumerStatefulWidget {
     required this.initial,
     required this.resetTo,
     required this.referenceMillis,
+    this.hasStart = false,
   });
 
   final ZonedInstant initial;
   final ZonedInstant resetTo;
   final int referenceMillis;
+  final bool hasStart;
 
   @override
   ConsumerState<DateTimeModal> createState() => _DateTimeModalState();
@@ -125,7 +131,7 @@ class _DateTimeModalState extends ConsumerState<DateTimeModal> {
                     ),
                   ),
                   child: Text(
-                    Strings.resetToNow,
+                    widget.hasStart ? Strings.resetToStart : Strings.resetToNow,
                     style: text.buttonSmall.copyWith(
                       fontWeight: FontWeight.w700,
                       color: t.accentText,

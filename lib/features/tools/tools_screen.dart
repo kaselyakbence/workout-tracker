@@ -9,18 +9,18 @@ import '../../core/strings.dart';
 import '../../shared/widgets/app_icon.dart';
 import 'import_export/show_import_export.dart';
 
-/// Tools (wireframe 6): a two-column grid of tiles for History, Calendar,
-/// Weight, Statistics (sprint 3, STATS-1) and Import / Export.
+/// Tools (wireframe 6): a two-column grid of tiles for Calendar, Weight,
+/// Statistics (sprint 3, STATS-1), History and Import / Export (FIX-32).
 class ToolsScreen extends StatelessWidget {
   const ToolsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final tiles = [
-      (AppIcons.history, 2.2, () => context.push(Routes.toolsHistory)),
       (AppIcons.calendar, 2.2, () => context.push(Routes.toolsCalendar)),
       (AppIcons.scale, 2.2, () => context.push(Routes.toolsWeight)),
       (AppIcons.statistics, 2.4, () => context.push(Routes.toolsStatistics)),
+      (AppIcons.history, 2.2, () => context.push(Routes.toolsHistory)),
       (AppIcons.importExport, 2.2, () => showImportExport(context)),
     ];
     final rows = (tiles.length / 2).ceil();

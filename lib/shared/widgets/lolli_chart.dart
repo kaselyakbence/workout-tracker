@@ -40,6 +40,16 @@ class LolliGeometry {
   /// instead of being centred on the grid lines.
   final ({double top, double height, double line})? yLabelBox;
 
+  /// The centre of y label [i] of [count], bottom first: on its grid line,
+  /// or in its line box when [yLabelBox] is set.
+  double yLabelCenter(int i, int count) {
+    final fromTop = 1 - i / (count - 1);
+    final box = yLabelBox;
+    return box == null
+        ? plotHeight * fromTop
+        : box.top + (box.height - box.line) * fromTop + box.line / 2;
+  }
+
   /// The exercise and Weight graphs.
   static const graph = LolliGeometry(
     height: LolliChart.height,
@@ -50,14 +60,14 @@ class LolliGeometry {
 
   /// The Statistics workouts chart (wireframe 39): a 170 high area, a 150
   /// high plot, 12 dp dots, x labels in the bottom 18 dp, and y labels in a
-  /// 30 dp column from 6 dp above the plot to the bottom of the area.
+  /// 30 dp column, each on its grid line like the exercise graph (STAT-10;
+  /// the wireframe still spreads them over the area).
   static const statistics = LolliGeometry(
     height: 170,
     plotHeight: 150,
     dot: 12,
     xLabelTop: 152,
     minYLabelWidth: 30,
-    yLabelBox: (top: -6, height: 182, line: 13),
   );
 
   /// The cardio graph (wireframe 29): a 230 high area, a 206 high plot,
@@ -471,13 +481,8 @@ class _YLabelPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final bands = labels.length - 1;
-    final box = geometry.yLabelBox;
     for (var i = 0; i < labels.length; i++) {
-      // The label's centre: on its grid line, or in its line box.
-      final y = box == null
-          ? geometry.plotHeight * (1 - i / bands)
-          : box.top + (box.height - box.line) * (1 - i / bands) + box.line / 2;
+      final y = geometry.yLabelCenter(i, labels.length);
       final tp = TextPainter(
         text: TextSpan(text: labels[i], style: style),
         textDirection: TextDirection.ltr,

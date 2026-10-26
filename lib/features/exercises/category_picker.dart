@@ -103,18 +103,14 @@ class _CategoryPickerState extends ConsumerState<CategoryPicker> {
                   onPressed: () => widget.onChanged(c.category.id),
                 ),
             if (!renaming)
-              // The markup's "+ New" is content-box: min-height 44 plus its
-              // 1 px dashed border on both sides (wireframes 4, 26).
-              SizedBox(
-                height: AppSize.chipHeight + 2 * AppSize.border,
-                child: PillChip(
-                  label: Strings.newChip,
-                  variant: PillChipVariant.dashed,
-                  onPressed: () async {
-                    final created = await showNewCategoryDialog(context);
-                    if (created != null) widget.onChanged(created.id);
-                  },
-                ),
+              // 44 dp like the other chips (CLN-2, wireframes 4, 26).
+              PillChip(
+                label: Strings.newChip,
+                variant: PillChipVariant.dashed,
+                onPressed: () async {
+                  final created = await showNewCategoryDialog(context);
+                  if (created != null) widget.onChanged(created.id);
+                },
               ),
           ],
         ),

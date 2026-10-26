@@ -175,6 +175,7 @@ class CardioLogController extends ChangeNotifier {
         DateTime.fromMillisecondsSinceEpoch(created),
       ),
       referenceMillis: created,
+      hasStart: true,
     );
     if (picked == null || picked == d.entry.performedAt) return;
     _writes = _writes.then((_) async {
@@ -543,7 +544,7 @@ class CardioBottomBar extends ConsumerWidget {
                 Expanded(
                   child: AppButton(
                     kind: AppButtonKind.accentOutline,
-                    label: Strings.finishExercise,
+                    label: Strings.finishSession,
                     onPressed: controller.canFinish
                         ? () => _finish(context, ref)
                         : null,

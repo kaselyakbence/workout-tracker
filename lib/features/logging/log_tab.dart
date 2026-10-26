@@ -101,8 +101,9 @@ class _LogTabState extends ConsumerState<LogTab> {
 
   /// Opens the Date and time modal. Without a draft the choice is kept for
   /// the first Add set; with one it is saved to the draft at once, so it
-  /// survives leaving and resuming (DRAFT-2). "Reset to now" goes back to
-  /// now, or to the draft's `createdAt`, the time an unchanged draft has.
+  /// survives leaving and resuming (DRAFT-2). Reset goes back to now, or
+  /// ("Reset to start", DT-2) to the draft's `createdAt`, the time an
+  /// unchanged draft has.
   Future<void> _openDateTime(EntryDetail? draft) async {
     final now = zonedNow(ref);
     if (draft == null) {
@@ -128,6 +129,7 @@ class _LogTabState extends ConsumerState<LogTab> {
         DateTime.fromMillisecondsSinceEpoch(created),
       ),
       referenceMillis: created,
+      hasStart: true,
     );
     if (picked == null || !mounted) return;
     if (picked != draft.entry.performedAt) {

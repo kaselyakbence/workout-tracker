@@ -66,7 +66,10 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
           ? null
           : AppFab(
               semanticLabel: Strings.addExercise,
-              onPressed: () => showNewExerciseSheet(context),
+              // FIX-25: the filter's category (already None for All or a
+              // category hidden meanwhile).
+              onPressed: () =>
+                  showNewExerciseSheet(context, categoryId: categoryId),
             ),
       body: switch (summaries) {
         AsyncData(:final value) when value.isEmpty => EmptyState(

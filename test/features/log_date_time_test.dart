@@ -151,10 +151,12 @@ void main() {
 
       await openModal(tester);
       expect(find.text('09/10/2026'), findsOneWidget);
-      await tester.tap(find.text(Strings.resetToNow));
+      // DT-2: the exercise has sets, so Reset goes back to their start.
+      expect(find.text(Strings.resetToNow), findsNothing);
+      await tester.tap(find.text(Strings.resetToStart));
       await tester.pump();
       expect(find.text('12/10/2026'), findsOneWidget);
-      expect(find.text(Strings.resetToNow), findsNothing);
+      expect(find.text(Strings.resetToStart), findsNothing);
       await tester.tap(find.text(Strings.done));
       await settle(tester);
       expect(dot, findsNothing);
@@ -182,7 +184,7 @@ void main() {
       expect(dot, findsNothing);
       expect(find.text('THIS SESSION'), findsOneWidget);
       await openModal(tester);
-      expect(find.text(Strings.resetToNow), findsNothing);
+      expect(find.text(Strings.resetToStart), findsNothing);
     });
 
     testWidgets('the button is labelled and says when the time is changed', (

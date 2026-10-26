@@ -423,6 +423,78 @@ void main() {
     });
   });
 
+  group('default category on New exercise (FIX-25, 58)', () {
+    /// Checks whether the New exercise sheet's chip [label] is selected.
+    void expectSelected(WidgetTester tester, String label, bool on) => expect(
+      tester.getSemantics(
+        find
+            .ancestor(of: inSheet(label), matching: find.byType(Semantics))
+            .first,
+      ),
+      isSemantics(isSelected: on),
+      reason: label,
+    );
+
+    Future<void> openNewExercise(WidgetTester tester) async {
+      await tester.tap(find.byTooltip(Strings.addExercise));
+      await tester.pumpAndSettle();
+      expect(inSheet(Strings.newExercise), findsOneWidget);
+    }
+
+    testWidgets('the filter category is preselected and saved', (tester) async {
+      useTallView(tester);
+      await seed(tester);
+      await pumpApp(tester, db: r.db, location: Routes.exercises);
+      await settle(tester);
+      await pickCategory(tester, 'Abs');
+      await openNewExercise(tester);
+      expectSelected(tester, 'Abs', true);
+      expectSelected(tester, Strings.none, false);
+
+      await tester.enterText(find.byType(TextField).last, 'Crunch');
+      await tester.tap(find.text(Strings.save));
+      await settle(tester);
+      expect(find.byType(AppBottomSheet), findsNothing);
+      final created = (await db(
+        tester,
+        () => r.exercises.watchSummaries().first,
+      )).singleWhere((s) => s.exercise.name == 'Crunch');
+      expect(created.exercise.categoryId, ids['abs']);
+    });
+
+    testWidgets('from All it stays None', (tester) async {
+      useTallView(tester);
+      await seed(tester);
+      await pumpApp(tester, db: r.db, location: Routes.exercises);
+      await settle(tester);
+      await pickCategory(tester, 'Back');
+      await pickCategory(tester, Strings.allExercises);
+      await openNewExercise(tester);
+      expectSelected(tester, Strings.none, true);
+      for (final name in ['Abs', 'Back', 'Legs']) {
+        expectSelected(tester, name, false);
+      }
+    });
+
+    testWidgets('a category hidden meanwhile falls back to None', (
+      tester,
+    ) async {
+      useTallView(tester);
+      await seed(tester);
+      await pumpApp(tester, db: r.db, location: Routes.exercises);
+      await settle(tester);
+      await pickCategory(tester, 'Back');
+      await db(
+        tester,
+        () => r.categories.setHidden(ids['back']!, hidden: true),
+      );
+      await settle(tester);
+      await openNewExercise(tester);
+      expect(inSheet('Back'), findsNothing);
+      expectSelected(tester, Strings.none, true);
+    });
+  });
+
   group('Settings > Categories (CAT-5)', () {
     testWidgets('the switch hides and shows; hidden leaves the filter and '
         'the chips; exercises keep the link', (tester) async {

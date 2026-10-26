@@ -6,6 +6,7 @@ import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/shared/widgets/lolli_chart.dart';
 
 import '../app/swipe_convention_test.dart' show soft;
 import '../helpers/fake_clock.dart';
@@ -335,8 +336,8 @@ void main() {
       expect(find.text(NumberFormatter('en_GB').integer(593)), findsNothing);
     });
 
-    testWidgets('Tools: Statistics comes after Weight and before Import / '
-        'Export (STATS-1)', (tester) async {
+    testWidgets('Tools: Calendar, Weight, Statistics, History, Import / '
+        'Export (STATS-1, FIX-32)', (tester) async {
       await open(tester, Routes.tools);
       // A tile's grid cell: its row's top and its own left edge.
       (double, double) cell(String title) {
@@ -354,15 +355,15 @@ void main() {
 
       final titles = [for (final t in Strings.tools) t.title];
       expect(titles, [
-        'History',
         'Calendar',
         'Weight',
         'Statistics',
+        'History',
         'Import / Export',
       ]);
       final cells = [for (final t in titles) cell(t)];
-      // Two columns, filled row by row: Weight | Statistics on the second
-      // row, Import / Export alone on the third, under Weight.
+      // Two columns, filled row by row: Statistics | History on the second
+      // row, Import / Export alone on the third, under Statistics.
       final (row1, left) = cells[0];
       final right = cells[1].$2;
       final rows = {for (final c in cells) c.$1}.toList()..sort();
@@ -445,5 +446,19 @@ void main() {
       await settle(tester);
       expect(find.text(days(7, 20, 10, 18)), findsOneWidget);
     });
+  });
+
+  test('the chart y labels sit on their grid lines (STAT-10)', () {
+    const g = LolliGeometry.statistics;
+    expect(g.yLabelBox, isNull);
+    // Five ticks, bottom first: the baseline, then every quarter up.
+    expect(
+      [for (var i = 0; i < 5; i++) g.yLabelCenter(i, 5)],
+      [150, 112.5, 75, 37.5, 0],
+    );
+    // As on the exercise graph.
+    const graph = LolliGeometry.graph;
+    expect(graph.yLabelCenter(0, 5), graph.plotHeight);
+    expect(graph.yLabelCenter(4, 5), 0);
   });
 }

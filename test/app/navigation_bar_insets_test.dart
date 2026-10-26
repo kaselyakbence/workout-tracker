@@ -319,15 +319,15 @@ void main() {
             RunSeed.inProgress,
           ),
           (
-            'Cardio activity (Finish exercise, date/time)',
+            'Cardio activity (Finish session, date/time)',
             (ids) => Routes.cardioActivity(ids['cardio']!),
-            Strings.finishExercise,
+            Strings.finishSession,
             RunSeed.benchDone,
           ),
           (
-            'Cardio activity from a run (strip, Finish exercise)',
+            'Cardio activity from a run (strip, Finish session)',
             (ids) => Routes.exerciseInRun(ids['cardio']!),
-            Strings.finishExercise,
+            Strings.finishSession,
             RunSeed.cardioInRun,
           ),
           (
