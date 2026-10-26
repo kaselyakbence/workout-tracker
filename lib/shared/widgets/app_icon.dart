@@ -60,6 +60,11 @@ abstract final class AppIcons {
 
   /// The Cardio drawer item and empty state (wireframes 2, 46).
   static const cardio = AppIconData(['M3 12h4l2.5-6 4 12 2.5-6H21']);
+
+  /// The routine picker's built-in Cardio chip (wireframes 55, 56).
+  static const pulse = AppIconData([
+    'M3 12h4l2-5 4 10 2-5h6',
+  ], strokeWidth: 2.2);
   static const settings = AppIconData(
     [
       'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1'
@@ -105,6 +110,9 @@ abstract final class AppIcons {
   );
   // Routines (sprint 2, wireframes 33 to 38).
   static const check = AppIconData(['M5 12.5l4.5 4.5L19 7.5'], strokeWidth: 3);
+
+  /// The routine picker's checkbox tick (wireframes 55, 56).
+  static const tick = AppIconData(['M5 12.5l4.5 4.5L19 7'], strokeWidth: 3.2);
   static const swap = AppIconData([
     'M7 4l-3 3 3 3M4 7h13M17 14l3 3-3 3M20 17H7',
   ]);

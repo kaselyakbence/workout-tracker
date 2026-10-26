@@ -1,5 +1,11 @@
 /// Why a name was rejected.
-enum NameError { empty, tooLong }
+enum NameError {
+  empty,
+  tooLong,
+
+  /// A category named like the built-in Cardio chip (FIX-30d).
+  reserved,
+}
 
 /// Name rules for exercises (EX-1) and categories (EX-10).
 abstract final class NameRules {
@@ -22,4 +28,13 @@ abstract final class NameRules {
     if (name.runes.length > maxLength) return NameError.tooLong;
     return null;
   }
+
+  /// The routine picker's built-in chip (FIX-30a): no user category may
+  /// use its name, in any case (FIX-30d).
+  static const reservedCategoryKey = 'cardio';
+
+  /// [validate] for a category, which also rejects "Cardio" (FIX-30d).
+  static NameError? validateCategory(String raw) =>
+      validate(raw, maxLength: categoryMaxLength) ??
+      (key(raw) == reservedCategoryKey ? NameError.reserved : null);
 }

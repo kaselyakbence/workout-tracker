@@ -186,6 +186,79 @@ void main() {
     expect(await r.entries.lastFinishedSets(id('bench')), [set]);
   });
 
+  group('an expired run records a completion (RC-1, RC-2)', () {
+    const h = 3600 * 1000;
+
+    test('dated the day of the last finished exercise', () async {
+      await r.runs.start(push.id, at: start);
+      r.clock.advance(const Duration(minutes: 20));
+      await finished(r, ex['bench']!, at(2026, 10, 12, 15, 20, 120), [set]);
+      r.clock.advance(const Duration(minutes: 40));
+      await finished(r, ex['fly']!, at(2026, 10, 12, 16, 0, 120), [set]);
+      // 06:00 local the next morning.
+      final last = DateTime.utc(2026, 10, 12, 16).millisecondsSinceEpoch;
+      expect(await r.runs.discardIfExpired(nowMillis: last + 12 * h), isTrue);
+      expect(await r.runs.active(), isNull);
+
+      final c = (await r.completions.latestContaining(last))!;
+      expect(
+        (c.routineId, c.routineName, c.startedAtMillis, c.finishedAt),
+        (push.id, 'Push day', start.utcMillis, ZonedInstant(last, 120)),
+      );
+      final days = r.completions.watchForLocalDates;
+      expect(
+        await days(LocalDate(2026, 10, 12), LocalDate(2026, 10, 12)).first,
+        hasLength(1),
+      );
+      expect(
+        await days(LocalDate(2026, 10, 13), LocalDate(2026, 10, 13)).first,
+        isEmpty,
+      );
+    });
+
+    test('nothing finished: nothing recorded', () async {
+      await r.runs.start(push.id, at: start);
+      // A draft is not a finished exercise.
+      await r.entries.addDraftSet(
+        exerciseId: id('bench'),
+        set: set,
+        performedAt: start,
+      );
+      expect(
+        await r.runs.discardIfExpired(nowMillis: start.utcMillis + 12 * h),
+        isTrue,
+      );
+      expect(
+        await r.completions
+            .watchForLocalDates(LocalDate(2026, 1, 1), LocalDate(2026, 12, 31))
+            .first,
+        isEmpty,
+      );
+    });
+
+    test('a routine deleted during the run records nothing', () async {
+      await r.runs.start(push.id, at: start);
+      await finished(r, ex['bench']!, start, [set]);
+      await r.routines.delete(push.id);
+      expect(
+        await r.runs.discardIfExpired(nowMillis: start.utcMillis + 12 * h),
+        isTrue,
+      );
+      expect(await r.completions.latestContaining(start.utcMillis), isNull);
+    });
+
+    test('not expired: no completion, the run stays', () async {
+      await r.runs.start(push.id, at: start);
+      await finished(r, ex['bench']!, start, [set]);
+      expect(
+        await r.runs.discardIfExpired(nowMillis: start.utcMillis + 12 * h - 1),
+        isFalse,
+      );
+      expect(await r.completions.latestContaining(start.utcMillis), isNull);
+      expect(await r.runs.active(), isNotNull);
+    });
+  });
+
   test('watchActive follows skips and finished entries', () async {
     await r.runs.start(push.id, at: start);
     final stream = r.runs.watchActive();

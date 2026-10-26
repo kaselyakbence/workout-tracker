@@ -715,6 +715,80 @@ void main() {
     expect(find.text('Stairmaster'), findsOneWidget);
   });
 
+  testWidgets('routine picker: the built-in Cardio chip (FIX-30)', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      route: (_) => Routes.newRoutine,
+      setup: (r, _, _) async {
+        final chest = await r.categories.create('Chest');
+        await r.exercises.create(name: 'Dips', categoryId: chest.id);
+      },
+    );
+    await tester.tap(find.text(Strings.addExercises));
+    await settle(tester);
+    Finder inPicker(String text) => find.descendant(
+      of: find.byType(ExercisePickerSheet),
+      matching: find.text(text),
+    );
+    final exercisesLabel = inPicker(Strings.pickExercises.toUpperCase());
+    final cardioLabel = inPicker(Strings.pickCardio.toUpperCase());
+    expect(inPicker(Strings.pickToRoutine('')), findsOneWidget);
+
+    // All, Cardio, then the categories.
+    final all = inPicker(Strings.filterAll);
+    final cardioChip = inPicker(Strings.pickCardio);
+    final chest = inPicker('Chest');
+    expect(
+      tester.getTopLeft(all).dx,
+      lessThan(tester.getTopLeft(cardioChip).dx),
+    );
+    expect(
+      tester.getTopLeft(cardioChip).dx,
+      lessThan(tester.getTopLeft(chest).dx),
+    );
+    // The last top set or duration (wireframes 55, 56).
+    expect(inPicker('Cardio · last 25:00'), findsOneWidget);
+    expect(inPicker('Cardio · never logged'), findsOneWidget);
+    expect(inPicker('Chest · never logged'), findsOneWidget);
+    expect(exercisesLabel, findsOneWidget);
+    expect(cardioLabel, findsOneWidget);
+
+    // Cardio only, without group labels.
+    await tester.tap(cardioChip);
+    await tester.pump();
+    expect(inPicker('Bench Press'), findsNothing);
+    expect(inPicker('Dips'), findsNothing);
+    expect(inPicker('Stairmaster'), findsOneWidget);
+    expect(inPicker('Treadmill'), findsOneWidget);
+    expect(exercisesLabel, findsNothing);
+    expect(cardioLabel, findsNothing);
+
+    // A category chip hides cardio.
+    await tester.tap(chest);
+    await tester.pump();
+    expect(inPicker('Dips'), findsOneWidget);
+    expect(inPicker('Bench Press'), findsNothing);
+    expect(inPicker('Stairmaster'), findsNothing);
+    expect(exercisesLabel, findsNothing);
+    expect(cardioLabel, findsNothing);
+
+    // Pick from the Cardio chip; the choice survives a chip change.
+    await tester.tap(cardioChip);
+    await tester.pump();
+    await tester.tap(inPicker('Stairmaster'));
+    await tester.tap(all);
+    await tester.pump();
+    await tester.tap(inPicker('Dips'));
+    await tester.pump();
+    await tester.tap(inPicker(Strings.pickCount(2)));
+    await settle(tester);
+    expect(find.byType(ExercisePickerSheet), findsNothing);
+    expect(find.text('Stairmaster'), findsOneWidget);
+    expect(find.text('Dips'), findsOneWidget);
+  });
+
   testWidgets('routines: the picker has a Cardio group; in a run the strip '
       'shows and Finish goes on (CARDIO-12)', (tester) async {
     final env = await open(tester, route: (_) => Routes.newRoutine);

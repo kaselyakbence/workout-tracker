@@ -259,7 +259,7 @@ Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merge
 - Type: improvement
 - Where: Edit routine, "+ Add exercises" picker
 - What: when adding exercises to a routine there should be a category for cardio. Today I pick All and scroll to the bottom.
-- Status: open (phase U4)
+- Status: fixed (phase U4)
 - Spec impact: FIX-30 (built-in Cardio chip; no user category may be named "Cardio"); wireframes 55, 56.
 
 ## 31. The streak as a permanent badge

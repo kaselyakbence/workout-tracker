@@ -128,4 +128,55 @@ void main() {
       expect(activeCategoryFilter(null, visible), isNull);
     });
   });
+
+  group('pickerGroups (FIX-30b)', () {
+    final cardio = [summary('Stairmaster'), summary('Rowing machine')];
+
+    /// [exercises, cardio] (lists, not a record: record == compares lists
+    /// by identity).
+    List<List<String>> groups(PickerFilter filter, {String query = ''}) {
+      final g = pickerGroups(all, cardio, filter: filter, query: query);
+      return [names(g.exercises), names(g.cardio)];
+    }
+
+    test('All shows both groups', () {
+      expect(groups(PickerFilter.all), [
+        names(all),
+        ['Stairmaster', 'Rowing machine'],
+      ]);
+    });
+
+    test('the Cardio chip shows only cardio activities', () {
+      expect(groups(PickerFilter.cardio), [
+        <String>[],
+        ['Stairmaster', 'Rowing machine'],
+      ]);
+    });
+
+    test('a category chip hides cardio', () {
+      expect(groups(const PickerFilter.category('chest')), [
+        ['Bench Press', 'Incline Press'],
+        <String>[],
+      ]);
+    });
+
+    test('the search applies to both groups', () {
+      expect(groups(PickerFilter.all, query: 'ROW'), [
+        <String>[],
+        ['Rowing machine'],
+      ]);
+      expect(groups(PickerFilter.all, query: 'press'), [
+        ['Bench Press', 'Incline Press'],
+        <String>[],
+      ]);
+    });
+
+    test('filters compare by value', () {
+      expect(
+        const PickerFilter.category('legs'),
+        const PickerFilter.category('legs'),
+      );
+      expect(PickerFilter.cardio, isNot(PickerFilter.all));
+    });
+  });
 }

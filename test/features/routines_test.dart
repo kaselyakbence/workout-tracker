@@ -840,6 +840,40 @@ void main() {
       expect(await active(tester, env), isNull);
       expect(find.text(Strings.routineInProgressTitle), findsNothing);
     });
+
+    testWidgets('an expired run with a finished exercise shows its routine '
+        'line on Home (RC-1)', (tester) async {
+      final env = await open(
+        tester,
+        now: DateTime.utc(2026, 10, 13, 6),
+        setup: (r, ids, push) async {
+          await r.runs.start(push.id, at: at(2026, 10, 12, 15, 0, 120));
+          r.clock.set(DateTime.utc(2026, 10, 12, 15, 30));
+          await finished(
+            r,
+            (await r.exercises.byId(ids['Bench']!))!,
+            at(2026, 10, 12, 15, 30, 120),
+            [_set],
+          );
+          r.clock.set(DateTime.utc(2026, 10, 13, 6));
+        },
+        route: (_) => Routes.home,
+      );
+      expect(await active(tester, env), isNull);
+      expect(find.text(Strings.routineInProgressTitle), findsNothing);
+      final line = tester.widget<RoutineLine>(find.byType(RoutineLine));
+      expect(line.name, 'Push day');
+      // The Calendar: on the day of the finished exercise (RC-2), not
+      // the expiry day.
+      await go(tester, env, Routes.toolsCalendar);
+      expect(find.byType(RoutineLine), findsNothing);
+      await tester.tap(find.bySemanticsLabel('Mon, 12 Oct 2026, workout day'));
+      await settle(tester);
+      expect(
+        tester.widget<RoutineLine>(find.byType(RoutineLine)).name,
+        'Push day',
+      );
+    });
   });
 
   group("Routine completions, more cases (ROUT-16, HOME-13, CAL-4')", () {

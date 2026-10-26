@@ -49,3 +49,49 @@ List<CategoryFilterOption> categoryFilterOptions(
 /// meanwhile never leaves an empty list behind.
 String? activeCategoryFilter(String? selectedId, List<Category> visible) =>
     visible.any((c) => c.id == selectedId && !c.hidden) ? selectedId : null;
+
+/// The selected chip of the routine picker (FIX-30a): All, the built-in
+/// Cardio chip, or a user category.
+final class PickerFilter {
+  const PickerFilter._({required this.isCardio, this.categoryId});
+
+  /// A user category's chip.
+  const PickerFilter.category(String id)
+    : this._(isCardio: false, categoryId: id);
+
+  static const all = PickerFilter._(isCardio: false);
+
+  /// The built-in Cardio chip: not a category, so it cannot be renamed,
+  /// hidden or deleted (FIX-30c).
+  static const cardio = PickerFilter._(isCardio: true);
+
+  final bool isCardio;
+  final String? categoryId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PickerFilter &&
+      other.isCardio == isCardio &&
+      other.categoryId == categoryId;
+
+  @override
+  int get hashCode => Object.hash(isCardio, categoryId);
+}
+
+/// The routine picker's two groups after the search and the chip
+/// (FIX-30b): All keeps both, the Cardio chip only the cardio activities,
+/// a category chip only that category's exercises (cardio activities have
+/// no category).
+({List<ExerciseSummary> exercises, List<ExerciseSummary> cardio}) pickerGroups(
+  List<ExerciseSummary> exercises,
+  List<ExerciseSummary> cardio, {
+  required PickerFilter filter,
+  String query = '',
+}) => (
+  exercises: filter.isCardio
+      ? const []
+      : filterExercises(exercises, query: query, categoryId: filter.categoryId),
+  cardio: filter.categoryId != null
+      ? const []
+      : filterExercises(cardio, query: query),
+);

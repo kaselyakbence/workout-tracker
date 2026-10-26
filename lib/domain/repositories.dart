@@ -395,7 +395,8 @@ abstract interface class RunRepository {
   Future<bool> discard();
 
   /// Deletes the run if it had no activity for 12 hours (ROUT-10); its
-  /// entries stay. Returns whether it did.
+  /// entries stay. With a finished exercise it first records a completion
+  /// dated at the last one (RC-1, RC-2). Returns whether it did.
   Future<bool> discardIfExpired({required int nowMillis});
 }
 

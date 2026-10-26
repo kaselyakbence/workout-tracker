@@ -82,6 +82,7 @@ class _RoutineFormState extends ConsumerState<_RoutineForm> {
     final picked = await showExercisePicker(
       context: context,
       title: Strings.pickExercisesTitle,
+      note: Strings.pickToRoutine(NameRules.normalize(_name.text)),
       confirmLabel: Strings.pickNothing,
       exclude: _ids.toSet(),
       multiple: true,
@@ -94,10 +95,12 @@ class _RoutineFormState extends ConsumerState<_RoutineForm> {
   }
 
   /// DISC-1: whether closing Edit routine would lose something. New
-  /// routine closes without asking, as before (DISC-1 names Edit only).
+  /// routine asks too once a name is typed or an exercise added (Q40).
   bool get _hasChanges {
     final routine = widget.routine;
-    if (routine == null) return false;
+    if (routine == null) {
+      return NameRules.normalize(_name.text).isNotEmpty || _ids.isNotEmpty;
+    }
     return NameRules.normalize(_name.text) != routine.name ||
         !listEquals(_ids, routine.exerciseIds);
   }

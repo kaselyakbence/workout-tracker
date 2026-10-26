@@ -94,6 +94,20 @@ void main() {
       // Code points, not UTF-16 units.
       expect(NameRules.validate('💪' * 40, maxLength: 40), isNull);
     });
+
+    test('a category cannot be named Cardio (FIX-30d)', () {
+      for (final name in ['Cardio', 'cardio', '  CARDIO ']) {
+        expect(NameRules.validateCategory(name), NameError.reserved);
+      }
+      expect(NameRules.validateCategory('Cardio day'), isNull);
+      expect(NameRules.validateCategory(' '), NameError.empty);
+      expect(
+        NameRules.validateCategory('a' * (NameRules.categoryMaxLength + 1)),
+        NameError.tooLong,
+      );
+      // Exercises may still be named Cardio.
+      expect(NameRules.validate('Cardio', maxLength: 60), isNull);
+    });
   });
 
   group('SetRules (LOG-4)', () {

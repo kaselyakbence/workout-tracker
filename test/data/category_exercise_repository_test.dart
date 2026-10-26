@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/domain/errors.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/validation/names.dart';
@@ -45,6 +46,44 @@ void main() {
         r.categories.rename(legs.id, 'back'),
         duplicate(hidden: false),
       );
+    });
+
+    Matcher reserved() => throwsA(
+      isA<InvalidNameException>().having(
+        (e) => e.error,
+        'error',
+        NameError.reserved,
+      ),
+    );
+
+    test('no category may be created or renamed "Cardio" (FIX-30d)', () async {
+      await expectLater(r.categories.create('Cardio'), reserved());
+      await expectLater(r.categories.create(' CARDIO '), reserved());
+      final legs = await r.categories.create('Legs');
+      await expectLater(r.categories.rename(legs.id, 'cardio'), reserved());
+      expect((await r.categories.byId(legs.id))!.name, 'Legs');
+      // Names that only contain the word are fine.
+      await r.categories.create('Cardio day');
+    });
+
+    test('a category already named Cardio keeps its name (Q37)', () async {
+      // Created before sprint 4, when the name was allowed.
+      await r.db
+          .into(r.db.categories)
+          .insert(
+            CategoriesCompanion.insert(
+              id: 'old',
+              name: 'Cardio',
+              nameKey: 'cardio',
+              createdAt: 0,
+            ),
+          );
+      await r.categories.rename('old', 'Cardio');
+      await r.categories.rename('old', 'CARDIO');
+      expect((await r.categories.byId('old'))!.name, 'CARDIO');
+      await r.categories.rename('old', 'Running');
+      // Once renamed, the name is not available again.
+      await expectLater(r.categories.rename('old', 'Cardio'), reserved());
     });
 
     test('rename to the name of a hidden category clashes (EX-10)', () async {

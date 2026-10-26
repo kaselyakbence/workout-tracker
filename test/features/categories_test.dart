@@ -5,6 +5,7 @@ import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/app/theme/app_theme.dart';
 import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/domain/validation/names.dart';
 import 'package:workoutlog/features/exercises/category_filter.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 
@@ -388,6 +389,17 @@ void main() {
       await tester.tap(find.text(Strings.save).last);
       await settle(tester);
       expect(find.text(Strings.duplicateName(hidden: false)), findsOneWidget);
+
+      // The routine picker's built-in chip (FIX-30d).
+      await tester.enterText(find.byType(TextField).last, 'cardio');
+      await tester.tap(find.text(Strings.save).last);
+      await settle(tester);
+      expect(
+        find.text(
+          Strings.nameError(NameError.reserved, NameRules.categoryMaxLength),
+        ),
+        findsOneWidget,
+      );
 
       await tester.enterText(find.byType(TextField).last, 'Core');
       await tester.tap(find.text(Strings.save).last);

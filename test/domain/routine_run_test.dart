@@ -212,6 +212,34 @@ void main() {
     });
   });
 
+  group('an expired run (RC-1, RC-2)', () {
+    const last = ZonedInstant(start + 5 * 3600 * 1000, 60);
+
+    test('with a finished exercise: completed at the last one', () {
+      expect(
+        RunRules.expiredCompletionAt(push, done, lastFinished: last),
+        last,
+      );
+      // A swapped item counts under its new exercise.
+      expect(
+        RunRules.expiredCompletionAt(push, {'dips'}, lastFinished: last),
+        last,
+      );
+    });
+
+    test('nothing finished: no completion', () {
+      expect(
+        RunRules.expiredCompletionAt(push, const {}, lastFinished: null),
+        isNull,
+      );
+      // Finished exercises outside the run do not count.
+      expect(
+        RunRules.expiredCompletionAt(push, {'squat'}, lastFinished: last),
+        isNull,
+      );
+    });
+  });
+
   group('completion and discard (ROUT-16, ROUT-17)', () {
     final fresh = run([item(1, 'bench'), item(2, 'dips', original: 'skull')]);
 

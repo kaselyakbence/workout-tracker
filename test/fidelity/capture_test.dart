@@ -26,6 +26,7 @@ import 'package:workoutlog/domain/backup/import_plan.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/settings/theme_preference.dart';
 import 'package:workoutlog/features/home/home_screen.dart';
+import 'package:workoutlog/features/routines/exercise_picker_sheet.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
 import 'package:workoutlog/shared/widgets/date_time_button.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
@@ -167,6 +168,10 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text(Strings.newChip));
         await _shot(tester, '50-newcategory-$th');
+        // FIX-30d: the built-in Cardio chip's name is taken.
+        await tester.enterText(find.byType(TextField).last, 'Cardio');
+        await tester.tap(find.text(Strings.save).last);
+        await _shot(tester, '50b-newcategory-cardio-$th');
         await tester.tap(find.text(Strings.cancel).last);
         await tester.pumpAndSettle();
         await tester.tap(find.text(Strings.rename));
@@ -696,6 +701,29 @@ void main() {
       await tester.tap(find.text(Strings.addExercises));
       await settle(tester);
       await _shot(tester, '33c-picker-$th');
+      // Wireframe 55: the Cardio chip, Stairmaster ticked.
+      Finder inPicker(String text) => find.descendant(
+        of: find.byType(ExercisePickerSheet),
+        matching: find.text(text),
+      );
+      await tester.tap(inPicker(Strings.pickCardio));
+      await tester.pumpAndSettle();
+      await tester.tap(inPicker('Stairmaster'));
+      await _shot(tester, '55-picker-cardio-$th');
+      // Wireframe 56: All, Ab Machine ticked too.
+      await tester.tap(inPicker(Strings.filterAll));
+      await tester.pumpAndSettle();
+      await tester.tap(inPicker('Ab Machine'));
+      await _shot(tester, '56-picker-all-$th');
+      await tester.dragUntilVisible(
+        inPicker(Strings.pickCardio.toUpperCase()),
+        find.descendant(
+          of: find.byType(ExercisePickerSheet),
+          matching: find.byType(ListView),
+        ),
+        const Offset(0, -200),
+      );
+      await _shot(tester, '56b-picker-all-cardio-$th');
       await tester.tap(find.text(Strings.cancel));
       await settle(tester);
       await tester.tap(find.text(Strings.deleteRoutine));
@@ -710,6 +738,21 @@ void main() {
       );
       await tester.tap(find.bySemanticsLabel(Strings.closeWithoutSaving));
       await _shot(tester, '33d-discard-$th');
+    });
+
+    testWidgets('new routine, discard ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (_) async => Routes.newRoutine,
+      );
+      // Q40: New routine asks too once something is typed.
+      await tester.enterText(find.byType(TextField).first, 'Legs');
+      await tester.tap(find.bySemanticsLabel(Strings.closeWithoutSaving));
+      await _shot(tester, '33e-discard-new-$th');
     });
 
     testWidgets('log from a routine ($th)', skip: skip != null, (tester) async {

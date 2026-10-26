@@ -337,19 +337,57 @@ class DriftRunRepository implements RunRepository {
     return true;
   });
 
+  /// The finish time of the run's last finished entry, with that entry's
+  /// offset (RC-2); `null` when none.
+  Future<ZonedInstant?> _lastFinished(RoutineRun run) async {
+    final e = _db.entries;
+    final row =
+        await (_db.select(e)
+              ..where(
+                (x) =>
+                    x.exerciseId.isIn([
+                      for (final i in run.items) i.exerciseId,
+                    ]) &
+                    x.status.equalsValue(EntryStatus.finished) &
+                    x.finishedAt.isBiggerOrEqualValue(run.startedAt.utcMillis),
+              )
+              ..orderBy([(x) => OrderingTerm.desc(x.finishedAt)])
+              ..limit(1))
+            .getSingleOrNull();
+    return row == null
+        ? null
+        : ZonedInstant(row.finishedAt!, row.utcOffsetMinutes);
+  }
+
   @override
-  Future<bool> discardIfExpired({required int nowMillis}) => _db.transaction(
-    () async {
-      final current = await active();
-      if (current == null) return false;
-      final expired = RunRules.isExpired(
-        current.run,
-        lastFinishedAtMillis: current.lastFinishedAtMillis,
-        nowMillis: nowMillis,
-      );
-      if (!expired) return false;
-      await (_db.delete(_runs)..where((r) => r.id.equals(current.run.id))).go();
-      return true;
-    },
-  );
+  Future<bool> discardIfExpired({required int nowMillis}) =>
+      _db.transaction(() async {
+        final current = await active();
+        if (current == null) return false;
+        final expired = RunRules.isExpired(
+          current.run,
+          lastFinishedAtMillis: current.lastFinishedAtMillis,
+          nowMillis: nowMillis,
+        );
+        if (!expired) return false;
+        final run = current.run;
+        final name = current.routineName;
+        final completedAt = name == null
+            ? null
+            : RunRules.expiredCompletionAt(
+                run,
+                current.done,
+                lastFinished: await _lastFinished(run),
+              );
+        if (completedAt != null) {
+          await DriftRoutineCompletionRepository(_db).add(
+            routineId: run.routineId,
+            routineName: name!,
+            startedAtMillis: run.startedAt.utcMillis,
+            finishedAt: completedAt,
+          );
+        }
+        await (_db.delete(_runs)..where((r) => r.id.equals(run.id))).go();
+        return true;
+      });
 }

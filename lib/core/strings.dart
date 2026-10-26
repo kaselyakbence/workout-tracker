@@ -161,10 +161,18 @@ abstract final class Strings {
       'affected.';
   static const routineNamePlaceholder = 'e.g. Push day';
 
-  // Exercise picker (not wireframed, ROUT-3, ROUT-8)
+  // Exercise picker (ROUT-3, ROUT-8; wireframes 55, 56)
   static const pickExercisesTitle = 'Add exercises';
   static const pickNothing = 'Add';
   static String pickCount(int n) => 'Add $n';
+
+  /// Wireframes 55, 56: "To Push day. Tap to select." (no name typed yet:
+  /// the second sentence only).
+  static String pickToRoutine(String routine) =>
+      routine.isEmpty ? 'Tap to select.' : 'To $routine. Tap to select.';
+
+  /// Wireframes 55, 56: the multi-select picker's placeholder.
+  static const pickSearch = 'Search';
   static const pickNoneLeft = 'Every exercise is already in the list.';
 
   // Routine run (34, 35)
@@ -672,6 +680,7 @@ abstract final class Strings {
   static String nameError(NameError error, int maxLength) => switch (error) {
     NameError.empty => 'Enter a name.',
     NameError.tooLong => 'Use at most $maxLength characters.',
+    NameError.reserved => 'Cardio is built in. Use another name.',
   };
   static String duplicateName({required bool hidden}) => hidden
       ? 'A hidden item already uses this name. Restore it in '

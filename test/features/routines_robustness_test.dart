@@ -164,7 +164,7 @@ void main() {
               await settle(tester);
               if (screen == 'Picker') {
                 // The picker sheet really opened.
-                expect(find.text(Strings.searchExercises), findsOneWidget);
+                expect(find.text(Strings.pickSearch), findsOneWidget);
               }
               if (screen == 'Run with Discard') {
                 expect(find.text(Strings.discardWorkoutNote), findsOneWidget);

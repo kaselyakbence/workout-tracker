@@ -76,12 +76,18 @@ final class DriftCategoryRepository implements CategoryRepository {
   )..where((c) => c.id.equals(id))).getSingleOrNull())?.toModel();
 
   /// Validates [raw] and checks uniqueness against all categories,
-  /// including hidden ones, except [exceptId].
-  Future<String> _checkName(String raw, {String? exceptId}) async {
-    final error = NameRules.validate(
-      raw,
-      maxLength: NameRules.categoryMaxLength,
-    );
+  /// including hidden ones, except [exceptId]. A category already named
+  /// "Cardio" may keep its name ([keepsKey], Q37); no other may take it
+  /// (FIX-30d).
+  Future<String> _checkName(
+    String raw, {
+    String? exceptId,
+    String? keepsKey,
+  }) async {
+    var error = NameRules.validateCategory(raw);
+    if (error == NameError.reserved && keepsKey == NameRules.key(raw)) {
+      error = null;
+    }
     if (error != null) throw InvalidNameException(error);
     final clash =
         await (_db.select(_t)..where(
@@ -112,7 +118,14 @@ final class DriftCategoryRepository implements CategoryRepository {
 
   @override
   Future<void> rename(String id, String name) => _db.transaction(() async {
-    final normalized = await _checkName(name, exceptId: id);
+    final current = await (_db.select(
+      _t,
+    )..where((c) => c.id.equals(id))).getSingleOrNull();
+    final normalized = await _checkName(
+      name,
+      exceptId: id,
+      keepsKey: current?.nameKey,
+    );
     final updated = await (_db.update(_t)..where((c) => c.id.equals(id))).write(
       CategoriesCompanion(
         name: Value(normalized),

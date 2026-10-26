@@ -14,7 +14,8 @@ Future<int> purgeExpiredDrafts(WidgetRef ref) async {
   return entries.purgeExpiredDrafts(retentionDays: settings.draftRetentionDays);
 }
 
-/// Discards a routine run left for 12 hours (ROUT-10); its entries stay.
+/// Discards a routine run left for 12 hours (ROUT-10); its entries stay
+/// and finished work records a completion (RC-1).
 Future<bool> discardExpiredRun(WidgetRef ref) => ref
     .read(runRepositoryProvider)
     .discardIfExpired(

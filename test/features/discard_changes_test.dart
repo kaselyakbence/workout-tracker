@@ -166,16 +166,25 @@ void main() {
     expect(exercise!.name, 'Bench');
   });
 
-  testWidgets('New routine closes without asking (DISC-1 names Edit only)', (
-    tester,
-  ) async {
+  testWidgets('New routine asks once a name is typed (Q40)', (tester) async {
     final env = await openAt(tester, (_) => Routes.routines);
+    unawaited(env.c.read(routerProvider).push(Routes.newRoutine));
+    await settle(tester);
+    // Nothing typed: closes silently.
+    await _close(tester, 'X');
+    expect(find.text(Strings.discardChangesTitle), findsNothing);
+    expect(location(env.c), Routes.routines);
+
     unawaited(env.c.read(routerProvider).push(Routes.newRoutine));
     await settle(tester);
     await tester.enterText(find.byType(TextField).first, 'Legs');
     await tester.pump();
     await _close(tester, 'X');
-    expect(find.text(Strings.discardChangesTitle), findsNothing);
+    expect(find.text(Strings.discardChangesTitle), findsOneWidget);
+    expect(find.text(Strings.discardRoutineChangesBody), findsOneWidget);
+    await tester.tap(find.text(Strings.discard));
+    await settle(tester);
     expect(location(env.c), Routes.routines);
+    expect(await db(tester, () => env.r.routines.watchAll().first), isEmpty);
   });
 }

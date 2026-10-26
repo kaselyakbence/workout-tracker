@@ -219,6 +219,9 @@ abstract final class AppRadius {
   static const double sheet = 24;
   static const double dialog = 24;
   static const double emptyIcon = 30;
+
+  /// The picker's square checkbox (wireframes 55, 56).
+  static const double checkbox = 7;
   static const double switchTrack = 15;
 
   /// The run screen's progress segments (wireframe 34) and the Statistics
@@ -268,6 +271,9 @@ abstract final class AppSize {
   static const double switchTrackPadding = 3;
   static const double switchThumb = 22;
   static const double chipHeight = 44;
+
+  /// An icon inside a chip (the picker's Cardio chip, wireframes 55, 56).
+  static const double chipIcon = 16;
   static const double emptyIcon = 96;
 
   /// Accent outlines: draft banner, active routine, NEXT UP, Home's
@@ -285,6 +291,12 @@ abstract final class AppSize {
   static const double progressBarHeight = 6;
   static const double stripArrowWidth = 52;
   static const double pickerSheetHeight = 700;
+
+  /// The routine editor's multi-select picker (wireframes 55, 56): a taller
+  /// sheet with square checkboxes.
+  static const double pickerMultiSheetHeight = 740;
+  static const double checkbox = 24;
+  static const double checkboxTick = 14;
 }
 
 /// Scrim opacities from the wireframes (DESIGN_TOKENS: 0.62..0.70 dark).

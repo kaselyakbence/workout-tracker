@@ -1,3 +1,4 @@
+import '../core/time.dart';
 import 'models/models.dart';
 
 /// The state of a run item (ROUT-5).
@@ -182,4 +183,14 @@ abstract final class RunRules {
         : start;
     return nowMillis - last >= expiry.inMilliseconds;
   }
+
+  /// When an expired run (ROUT-10) records a completion: with at least one
+  /// finished exercise it is completed at [lastFinished], the finish of the
+  /// run's last finished exercise, so it lands on that exercise's day
+  /// (RC-1, RC-2); with none, `null` (nothing is recorded).
+  static ZonedInstant? expiredCompletionAt(
+    RoutineRun run,
+    Set<String> done, {
+    required ZonedInstant? lastFinished,
+  }) => completes(run, done) ? lastFinished : null;
 }

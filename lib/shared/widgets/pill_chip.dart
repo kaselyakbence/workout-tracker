@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
+import 'app_icon.dart';
 import 'dashed_border.dart';
 
 enum PillChipVariant {
@@ -33,6 +34,7 @@ class PillChip extends StatelessWidget {
     this.selected = false,
     this.variant = PillChipVariant.filter,
     this.padding,
+    this.icon,
   });
 
   final String label;
@@ -43,6 +45,10 @@ class PillChip extends StatelessWidget {
   /// Horizontal padding inside the outline, when the markup differs from
   /// the variant's (the cardio field chips use 14, wireframes 30, 47).
   final double? padding;
+
+  /// A 16 dp icon before the label, 6 dp apart, in the label's colour
+  /// (the routine picker's Cardio chip, wireframes 55, 56).
+  final AppIconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -118,6 +124,11 @@ class PillChip extends StatelessWidget {
         (padding ?? (variant == PillChipVariant.filter ? 18.0 : 16.0)) +
         outline;
 
+    final labelText = Text(
+      label,
+      maxLines: 1,
+      style: context.text.chip.copyWith(color: fg, fontWeight: weight),
+    );
     Widget pill = Material(
       color: fill,
       shape: RoundedRectangleBorder(
@@ -136,14 +147,19 @@ class PillChip extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: horizontal),
             child: Center(
               widthFactor: 1,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: context.text.chip.copyWith(
-                  color: fg,
-                  fontWeight: weight,
+              // A label without an icon stays a plain Text, which clips a
+              // too-long name instead of overflowing a Row.
+              child: switch (icon) {
+                null => labelText,
+                final icon => Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppIcon(icon, size: AppSize.chipIcon, color: fg),
+                    const SizedBox(width: 6),
+                    labelText,
+                  ],
                 ),
-              ),
+              },
             ),
           ),
         ),
