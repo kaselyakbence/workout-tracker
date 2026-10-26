@@ -4,15 +4,15 @@ A local-first workout tracker for Android (iOS later), built with Flutter. Users
 
 This file tells you how to work in this repo. The product itself is defined in `docs/`. Read this file fully, then the docs in the order below, before writing code.
 
-**Current work: sprint 3** (D46; phases T0 to T9 done, the owner's phone checks pending; report `docs/SPRINT3_REPORT.md`): the owner's phone-testing items N14 to N24 and **cardio, redesigned as its own area** (CARDIO-1 to CARDIO-15; the sprint 2 cardio draft is deleted). Also new: Statistics and streaks, the swipe convention, routine completions and Discard workout, and the categories rework (no Categories page). Out of scope: backup safety, Analysis and personal records, presets, tutorials, release readiness; log new requests in the parked list in `docs/DECISIONS.md`. Sprints 1 and 2 are done (`docs/SPRINT2_REPORT.md`, `docs/SPRINT2_PRODUCT_SUMMARY.md`).
+**Current work: sprint 4** (D60; phases U0 to U9 in `docs/sprint4/SPRINT4_PLAN.md`): the owner's items N25 to N34 (`docs/TEST_NOTES.md`), the sprint 3 open questions as decided (Discard changes dialogs, expiry completions, the Reset label, Statistics labels), a **static header** on the five swipe pages with a page bar and a **streak pill** that opens a 12-week sheet, a **first-run flow** (Welcome, Units, Start), loadable **presets**, six one-time **hints** and a **backup reminder** with "Last exported" lines. Out of scope: ads, rewarded ads, billing, consent, a Remove ads entry, release readiness, translated presets, personal records and Analysis, tappable streak dots; log new requests in the parked list in `docs/DECISIONS.md`. Sprint 3 is built (`docs/SPRINT3_REPORT.md`); the owner's phone checks of it are pending, and new findings continue from TEST_NOTES #35. Sprints 1 and 2 are done.
 
 ## Reading order
 
-Sprint 3 first:
+Sprint 4 first:
 
-1. `docs/TEST_NOTES.md`: the owner's findings (N1 to N13 `verified`, N14 to N24 open). Mark items `fixed` when done; never delete them.
-2. `docs/sprint3/SPRINT3_PLAN.md`: the sprint 3 phases (T0 to T9), acceptance and the coverage of every test note.
-3. `docs/sprint3/SPEC_CHANGES.md`, `DATA_MODEL_V3.md`, `EXPORT_FORMAT_V3.md`, `SCREENS_SPRINT3.md`, `DECISIONS_SPRINT3.md`: the sprint 3 change record. Since phase T0 they are merged into the main docs below, which are the ones to work from. (Sprint 2's change record is `docs/sprint2/`.)
+1. `docs/TEST_NOTES.md`: the owner's findings (N1 to N13 `verified`, N14 to N24 `fixed` awaiting the phone checks, N25 to N34 open). Mark items `fixed` when done; never delete them.
+2. `docs/sprint4/SPRINT4_PLAN.md`: the sprint 4 phases (U0 to U9), acceptance and the coverage of every test note and rule.
+3. `docs/sprint4/SPEC_CHANGES.md` (wins over `PRODUCT_SPEC.md` where they conflict), `DATA_MODEL_V4.md`, `SCREENS_SPRINT4.md`, `DECISIONS_SPRINT4.md`, `PRESETS.md` and `presets.json`, `SAMPLE_DATA_SPRINT4.md`: the sprint 4 change record. Since phase U0 they are merged into the main docs below, which are the ones to work from. (Sprint 3's change record is `docs/sprint3/`, sprint 2's `docs/sprint2/`.)
 
 Then the main docs:
 
@@ -21,12 +21,12 @@ Then the main docs:
 3. `docs/SCREENS.md`: screen inventory, states, navigation, and the mapping to the wireframes.
 4. `docs/DESIGN_TOKENS.md`: colours, type, spacing, components.
 5. `docs/EXPORT_FORMAT.md`: the backup file format.
-6. `docs/MVP_PLAN.md`: sprint 1's phased plan (done; history). Sprint 2 followed `docs/sprint2/SPRINT2_PLAN.md`; sprint 3 follows `docs/sprint3/SPRINT3_PLAN.md`.
+6. `docs/MVP_PLAN.md`: sprint 1's phased plan (done; history). Sprint 2 followed `docs/sprint2/SPRINT2_PLAN.md`, sprint 3 `docs/sprint3/SPRINT3_PLAN.md`; sprint 4 follows `docs/sprint4/SPRINT4_PLAN.md`.
 7. `docs/DECISIONS.md`: decisions, assumptions, gaps. Keep it updated. Release docs: `docs/RELEASE.md`, `docs/PRIVACY_POLICY.md` (draft), `docs/KNOWN_ISSUES.md`.
 8. `docs/OLD_APP_MIGRATION.md`: context only. **Not part of the MVP.**
-9. `docs/wireframes/` (the wireframe sources; start with its `README.md`) and `docs/WIREFRAME_SAMPLE_DATA.md` (the data the debug seeder must reproduce).
+9. `docs/wireframes/` (the wireframe sources; start with its `README.md`; screens 54 to 74 are sprint 4, the six `AdBanner*` boards are sprint 5 and must not be built) and `docs/WIREFRAME_SAMPLE_DATA.md` (the data the debug seeder must reproduce; sprint 4 appendix at the end).
 
-Precedence when sources disagree: behaviour comes from `PRODUCT_SPEC.md`; visuals come from the wireframes and `DESIGN_TOKENS.md`. Never silently resolve a conflict. Record it in `docs/DECISIONS.md` and continue with the precedence above.
+Precedence when sources disagree: behaviour comes from `PRODUCT_SPEC.md` (during sprint 4, `docs/sprint4/SPEC_CHANGES.md` first); visuals come from the wireframes and `DESIGN_TOKENS.md`. Never silently resolve a conflict. Record it in `docs/DECISIONS.md` and continue with the precedence above.
 
 ## Non-negotiables
 
@@ -97,6 +97,8 @@ aapt2 dump permissions build/app/outputs/flutter-apk/app-release.apk   # must no
 - **Schema v3 (sprint 3, phase T5, built):** the second migration, a v2 to v3 step after the v1 to v2 one (`DATA_MODEL.md`, "v2 to v3"): `entries.duration_seconds`, tables `cardio_fields`, `cardio_values`, `routine_completions`, and `cardio_intervals` dropped only after checking it is empty (else `CardioIntervalsNotEmptyException`, nothing changed). All steps run in **one** transaction. The `CardioIntervals` table class is gone: the v1 to v2 step creates it from frozen SQL constants in `app_database.dart`. **Never edit the shipped v1 or v2 schema definitions** (or `schema_v1.sql` / `schema_v2.sql`); `exercises.cardio_metrics` stays, unused. Tests: `migration_test.dart` (v1 through to v3), `migration_v3_test.dart` (v2 to v3), `test/helpers/schema_structure.dart` (fresh vs migrated).
 - **Cardio storage (T5):** fields via `cardioFieldRepositoryProvider` (`setPresetEnabled`, `addCustom`, `updateCustom`, `setHidden`; never deleted). A form that saves several field changes at once uses `applyChanges(exerciseId, ops)` (one transaction; names may be swapped between fields), never the single calls in a loop. Display order is derived by `CardioFieldOrder.sorted` (presets in catalog order, then custom by `position`). Sessions: `EntryRepository.saveCardioDraft` / `lastFinishedCardio` / `updateFinishedCardio`; `EntryDetail.cardio` (duration + values) and `cardioFields`. Rules in `CardioRules` (`lib/domain/validation/cardio_rules.dart`). Completions: `routineCompletionRepositoryProvider`. Streak banner week: `SettingsRepository.streakBannerWeek()` (not in `AppSettings`). `TestRepos` has `cardioFields` and `completions`.
 - **Backups v3:** `BackupCodec.schemaVersion` is 3; it reads 1, 2 and 3 (`EXPORT_FORMAT.md` lists only what changed from version 2; the rest is `docs/sprint2/EXPORT_FORMAT_V2.md`). Fixtures, all kept forever: `backup_v1.json`; `backup_v2_export.json` (a genuine sprint 2 export, must import intact); `backup_v2.json` (sprint 2's hand-made cardio file, **must be refused**, see DECISIONS T5); `backup_v3.json`. The `counts()` helper in `backup_repository_test.dart` covers every table. Hand-edited JSON in tests: compare nested lists/maps as lists, not records (record `==` is identity on collections).
+- **Sprint 4 keeps schema v3 and backup v3** (D60, `DATA_MODEL.md` "Sprint 4"). Per-install state (`firstRunDone`, `firstLaunchAt`, `hintsSeen`, `lastExportAt`, `backupHintSnoozedUntil`) goes in the key/value `settings` table as new keys **outside `AppSettings`**, like `streakBannerWeek`, so it never reaches the backup. The week start stays the key `weekStart` (sprint 4 adds `sat`). A schema v4 is added only if the owner agrees (phase U0, Q34).
+- **Sprint 4 wireframes:** copied from the git-ignored `docs/sprint4/wireframes-sprint4.zip` in U0, without the superseded Categories boards and the rejected `HomeAlt*` options. Several boards are wrappers (`HomeStreak`, `HomeHint*` import `Main`; `ExerciseLogEditSet`, `ExerciseLogHint`, `ExerciseLogDateHint` import `ExerciseLog`; `NewExerciseFromFilter` imports `NewExercise`; `DateTimeModalResumed` imports `DateTimeModal`): read the imported file. Screens 73 and 74 are preset data references, not app screens.
 - **Emulator downgrades:** the emulator has held builds up to versionCode 5700 (debug `--build-number=5700`; an x86_64 release split adds 4000 to the build number). Use a higher number, or `adb install -r -d` (debuggable builds may downgrade), or `pm uninstall` first (after `-k`, which keeps app data, a lower version still needs `-d`); `flutter test integration_test` needs the uninstall. Phone builds stay normal (arm64: 2001).
 - **DB tests:** `test/helpers/test_db.dart` (`TestRepos`, `at(...)`) runs on in-memory SQLite. `pumpApp` overrides `appDatabaseProvider` with an in-memory database.
 - **Seed data (debug):** the seeder and its profiles live in `lib/debug/` (see Visual fidelity) and are reachable only in debug builds.
@@ -159,7 +161,7 @@ One gesture layer implements this for the whole app (built in phase T4). **Every
 | Calendar | back to Tools | previous / next month |
 | Statistics | back to Tools | earlier / later window |
 
-- Main pages, in drawer order: Home, Exercises, Cardio, Routines, Tools, Settings.
+- Main pages, in drawer order: Home, Exercises, Cardio, Routines, Tools, Settings (as built in sprint 3). **Sprint 4 (U5, NAV-19 to NAV-26):** the swipe loop becomes Home, Exercises, Cardio, Routines, Tools; Settings is opened from the menu only and is outside the loop. The five pages get one static header (menu button, title that cross-fades, streak pill), a five-segment page bar under it and one shared + that fades out on Home and Tools; only the body slides. Build these in the gesture layer (`MainPager`), never per page.
 - **Where it lives (T4):** `lib/app/gestures/`. Every route is an `AppRoute(type: PageType.x)` (`test/app/swipe_convention_test.dart` fails on a plain `GoRoute` and on a tabbed/period route it has no location for). Main routes are top-level `AppRoute.main` siblings that all show one `MainPager` (shared page key, list `mainPages` in `router.dart`: Home, Exercises, Cardio, Routines, Tools, Settings). `AppScaffold` does the rest: drawer edge on menu pages, `EdgeBackStrip` (= the leading button's action) on all others, `periodSwipe:` for period pages. Tabbed pages use `SwipeTabView`. In debug, `AppScaffold` asserts it matches the declared type.
 - **Gesture-layer test gotchas:** with the pager, `scrollUntilVisible`/`drag` on `find.byType(Scrollable)` or `PageView` may hit the pager first; pass the list's own finder. Main pages are not built offstage (no implicit scrolling: offstage pages broke routine/home tests). Never `await router.push(...)` in a test: it waits for the pop.
 - Scrollable areas win (chart, month pills, range chips); no page swipes while a drawer, dialog, modal or sheet is open (NAV-15).
@@ -197,13 +199,13 @@ Rules:
 ## Conventions
 
 - Dart: null-safe, `final` by default, prefer immutable models (records or small classes), `const` constructors where possible.
-- Names: the **domain terms** in `PRODUCT_SPEC.md` section 1 are canonical (Exercise, Entry, Set, Workout, Draft, **Routine**, **Run** (the active workout started from a routine), and since sprint 3 **Cardio activity** (an exercise of type `cardio`, in its own Cardio area), **Field** (a preset or custom value a cardio activity logs besides duration), **Completion** (the stored record of a finished routine run) and **Streak** (consecutive weeks with at least one workout)). **Interval** is gone (sprint 3: a cardio session is one set of values). The UI says "session" for an Entry on exercise screens and "workout" for the derived Workout on Home.
+- Names: the **domain terms** in `PRODUCT_SPEC.md` section 1 are canonical (Exercise, Entry, Set, Workout, Draft, **Routine**, **Run** (the active workout started from a routine), and since sprint 3 **Cardio activity** (an exercise of type `cardio`, in its own Cardio area), **Field** (a preset or custom value a cardio activity logs besides duration), **Completion** (the stored record of a finished routine run) and **Streak** (consecutive weeks with at least one workout)), and since sprint 4 **Preset pack**, **Hint** and **First-run flow**. **Interval** is gone (sprint 3: a cardio session is one set of values). The UI says "session" for an Entry on exercise screens and "workout" for the derived Workout on Home.
 - Database: UUID text primary keys, UTC epoch milliseconds plus a UTC offset for instants, kg for weights (metres and km/h for cardio). Never edit a shipped migration. **Schema version 3** (sprint 3) is the app's second migration (schema version 2, sprint 2, was the first): **never edit the shipped v1 or v2 schema definitions**; add the v2 to v3 step with migration tests (`DATA_MODEL.md`, Migrations).
-- Backups: **export format version 3** (sprint 3, from phase T5); the app exports version 3 and must keep importing version 1 and 2 files (`EXPORT_FORMAT.md`; keep the v1 and v2 fixtures forever).
+- Backups: **export format version 3** (sprint 3, from phase T5; unchanged in sprint 4); the app exports version 3 and must keep importing version 1 and 2 files (`EXPORT_FORMAT.md`; keep the v1 and v2 fixtures forever).
 - Money-path logic (units, grouping, drafts, import) must have unit tests before UI is built on it.
 - Strings: user-facing text lives in one place (a `strings.dart` or ARB), not scattered through widgets.
 - Accessibility: 44x44 minimum touch targets, semantic labels on icon-only buttons, text must survive a 1.3x font scale without clipping, contrast per `DESIGN_TOKENS.md`.
-- Commits: small and conventional (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`). One phase may span several commits; a phase ends with a commit "phase T<N>: <summary>" in sprint 3 ("phase S<N>" in sprint 2).
+- Commits: small and conventional (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`). One phase may span several commits; a phase ends with a commit "phase U<N>: <summary>" in sprint 4 ("phase T<N>" in sprint 3, "phase S<N>" in sprint 2).
 
 ## Visual fidelity (mandatory for any UI work)
 
@@ -226,7 +228,7 @@ The wireframes in `docs/wireframes/` are the visual source of truth. The app mus
 
 ## Workflow
 
-- Follow the current plan one phase at a time (sprint 3: `docs/sprint3/SPRINT3_PLAN.md`; sprint 2 used `docs/sprint2/SPRINT2_PLAN.md`, sprint 1 `docs/MVP_PLAN.md`). At the end of each phase: run the checks, write a short summary (what is done, what deviates, what is next), update `docs/DECISIONS.md`, then stop for review.
+- Follow the current plan one phase at a time (sprint 4: `docs/sprint4/SPRINT4_PLAN.md`; sprint 3 used `docs/sprint3/SPRINT3_PLAN.md`, sprint 2 `docs/sprint2/SPRINT2_PLAN.md`, sprint 1 `docs/MVP_PLAN.md`). At the end of each phase: run the checks, write a short summary (what is done, what deviates, what is next), update `docs/DECISIONS.md`, then stop for review.
 - Before any build that migrates the owner's data (schema v2 and later), remind the owner to export a backup first.
 - If something in the spec is ambiguous or missing, list it under "Open questions" in `docs/DECISIONS.md` and pick the simplest option that is easy to change. Do not invent features.
 - Anything not covered by a wireframe is listed in `docs/DECISIONS.md` under "Not wireframed". Implement it minimally and consistently with neighbouring screens.

@@ -20,21 +20,13 @@ a{color:#ECEDEF}
 <button onClick="{{openMenu}}" aria-label="Open menu" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: #17191C; display: flex; align-items: center; justify-content: center; padding: 0">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
 </button>
-<h1 style="margin: 0; font-size: 24px; font-weight: 700; flex: 1; letter-spacing: -0.01em">Tools</h1>
+<h1 style="margin: 0; flex: 1; min-width: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.01em">Tools</h1>
+<a href="HomeStreak.dc.html" aria-label="4 week streak. Show details" style="flex: none; height: 44px; display: flex; align-items: center; padding: 0; border: 0; background: transparent; text-decoration: none; font-family: inherit; color: #ECEDEF"><span style="height: 36px; box-sizing: border-box; padding: 0 14px 0 11px; border-radius: 18px; background: #17191C; border: 1px solid #2A2F36; display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700"><svg width="16" height="16" viewBox="0 0 24 24" fill="{{accent}}" aria-hidden="true"><path d="M12 2c1 3.5-3.5 5.5-3.5 10a5.5 5.5 0 0 0 11 0c0-2.2-1-3.7-2.2-4.8-.1 2-1 3.2-2.3 3.5.4-3.3-.5-6.5-3-8.7z"/></svg>4 week streak</span></a>
 </div>
+<div role="img" aria-label="Page 5 of 5" style="flex: none; display: flex; gap: 4px; padding: 0 20px; height: 10px; align-items: flex-start"><div style="flex: 1; height: 4px; border-radius: 2px; background: #2A2F36"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #2A2F36"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #2A2F36"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #2A2F36"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: {{accent}}"></div></div>
 
 <div style="flex: 1; min-height: 0; overflow: hidden; padding: 8px 20px 0 20px">
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
-
-<a href="HistoryAll.dc.html" style="box-sizing: border-box; min-height: 150px; padding: 16px; background: #17191C; border: 1px solid #2A2F36; border-radius: 20px; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between">
-<div style="width: 48px; height: 48px; border-radius: 16px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0E0F11" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2"/></svg>
-</div>
-<div>
-<div style="font-size: 17px; font-weight: 700">History</div>
-<div style="font-size: 13px; color: #9BA1AA; margin-top: 2px">All exercises</div>
-</div>
-</a>
 
 <a href="Calendar.dc.html" style="box-sizing: border-box; min-height: 150px; padding: 16px; background: #17191C; border: 1px solid #2A2F36; border-radius: 20px; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between">
 <div style="width: 48px; height: 48px; border-radius: 16px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
@@ -66,13 +58,23 @@ a{color:#ECEDEF}
 </div>
 </a>
 
+<a href="HistoryAll.dc.html" style="box-sizing: border-box; min-height: 150px; padding: 16px; background: #17191C; border: 1px solid #2A2F36; border-radius: 20px; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between">
+<div style="width: 48px; height: 48px; border-radius: 16px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0E0F11" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2"/></svg>
+</div>
+<div>
+<div style="font-size: 17px; font-weight: 700">History</div>
+<div style="font-size: 13px; color: #9BA1AA; margin-top: 2px">All exercises</div>
+</div>
+</a>
+
 <a href="ImportExport.dc.html" style="box-sizing: border-box; min-height: 150px; padding: 16px; background: #17191C; border: 1px solid #2A2F36; border-radius: 20px; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between">
 <div style="width: 48px; height: 48px; border-radius: 16px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0E0F11" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v14M4 14l4 4 4-4M16 20V6M12 10l4-4 4 4"/></svg>
 </div>
 <div>
 <div style="font-size: 17px; font-weight: 700">Import / Export</div>
-<div style="font-size: 13px; color: #9BA1AA; margin-top: 2px">Back up your data</div>
+<div style="font-size: 13px; color: #9BA1AA; margin-top: 2px">Last exported 3 weeks ago</div>
 </div>
 </a>
 

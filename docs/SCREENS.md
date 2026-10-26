@@ -1,6 +1,6 @@
 # Screens
 
-The wireframes are the visual reference: a canvas of phone-sized artboards (390 x 844), numbered in their titles: 1 to 28 from sprint 1, 29 to 38 added in sprint 2 (`docs/sprint2/SCREENS_SPRINT2.md`, merged here in phase S0), 39 to 53 added in sprint 3 (`docs/sprint3/SCREENS_SPRINT3.md`, merged here in phase T0; 5, 17 and 27 were removed then). The map of files is `docs/wireframes/README.md`. Some artboards are thin wrappers that import another file with a flag; read the imported file for the markup. This document makes the package self-contained: each screen's purpose, layout, states, data and navigation. If the wireframe and this file disagree on **layout**, the wireframe wins; on **behaviour**, `PRODUCT_SPEC.md` wins.
+The wireframes are the visual reference: a canvas of phone-sized artboards (390 x 844), numbered in their titles: 1 to 28 from sprint 1, 29 to 38 added in sprint 2 (`docs/sprint2/SCREENS_SPRINT2.md`, merged here in phase S0), 39 to 53 added in sprint 3 (`docs/sprint3/SCREENS_SPRINT3.md`, merged here in phase T0; 5, 17 and 27 were removed then), 54 to 74 added in sprint 4 (`docs/sprint4/SCREENS_SPRINT4.md`, merged here in phase U0; 73 and 74 are preset data references, not app screens). The map of files is `docs/wireframes/README.md`. Some artboards are thin wrappers that import another file with a flag; read the imported file for the markup. This document makes the package self-contained: each screen's purpose, layout, states, data and navigation. If the wireframe and this file disagree on **layout**, the wireframe wins; on **behaviour**, `PRODUCT_SPEC.md` wins.
 
 Wireframe sample data (names, numbers, dates) is placeholder. Do not hard-code it.
 
@@ -9,7 +9,7 @@ Wireframe sample data (names, numbers, dates) is placeholder. Do not hard-code i
 ```
 Drawer (hamburger on top-level screens)
  ├─ Home ───────────────► Unfinished sheet (banner) · Routine in progress (card) · Import modal (first run)
- │                         · Streak banner (floating)
+ │                         · Streak banner (floating; removed in sprint 4)
  ├─ Exercises ──────────► Category filter (sheet) · New exercise (sheet) · Exercise detail
  │                         └─ tabs: Log · History · Graph (swipeable) ──► Edit exercise · Edit session
  │                            · Date and time (modal, from Log)
@@ -27,11 +27,18 @@ Drawer (hamburger on top-level screens)
  │    ├─ Statistics
  │    └─ Import / Export (modal)
  └─ Settings ───────────► Import / Export (modal) · Categories · Hidden items
+                           · Load presets (sprint 4) ──► Preview (dialog) · Replay tutorial ──► First-run flow
+
+Sprint 4:
+ First launch of a fresh install ──► Welcome ──► Units ──► Start ──► Home, or Preset packs ──► Home
+ Header of the five swipe pages: streak pill ──► Streak sheet (last 12 weeks)
+ Empty Exercises, Cardio, Routines ──► Load presets ──► Preview (dialog)
 ```
 
 - Top-level screens (Home, Exercises, Cardio, Routines, Tools, Settings; sprint 3, Categories is gone) show a **hamburger** that opens the drawer. The drawer is a left panel (about 304 px) over a dimmed scrim; tapping the scrim closes it. The active item is highlighted.
 - Detail and sub screens (exercise detail, cardio activity, Calendar, History, Weight, Statistics, Hidden items, Settings > Categories, Edit screens) show a **back arrow** (or a close X for edit screens).
 - *Sprint 3:* every page follows the swipe convention (NAV-10 to NAV-18 in `PRODUCT_SPEC.md`).
+- *Sprint 4:* the swipe loop is Home, Exercises, Cardio, Routines, Tools (NAV-19). These five pages share a static header (menu button, title, streak pill), a five-segment page bar under it, and one + button (NAV-21 to NAV-24). Settings and every sub-screen are outside the loop and show no page bar and no pill (NAV-20). Settings is opened from the menu (NAV-26).
 - Sheets are bottom sheets with a drag handle and rounded top corners; dialogs are centred cards over a scrim.
 
 ## Inventory
@@ -67,7 +74,7 @@ Drawer (hamburger on top-level screens)
 | 37 | Routine (not started) | detail screen | Exercises, last completed, play *(sprint 2)* |
 | 38 | Log sets (from a routine) | state of 7 | Log with the previous/next strip *(sprint 2)* |
 | 39 | Statistics | Tools > Statistics | Totals and trends *(sprint 3)* |
-| 40 | Home (streak banner) | state of 1 | Home with the floating streak banner *(sprint 3)* |
+| 40 | Home (streak banner; sprint 4: streak details sheet) | state of 1 | Sprint 3: the floating streak banner. Sprint 4: Home with the streak details sheet (12-week dots) *(replaces the banner board)* |
 | 41 | Date and time (modal) | dialog | Behind the date/time button *(sprint 3)* |
 | 42 | Log sets (date changed) | state of 7 | Log screen after the time was changed *(sprint 3)* |
 | 43 | Routine in progress (nothing done) | state of 34 | Run screen with Discard workout *(sprint 3)* |
@@ -81,8 +88,29 @@ Drawer (hamburger on top-level screens)
 | 51 | Rename category (dialog) | dialog | Rename a category *(sprint 3)* |
 | 52 | Settings: Categories | Settings > Categories | Show or hide each category *(sprint 3)* |
 | 53 | Home (no routine) | state of 1 | Home when the last workout was not a routine *(sprint 3)* |
+| 54 | Swiping (static header, page bar and +) | state of the main pages | Mid-swipe from Exercises to Cardio *(sprint 4)* |
+| 55 | Add to routine: Cardio chip | picker sheet | Routine picker with the Cardio chip selected *(sprint 4)* |
+| 56 | Add to routine: All, grouped | picker sheet | Routine picker with EXERCISES and CARDIO groups *(sprint 4)* |
+| 57 | Log sets (editing a set) | state of 7 | Edit a set before finishing *(sprint 4)* |
+| 58 | New exercise (from the Abs filter) | state of 4 | Category preselected from the filter *(sprint 4)* |
+| 59 | First run 1: Welcome | first-run flow | Welcome *(sprint 4)* |
+| 60 | First run 2: Units | first-run flow | Weight, distance, week start *(sprint 4)* |
+| 61 | First run 3: Start | first-run flow | Load presets or start empty *(sprint 4)* |
+| 62 | Preset packs (first run) | first-run flow | Pick packs and add them *(sprint 4)* |
+| 63 | Load presets | from Settings or an empty page | Pick packs, Review *(sprint 4)* |
+| 64 | Load presets: preview | dialog over 63 | Counts before loading *(sprint 4)* |
+| 65 | Hint H1 (Log) | state of 7 | After the first set *(sprint 4)* |
+| 66 | Hint H4 (Home) | state of 1 | Swipe between pages *(sprint 4)* |
+| 67 | Hint H5 (Home) | state of 1 | First streak week *(sprint 4)* |
+| 68 | Hint H2 (Log) | state of 7 | Change the date of a workout *(sprint 4)* |
+| 69 | Hint H3 (Home) | state of 1 | Unfinished exercises expire *(sprint 4)* |
+| 70 | Hint H6, first (Home) | state of 1 | Back up your data *(sprint 4)* |
+| 71 | Hint H6, repeat (Home) | state of 1 | Your last backup is N weeks old *(sprint 4)* |
+| 72 | Date and time (resumed exercise) | state of 41 | "Reset to start" *(sprint 4)* |
+| 73 | Preset contents: exercises | data reference | Not an app screen *(sprint 4)* |
+| 74 | Preset contents: cardio and routines | data reference | Not an app screen *(sprint 4)* |
 
-Routes for 31 to 38 were chosen in phase S8 (`DECISIONS.md`, S8 "Navigation"). Routes for the sprint 3 screens are chosen when they are built and recorded in `DECISIONS.md`.
+Routes for 31 to 38 were chosen in phase S8 (`DECISIONS.md`, S8 "Navigation"). Routes for the sprint 3 screens are chosen when they are built and recorded in `DECISIONS.md`; the same applies to sprint 4.
 
 **Removed in sprint 3 (superseded, do not build; numbers are not reused):**
 
@@ -107,11 +135,13 @@ Routes for 31 to 38 were chosen in phase S8 (`DECISIONS.md`, S8 "Navigation"). R
   - **Routine line** (when the last workout belongs to a finished routine): left-aligned, 14 px; a 12 px accent play glyph, "Routine" in `muted`, the name in bold; 18 dp above and 10 dp below. **No "DETAILS" label in this case.**
   - **No routine** (screen 53): the "DETAILS" label (12 / 700, uppercase, letter-spacing 0.08em, `muted`) on the left, as before.
   - **Streak banner** (screen 40) is not part of the scrolling content.
+- *Sprint 4 (1, 40, 66, 67, 69 to 71):* new header: title, "N week streak" pill at the right (hidden at 0) and the page bar (NAV-21 to NAV-23, STREAK-10). The streak banner is removed (STREAK-16). The streak details sheet (40) and the hint states are behind the `sheet` and `hint` props of `Main.dc.html`.
 
 ### 3. Exercises
 - Search field, category chips (All selected by default, pill-shaped, horizontally scrollable), list of cards: name, `Category · relative time`, right-aligned top set with caption "top set". FAB "+" opens the New exercise sheet.
 - *Sprint 2:* a cardio row (Stairmaster): right column shows the last session's total duration with the caption **"last session"**; strength rows keep "top set". *(Sprint 3: cardio is not listed here; it has its own list, 45.)*
 - *Sprint 3 (3, 48, 49):* the chip row is replaced by one **filter pill** under the search field: 44 high, radius 22, `lineStrong` border, "Category: All" and a chevron; when a category is chosen, accent fill with dark text, bold "{name}" and a chevron. It opens the category filter sheet (49).
+- *Sprint 4:* header with the pill and the page bar; the + is the shared one (NAV-24).
 
 ### 4. New exercise (sheet)
 - Name input, **Type** segmented control (Reps & weight | Reps only) with a hint that more types may come later, **Category** chips (single select, includes a dashed "+ New"), Cancel and Save buttons.
@@ -119,10 +149,12 @@ Routes for 31 to 38 were chosen in phase S8 (`DECISIONS.md`, S8 "Navigation"). R
 - *Sprint 3 (4, 26, 50, 51):* two types only (Reps & weight, Reps only; the sprint 2 Cardio type and its Fields to log group are gone, cardio has its own sheet, 47). "Category (optional)" label with a **Rename** text button (accent, 13 / 700, 44 dp high) at the right. Chips: None, the categories, dashed "+ New".
   - **Rename mode:** the button reads "Done"; each category chip becomes dashed with an accent pencil; "None" stays plain; "+ New" is hidden; hint "Tap a category to rename it." Tapping a chip opens the dialog (51).
   - **New category dialog (50):** "New category", a Name field, Cancel and Save. **Rename category dialog (51):** "Rename category", the line "5 exercises use this category. They keep it under the new name.", a Name field, Cancel and Save.
+- *Sprint 4 (4, 58):* the category from the Exercises filter is preselected (prop `category`, FIX-25). The "+ New" chip is 44 dp (CLN-2).
 
 ### 6. Tools
 - 2 x 2 tiles with an accent icon square, title and subtitle: History (All exercises), Calendar (Workout days), Weight (Body stats), Import / Export (Back up your data).
 - *Sprint 3:* fifth tile **Statistics** ("Totals and trends"), after Weight and before Import / Export.
+- *Sprint 4:* tile order Calendar, Weight, Statistics, History, Import / Export (FIX-32). Header with the pill and the page bar. The Import / Export tile reads "Last exported 3 weeks ago", or "Never exported" (BKP-6).
 
 ### 7. Log sets (exercise detail, Log tab)
 - Header: back arrow, exercise name, pencil button (Edit exercise). Pill tab bar: Log | History | Graph.
@@ -134,6 +166,7 @@ Routes for 31 to 38 were chosen in phase S8 (`DECISIONS.md`, S8 "Navigation"). R
   - **Weight card header:** "Weight" at the left, a `kg | lb` switch at the right (selected unit = accent-filled 12 px pill; each half a 44 dp target).
   - **Add row:** "Add set" (accent, flexible width, 54 high) and the 54 x 54 outlined **date/time button** with an accent dot when changed. Header `THIS SESSION · dd/MM HH:mm` when changed (42).
   - **Modal (41):** centred dialog "Date and time", the note, a date field and a time field (56 high, mono), "Reset to now" (accent text, only when changed), Cancel and Done.
+- *Sprint 4 (7, 57, 65, 68, 72):* a pencil per set beside the X and the edit-set state (FIX-33), weight rounded to one decimal when converted (39.9 kg, FIX-28), the hint card H1 and callout H2. The Date and time dialog reads "Reset to start" when the exercise already has sets (72, DT-2).
 
 ### 8. Exercise history (History tab)
 - One card per entry: date (bold), time (mono, right), `N sets · M reps`, sets stacked, pencil edit button. Newest first. Scrolls.
@@ -165,6 +198,7 @@ Routes for 31 to 38 were chosen in phase S8 (`DECISIONS.md`, S8 "Navigation"). R
 - In the wireframe, choosing Light re-colours the Settings screen as a preview. In the app the theme applies globally.
 - *Sprint 2:* the **Units** card now has Weight and **Distance and speed** (km and km/h / mi and mph). **Training** gains the switch **"Start timer after each set"**. The theme control still previews light mode on this screen.
 - *Sprint 3:* new **Categories** row at the top of the DATA card (above Hidden items), opening screen 52. **Distance and speed** is visible again (it was hidden in sprint 2, D45).
+- *Sprint 4:* a "Load presets" row under DATA (order Import / Export, Categories, Hidden items, Load presets; CLN-4 open). A new **HELP** card with "Replay tutorial" and the note "Shows the setup and hints again. Kept for testing." (RUN-8). The Distance and speed hint reads "Used by cardio activities." (CLN-3). Week starts on gains Saturday (STREAK-15; the wireframe still draws Mon | Sun).
 
 ### 52. Settings: Categories (sprint 3)
 - Back arrow, "Categories". Intro text (hidden categories disappear from the filter and the pickers; exercises keep working and keep their history; create and rename when adding or editing an exercise). A card with one row per category: name, "{n} exercises" (plus " · hidden" when off), and a switch (52 x 30 track; on = accent).
@@ -174,6 +208,7 @@ Routes for 31 to 38 were chosen in phase S8 (`DECISIONS.md`, S8 "Navigation"). R
 
 ### 24. Import / Export (modal)
 - Centred dialog with a close X. Idle: EXPORT section (description, "Export backup" primary), divider, IMPORT section (description, "Choose file..."). Preview step: heading "Import backup", counts table (Exercises, Categories, Logged exercises, Sets, Body measurements), a note that existing items are skipped, buttons Back and Import.
+- *Sprint 4:* a "Last exported" row under the Export text: "21 Sep 2026 · 3 weeks ago", or "Never" (BKP-7).
 
 ### 25. Edit session
 - Close X, "Edit session", exercise name, date and time chips, column labels REPS and WEIGHT (unit), rows with a badge, two input fields and an X, dashed "+ Add set", bottom bar with "Save changes" and a red-tinted "Delete session". Delete opens a confirmation dialog (Cancel / Delete).
@@ -182,6 +217,7 @@ Routes for 31 to 38 were chosen in phase S8 (`DECISIONS.md`, S8 "Navigation"). R
 - Close X, name input (with note "Renaming also updates it everywhere in your history."), **Type** shown read-only with a lock icon and note, category chips, "Save changes" and "Hide exercise". Hide opens a confirmation dialog (Cancel / Hide).
 - *Sprint 2:* strength exercises get a **Weight unit** control (the sample shows "Settings (lb)" selected) and a **Rest time** block (the sample shows a custom 02:00) (minus/plus, "Use default rest time" button visible when a custom value is set). Type stays locked. Cardio activities use screen 30.
 - *Sprint 3:* the same category chips with **Rename** and "+ New" as New exercise (see 4). For cardio activities the file shows the cardio variant (see 30).
+- *Sprint 4 (26, 30):* the Type row shows only for strength exercises (CLN-1). Chips are 44 dp (CLN-2).
 
 ### 28. Hidden items
 - Back arrow, intro text, **EXERCISES** and **CATEGORIES** lists. Each card: name, meta line, **Restore** pill button (becomes a muted "Restored" state after tapping).
@@ -199,6 +235,7 @@ Routes for 31 to 38 were chosen in phase S8 (`DECISIONS.md`, S8 "Navigation"). R
 
 ### 31. Routines
 - App bar with hamburger and "Routines". Tapping a card opens the Routine screen (37), or the run screen (34) for the active routine. A card per routine: name (17 bold), meta line (`4 exercises`, or accent-coloured `In progress · 2 of 5 done` for the active run), a muted preview of exercise names, and a 52 x 52 rounded accent **play** button (Start, or Resume for the active run). The active routine's card has an accent outline. FAB "+" bottom right (28 above the safe area).
+- *Sprint 4:* header with the pill and the page bar; the + is the shared one (NAV-24).
 
 ### 37. Routine (not started)
 - Header: back arrow, routine name, pencil (to the editor). Under it a muted hint line. One card per exercise (radius 16, 68 min height): name (16 / 600), meta `{category} · last completed 3 years ago` or `never logged`, chevron. Tapping a card starts the run at that exercise. A 60 x 60 accent rounded-square **play** button at the bottom right starts the run at the first exercise.
@@ -228,6 +265,7 @@ Details of 1/53 (Home), 3/48/49 (filter pill), 4/26/50/51 (category chips), 7/41
 
 ### 40. Streak banner
 - A floating card: `raised` fill, 1 px `lineStrong` border, radius 18, a soft shadow (about `0 10px 28px` at 55% black), 20 dp from the left and right and **28 dp above the bottom edge**; a 40 x 40 accent rounded square with a flame glyph; title "4-week streak" (15 / 700); text "You've trained at least once a week for 4 weeks." (12, muted). **No close button.** The whole card is the dismiss target. It disappears after **5 seconds** (the artboard stays visible; the timing is in the spec).
+- *Sprint 4:* **removed** (STREAK-16). Screen 40 (`HomeStreak.dc.html`) is now Home with the **streak details sheet**: a compact bottom sheet with the current and best streak and the last 12 weeks as dots (STREAK-11 to STREAK-13).
 
 ### 49. Category filter sheet
 - Handle, title "Category" (22 / 700), a list of rows (54 high, hairline dividers): a 24 px radio (selected = accent ring and dot), the name, the exercise count in mono at the right. First row "All exercises (29)". Then the categories alphabetically. Tapping a row applies and closes. No edit icons, no create row.
@@ -236,19 +274,76 @@ Details of 1/53 (Home), 3/48/49 (filter pill), 4/26/50/51 (category chips), 7/41
 - **List (45):** menu button and "Cardio"; cards (72 high): name, meta ("Yesterday", "9 days ago", "No sessions yet") and at the right the last session's duration in mono with the caption "last session". FAB "+" bottom right.
 - **Empty state (46):** "No cardio yet" with the text "Add the machines or activities you do, such as a treadmill or a rowing machine, and choose what to log for each." and the button "Add cardio activity".
 - **New cardio activity sheet (47):** title, Name field (placeholder "e.g. Treadmill"), **Fields to log**: Duration (locked chip with a check), the six preset toggle chips, a dashed "+ Custom field" chip, the hint "Duration is always logged. Pick what this machine or activity shows, or add your own field.", Cancel and Save. No category.
+- *Sprint 4 (45, 46, 47):* the Cardio list has the header with the pill and the page bar; the empty state (46) has the page bar, no pill and a "Load presets" button; New cardio activity's chips are 44 dp (CLN-2).
 
 ### 29 and 30. Cardio activity page and edit
 - **29 (redesigned):** one set of values per session; Duration card, one stepper card per field (the sample: Level, Calories and the custom field Floors); bottom bar with Finish exercise and the date/time button. History: stacked label/value rows. Graph: chips Duration plus each field. Back arrow returns to the Cardio list. Rules: CARDIO-5 to CARDIO-9.
 - **30 Edit cardio activity** (`ExerciseEditCardio.dc.html`, imports `ExerciseEdit.dc.html` with `kind="cardio"`): title "Edit cardio activity"; **Fields to log** group with the custom field chip (Floors, pencil) and the dashed "+ Custom field"; no category, unit or rest rows; the button reads "Hide activity" (CARDIO-10).
+- *Sprint 4:* the Log button on 29 reads "Finish session" (CLN-3); 30 has no Type row (CLN-1).
 
 ### 39. Statistics
 - Back arrow and "Statistics". Range chips, period row (earlier button, label, later button), streak card (flame square, `4 weeks`, "Current streak · at least 1 workout a week", "Best 9 weeks"), 2 x 2 totals tiles, the workouts chart card, the Most trained card with an Exercises | Categories switch and five ranked rows. The page scrolls.
+- *Sprint 4:* the streak card is removed (STREAK-16). The y labels sit on their grid lines (STAT-10, not drawn yet).
 
 ### 43. Routine in progress, nothing done
 - Same layout as 34 with every exercise To do and the first marked NEXT UP. Bottom bar: danger-outlined **Discard workout** with the note; confirmation dialog "Discard this workout?" with Cancel / Discard.
 
 ### 44. Custom field sheet
 - Name, Unit (optional; note that custom units are not converted), a four-way step switch (0.1, 1, 5, 10), Save and Cancel, a divider, **Hide field** with its explanation.
+
+## Sprint 4 screens (54 to 74) and changed screens
+
+Merged from `docs/sprint4/SCREENS_SPRINT4.md` (phase U0). Each board is a `.dc.html` file in `docs/wireframes/`; read the file for exact values. Several boards are thin wrappers that import another file with a flag (the table says which). The six `AdBanner*` boards are **sprint 5** explorations with the old header: do **not** build them.
+
+### New screens
+
+| # | File | Screen | Rules |
+|---|---|---|---|
+| 54 | `PagerSwipe` | Swiping: static header, page bar and + (mid-swipe from Exercises to Cardio) | NAV-21 to NAV-24 |
+| 55 | `RoutinePickerCardio` | Add exercises to a routine, Cardio chip selected | FIX-30 |
+| 56 | `RoutinePickerAll` | Add exercises to a routine, All, with EXERCISES and CARDIO groups | FIX-30 |
+| 57 | `ExerciseLogEditSet` | Log sets while editing set 3. Wrapper: imports `ExerciseLog` with `edit-set="3"` | FIX-33 |
+| 58 | `NewExerciseFromFilter` | New exercise opened from the Abs filter. Wrapper: imports `NewExercise` with `category="Abs"` | FIX-25 |
+| 59 | `FirstRunWelcome` | First run, step 1: Welcome | RUN-2 |
+| 60 | `FirstRunUnits` | First run, step 2: Units | RUN-3, RUN-4 |
+| 61 | `FirstRunStart` | First run, step 3: Start | RUN-5 |
+| 62 | `PresetPacksFirstRun` | Preset packs in the first-run flow | PRE-1, PRE-2, PRE-10 |
+| 63 | `PresetPacksSettings` | Load presets, from Settings or an empty page | PRE-11 |
+| 64 | `PresetPreviewDialog` | Load presets preview dialog, drawn over 63 | PRE-11 |
+| 65 | `ExerciseLogHint` | Hint H1 on Log. Wrapper: imports `ExerciseLog` with `hint` and `set-count="1"` | HINT, H1 |
+| 66 | `HomeHintSwipe` | Hint H4 on Home. Wrapper: imports `Main` with `hint="swipe"` | H4 |
+| 67 | `HomeHintStreak` | Hint H5 on Home. Wrapper: imports `Main` with `hint="streak"` | H5 |
+| 68 | `ExerciseLogDateHint` | Hint H2 on Log. Wrapper: imports `ExerciseLog` with `hint="date"` and `set-count="1"` | H2 |
+| 69 | `HomeHintUnfinished` | Hint H3 on Home. Wrapper: imports `Main` with `hint="unfinished"` | H3 |
+| 70 | `HomeHintBackup` | Hint H6, first version. Wrapper: imports `Main` with `hint="backup"` | BKP-2, BKP-4 |
+| 71 | `HomeHintBackupOld` | Hint H6, repeat version. Wrapper: imports `Main` with `hint="backup-old"` | BKP-3 |
+| 72 | `DateTimeModalResumed` | Date and time dialog on a resumed exercise ("Reset to start"). Wrapper: imports `DateTimeModal` with `resumed` | DT-2 |
+| 73 | `PresetContentsExercises` | Preset contents: exercises (draft, a content reference, not an app screen) | PRE-1 |
+| 74 | `PresetContentsCardioRoutines` | Preset contents: cardio and routines (draft, a content reference, not an app screen) | PRE-1 |
+
+Screens 73 and 74 are data references for the preset lists. Do not build them as app screens.
+
+### Changed screens
+
+| # | File | What changed |
+|---|---|---|
+| 1 | `Main` | New header (title, "N week streak" pill, page bar). The streak banner is removed. Streak sheet and the hint states are behind the `sheet` and `hint` props. |
+| 3 | `Exercises` | Header with pill and page bar. |
+| 4 | `NewExercise` | Preselected category (prop `category`). The "+ New" chip is 44 dp. |
+| 6 | `Tools` | New tile order. Header with pill and page bar. The Import / Export tile reads "Last exported 3 weeks ago". |
+| 7 | `ExerciseLog` | Pencil per set, edit-set state, weight rounded to one decimal (39.9 kg), hint cards and callouts. |
+| 13 | `Settings` | "Load presets" row under Data. New Help card with "Replay tutorial". The hint reads "Used by cardio activities." |
+| 15, 16, 32, 46 | `HomeEmpty`, `ExercisesEmpty`, `RoutinesEmpty`, `CardioEmpty` | Page bar, no pill. The Exercises, Cardio and Routines empty states have a "Load presets" button. |
+| 24 | `ImportExport` | A "Last exported" row under the Export text. |
+| 26, 30 | `ExerciseEdit`, `ExerciseEditCardio` | The Type row shows only for strength exercises. Chips are 44 dp. |
+| 29 | `CardioLog` | The main button reads "Finish session". |
+| 31, 45 | `Routines`, `Cardio` | Header with pill and page bar. |
+| 39 | `Statistics` | The streak card is removed. (STAT-10, labels on grid lines, is a rule change not yet drawn.) |
+| 40 | `HomeStreak` | Now Home with the streak details sheet (12-week dots). Replaces the old streak banner board. |
+| 41 | `DateTimeModal` | The reset label is "Reset to start" when the exercise already has sets. |
+| 47 | `NewCardio` | Chips are 44 dp. |
+
+Header changes apply to the five swipe pages and their empty states only. Every other screen keeps its header.
 
 ## Empty states (15 to 23)
 
@@ -265,7 +360,7 @@ All use the same pattern: a large rounded square icon (muted), a title, one or t
 | 22 | Calendar | No workouts yet (card) | none |
 | 23 | Weight | No entries yet / No data | Add your first entry |
 
-Sprint 2 adds 32 (Routines, empty). Sprint 3 adds **46** (Cardio: "No cardio yet", "Add cardio activity") and removes 17 (Categories, empty) with the Categories page.
+Sprint 2 adds 32 (Routines, empty). Sprint 3 adds **46** (Cardio: "No cardio yet", "Add cardio activity") and removes 17 (Categories, empty) with the Categories page. Sprint 4: 15, 16, 32 and 46 show the page bar and no pill (NAV-25); 16, 32 and 46 get a "Load presets" button (PRE-11).
 
 ## Not wireframed (implement minimally and consistently)
 
@@ -290,6 +385,19 @@ Sprint 3 (build minimally, consistent with neighbours, and log in DECISIONS):
 - **Visual feedback for swipes** (page transitions, edge swipe progress): platform defaults.
 - The platform **date and time pickers**, themed to match.
 
+Sprint 4 (build minimally, in the style of the neighbouring screens, and log in DECISIONS):
+
+- "Discard changes?" on Edit exercise, Edit routine, Edit weight entry and Edit cardio activity (DISC-1). Reuse the Edit session dialog.
+- The confirmation after loading presets (PRE-12, proposed).
+- The Tools tile and the Import / Export row when the user has **never exported** ("Never exported", "Never").
+- The streak sheet when the streak is long, when there are fewer than 12 weeks of history (use gray dots for weeks before the first workout), or when the pill is tapped while the sheet is open.
+- Light mode for every new screen (LIGHT-1).
+- The pill at 360 dp with a long title (Exercises, Routines): check that it fits and truncate the title, never the pill.
+- Preset packs when everything in a pack already exists: show "0 new" and untick the row.
+- The first-run flow's back behaviour from Start, and a system back press on Welcome (exit the app).
+- Title cross-fade timing and the half-lit page-bar segments (screen 54 shows one frame).
+- Hints at larger font scales (cards wrap; callouts must keep the arrow aligned to the control).
+
 ## Visual check list for sprint 2 (new and changed screens)
 
 Per screen: header and app bar, card radii and borders, spacing, status dots and progress bar (34), chip states (4, 26, 30), the switch (13), icon style (swap, skip, play, drag handle), copy text, and the light-mode rendering of every new component (no light wireframe exists; judge against `DESIGN_TOKENS.md`).
@@ -297,3 +405,7 @@ Per screen: header and app bar, card radii and borders, spacing, status dots and
 ## Visual check list for sprint 3
 
 Changed screens: Home, Menu, Exercises, New exercise, Edit exercise, Tools, Log sets, Calendar, Settings, Hidden items, Routine in progress, Cardio activity (redesigned), Edit cardio activity. New screens: 39 to 53. Compare each with its markup in dark (390 x 844, seeder profiles in `WIREFRAME_SAMPLE_DATA.md`, sprint 3 appendix) and check light against `DESIGN_TOKENS.md`.
+
+## Visual check list for sprint 4
+
+Changed screens: Home, Exercises, Cardio, Routines, Tools (new header, pill and page bar; Home also loses the streak banner), New exercise, Edit exercise, Edit cardio activity, Log sets, Cardio activity, Settings, Import / Export, Statistics, Date and time, the empty states of Home, Exercises, Cardio and Routines. New screens: 54 to 72 (73 and 74 are data references). Compare each with its markup in dark (390 x 844, seeder profiles in `WIREFRAME_SAMPLE_DATA.md`, sprint 4 appendix) and check light against `DESIGN_TOKENS.md` and D26 (LIGHT-1).

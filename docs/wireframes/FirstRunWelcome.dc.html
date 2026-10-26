@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First run: Welcome</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0}
+a{color:#ECEDEF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #0E0F11; color: #ECEDEF; font-family: 'Manrope', system-ui, sans-serif">
+<div style="height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px"><div style="width: 44px; height: 44px"></div><div role="img" aria-label="Step 1 of 3" style="flex: 1; display: flex; gap: 4px; padding: 0 8px"><div style="flex: 1; height: 4px; border-radius: 2px; background: {{accent}}"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #2A2F36"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #2A2F36"></div></div><a href="Main.dc.html" style="min-width: 44px; height: 44px; display: flex; align-items: center; justify-content: flex-end; text-decoration: none; font-size: 14px; font-weight: 600; color: #9BA1AA">Skip</a></div><div style="padding: 36px 28px 0 28px"><div style="width: 96px; height: 96px; border-radius: 30px; background: {{accent}}; display: flex; align-items: center; justify-content: center"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#0E0F11" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10"/></svg></div><h1 style="margin: 28px 0 0 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Workout Log</h1><p style="margin: 10px 0 0 0; font-size: 16px; line-height: 1.5; color: #9BA1AA">A simple log for your sets, cardio and routines.</p><div style="margin-top: 32px; display: flex; flex-direction: column; gap: 18px"><div style="display: flex; align-items: center; gap: 14px"><div style="flex: none; width: 10px; height: 10px; border-radius: 5px; background: {{accent}}"></div><div style="font-size: 15px; line-height: 1.4">Log sets by weight and reps, and cardio by duration</div></div><div style="display: flex; align-items: center; gap: 14px"><div style="flex: none; width: 10px; height: 10px; border-radius: 5px; background: {{accent}}"></div><div style="font-size: 15px; line-height: 1.4">Build routines and keep a weekly streak</div></div><div style="display: flex; align-items: center; gap: 14px"><div style="flex: none; width: 10px; height: 10px; border-radius: 5px; background: {{accent}}"></div><div style="font-size: 15px; line-height: 1.4">Everything stays on this phone. No account, no cloud.</div></div></div></div><a href="FirstRunUnits.dc.html" style="position: absolute; left: 20px; right: 20px; bottom: 28px; height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 16px; font-weight: 700">Get started</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#C8F25C' };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+{
+  "schema": "neutral draft, not the app's backup v3 format. Map it to the import path.",
+  "status": "draft, needs approval",
+  "language": "en",
+  "categories": [
+    "Chest",
+    "Back",
+    "Shoulders",
+    "Biceps",
+    "Triceps",
+    "Legs",
+    "Abs"
+  ],
+  "packs": {
+    "gym_basics": {
+      "title": "Gym basics",
+      "exercises": [
+        {
+          "name": "Bench Press",
+          "category": "Chest"
+        },
+        {
+          "name": "Incline Dumbbell Press",
+          "category": "Chest"
+        },
+        {
+          "name": "Cable Fly",
+          "category": "Chest"
+        },
+        {
+          "name": "Chest Press Machine",
+          "category": "Chest"
+        },
+        {
+          "name": "Lat Pulldown",
+          "category": "Back"
+        },
+        {
+          "name": "Seated Cable Row",
+          "category": "Back"
+        },
+        {
+          "name": "Barbell Row",
+          "category": "Back"
+        },
+        {
+          "name": "Deadlift",
+          "category": "Back"
+        },
+        {
+          "name": "Overhead Press",
+          "category": "Shoulders"
+        },
+        {
+          "name": "Dumbbell Shoulder Press",
+          "category": "Shoulders"
+        },
+        {
+          "name": "Lateral Raise",
+          "category": "Shoulders"
+        },
+        {
+          "name": "Face Pull",
+          "category": "Shoulders"
+        },
+        {
+          "name": "Barbell Curl",
+          "category": "Biceps"
+        },
+        {
+          "name": "Hammer Curl",
+          "category": "Biceps"
+        },
+        {
+          "name": "Triceps Pushdown",
+          "category": "Triceps"
+        },
+        {
+          "name": "Skull Crusher",
+          "category": "Triceps"
+        },
+        {
+          "name": "Back Squat",
+          "category": "Legs"
+        },
+        {
+          "name": "Leg Press",
+          "category": "Legs"
+        },
+        {
+          "name": "Romanian Deadlift",
+          "category": "Legs"
+        },
+        {
+          "name": "Leg Curl",
+          "category": "Legs"
+        },
+        {
+          "name": "Leg Extension",
+          "category": "Legs"
+        },
+        {
+          "name": "Calf Raise",
+          "category": "Legs"
+        },
+        {
+          "name": "Cable Crunch",
+          "category": "Abs"
+        },
+        {
+          "name": "Ab Machine",
+          "category": "Abs"
+        }
+      ]
+    },
+    "bodyweight": {
+      "title": "Bodyweight",
+      "exercises": [
+        {
+          "name": "Push-Up",
+          "category": "Chest"
+        },
+        {
+          "name": "Pull-Up",
+          "category": "Back"
+        },
+        {
+          "name": "Chin-Up",
+          "category": "Biceps"
+        },
+        {
+          "name": "Dip",
+          "category": "Triceps"
+        },
+        {
+          "name": "Bodyweight Squat",
+          "category": "Legs"
+        },
+        {
+          "name": "Lunge",
+          "category": "Legs"
+        },
+        {
+          "name": "Plank",
+          "category": "Abs"
+        },
+        {
+          "name": "Sit-Up",
+          "category": "Abs"
+        }
+      ]
+    },
+    "cardio_machines": {
+      "title": "Cardio machines",
+      "activities": [
+        {
+          "name": "Treadmill",
+          "fields": [
+            "Duration",
+            "Distance",
+            "Speed",
+            "Incline"
+          ]
+        },
+        {
+          "name": "Rowing machine",
+          "fields": [
+            "Duration",
+            "Distance",
+            "Level",
+            "Calories"
+          ]
+        },
+        {
+          "name": "Stairmaster",
+          "fields": [
+            "Duration",
+            "Level",
+            "Calories"
+          ]
+        },
+        {
+          "name": "Exercise bike",
+          "fields": [
+            "Duration",
+            "Distance",
+            "Level"
+          ]
+        },
+        {
+          "name": "Elliptical",
+          "fields": [
+            "Duration",
+            "Level",
+            "Calories"
+          ]
+        },
+        {
+          "name": "Outdoor run",
+          "fields": [
+            "Duration",
+            "Distance",
+            "Heart rate"
+          ]
+        }
+      ]
+    },
+    "routines": {
+      "title": "Routines",
+      "requires": [
+        "gym_basics"
+      ],
+      "routines": [
+        {
+          "name": "Push",
+          "exercises": [
+            "Bench Press",
+            "Overhead Press",
+            "Incline Dumbbell Press",
+            "Lateral Raise",
+            "Triceps Pushdown"
+          ]
+        },
+        {
+          "name": "Pull",
+          "exercises": [
+            "Lat Pulldown",
+            "Seated Cable Row",
+            "Barbell Row",
+            "Face Pull",
+            "Barbell Curl"
+          ]
+        },
+        {
+          "name": "Legs",
+          "exercises": [
+            "Back Squat",
+            "Leg Press",
+            "Romanian Deadlift",
+            "Leg Curl",
+            "Calf Raise"
+          ]
+        },
+        {
+          "name": "Full body",
+          "exercises": [
+            "Back Squat",
+            "Bench Press",
+            "Barbell Row",
+            "Overhead Press",
+            "Cable Crunch"
+          ]
+        }
+      ]
+    }
+  }
+}

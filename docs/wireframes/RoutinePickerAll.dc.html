@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add exercises to routine (All)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0}
+a{color:#ECEDEF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #0E0F11; color: #ECEDEF; font-family: 'Manrope', system-ui, sans-serif">
+<div style="height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px">
+<div style="width: 44px; height: 44px; border-radius: 12px; background: #17191C"></div>
+<div style="font-size: 22px; font-weight: 700">Edit routine</div>
+</div>
+<div style="padding: 8px 20px; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 52px; border-radius: 14px; background: #17191C; border: 1px solid #2A2F36"></div>
+<div style="height: 64px; border-radius: 16px; background: #17191C; border: 1px solid #2A2F36"></div>
+<div style="height: 64px; border-radius: 16px; background: #17191C; border: 1px solid #2A2F36"></div>
+</div>
+
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: rgba(0,0,0,0.66)"></div>
+
+<div style="position: absolute; left: 0; bottom: 0; width: 390px; height: 740px; box-sizing: border-box; padding: 14px 20px 24px 20px; background: #17191C; border-top: 1px solid #2A2F36; border-radius: 24px 24px 0 0; display: flex; flex-direction: column">
+<div style="flex: none; width: 40px; height: 4px; border-radius: 2px; background: #3A4048; margin: 0 auto 16px auto"></div>
+<h2 style="flex: none; margin: 0; font-size: 22px; font-weight: 700">Add exercises</h2>
+<div style="flex: none; font-size: 13px; color: #9BA1AA; margin-top: 4px">To Push day. Tap to select.</div>
+
+<div style="flex: none; display: flex; align-items: center; gap: 10px; height: 48px; box-sizing: border-box; padding: 0 14px; margin-top: 14px; background: #0E0F11; border: 1px solid #2A2F36; border-radius: 14px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9BA1AA" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+<span style="font-size: 15px; color: #9BA1AA">Search</span>
+</div>
+
+<div style="flex: none; display: flex; gap: 8px; margin: 12px -20px 0 0; overflow: hidden"><button aria-pressed="true" style="flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid {{accent}}; border-radius: 22px; background: {{accent}}; color: #0E0F11; font-family: inherit; font-size: 14px; font-weight: 700">All</button><button aria-pressed="false" style="flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px; font-weight: 500"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Cardio</button><button aria-pressed="false" style="flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px; font-weight: 500">Abs</button><button aria-pressed="false" style="flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px; font-weight: 500">Back</button><button aria-pressed="false" style="flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px; font-weight: 500">Biceps</button><button aria-pressed="false" style="flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px; font-weight: 500">Chest</button><button aria-pressed="false" style="flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px; font-weight: 500">Forearm</button><button aria-pressed="false" style="flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px; font-weight: 500">Legs</button></div>
+
+<div style="flex: 1; min-height: 0; overflow: hidden; margin-top: 4px"><div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #9BA1AA; margin: 12px 0 4px 2px">EXERCISES</div><div role="checkbox" aria-checked="true" style="display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 4px; border-bottom: 1px solid #1F2328"><div style="flex: none; width: 24px; height: 24px; border-radius: 7px; box-sizing: border-box; background: {{accent}}; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0E0F11" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div><div style="flex: 1"><div style="font-size: 16px; font-weight: 600">Ab Machine</div><div style="font-size: 13px; color: #9BA1AA; margin-top: 2px">Abs · last 12 × 125 lb</div></div></div><div role="checkbox" aria-checked="false" style="display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 4px; border-bottom: 1px solid #1F2328"><div style="flex: none; width: 24px; height: 24px; border-radius: 7px; box-sizing: border-box; border: 2px solid #5A626C"></div><div style="flex: 1"><div style="font-size: 16px; font-weight: 600">Batwing Row</div><div style="font-size: 13px; color: #9BA1AA; margin-top: 2px">Back · last 10 × 60 lb</div></div></div><div role="checkbox" aria-checked="false" style="display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 4px; border-bottom: 1px solid #1F2328"><div style="flex: none; width: 24px; height: 24px; border-radius: 7px; box-sizing: border-box; border: 2px solid #5A626C"></div><div style="flex: 1"><div style="font-size: 16px; font-weight: 600">Biceps Cable Curl</div><div style="font-size: 13px; color: #9BA1AA; margin-top: 2px">Biceps · last 10 × 40 lb</div></div></div><div role="checkbox" aria-checked="false" style="display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 4px; border-bottom: 1px solid #1F2328"><div style="flex: none; width: 24px; height: 24px; border-radius: 7px; box-sizing: border-box; border: 2px solid #5A626C"></div><div style="flex: 1"><div style="font-size: 16px; font-weight: 600">Cable Fly</div><div style="font-size: 13px; color: #9BA1AA; margin-top: 2px">Chest · never logged</div></div></div><div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #9BA1AA; margin: 18px 0 4px 2px">CARDIO</div><div role="checkbox" aria-checked="true" style="display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 4px; border-bottom: 1px solid #1F2328"><div style="flex: none; width: 24px; height: 24px; border-radius: 7px; box-sizing: border-box; background: {{accent}}; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0E0F11" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div><div style="flex: 1"><div style="font-size: 16px; font-weight: 600">Stairmaster</div><div style="font-size: 13px; color: #9BA1AA; margin-top: 2px">Cardio · last 25:00</div></div></div><div role="checkbox" aria-checked="false" style="display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 4px; border-bottom: 1px solid #1F2328"><div style="flex: none; width: 24px; height: 24px; border-radius: 7px; box-sizing: border-box; border: 2px solid #5A626C"></div><div style="flex: 1"><div style="font-size: 16px; font-weight: 600">Rowing machine</div><div style="font-size: 13px; color: #9BA1AA; margin-top: 2px">Cardio · last 20:00</div></div></div></div>
+
+<div style="flex: none; display: flex; gap: 12px; margin-top: 12px">
+<div style="flex: 1; box-sizing: border-box; height: 54px; display: flex; align-items: center; justify-content: center; border: 1px solid #3A4048; border-radius: 16px; font-size: 16px; font-weight: 600">Cancel</div>
+<div style="flex: 1; box-sizing: border-box; height: 54px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: {{accent}}; color: #0E0F11; font-size: 16px; font-weight: 700">Add 2</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#C8F25C' };
+  }
+}
+</script>
+</body>
+</html>

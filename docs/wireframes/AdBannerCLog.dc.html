@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log with ad banner C</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0}
+a{color:#ECEDEF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #0E0F11; color: #ECEDEF; font-family: 'Manrope', system-ui, sans-serif">
+
+<div style="flex: none; height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px">
+<a href="Exercises.dc.html" aria-label="Back to exercises" style="width: 44px; height: 44px; border-radius: 12px; background: #17191C; display: flex; align-items: center; justify-content: center; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+</a>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700; flex: 1; letter-spacing: -0.01em">Bench Press</h1>
+<a href="ExerciseEdit.dc.html" aria-label="Edit exercise" style="width: 44px; height: 44px; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; text-decoration: none">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>
+</a>
+</div>
+
+<div style="flex: none; margin: 0 20px; padding: 4px; display: flex; gap: 4px; border-radius: 16px; background: #17191C; border: 1px solid #2A2F36">
+<a href="ExerciseLog.dc.html" style="flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: {{accent}}; color: #0E0F11; text-decoration: none; font-size: 14px; font-weight: 700">Log</a>
+<a href="ExerciseHistory.dc.html" style="flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; text-decoration: none; font-size: 14px; font-weight: 500">History</a>
+<a href="ExerciseGraph.dc.html" style="flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; text-decoration: none; font-size: 14px; font-weight: 500">Graph</a>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow: hidden; padding: 14px 20px 0 20px">
+
+<div style="display: flex; gap: 12px; margin-top: 0">
+<div style="flex: 1; box-sizing: border-box; padding: 14px; background: #17191C; border: 1px solid #2A2F36; border-radius: 18px">
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA">Reps</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 44px; text-align: center; padding: 8px 0 12px 0">8</div>
+<div style="display: flex; gap: 8px">
+<button aria-label="Decrease reps" style="flex: 1; height: 48px; border: 1px solid #3A4048; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<button aria-label="Increase reps" style="flex: 1; height: 48px; border: 1px solid #3A4048; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+</div>
+<div style="flex: 1; box-sizing: border-box; padding: 14px; background: #17191C; border: 1px solid #2A2F36; border-radius: 18px">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 44px; margin: -14px 0 -14px 0">
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA">Weight</div>
+<div style="display: flex; margin-right: -8px">
+<button onClick="{{setKg}}" aria-pressed="{{kgOn}}" aria-label="Use kilograms for this exercise" style="min-width: 40px; height: 44px; border: 0; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center"><span style="padding: 3px 8px; border-radius: 12px; background: {{kgBg}}; color: {{kgColor}}; font-size: 12px; font-weight: 700">kg</span></button>
+<button onClick="{{setLb}}" aria-pressed="{{lbOn}}" aria-label="Use pounds for this exercise" style="min-width: 40px; height: 44px; border: 0; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center"><span style="padding: 3px 8px; border-radius: 12px; background: {{lbBg}}; color: {{lbColor}}; font-size: 12px; font-weight: 700">lb</span></button>
+</div>
+</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 44px; text-align: center; padding: 8px 0 12px 0">{{wVal}}</div>
+<div style="display: flex; gap: 8px">
+<button aria-label="Decrease weight" style="flex: 1; height: 48px; border: 1px solid #3A4048; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<button aria-label="Increase weight" style="flex: 1; height: 48px; border: 1px solid #3A4048; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+</div>
+</div>
+
+<div style="display: flex; gap: 10px; margin-top: 12px">
+<button style="flex: 1; height: 54px; border: 0; border-radius: 16px; background: {{accent}}; color: #0E0F11; font-family: inherit; font-size: 16px; font-weight: 700">Add set</button>
+<a href="DateTimeModal.dc.html" aria-label="Change date and time" style="flex: none; position: relative; width: 54px; height: 54px; box-sizing: border-box; border: 1px solid #3A4048; border-radius: 16px; display: flex; align-items: center; justify-content: center; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="13" height="13" rx="3"/><path d="M3 9.5h13M7 3v4M12 3v4"/><circle cx="17" cy="17" r="4.5" fill="#14161A"/><path d="M17 14.8V17l1.6 1"/></svg>
+<sc-if value="{{customTime}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; right: 9px; top: 9px; width: 9px; height: 9px; border-radius: 5px; background: {{accent}}"></span></sc-if>
+</a>
+</div>
+
+<div style="display: flex; align-items: center; justify-content: space-between; margin: 18px 0 6px 0">
+<div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #9BA1AA">{{sessionLabel}}</div>
+<div style="font-size: 12px; color: #9BA1AA">3 sets</div>
+</div>
+<sc-for list="{{sets}}" as="s" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; border-bottom: 1px solid #1F2328">
+<div style="display: flex; align-items: center; gap: 14px">
+<div style="width: 26px; height: 26px; border-radius: 13px; background: #222629; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">{{s.n}}</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 15px">{{s.text}}</div>
+</div>
+<button aria-label="Delete set {{s.n}}" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9BA1AA" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+</sc-for>
+
+<label for="notes" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Notes</label>
+<input id="notes" type="text" placeholder="Add a note (optional)" style="width: 100%; box-sizing: border-box; height: 48px; margin-top: 12px; padding: 0 14px; border: 1px solid #2A2F36; border-radius: 14px; background: #17191C; color: #ECEDEF; font-family: inherit; font-size: 15px">
+
+</div>
+
+<div style="flex: none; box-sizing: border-box; padding: 12px 20px 20px 20px; background: #14161A; border-top: 1px solid #2A2F36; border-radius: 22px 22px 0 0">
+<sc-if value="{{inRoutine}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #2A2F36">
+<button disabled aria-disabled="true" aria-label="Previous exercise (none, this is the first)" style="flex: none; width: 52px; height: 44px; border: 0; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A626C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<a href="RoutineRun.dc.html" style="flex: 1; min-width: 0; text-align: center; text-decoration: none">
+<div style="font-size: 14px; font-weight: 700">Push day · 1 of 5</div>
+<div style="font-size: 12px; color: #9BA1AA; margin-top: 2px">Next: Incline Press</div>
+</a>
+<a href="ExerciseLog.dc.html" aria-label="Next exercise: Incline Press" style="flex: none; width: 52px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</div>
+</sc-if>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<button aria-label="Reset rest timer" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg></button>
+<button aria-label="Decrease rest time" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 30px">01:45</div>
+<button aria-label="Increase rest time" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<button aria-label="Start rest timer" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: #222629; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="#ECEDEF" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button>
+</div>
+<a href="Main.dc.html" style="margin-top: 10px; height: 54px; display: flex; align-items: center; justify-content: center; border: 1px solid {{accent}}; border-radius: 16px; color: {{accent}}; text-decoration: none; font-size: 16px; font-weight: 700">Finish exercise</a>
+</div>
+
+
+<div style="flex: none; box-sizing: border-box; height: 60px; padding: 0 8px; display: flex; align-items: center; gap: 8px; border-top: 1px solid #2A2F36; background: #0E0F11">
+<div style="width: 320px; height: 50px; flex: none; border-radius: 10px; overflow: hidden; display: flex">
+<div role="img" aria-label="Example ad" style="position: relative; box-sizing: border-box; width: 320px; height: 50px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 14px; background: #E9EBEE; border-radius: 0px; overflow: hidden">
+<div style="width: 34px; height: 34px; border-radius: 9px; background: #B9BEC6; flex: none"></div>
+<div style="flex: 1; min-width: 0"><div style="height: 8px; width: 60%; border-radius: 4px; background: #8E949D"></div><div style="height: 6px; width: 85%; border-radius: 3px; background: #B9BEC6; margin-top: 7px"></div></div>
+<div style="height: 30px; padding: 0 14px; border-radius: 15px; background: #3D4450; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; flex: none">Install</div>
+<span style="position: absolute; left: 0; top: 0; padding: 1px 5px; background: #5F6670; color: #FFFFFF; font-size: 9px; font-weight: 700; border-radius: 0 0 6px 0">Ad</span>
+</div>
+</div>
+<button aria-label="Remove ads" style="flex: none; width: 44px; height: 44px; border: 1px solid #3A4048; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0">
+<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><text x="13" y="17" text-anchor="middle" font-family="Manrope, system-ui, sans-serif" font-weight="700" font-size="12" fill="#ECEDEF">Ad</text><path d="M3 22L23 4" stroke="{{accent}}" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+</button>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"customTime":{"editor":"boolean","default":false},"routine":{"editor":"boolean","default":false},"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const unit = (this.state && this.state.unit) || 'lb';
+    const acc = this.props.accent ?? '#C8F25C';
+    return {
+      accent: this.props.accent ?? '#C8F25C',
+      inRoutine: !!this.props.routine,
+      customTime: !!this.props.customTime,
+      sessionLabel: this.props.customTime ? 'THIS SESSION · 10/10 09:00' : 'THIS SESSION',
+      wVal: unit === 'lb' ? '88' : '39.92',
+      setKg: () => this.setState({ unit: 'kg' }),
+      setLb: () => this.setState({ unit: 'lb' }),
+      kgOn: unit === 'kg' ? 'true' : 'false',
+      lbOn: unit === 'lb' ? 'true' : 'false',
+      kgBg: unit === 'kg' ? acc : 'transparent',
+      kgColor: unit === 'kg' ? '#0E0F11' : '#ECEDEF',
+      lbBg: unit === 'lb' ? acc : 'transparent',
+      lbColor: unit === 'lb' ? '#0E0F11' : '#ECEDEF',
+      sets: [
+        { n: 1, text: '8 reps × 88 lb' },
+        { n: 2, text: '8 reps × 88 lb' },
+        { n: 3, text: '6 reps × 88 lb' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

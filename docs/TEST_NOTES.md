@@ -217,3 +217,75 @@ Sprint 3 additions (items 14 to 24, from the owner's phone testing 2026-10-16 to
 - How bad: n/a
 - Status: fixed (2026-10-19, phase T8; the Log screen and the edge swipe to be checked on the owner's phone): Cardio has its own drawer item between Exercises and Routines and its own list (last session's time and duration). New cardio activity picks Duration plus any of the six presets and custom fields (name, unit, step). An activity's page has Log (Duration card, one card per field, notes, Finish exercise and the date/time button), History (label/value rows, Edit session) and Graph (Duration plus each field). Fields can be turned off (values kept) and on again in Edit cardio activity. Cardio never appears in Exercises; it counts on Home, in History (all), Calendar, Statistics and streaks, and can be part of a routine. T9 (2026-10-19): the Graph's chart now has wireframe 29's size, and in light mode the selected field chips, the custom field chip and Finish exercise have a visible (olive) outline; on-device cardio path added to the integration tests.
 - Spec impact: CARDIO-1 to CARDIO-15 (SPEC_CHANGES section B); wireframes 45 to 47 and 29, 30; menu and swipe order change.
+
+Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merged from `docs/sprint4/TEST_NOTES_ADDITIONS.md` in phase U0). The handoff gives no severity for them, so "How bad" is left out. Items 14 to 24 stay `fixed` until the owner's phone checks of sprint 3 are reported. New findings from that phone testing continue from **#35**.
+
+## 25. Default category on New exercise
+- Type: improvement
+- Where: Exercises (category filter) and New exercise
+- What: when I add a new exercise and a category is already chosen in the list, the new exercise should have that category as default. Example: I pick Abs, the exercise I want is not in the list, I tap Add and want Abs preselected.
+- Status: open (phase U1)
+- Spec impact: FIX-25; wireframes 58, 4.
+
+## 26. Settings should not be reachable by swiping
+- Type: improvement
+- Where: main pages, Settings
+- What: Settings should not be reachable by swiping.
+- Status: open (phase U5)
+- Spec impact: FIX-26, NAV-19, NAV-26.
+
+## 27. Show that swiping between pages exists
+- Type: improvement
+- Where: main pages
+- What: something should show that you can navigate by swiping, not only with the menu.
+- Status: open (phases U5 and U9)
+- Spec impact: FIX-27, NAV-23 (page bar), HINT-4 and the swipe hint H4; wireframes 54, 66.
+
+## 28. Round kg to lb conversions
+- Type: improvement
+- Where: every place that shows a weight converted between kg and lb (the Log screen's Weight card and `kg | lb` switch first)
+- What: kg to lb conversions should be rounded. 8 kg should not become 17.64 lb.
+- Status: open (phase U2)
+- Spec impact: FIX-28 (one decimal for conversions; the stored value is not changed); wireframe 7.
+
+## 29. Suggestion from the original measurement
+- Type: improvement
+- Where: Log tab, the reps and weight steppers
+- What: the suggestion should be taken from the last record with the same original measurement.
+- Status: open (phase U2)
+- Spec impact: FIX-29 (prefill from the last record's original number and unit, converted and rounded as FIX-28); check 1 of phase U0.
+
+## 30. A Cardio choice in the add-to-routine picker
+- Type: improvement
+- Where: Edit routine, "+ Add exercises" picker
+- What: when adding exercises to a routine there should be a category for cardio. Today I pick All and scroll to the bottom.
+- Status: open (phase U4)
+- Spec impact: FIX-30 (built-in Cardio chip; no user category may be named "Cardio"); wireframes 55, 56.
+
+## 31. The streak as a permanent badge
+- Type: improvement
+- Where: Statistics, the main pages' header
+- What: move the streak out of Statistics into a clickable permanent badge at the top of the screen.
+- Status: open (phase U6)
+- Spec impact: FIX-31, STREAK-10 to STREAK-16 (header pill and sheet; the Statistics card and the Home banner are removed); wireframes 1, 40.
+
+## 32. Tools order
+- Type: improvement
+- Where: Tools
+- What: Tools order: Calendar, Weight, Statistics, History, Import / Export.
+- Status: open (phase U1)
+- Spec impact: FIX-32; wireframe 6.
+
+## 33. Edit a set before finishing the exercise
+- Type: improvement
+- Where: Log tab, "This session" list
+- What: there should be a way to edit a set before adding the whole exercise, with an edit icon beside the delete X.
+- Status: open (phase U3)
+- Spec impact: FIX-33; wireframe 57.
+
+## 34. Static header and + button
+- Type: improvement
+- Where: main pages (Home, Exercises, Cardio, Routines, Tools)
+- What: the top part of the screen (menu button, title, badge) should not move when swiping between pages, only the text should change. The + button is in the same place on several pages and should not move either.
+- Status: open (phase U5)
+- Spec impact: FIX-34, NAV-21 to NAV-24; wireframe 54.

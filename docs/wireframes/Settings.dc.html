@@ -47,7 +47,7 @@ a{color:inherit}
 </div>
 <div style="height: 1px; background: {{line}}; margin: 16px 0"></div>
 <div style="font-size: 16px; font-weight: 600">Distance and speed</div>
-<div style="font-size: 13px; color: {{muted}}; margin: 2px 0 12px 0">Used by cardio exercises.</div>
+<div style="font-size: 13px; color: {{muted}}; margin: 2px 0 12px 0">Used by cardio activities.</div>
 <div style="display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: {{raised}}">
 <sc-for list="{{distOpts}}" as="o" hint-placeholder-count="2">
 <button onClick="{{o.pick}}" style="flex: 1; height: 44px; border: 0; border-radius: 10px; background: {{o.bg}}; color: {{o.color}}; font-family: inherit; font-size: 14px; font-weight: {{o.weight}}">{{o.label}}</button>
@@ -120,6 +120,19 @@ a{color:inherit}
 <div style="height: 1px; background: {{line}}"></div>
 <a href="HiddenItems.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 60px; text-decoration: none">
 <div style="font-size: 16px; font-weight: 600">Hidden items</div>
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="{{text}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg>
+</a>
+<div style="height: 1px; background: {{line}}"></div>
+<a href="PresetPacksSettings.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 60px; text-decoration: none">
+<div style="font-size: 16px; font-weight: 600">Load presets</div>
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="{{text}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg>
+</a>
+</div>
+
+<div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: {{muted}}; margin: 20px 0 8px 4px">HELP</div>
+<div style="box-sizing: border-box; padding: 0 16px; background: {{surface}}; border: 1px solid {{line}}; border-radius: 18px">
+<a href="FirstRunWelcome.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 60px; text-decoration: none">
+<div><div style="font-size: 16px; font-weight: 600">Replay tutorial</div><div style="font-size: 13px; color: {{muted}}; margin-top: 2px">Shows the setup and hints again. Kept for testing.</div></div>
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="{{text}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg>
 </a>
 </div>

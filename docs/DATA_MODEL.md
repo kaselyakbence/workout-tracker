@@ -6,6 +6,8 @@ SQLite via drift. This is the logical schema; translate it to drift `Table` clas
 
 **Schema version 3** (sprint 3, D57): `docs/sprint3/DATA_MODEL_V3.md` is merged here (phase T0) and stays as the change record. Version 3 is the app's second migration (v2 to v3): additive except for one table that was never used (`cardio_intervals`, dropped). **Never edit the shipped v1 or v2 definitions**: add a migration step, bump `schemaVersion` to 3, and add migration tests.
 
+**Sprint 4** (D60): `docs/sprint4/DATA_MODEL_V4.md` is merged here (phase U0) and stays as the change record. Sprint 4 adds mostly **per-install state** (new `settings` entries) and one loader. The preferred outcome is **no schema change**; a **schema v4** migration is only needed if a check fails, and then the owner decides before it is built. **Never edit the shipped v1, v2 or v3 definitions.** The phase U0 answers to the checks are in `DECISIONS.md` (section 5, U0).
+
 ## Conventions
 
 - **Primary keys:** `TEXT` UUID v4, generated client-side (`uuid`). They make export/import idempotent.
@@ -222,6 +224,25 @@ v3 adds one key:
 
 Existing keys unchanged. The `distanceUnit` key (added in v2, previously hidden) is now used and visible.
 
+Sprint 4 (per-install state, `DATA_MODEL_V4.md` section 1). Store these in the existing settings store (key and value):
+
+| Key | Type | Meaning | Default |
+|---|---|---|---|
+| `firstRunDone` | bool | The first-run flow ended or was skipped (RUN-7) | false on a fresh install. **True when upgrading an existing install** (so current users never see the flow) |
+| `firstLaunchAt` | UTC timestamp | Set once, on first launch of a build that has this key. For an upgrade, set it to the time of the first launch after the upgrade | now |
+| `weekStartsOn` | enum | Monday, Sunday or Saturday (STREAK-14, STREAK-15) | from the phone's region; an existing install keeps its current behaviour |
+| `hintsSeen` | set of hint ids | `H1` to `H5` that were shown (HINT-1) | empty. For an upgrade, **mark nothing as seen** (existing users get the hints too), except where the condition cannot occur |
+| `lastExportAt` | UTC timestamp, nullable | Set when an export completes (BKP-5, BKP-6). Never set by an import | null |
+| `backupHintSnoozedUntil` | UTC timestamp, nullable | Set to now + 28 days when "Got it" is pressed on H6 | null |
+
+Notes:
+- Weight and distance units already exist in settings (RUN-3 writes them).
+- **Not included in the backup file** (proposed): `firstRunDone`, `firstLaunchAt`, `hintsSeen`, `lastExportAt`, `backupHintSnoozedUntil`. They describe this install, not the data. After a restore on a new phone the user sees the first-run flow and hints again unless the code finds a reason to treat a restored database as "not new". Decide and log it.
+- "Replay tutorial" (RUN-8) clears `hintsSeen` and `backupHintSnoozedUntil`, and re-opens the flow. It leaves `lastExportAt` alone.
+- All "now" values come from the injected Clock.
+
+*(Phase U0, check 3 and 8: the store is key and value, so these need no migration. The week start already exists as the key `weekStart` with the values `mon` and `sun`; `weekStartsOn` above is that setting with `sat` added (see `DECISIONS.md`, U0).)*
+
 ## Relationships
 
 ```
@@ -263,6 +284,12 @@ Compute in `domain/` from plain objects; fetch only what is needed.
 | **Cardio entry rows** (v3) | Duration, then the exercise's fields in position order with their value (if any). |
 | **Cardio last-session duration** (v3) | `duration_seconds` of the exercise's most recent finished entry. |
 
+Sprint 4 (`DATA_MODEL_V4.md` section 2, no storage):
+
+- **Streak and the 12 weeks:** computed from finished sets and cardio sessions with the week boundary from `weekStartsOn` (STREAK-14). Add the window function (this week and the previous 11) next to the existing streak maths in `domain/`.
+- **"10 finished exercises" for BKP-2:** count finished exercises in the database.
+- **Backup reminder due:** a pure function of `lastExportAt`, `firstLaunchAt`, the finished-exercise count, `backupHintSnoozedUntil` and the Clock (BKP-2, BKP-3, BKP-5).
+
 ## Queries to implement (repository level)
 
 - Exercises list: visible exercises + category + last finished entry + that entry's top set, ordered per EX-8. Avoid N+1; use one query plus in-memory assembly or a join.
@@ -292,6 +319,28 @@ v3 adds or changes:
 - Export and import for the new columns and tables (`EXPORT_FORMAT.md`, version 3).
 - *(The v2 items above that mention cardio intervals are superseded by these.)*
 
+v4 notes (sprint 4):
+
+**Original measurement (FIX-29, a CHECK):**
+
+Weights are stored in kg. FIX-29a needs the number the user originally typed and its unit.
+- If the stored kg value keeps full precision and converting back to the original unit and rounding to one decimal reproduces what was typed, no change is needed.
+- If it does not (for example the stored value was rounded), the original is not recoverable. Stop and ask the owner. The likely fix is two nullable columns on sets (`entered_value`, `entered_unit`), added in a v4 migration, with existing rows left null (they use the converted kg value).
+
+**Preset loader:**
+
+- Presets ship as bundled data (`presets.json` is a neutral draft; map it to whatever the app can import).
+- Loading is **add-only**. If the existing import can only replace the database, write a separate add-only path that uses the same validation and the same repositories as the UI. Do not call the replace-style import.
+- Rules: PRE-3 to PRE-8 (`PRODUCT_SPEC.md` section 23). In one transaction: create missing categories, create exercises and cardio activities that do not exist, then create routines that point at the final exercise ids. A failure rolls back everything.
+- The loader returns counts (new, skipped, categories created) for the preview and the optional confirmation.
+- Cardio activities are created with Duration plus their listed fields, using the existing preset field keys.
+
+**Backup:**
+
+- The backup stays **v3**. No new fields are required (see the sprint 4 `settings` entries above).
+- A completed export sets `lastExportAt`. Make sure a failed or cancelled export does not.
+- Keep the v1, v2 and v3 fixtures and tests.
+
 All list queries should be streams (`watch`) so screens update when data changes.
 
 ## Migrations
@@ -299,6 +348,7 @@ All list queries should be streams (`watch`) so screens update when data changes
 - `schemaVersion = 1` for the first release. Never edit a shipped migration; add a new version with a step.
 - `schemaVersion = 2` (sprint 2). Never edit the shipped v1 definition.
 - **Current: `schemaVersion = 3`** (sprint 3, built in phase T5). Never edit the shipped v1 or v2 definitions.
+- Sprint 4: no schema change is planned. A `schemaVersion = 4` step is added only if a phase U0 check requires it and the owner agrees; never edit the shipped v1, v2 or v3 definitions.
 - When version 2 is introduced, add drift schema-migration tests (drift's `schema` tooling and generated test helpers).
 
 ### v1 to v2
@@ -337,6 +387,21 @@ Inside one migration step:
 - A v2 database with a (hypothetical) non-empty `cardio_intervals` makes the migration test fail loudly instead of dropping data.
 - The seeded 3,000-entry database migrates in reasonable time.
 - Sprint 1 and sprint 2 export files import into a v3 database (`EXPORT_FORMAT.md`, version 3).
+
+### Migration tests for v4 (sprint 4, only if a migration is added)
+
+- v3 database with data migrates to v4 with all rows intact.
+- New columns or settings default correctly.
+- A v1, v2 and v3 backup file still imports.
+
+### Tests to write first (sprint 4)
+
+- Week-window and streak maths for each week start, including a week boundary and the open this-week state.
+- Rounding to one decimal and the round trip (8 kg to lb and back is exactly 8).
+- Prefill from the original measurement (FIX-29).
+- Reminder thresholds: 10 exercises, 14 days, 84 days, snooze 28 days, export clears.
+- Preset loader: skipped duplicates, case-insensitive match, routine pointing at an existing exercise, Routines requiring Gym basics, loading twice, rollback on failure.
+- Expired routine run: completion exists and is dated the day of the last finished exercise (RC-1, RC-2).
 
 ## Size and performance expectations
 

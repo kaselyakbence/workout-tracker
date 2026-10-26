@@ -8,6 +8,8 @@ Visuals are defined by the wireframes and `DESIGN_TOKENS.md`. Screens and states
 
 **Sprint 3:** the rules of `docs/sprint3/SPEC_CHANGES.md` are merged into this file (phase T0), with the same conventions; that file stays as the change record. The sprint 2 cardio draft (CARD-1 to CARD-15) is **deleted** and replaced by section 18 (CARDIO-1 to CARDIO-15). Removed rules keep a one-line marker so their IDs are never reused.
 
+**Sprint 4:** the rules of `docs/sprint4/SPEC_CHANGES.md` are merged into this file (phase U0), with the same conventions; that file stays as the change record and wins where the two disagree. Its rule IDs are kept as written: the phone-note fixes `FIX-25` to `FIX-34` (TEST_NOTES 25 to 34), the clean-ups `CLN-1` to `CLN-4`, and the new families `DISC`, `RC`, `DT`, `STAT-10`, `NAV-19` to `NAV-26`, `STREAK-10` to `STREAK-16`, `RUN`, `PRE`, `HINT`, `BKP` and `LIGHT`. **CHECK** marks a point that depended on the code (the phase U0 answers are in `DECISIONS.md`, section 5); **PROPOSED** marks a suggestion the owner has not agreed yet (built as written and listed in the reports). Sizes are dp at 390 dp wide, from the wireframe markup.
+
 ## 1. Glossary
 
 | Term | Meaning |
@@ -22,6 +24,9 @@ Visuals are defined by the wireframes and `DESIGN_TOKENS.md`. Screens and states
 | **Run** | The active workout started from a routine: a checklist of its exercises that can be skipped, swapped or extended (ROUT-4 to ROUT-15). At most one at a time; never exported. |
 | **Completion** | *(sprint 3)* The stored record of a finished routine run with at least one exercise done: routine id (if it still exists), the routine's name at that moment, the run's start and finish time (ROUT-16). |
 | **Streak** | *(sprint 3)* Consecutive **qualifying weeks** (weeks with at least `MIN_WORKOUTS_PER_WEEK` = 1 workout) (STREAK-1 to STREAK-3). |
+| **Preset pack** | *(sprint 4)* A bundled group of exercises, cardio activities or routines that can be loaded (Gym basics, Bodyweight, Cardio machines, Routines). Loaded items are ordinary items with no preset flag (PRE-1 to PRE-3). |
+| **Hint** | *(sprint 4)* A one-time card or callout inside a screen with a "Got it" button (HINT-1 to HINT-4, H1 to H6). |
+| **First-run flow** | *(sprint 4)* Welcome, Units and Start, shown on the first launch of a fresh install (RUN-1 to RUN-8). |
 | **Workout** | A **derived** group of finished entries close together in time (section 10). Never stored. |
 | **Draft** | An entry that has sets (for a cardio activity: a duration of at least 1 second, CARDIO-7) but has not been finished yet. |
 | **Finished** | An entry the user completed with "Finish exercise" (or "Save as finished" from a draft). |
@@ -32,9 +37,9 @@ Visuals are defined by the wireframes and `DESIGN_TOKENS.md`. Screens and states
 - **UNIT-1** Weights are stored as kilograms (`double`) everywhere, always.
 - **UNIT-2'** *(sprint 2, replaces UNIT-2)* The default unit is **kg** for everyone (D18); it is no longer guessed from the device region. Settings > Units > Weight sets the **default unit**.
 - **UNIT-3** Conversion uses exactly `1 lb = 0.45359237 kg`.
-- **UNIT-4** Display rounding: round to 2 decimals (half up) and strip trailing zeros, e.g. `88`, `112.5`, `63.55`. Totals (such as "lb lifted") are rounded to a whole number and use locale thousands separators.
+- **UNIT-4** Display rounding: round to 2 decimals (half up) and strip trailing zeros, e.g. `88`, `112.5`, `63.55`. Totals (such as "lb lifted") are rounded to a whole number and use locale thousands separators. *(Sprint 4: a weight converted between kg and lb is shown with one decimal, FIX-28.)*
 - **UNIT-5** Input: the user can type decimals with `.` or `,`, at most 2 decimal places; reps are integers; negatives are rejected; weight MAY be `0` (bodyweight); sanity maximum 9999. Invalid input shows an inline error and blocks the action.
-- **UNIT-6'** *(sprint 2, replaces UNIT-6)* Changing the Settings unit or an exercise's unit changes only how values are displayed and entered; no stored kg value is modified. A 24 kg set on an exercise switched to lb shows as `52.91 lb`.
+- **UNIT-6'** *(sprint 2, replaces UNIT-6)* Changing the Settings unit or an exercise's unit changes only how values are displayed and entered; no stored kg value is modified. A 24 kg set on an exercise switched to lb shows as `52.91 lb`. *(Sprint 4: `52.9 lb`, FIX-28a.)*
 - **UNIT-7** Round-trip stability: a value typed as `88` in lb MUST display as `88` after storage and reload (guaranteed by UNIT-4).
 - **UNIT-8** Length measurements (waist, chest) are stored in centimetres and shown in cm when the weight unit is `kg`, inches when it is `lb`. **[assumption]**
 - **UNIT-9** Volume of a set is `reps x weightKg`, computed in kg and converted for display. Sets without a weight contribute nothing to volume.
@@ -42,7 +47,15 @@ Visuals are defined by the wireframes and `DESIGN_TOKENS.md`. Screens and states
 - **UNIT-11** *(sprint 2)* An exercise's **effective unit** is its own unit, else the Settings unit. It is used for everything that shows or accepts that exercise's weights: Log steppers and typed input, set rows (Log, History, Edit session, Home cards, Unfinished sheet), the Exercises list top set, the Graph (axis and values, including Max weight and Volume), and the lines for that exercise in the share text. *(Sprint 3: the share text is removed, HOME-5.)*
 - **UNIT-12** *(sprint 2)* **Totals across exercises** (Home "lifted" tile, total line in the share text, Calendar day card if it shows weights) use the **Settings unit**; each set is converted from kg. **Body weight** (Tools > Weight) follows the Settings unit. **[assumption]** *(Sprint 3: the share text is removed, HOME-5; Statistics "lifted" also uses the Settings unit, STATS-4.)*
 - UNIT-4 (display rounding) and UNIT-5 (input rules) apply in the effective unit.
-- **UNIT-13** *(sprint 3, N19, D52)* The **Weight** stepper card on the Log screen has a small **`kg | lb`** switch in its header (it replaces the unit in the label; wireframe 7). Choosing a unit **sets that exercise's own weight unit** (UNIT-10) as if chosen in Edit exercise, and **converts the number shown** so the weight stays the same (88 lb becomes 39.92 kg, UNIT-4 rounding); a value being typed converts too. From then on every place in UNIT-11 uses that unit. The Settings unit and stored kg are never changed. Edit exercise's "Settings (...)" option sets it back to "follow Settings". Not shown for Reps-only exercises or cardio.
+- **UNIT-13** *(sprint 3, N19, D52)* The **Weight** stepper card on the Log screen has a small **`kg | lb`** switch in its header (it replaces the unit in the label; wireframe 7). Choosing a unit **sets that exercise's own weight unit** (UNIT-10) as if chosen in Edit exercise, and **converts the number shown** so the weight stays the same (88 lb becomes 39.92 kg, UNIT-4 rounding); a value being typed converts too. From then on every place in UNIT-11 uses that unit. The Settings unit and stored kg are never changed. Edit exercise's "Settings (...)" option sets it back to "follow Settings". Not shown for Reps-only exercises or cardio. *(Sprint 4: 88 lb becomes 39.9 kg, FIX-28c.)*
+
+### kg and lb rounding, original measurement (sprint 4, N28, N29, D67, D68)
+
+- **FIX-28a.** A conversion between kg and lb is shown rounded to **one decimal**. 8 kg shows as 17.6 lb. This also applies to a number being typed when the unit is switched.
+- **FIX-28b.** The stored value is not changed by display rounding. Switching back shows the original value (8), not a rounded round trip (7.98).
+- **FIX-28c.** Screen 7 shows 88 lb as 39.9 kg.
+- **FIX-29a.** The steppers are prefilled from the last record's **original number and unit**, converted to the unit currently shown and rounded as in FIX-28a. Example: 8 kg logged earlier, exercise now shown in lb, suggestion 17.6 lb.
+- **FIX-29b. CHECK:** whether the original number and unit are recoverable from what is stored (stored kg value). If they are not exact, ask the owner before adding columns (see `DATA_MODEL_V4.md`).
 
 ## 3. Time
 
@@ -73,14 +86,20 @@ Visuals are defined by the wireframes and `DESIGN_TOKENS.md`. Screens and states
   - Edit exercise (wireframe 26) has a **Rest time** row: current value (or "Default"), minus/plus (15 s steps) and a **"Use default rest time"** button, visible only when a custom value is set, which sets the value back to `null`. Not shown for cardio activities (CARDIO-10).
   - Changing the Settings default affects every exercise that has no custom value.
 
+- **FIX-25** *(sprint 4, N25)* Default category on New exercise:
+  - Opening New exercise (screen 4) while the Exercises filter pill is set to a category preselects that category. From All it stays None (screen 58).
+  - If that category was hidden or deleted in the meantime, fall back to None.
+
 ### Categories (sprint 3, N23, D58)
 
 - **CAT-1** The **Categories page, its drawer item, its empty state and the Edit category sheet are removed** (EX-13 is removed). Main pages: Home, Exercises, Cardio, Routines, Tools, Settings.
 - **CAT-2** **Filter on Exercises** (wireframes 3, 48, 49; replaces the chip row of EX-9): under the search field a single **pill** reads **"Category: All ▾"**; with a category chosen it is accent-filled and reads **"{name} ▾"**. It opens a **bottom sheet** (wireframe 49), title "Category": a radio list with **"All exercises ({n})"** first and each visible category **alphabetically** with its count of visible exercises. **Tapping a row applies it and closes the sheet.** One category at a time. A category with 0 exercises stays listed (count 0); hidden categories are not listed. The pill and the search field combine with AND. The choice is **not remembered**: it resets to All each time the screen is opened. **[assumption]**
 - **CAT-3** **Creating** a category: the **"+ New"** chip in New exercise and Edit exercise opens a **New category dialog** (wireframe 50: Name, Cancel, Save; name rules EX-10). The new category is selected for the exercise being edited. **[assumption]**
 - **CAT-4** **Renaming:** a **"Rename"** button beside the "Category (optional)" label in New exercise (wireframe 4) and Edit exercise (wireframe 26) switches the chips into rename mode (each category chip dashed with a pencil, "None" and "+ New" dimmed or hidden, the button reads "Done", hint "Tap a category to rename it."). Tapping a chip opens the **Rename category dialog** (wireframe 51: shows "{n} exercises use this category. They keep it under the new name."). The rename applies everywhere.
-- **CAT-5** **Hide and show:** **Settings > Categories** (new row at the top of the DATA card; wireframe 52) lists every category with its exercise count and a **switch** (on = shown). A hidden category is removed from the filter sheet and the category chips; its exercises keep the link and their history (EX-11); turning the switch on restores it. **Hidden items** (wireframe 28) now lists **hidden exercises only**.
+- **CAT-5** **Hide and show:** **Settings > Categories** (new row at the top of the DATA card; wireframe 52) lists every category with its exercise count and a **switch** (on = shown). A hidden category is removed from the filter sheet and the category chips; its exercises keep the link and their history (EX-11); turning the switch on restores it. **Hidden items** (wireframe 28) now lists **hidden exercises only**. *(Sprint 4: position of the row, CLN-4.)*
 - **CAT-6** Still **no deletion** of categories (EX-7).
+- **FIX-30d.** A user category cannot be named "Cardio" (case-insensitive). The error shows inline under the Name field, like a duplicate name. **CHECK:** existing categories already named Cardio.
+- **CLN-4. Open (owner has not decided):** the position of the Categories row in Settings. The wireframe has Import / Export, Categories, Hidden items, then Load presets. Old rule CAT-5 said Categories at the top of the Data card. **PROPOSED:** build the wireframe order and update CAT-5.
 
 ## 5. Logging an exercise
 
@@ -97,15 +116,30 @@ The Log screen (tab "Log" of an exercise) is where entries are created.
 - **LOG-3a** *(sprint 2)* *k* is always (number of sets already in the current draft) + 1. Changing the stepper values for set *k* affects only that set. For set *k+1* the pre-fill is again taken from the last session's set *k+1* (not from what the user just typed). **(Owner answer: "last session's set 3".)**
 - **LOG-3b** *(sprint 2)* Resuming a draft follows the same rule from the draft's current set count.
 - **LOG-3c** *(sprint 2)* Reps-only exercises pre-fill reps only; cardio activities follow CARDIO-6.
+- Sprint 4: the values come from the last record's original number and unit, converted to the unit shown and rounded (FIX-29a).
 - **LOG-4** "Add set" requires reps >= 1 (and a valid weight). It appends a set to this exercise's draft, creating the draft if none exists, and **persists immediately** (DRAFT-2). It also starts the rest timer (TIMER-1'; since sprint 2 only when the auto-start setting is on).
-- **LOG-5** The "This session" list shows the sets stacked, one per row, with a numbered badge and text like `8 reps x 88 lb`. Each row has an X that removes that set immediately; remaining sets renumber.
+- **LOG-5** The "This session" list shows the sets stacked, one per row, with a numbered badge and text like `8 reps x 88 lb`. Each row has an X that removes that set immediately; remaining sets renumber. *(Sprint 4: each row also has a pencil to edit the set, FIX-33.)*
 - **LOG-6** "Finish exercise" is disabled while there are zero sets. Pressing it marks the draft **finished**, stores `finishedAt = now`, and navigates to Home. *(Sprint 2: it also resets the rest timer, TIMER-11; inside a routine run it goes to the next exercise to do instead of Home, ROUT-5.)*
 - **LOG-7** Leaving the screen by any means never discards sets. The draft persists.
 - **LOG-8** Opening the Log screen for an exercise that already has a draft loads that draft's sets, date/time and notes.
 - **LOG-9** Sets are never held only in memory: if the app is killed after "Add set", the set is still there.
 - **LOG-10** An entry with zero sets does not exist; removing the last set of a draft deletes the draft.
-- **LOG-11** *(sprint 3, N15)* The date/time button opens a **modal** (wireframe 41): title "Date and time", note "When you did this session. It can't be in the future.", a **Date** field and a **Time** field (each opens the platform picker), **Reset to now** (shown only when changed), **Cancel**, **Done**. Future dates and times cannot be chosen (TIME-5).
+- **LOG-11** *(sprint 3, N15)* The date/time button opens a **modal** (wireframe 41): title "Date and time", note "When you did this session. It can't be in the future.", a **Date** field and a **Time** field (each opens the platform picker), **Reset to now** (shown only when changed), **Cancel**, **Done**. Future dates and times cannot be chosen (TIME-5). *(Sprint 4: the Reset label, DT-1 and DT-2.)*
 - **LOG-12** *(sprint 3, N15)* The default is `Clock.now` when the Log screen is first opened for a new session; it does not tick. When changed, the button shows an **accent dot** and the header reads `THIS SESSION · dd/MM HH:mm` (wireframe 42). A draft counts as changed when its `performedAt` differs from `createdAt` by at least a minute.
+
+### Editing a set before finishing (sprint 4, N33, D75)
+
+- **FIX-33a.** Each set of the unfinished exercise on Log has a pencil icon (44 dp target) beside the delete X.
+- **FIX-33b.** Tapping it loads that set's reps and weight into the steppers and highlights the row with a 1.5 dp accent border and radius 12.
+- **FIX-33c.** While editing, "Add set" reads "Save set N" and a Cancel button (104 dp wide) replaces the date button.
+- **FIX-33d.** Editing does not change the exercise's date and time.
+- **FIX-33e.** Leaving the screen mid-edit drops the edit, with no dialog.
+- **FIX-33f.** Finished sets are still edited through Edit session (screen 25).
+
+### Date and time dialog (sprint 4, Q22, D64)
+
+- **DT-1.** Behaviour unchanged: Reset goes back to when the unfinished exercise's first set was added.
+- **DT-2.** The label is "Reset to start" when the exercise already has sets, and "Reset to now" otherwise. It still appears only when the time was changed.
 
 ## 6. Drafts
 
@@ -151,6 +185,13 @@ Sprint 2 (N2, N3, N7, N10, N11, N13; D36, D37): TIMER-1', TIMER-3' and TIMER-4' 
 - **HIST-6** Removing a single set uses the X on its row (no confirmation; the change only applies when saved).
 - Sprint 3: cardio entries follow CARDIO-8 (History rows and Edit session for a cardio entry).
 
+### Discard changes (sprint 4, Q23, D61)
+
+HIST-5 asks on Edit session; sprint 4 extends the question to four more edit screens.
+
+- **DISC-1.** Edit exercise, Edit routine, Edit weight entry and Edit cardio activity ask "Discard changes?" before closing when something changed. Reuse the Edit session dialog (title "Discard changes?", buttons Keep editing and Discard).
+- **DISC-2.** It applies to the X, the back button and the edge swipe. With no change, the screen closes silently as before.
+
 ## 9. Exercise graph
 
 - **GRAPH-1** Metrics for `repsWeight` exercises: **Max weight** (highest set weight in the entry), **Volume** (sum of reps x weight), **Max reps** (highest reps in a set). For `repsOnly` exercises: **Max reps** and **Total reps**.
@@ -175,7 +216,7 @@ Sprint 2 (N2, N3, N7, N10, N11, N13; D36, D37): TIMER-1', TIMER-3' and TIMER-4' 
 - **HOME-9** Entry totals are computed from finished entries only (DRAFT-3).
 - Sprint 2: while a routine run is active, Home shows the "Routine in progress" card (ROUT-11).
 - **HOME-13** *(sprint 3, N17, D50)* The **"DETAILS" label** is shown **only when there is no routine line**: with a routine the routine line replaces it; with exercises but no routine, "DETAILS" appears on the left (wireframe 53).
-- Sprint 3: Home can show the floating **streak banner** (STREAK-4).
+- Sprint 3: Home can show the floating **streak banner** (STREAK-4). *(Sprint 4: removed, STREAK-16; the streak is the header pill, STREAK-10.)*
 
 ## 11. Calendar
 
@@ -205,15 +246,18 @@ All settings persist and apply immediately.
 - **SET-2** Weight unit: lb or kg (UNIT-2'; since sprint 2 the **default** unit, which exercises can override, UNIT-10).
 - **SET-3** Rest timer default: 0:15 to 10:00 in 15 s steps; default 1:45.
 - **SET-4** Unfinished sets: keep for 1 to 14 days; default 3.
-- **SET-5** Week starts on: Mon or Sun; default Mon.
+- **SET-5** Week starts on: Mon or Sun; default Mon. *(Sprint 4: Monday, Sunday or Saturday, STREAK-14, STREAK-15; the first-run flow writes it, RUN-3.)*
 - **SET-6** Import / Export: opens the modal (section 14).
 - **SET-7** Hidden items: lists hidden exercises and categories with a Restore button each. *(Sprint 3: hidden exercises only, CAT-5; hidden cardio activities are listed with them, marked "Cardio", CARDIO-13.)*
 - **SET-8'** *(sprint 2, replaces SET-8)* The drawer lists Home, Exercises, **Routines** (now active, between Exercises and Categories), Categories, Tools, and Settings at the bottom. The "LATER" section and the "Soon" tag are gone. *(Sprint 3: replaced by SET-8''.)*
-- **SET-8''** *(sprint 3, CAT-1, CARDIO-1; replaces SET-8')* The drawer lists Home, Exercises, **Cardio**, Routines, Tools; Settings at the bottom. Categories is gone.
+- **SET-8''** *(sprint 3, CAT-1, CARDIO-1; replaces SET-8')* The drawer lists Home, Exercises, **Cardio**, Routines, Tools; Settings at the bottom. Categories is gone. *(Sprint 4: the drawer is unchanged, but Settings is no longer a swipe page, NAV-19, NAV-26.)*
 - **SET-9** *(sprint 2, N10)* Settings > Training has a switch row "Start timer after each set" (on by default), below "Rest timer" (`autoStartRestTimer`, TIMER-1'). Wireframe 13 is updated.
 - **Distance and speed** *(sprint 2)*: km (km and km/h) or mi (mi and mph); default km. *(Sprint 3: visible again; preset distance and speed follow it, CARDIO-14.)*
 - **Categories** *(sprint 3)*: Settings > Categories, a row at the top of the DATA card, shows or hides each category (CAT-5).
 - *Settings after sprint 3:* Theme; Weight; **Distance and speed**; Rest timer default; Start timer after each set; Unfinished sets; Week starts on; Import / Export; **Categories**; Hidden items.
+- **Load presets** *(sprint 4)*: a row in the DATA card that opens the pack picker (PRE-11; row order CLN-4).
+- **Help** *(sprint 4)*: a card with "Replay tutorial" (RUN-8).
+- *Settings after sprint 4 (wireframe 13):* Theme; Weight; Distance and speed (hint "Used by cardio activities.", CLN-3); Rest timer default; Start timer after each set; Unfinished sets; Week starts on; Import / Export; Categories; Hidden items; **Load presets**; Help: **Replay tutorial**.
 
 ## 14. Import and export
 
@@ -228,6 +272,7 @@ Format details are in `EXPORT_FORMAT.md`.
 - **IO-7** Files from a newer major `schemaVersion` than the app supports are refused with an explanatory message.
 - Sprint 2 (D42): the backup format is **version 2**. The app exports version 2 and imports versions 1 and 2. Version 2 adds cardio exercises and intervals (the sprint 2 cardio draft, never used), per-exercise rest time and weight unit, and routines (ROUT-13). It also states the current name-merge rules (IO-6, D23, D31). Details are in `EXPORT_FORMAT.md`.
 - Sprint 3 (D57): the backup format is **version 3**. The app exports version 3 and imports versions 1, 2 and 3. Version 3 carries cardio activities, their fields and sessions (CARDIO-15) and routine completions (ROUT-16); the sprint 2 cardio fields (`cardioMetrics`, `intervals`) are gone. Details are in `EXPORT_FORMAT.md`.
+- Sprint 4: the backup stays **version 3** (no new fields). A completed export sets `lastExportAt` and an import does not (BKP-5); the modal shows a "Last exported" row (BKP-7). Per-install state (first run, hints, export time) is proposed to stay out of the backup file (A68, `DATA_MODEL.md`).
 
 ## 15. Formatting rules
 
@@ -238,7 +283,7 @@ Format details are in `EXPORT_FORMAT.md`.
 
 ## 16. Empty states
 
-Every list-like screen has an empty state, designed in the wireframes (artboards 15 to 23; sprint 2 adds 32, Routines; sprint 3 adds 46, Cardio, and removes 17, Categories, with the page, CAT-1). They appear when there is no data, never as an error.
+Every list-like screen has an empty state, designed in the wireframes (artboards 15 to 23; sprint 2 adds 32, Routines; sprint 3 adds 46, Cardio, and removes 17, Categories, with the page, CAT-1). They appear when there is no data, never as an error. Sprint 4: 15, 16, 32 and 46 show the page bar and no pill (NAV-25); 16, 32 and 46 also get a "Load presets" button (PRE-11).
 
 ## 17. Layout and navigation (sprints 2 and 3)
 
@@ -260,7 +305,7 @@ Every list-like screen has an empty state, designed in the wireframes (artboards
 
 - **Hard right** = an edge swipe starting within about 24 dp of the left screen edge (opens the menu on main pages, existing). **Soft left/right** = a normal horizontal swipe anywhere in the content (existing: exercise tabs, NAV-1 to NAV-3).
 - **NAV-10** Definitions as above.
-- **NAV-11** **Main pages** (the drawer's order: **Home, Exercises, Cardio, Routines, Tools, Settings**): soft swipes move to the neighbouring page. No wrap-around. Hard right opens the menu. A stateful shell (for example `StatefulShellRoute` with a pager) is the expected implementation.
+- **NAV-11** **Main pages** (the drawer's order: **Home, Exercises, Cardio, Routines, Tools, Settings**): soft swipes move to the neighbouring page. No wrap-around. Hard right opens the menu. A stateful shell (for example `StatefulShellRoute` with a pager) is the expected implementation. *(Sprint 4: Settings leaves the loop; it is Home, Exercises, Cardio, Routines, Tools, NAV-19.)*
 - **NAV-12** **Detail and sub pages** (anything with a back arrow or close X): hard right is **the same as the back arrow or X** (back to the screen the user came from: the Exercises or Cardio list, the run screen, Tools, ...). Edit screens with unsaved changes ask first, like Close. No menu on these pages.
 - **NAV-13** **Pages with tabs** (an exercise page, a cardio activity page, **Tools > Weight**): soft swipes change the tab, exactly as NAV-1 to NAV-3 (Weight now keeps its tabs alive and preserves state like an exercise page).
 - **NAV-14** **Pages with a period:**
@@ -275,7 +320,7 @@ Every list-like screen has an empty state, designed in the wireframes (artboards
 
 | Page type | Hard right | Soft left / right |
 |---|---|---|
-| Main page | opens the menu | neighbouring main page (drawer order, no wrap) |
+| Main page (Home, Exercises, Cardio, Routines, Tools; NAV-19) | opens the menu | neighbouring main page (drawer order, no wrap) |
 | Detail page | back (same as the back arrow or X) | nothing, unless tabbed or with a period |
 | Tabbed (exercise, cardio activity, Weight) | back | previous / next tab |
 | History (all) | back to Tools | earlier / later week |
@@ -283,6 +328,20 @@ Every list-like screen has an empty state, designed in the wireframes (artboards
 | Statistics | back to Tools | earlier / later window |
 
 The swipe convention applies to every page, including pages added later.
+
+### Header, page bar and + button (sprint 4, N26, N27, N34, D70 to D72)
+
+- **FIX-26** *(N26)* Settings is reached from the menu only and is not a swipe page (NAV-19, NAV-26).
+- **FIX-27** *(N27)* The page bar in the header (NAV-23) is the indicator. RUN-5 and HINT-4 teach the gesture.
+- **FIX-34** *(N34)* The static header and + button: NAV-21 to NAV-24.
+- **NAV-19.** The swipe loop is **Home, Exercises, Cardio, Routines, Tools**, in the menu order. In the main-pages row of the swipe table, Settings is removed.
+- **NAV-20.** Sub-screens (Log, History, Edit screens, Settings and so on) are outside the loop. They keep their own back-arrow header and show no page bar and no streak pill.
+- **NAV-21.** On the five pages the header (64 dp) holds the menu button (44 dp), the title (24 dp, 700) and the streak pill. It does **not** move while swiping.
+- **NAV-22.** During a swipe the title text cross-fades and the body slides (screen 54). **CHECK:** how the pager is built today so the header and + can sit outside the page view.
+- **NAV-23. Page bar.** Directly under the header: five segments, row height 10 dp, side padding 20 dp, gap 4 dp, each segment 4 dp tall with radius 2. The current page's segment is the accent, the others `#2A2F36`. During a swipe the two segments involved are half-lit.
+- **NAV-24. + button.** Exercises, Cardio and Routines share one + button (60 dp, 20 dp from the right, 28 dp from the bottom). It does not slide. It fades out on Home and Tools. Its accessibility label follows the page ("New exercise", "New cardio activity", "New routine").
+- **NAV-25.** The first-run empty states (screens 15, 16, 32, 46) show the page bar and no pill, because the streak is 0.
+- **NAV-26.** Settings is opened from the menu and closes with the back button, as today.
 
 ## 18. Cardio (sprint 3, N24, D56, D59)
 
@@ -303,23 +362,29 @@ The swipe convention applies to every page, including pages added later.
 
   A **custom field** has a **name** (1 to 30 characters, unique within the activity, case-insensitive), an optional **unit** (up to 12 characters, free text) and a **step** (0.1, 1, 5 or 10). Values are numbers (up to 2 decimals), stored as typed; custom units are never converted.
 - **CARDIO-4** Every field has a **position** (presets in catalog order, then custom fields in creation order) and a **hidden** flag. Hiding removes it from the Log screen and Graph chips but **keeps saved values**, which still show in History; it can be shown again.
-- **CARDIO-5** **Cardio activity page** (wireframe 29): back arrow (to the Cardio list), name, pencil (Edit cardio activity); tabs **Log | History | Graph** (swipeable, NAV-13). **Log:** a compact **Duration** card (`MM:SS`, or `H:MM:SS` from one hour; minus/plus = one minute; typing accepts `mm:ss`, `h:mm:ss` or plain minutes), one **stepper card per visible field** in two columns (label with unit), a notes field, and a bottom bar with **Finish exercise** and the date/time button (LOG-11). No rest timer, no "Add" button, no set list.
+- **CARDIO-5** **Cardio activity page** (wireframe 29): back arrow (to the Cardio list), name, pencil (Edit cardio activity); tabs **Log | History | Graph** (swipeable, NAV-13). **Log:** a compact **Duration** card (`MM:SS`, or `H:MM:SS` from one hour; minus/plus = one minute; typing accepts `mm:ss`, `h:mm:ss` or plain minutes), one **stepper card per visible field** in two columns (label with unit), a notes field, and a bottom bar with **Finish exercise** and the date/time button (LOG-11). No rest timer, no "Add" button, no set list. *(Sprint 4: the Log button reads "Finish session", CLN-3.)*
 - **CARDIO-6** **Session = one set of values:** a duration (at least 1 second) and one number per visible field; a value left empty is stored as nothing. **No intervals.** **Prefill** comes from the **most recent finished session** of that activity (duration and every visible field); otherwise duration `00:00` and empty fields (`–`). Input rules as UNIT-5.
 - **CARDIO-7** **Draft:** the values are kept as a draft once the duration is at least 1 second (one draft per activity, updated on every change, expiry as DRAFT-4). **Finish exercise** is disabled while the duration is under 1 second. The Home banner and the Unfinished sheet show `{activity} · {duration}` and the values as label/value rows.
 - **CARDIO-8** **History tab:** a card per session with date, time and the edit pencil, then **stacked rows** `Label  value` (Duration first, then fields in position order; hidden fields that have a value included). **Edit session** for a cardio entry reuses wireframe 25's structure (date/time chips, duration field, one field per cardio field, Save changes, Delete session with confirmation); not wireframed, build minimally.
 - **CARDIO-9** **Graph tab:** metric chips **Duration** plus one per visible field; **one point per session** in the range, plotting that session's value (duration in minutes); tiles **Best** and **Sessions**; range, axis and empty-state rules as GRAPH-2 to GRAPH-7; custom fields show their unit.
-- **CARDIO-10** **Edit cardio activity** (wireframe 30): name, a **Fields to log** group (Duration locked, the six presets as toggle chips, each custom field as a toggle chip with a pencil that opens the **Custom field sheet** (wireframe 44: Name, Unit, Step, Save, Cancel, Hide field), and a dashed **"+ Custom field"** chip), Save changes and **Hide activity**. No category, unit or rest-time rows. The same Fields to log group is in New cardio activity (wireframe 47).
+- **CARDIO-10** **Edit cardio activity** (wireframe 30): name, a **Fields to log** group (Duration locked, the six presets as toggle chips, each custom field as a toggle chip with a pencil that opens the **Custom field sheet** (wireframe 44: Name, Unit, Step, Save, Cancel, Hide field), and a dashed **"+ Custom field"** chip), Save changes and **Hide activity**. No category, unit or rest-time rows. The same Fields to log group is in New cardio activity (wireframe 47). *(Sprint 4: no Type row, CLN-1; all chips 44 dp, CLN-2.)*
 - **CARDIO-11** **Everywhere else, cardio counts** (owner decision): a cardio session is one exercise in Home's "exercises" tile and adds nothing to sets, reps or lifted; its Home card shows label/value rows; it appears in the workout grouping, History (all), Calendar markers, Statistics (workouts, sessions, ranking by name) and streaks.
-- **CARDIO-12** **Routines may include cardio activities.** The routine picker lists exercises and cardio activities in two groups; inside a run the cardio page shows the previous/next strip (ROUT-15) and Finish exercise advances (D44).
+- **CARDIO-12** **Routines may include cardio activities.** The routine picker lists exercises and cardio activities in two groups; inside a run the cardio page shows the previous/next strip (ROUT-15) and Finish exercise advances (D44). *(Sprint 4: the picker has a built-in Cardio chip, FIX-30.)*
 - **CARDIO-13** **Names** are unique across **all** exercises including cardio activities (EX-2). **Hide and restore:** a cardio activity is hidden with "Hide activity" and restored from **Hidden items** (listed with the exercises, marked "Cardio").
 - **CARDIO-14** **Units:** the Settings row **"Distance and speed"** (km: km and km/h; mi: mi and mph; default km) is visible again; preset distance and speed follow it; stored values stay metric.
-- **CARDIO-15** Backup version 3 carries cardio activities, fields and sessions (`EXPORT_FORMAT_V3.md`). Importing the owner's 3 old Stairmaster sessions is a later addition to the conversion script (Q19).
+- **CARDIO-15** Backup version 3 carries cardio activities, fields and sessions (`EXPORT_FORMAT_V3.md`). Importing the owner's 3 old Stairmaster sessions is a later addition to the conversion script (Q19). *(Sprint 4: Q19 dropped, no import of the old Stairmaster sessions, D66.)*
+
+### Clean-ups (sprint 4, D80)
+
+- **CLN-1.** The Edit cardio activity screen (30) has **no Type row**. Edit exercise (26) keeps it for strength exercises.
+- **CLN-2.** All chips are 44 dp tall (screens 4, 26, 30, 47): "+ New", the custom field chips, the Duration chip and "+ Custom field" match the preset chips.
+- **CLN-3.** The cardio Log button (screen 29) reads "Finish session". The Settings hint reads "Used by cardio activities."
 
 ## 19. Routines (sprint 2, D34, D44)
 
 - **ROUT-1** A **routine** has a name (1 to 40 characters, unique case-insensitively among routines) and an **ordered list of exercises** (at least 1; each exercise at most once per routine; strength exercises and cardio activities allowed, CARDIO-12). It stores no targets (no sets, reps or weights).
 - **ROUT-2** **Routines screen** (drawer item "Routines", now enabled; wireframe 31, empty state 32): a card per routine with name, "N exercises" (or "In progress · k of N done" for the routine with an active run), a text preview of its exercises, and a **Start** (or **Resume**) button; tapping a card opens the **Routine screen** (ROUT-14), except for the routine with the active run, whose card opens the run screen; a "+" button creates a routine.
-- **ROUT-3** **Editor** (wireframe 33): name; ordered list with drag-to-reorder and remove; "+ Add exercises" opens a **multi-select picker** of visible exercises (not wireframed; same list style as Exercises with search and category chips; exercises already in the routine are excluded); **Save routine**; **Delete routine** with a confirmation dialog. Deleting a routine never deletes exercises or logged history. Routines are hard-deleted (they have no history). A hidden exercise stays in the routine, shown with a "Hidden" tag, and can be removed; it is left out when a run starts. *(Sprint 3: the picker lists exercises and cardio activities in two groups, CARDIO-12.)*
+- **ROUT-3** **Editor** (wireframe 33): name; ordered list with drag-to-reorder and remove; "+ Add exercises" opens a **multi-select picker** of visible exercises (not wireframed; same list style as Exercises with search and category chips; exercises already in the routine are excluded); **Save routine**; **Delete routine** with a confirmation dialog. Deleting a routine never deletes exercises or logged history. Routines are hard-deleted (they have no history). A hidden exercise stays in the routine, shown with a "Hidden" tag, and can be removed; it is left out when a run starts. *(Sprint 3: the picker lists exercises and cardio activities in two groups, CARDIO-12.)* *(Sprint 4: the picker gets a built-in Cardio chip, FIX-30.)*
 - **ROUT-4** **Starting:** Start creates a **run**, a copy of the routine's exercises in order. There is **at most one active run**. Starting another routine while a run is active asks (not wireframed): "Finish the current workout first?" with **Resume current** and **Finish it and start**.
 - **ROUT-5** **Run screen** (wireframe 34): header with the routine name, progress text "{k} of {N} done" (plus " · {m} skipped"), a segmented progress bar, and one card per run item in routine order. Each item is in one of three states:
   - **Done**: a finished entry of that exercise exists with `finishedAt` at or after the run's start;
@@ -333,33 +398,123 @@ The swipe convention applies to every page, including pages added later.
 - **ROUT-9'** *(sprint 3, N18, D51; replaces the button order of ROUT-9)* Buttons top to bottom: **"Finish, keep routine as it was"** (primary, filled), **"Finish and update routine"** (secondary, outlined), **"Keep training"** (text). Everything else in ROUT-9 unchanged (wireframe 34).
 - **ROUT-14** **Routine screen** (wireframe 37; modelled on the old app's routine screen): header with back arrow, the routine name and a pencil (opens the editor); a one-line hint; one card per exercise with its name and a meta line `{category} · last completed {relative time}` or `{category} · never logged` (FMT-1); a rounded-square **play** button (60 x 60, accent, 28 dp above the safe area) that **starts the run**. Tapping an exercise card starts the run **at that exercise** and opens its Log screen. A hidden exercise is shown with a "Hidden" tag and is left out of the run. The old app's overflow menu (three dots) is not carried over; Delete lives in the editor. **[assumption for the card tap]**
 - **ROUT-15** **Previous and next** (wireframe 38; modelled on the old app's arrows): when a Log screen is opened from a routine or a run, a strip sits at the top of the bottom bar, above the rest timer: a **‹** button, the centre text `{routine} · {k} of {N}` with `Next: {name}` below it (tapping the centre opens the run screen), and a **›** button. ‹ and › move to the previous and next item of the run in run order (a swapped item counts as its substitute). ‹ is disabled on the first item and › on the last. Moving never marks anything Done or Skipped; an item left unfinished stays To do. At **Finish workout**, items still To do are treated like skipped ones for the update-routine question (ROUT-9).
-- **ROUT-10** The run **persists** across app restarts. A run with no activity for **12 hours** (since its start or its last finished entry) is discarded silently on app launch; its entries stay.
+- **ROUT-10** The run **persists** across app restarts. A run with no activity for **12 hours** (since its start or its last finished entry) is discarded silently on app launch; its entries stay. *(Sprint 4: a run that expires with at least one finished exercise records a completion, RC-1, RC-2.)*
 - **ROUT-11** **Home:** while a run is active, Home shows a **"Routine in progress"** card above everything else (wireframe 36) with the routine name and "k of N done"; tapping it opens the run screen. It appears together with the draft banner when both exist.
 - **ROUT-12** A run does not change how entries are recorded or grouped (HOME-1 is unchanged); a run is only a checklist on top of normal logging.
 - **ROUT-13** **Backup:** routines are exported and imported (name and ordered exercise ids); runs are not (they are transient). *(Sprint 3: completions are exported too, ROUT-16.)*
 - **ROUT-16** *(sprint 3, N17, D50)* **Finish workout** (any finish option) with **at least one exercise done** records a **routine completion**: routine id (if it still exists), the routine's **name as typed at that moment**, the run's start and the finish time. Discarding (ROUT-17) or finishing with nothing done records nothing. The record keeps its name if the routine is later renamed or deleted. Completions are included in the backup. Shown on Home (HOME-2') and in the Calendar day card (CAL-4').
 - **ROUT-17** *(sprint 3, N22, D55)* On the run screen the bottom button is **"Discard workout"** (danger outline, with the note "Nothing is done yet. Once you log an exercise, use Finish workout.") **while nothing in the run is done and no run exercise has a draft in progress** (wireframe 43); as soon as anything is done or in progress it becomes **Finish workout** automatically. Discard asks for confirmation ("Discard this workout? You haven't logged anything in it yet, so nothing is lost. The routine itself stays as it is."), deletes the run only, records no completion and returns to the Routines list.
 
+### Cardio in the add-to-routine picker (sprint 4, N30, D69)
+
+- **FIX-30a.** The picker (screens 55, 56) has a built-in **Cardio chip** after All, with a pulse icon.
+- **FIX-30b.** Choosing Cardio shows only cardio activities. Choosing a category chip hides cardio. All shows the group labels EXERCISES and CARDIO (only when both exist).
+- **FIX-30c.** The Cardio chip is not a user category: it cannot be renamed, hidden or deleted.
+- **FIX-30e.** Chips are 44 dp tall and the row scrolls horizontally.
+- FIX-30d (no user category named "Cardio") is in section 4.
+
+### Routine completions (sprint 4, Q24, Q25, Q28; D62, D63)
+
+- **RC-1 (Q28).** A routine run that expires (12 h) with at least one finished exercise records a routine completion. Home and Calendar then show the routine line as for a finished run.
+- **RC-2 (Q28).** That completion is dated the **day of the last finished exercise**, not the expiry time.
+- **RC-3 (Q25).** Unchanged: a completion made with Finish workout is shown on the day Finish workout was pressed.
+- **RC-4 (Q24).** Unchanged: a routine deleted mid-workout lets the run continue as "Workout".
+
 ## 20. Streaks (sprint 3, N20, D53)
 
-- **STREAK-1** A **week** follows the "Week starts on" setting. A week **qualifies** when it has at least `MIN_WORKOUTS_PER_WEEK` workouts (**1**, one constant). A workout (HOME-1) belongs to the week of its **last entry's local date**. Cardio sessions count.
+- **STREAK-1** A **week** follows the "Week starts on" setting. A week **qualifies** when it has at least `MIN_WORKOUTS_PER_WEEK` workouts (**1**, one constant). A workout (HOME-1) belongs to the week of its **last entry's local date**. Cardio sessions count. *(Sprint 4: Monday, Sunday or Saturday, STREAK-14.)*
 - **STREAK-2** **Current streak** = consecutive qualifying weeks ending with the current week if it qualifies, otherwise ending with the previous week (the current week cannot break a streak until it ends); 0 if the previous week does not qualify either.
 - **STREAK-3** **Best streak** = the longest run of consecutive qualifying weeks ever.
-- **STREAK-4** **Banner:** when finishing an exercise makes the current week qualify for the first time and the streak (including this week) is **at least 2**, Home shows **"{n}-week streak"** with "You've trained at least once a week for {n} weeks." as a **floating card at the bottom of the screen** (20 dp from the sides, 28 dp above the bottom edge, soft shadow; wireframe 40). It **disappears by itself after 5 seconds**; tapping it dismisses it earlier; there is no close button. It is shown **once per week** (remembered with the week's start date) and sits above the content, not inside the scrolling list.
-- **STREAK-5** Statistics shows the current and best streak (STATS-2).
+- **STREAK-4** *(removed in sprint 4, N31, STREAK-16, D73)* No streak banner on Home; the streak is the header pill and its sheet (STREAK-10, STREAK-11).
+- **STREAK-5** *(removed in sprint 4, STREAK-16)* Statistics no longer shows the streak; the current and best streak are in the sheet (STREAK-11).
+
+### Streak pill and sheet (sprint 4, N31, D73, D74)
+
+- **FIX-31** *(N31)* The streak moves out of Statistics into a clickable pill in the header: STREAK-10 to STREAK-16.
+- **STREAK-10. Pill.** Text "N week streak" with the flame icon in the accent colour (not an emoji). 36 dp tall inside a 44 dp touch target, background `#17191C`, border 1 dp `#2A2F36`, text 14 dp 700. It sits at the right end of the header on the five pages. Hidden when the streak is 0. It is a button with the label "N week streak. Show details".
+- **STREAK-11. Sheet (screen 40).** Tapping the pill opens a compact bottom sheet (padding 10 / 20 / 22, top radius 24, handle 40 x 4). Top row: flame block (44 dp), the streak in mono 24 dp ("4 weeks"), the caption "Current streak · at least 1 workout a week", and "Best" with the best streak on the right.
+- **STREAK-12. Last 12 weeks.** Below a hairline: the label "LAST 12 WEEKS", a counter such as "8 of 12", then **12 dots** (22 dp circles, spread across the width), oldest on the left and this week on the right. A week with at least one finished workout is an accent-filled dot, a week without is gray `#2A2F36`. **This week is an outline dot** (2 dp accent border) until it has a finished workout, then it fills. Captions "12 weeks ago" and "This week".
+- **STREAK-13.** The dots are static and not tappable. The best streak may be older than the 12 weeks shown.
+- **STREAK-14. Definitions.** Weeks start on the day chosen in settings (Monday, Sunday or Saturday). The window is this week plus the 11 before it. The counter counts weeks with a finished workout in that window, including this week if it already has one. The streak does not break while this week is still open and last week had a workout (keep the sprint 3 grace rule).
+- **STREAK-15. CHECK:** whether Settings already has a week-start setting. If it only knows Monday and Sunday, add Saturday and expose "Week starts on" in Settings. See `DATA_MODEL_V4.md`.
+- **STREAK-16.** The streak card is removed from Statistics. The 5-second streak banner on Home is removed.
 
 ## 21. Statistics (sprint 3, N21, D54)
 
-- **STATS-1** **Tools** gains a fifth tile, **Statistics** ("Totals and trends"), after Weight (wireframe 6), opening a page with back arrow and title "Statistics" (wireframe 39). *Tools after sprint 3:* History, Calendar, Weight, **Statistics**, Import / Export.
-- **STATS-2** Content: **range chips** (4 weeks, 3 months, 12 months, All time; default **3 months**), a period label with earlier/later buttons (the visible alternative to the swipes), the **streak card** (current, best, "at least 1 workout a week"; independent of the range), **totals** (workouts, sets, reps, lifted), a **workouts chart**, and **most trained**.
+- **STATS-1** **Tools** gains a fifth tile, **Statistics** ("Totals and trends"), after Weight (wireframe 6), opening a page with back arrow and title "Statistics" (wireframe 39). *Tools after sprint 3:* History, Calendar, Weight, **Statistics**, Import / Export. *Tools after sprint 4:* Calendar, Weight, Statistics, History, Import / Export (FIX-32).
+- **STATS-2** Content: **range chips** (4 weeks, 3 months, 12 months, All time; default **3 months**), a period label with earlier/later buttons (the visible alternative to the swipes), the **streak card** (current, best, "at least 1 workout a week"; independent of the range), **totals** (workouts, sets, reps, lifted), a **workouts chart**, and **most trained**. *(Sprint 4: no streak card, STREAK-16.)*
 - **STATS-3** **Windows** are whole units ending with the current one: 4 weeks = current week plus 3 earlier; 3 months = current week plus 12 earlier (13 weeks); 12 months = current month plus 11 earlier; All time = the whole history. Swiping or the buttons move the window by its own length (NAV-14).
 - **STATS-4** **Totals:** **workouts** (HOME-1 groups with entries in the window), **sets** and **reps** (strength and reps-only entries), **lifted** (sum of reps x weight, whole number, **Settings unit**). Cardio sessions add to workouts only.
-- **STATS-5** **Chart:** workouts per bucket: weeks (4 weeks, 3 months), months (12 months), years (All time). Lollipop style, 5 y ticks from 0 to a rounded maximum, x labels thinned when crowded, scrolls horizontally if needed.
+- **STATS-5** **Chart:** workouts per bucket: weeks (4 weeks, 3 months), months (12 months), years (All time). Lollipop style, 5 y ticks from 0 to a rounded maximum, x labels thinned when crowded, scrolls horizontally if needed. *(Sprint 4: y labels on their grid lines, STAT-10.)*
 - **STATS-6** **Most trained:** a switch **Exercises | Categories**; top 5 by **number of finished sessions** in the window, ties by name, with a proportional bar and the count. The Exercises list includes **cardio activities by name**. Hidden exercises and categories still count. Entries without a category (including all cardio) are left out of the Categories ranking.
 - **STATS-7** Empty window: totals 0, "No data" in the chart, "Nothing logged in this period." under Most trained; a history with no finished entries at all shows a plain empty state (not wireframed).
+- **FIX-32** *(sprint 4, N32)* Tools order: Calendar, Weight, Statistics, History, Import / Export (screen 6).
+- **STAT-10.** The y-axis labels sit on their grid lines, like the exercise graph. Update screen 39 to match.
 
-## 22. Out of scope
+## 22. First-run flow (sprint 4, D76)
+
+- **RUN-1.** Shown on the first launch of a fresh install (screens 59, 60, 61). Every step has a back button. Nothing in the flow is a hint (HINT-1).
+- **RUN-2. Welcome (59).** App name (placeholder "Workout Log"), one line, three facts including "Everything stays on this phone. No account, no cloud." Button "Get started". "Skip" top right goes to Home with the defaults.
+- **RUN-3. Units (60).** Three segmented choices: Weight kg or lb, Distance and speed km or mi, Week starts on Monday, Sunday or Saturday. Helper under the week choice: "Your streak counts whole weeks." Values are written to the same settings Settings uses. "Skip" goes to Home with the preselected values.
+- **RUN-4.** The choices are preselected from the phone's region. **PROPOSED:** lb and Sunday for regions that use them, otherwise kg, km and Monday.
+- **RUN-5. Start (61).** Two cards: "Load presets" (opens screen 62) and "Start empty" (goes to Home). Start empty is the same as skipping.
+- **RUN-6.** A three-segment progress bar shows the step. The flow ends on Home (screen 15 if nothing was loaded, otherwise screen 1).
+- **RUN-7.** Ending or skipping the flow sets `firstRunDone`. The flow is not shown again.
+- **RUN-8. Replay tutorial.** Settings (screen 13) has a Help card with "Replay tutorial" and the note "Shows the setup and hints again. Kept for testing." It reopens the flow and resets every hint's seen flag. It never deletes data and never reloads presets silently. The entry may be removed after testing.
+
+## 23. Presets (sprint 4, D77)
+
+Data is in `docs/sprint4/PRESETS.md` and `docs/sprint4/presets.json` (a draft the owner has not approved yet, A67).
+
+- **PRE-1. Packs.** Gym basics (24 exercises in 7 categories), Bodyweight (8 exercises), Cardio machines (6 activities), Routines (4 routines).
+- **PRE-2.** Routines requires Gym basics. Ticking Routines ticks Gym basics. Gym basics cannot be unticked while Routines is ticked (the row carries the tag "Needed by Routines").
+- **PRE-3.** Loaded items are ordinary items with **no preset flag**. They can be hidden, renamed or deleted like any other.
+- **PRE-4.** Names are unique across exercises and cardio. An item whose name already exists (case-insensitive) is **skipped** and counted as skipped. A routine that uses a skipped exercise points at the existing one.
+- **PRE-5.** A preset exercise's category is reused if it exists, otherwise created. **CHECK:** whether category names are matched case-insensitively. There is no Cardio category.
+- **PRE-6.** Cardio activities get Duration plus the listed fields, from the existing preset field list. **CHECK:** that every listed field exists.
+- **PRE-7. CHECK:** whether bodyweight exercises can be logged without a weight (or with 0). If not, stop and ask the owner.
+- **PRE-8.** Loading the same presets twice is safe: everything that exists is skipped.
+- **PRE-9.** Names are English only in this sprint.
+- **PRE-10. First run (screen 62).** Nothing exists yet, so "Add N items" (exercises + cardio + routines of the ticked packs) loads straight away and goes to Home.
+- **PRE-11. From Settings > Data > Load presets or the Load presets button on the empty Exercises, Cardio and Routines pages (screen 63).** The same picker with a back arrow and the title "Load presets". Each row shows new versus existing counts. "Review" opens the preview dialog (screen 64): Exercises, Cardio activities, Routines, Categories (new ones) and "Skipped, already exist". "Back" returns and "Load" adds.
+- **PRE-12. PROPOSED:** after loading from Settings or an empty page, a short confirmation such as "Added 22 exercises, 6 cardio activities, 4 routines". It is not drawn.
+- **PRE-13. CHECK:** whether import can add to a non-empty database. If it can only replace, the loader needs its own add-only path (see `DATA_MODEL_V4.md`).
+
+## 24. Hints (sprint 4, D78)
+
+- **HINT-1.** Hints are small cards or callouts inside the screens, not overlays. Each shows **once**, has a "Got it" button, and keeps a persistent seen flag. None shows during the first-run flow.
+- **HINT-2. PROPOSED:** at most one hint per screen visit. If two are due, the one earlier in the list below goes first and the other waits for the next visit.
+- **HINT-3.** Style: tinted card `#14180B`, 1 dp accent border, radius 16 to 18, body 13 dp `#9BA1AA`, "Got it" in the accent (44 dp target). Callouts have a 12 dp arrow pointing at the control.
+- **HINT-4.** The empty Home state already explains logging, so it has no hint.
+
+| ID | Screen | Appears when | Copy | Style |
+|---|---|---|---|---|
+| H1 | 65 Log | The first set is added | "Add set saves one set. Finish exercise saves the whole exercise. An unfinished exercise is kept for about 3 days." | Card under the Add set row |
+| H2 | 68 Log | The first set is added and H1 was already shown | Title "Logging an old workout?", body "Tap the date to change when it happened." | Callout at the date button |
+| H3 | 69 Home | The unfinished banner shows for the first time | "Unfinished exercises stay here for about 3 days. Tap to continue." | Callout under the banner |
+| H4 | 66 Home | After the first finished exercise | Title "Swipe to move between pages", body "Home, Exercises, Cardio, Routines and Tools are one swipe apart." | Card at the top of Home |
+| H5 | 67 Home | The first time the streak pill appears | Title "Your first streak week", body "Train at least once a week to keep your streak going." | Callout at the pill |
+| H6 | 70, 71 Home | See BKP-2 and BKP-3 | See BKP-4 | Card at the top of Home |
+
+**PROPOSED** order on Home when several are due: H3, H4, H5, H6.
+
+## 25. Backup reminders and "Last exported" (sprint 4, D79)
+
+- **BKP-1.** The app is local-only. The reminder gives the privacy reason and says that a lost or reset phone loses the data.
+- **BKP-2. First version (screen 70).** Title "Back up your data". Appears after **10 finished exercises** or **14 days** after first launch, whichever comes first, if the user has never exported.
+- **BKP-3. Repeat version (screen 71).** Title "Your last backup is N weeks old" (real age). Appears whenever the last export is more than **12 weeks (84 days)** old.
+- **BKP-4. Body.** "Your data stays private on this phone, with no account and no cloud copy. If the phone is lost or reset, it is gone. Export a backup in Tools > Import / Export."
+- **BKP-5.** The card has the link "Open Import / Export" (opens screen 24) and "Got it". "Got it" snoozes the card for **4 weeks (28 days)**; the seen flag is not permanent for this hint. A completed export clears the card and resets the age. An import does not count as an export.
+- **BKP-6. Tools tile (screen 6).** The subtitle reads "Last exported 3 weeks ago", or "Never exported". **PROPOSED:** under 1 day "Last exported today", 1 to 6 days "N days ago", 7 days or more "N weeks ago" (rounded down).
+- **BKP-7. Import / Export dialog (screen 24).** A row under the Export text: label "Last exported", value "21 Sep 2026 · 3 weeks ago" in the app's date format, or "Never".
+
+## 26. Light mode (sprint 4)
+
+- **LIGHT-1.** No light wireframes exist. Follow D26: lime is only for fills with dark text on them. Any accent line or mark on a light background uses `accentText` (`#4D6B00`). This covers the pill's flame, the streak dots (filled and outline), hint borders and links, the lit page-bar segment, and the Cardio chip when selected.
+
+## 27. Out of scope
 
 - **MVP (sprint 1):** cloud sync and accounts; ads and purchases; preset exercises and categories; iOS; localisation beyond English; backup reminders; widgets, wearables, social features. (Routines and cardio, also listed here for the MVP, are in sprint 2; the old-app conversion was done as a separate script.)
 - **Sprint 2 (D32):** release readiness, preset exercises and categories, tutorials, Analysis and personal records. Also parked: routine targets (sets, reps, weights per exercise), swiping between main drawer pages, localised date pickers (see `DECISIONS.md` section 6). *(Swiping between main pages is in sprint 3, NAV-11.)*
-- **Sprint 3 (D46):** backup safety (a "last backup" indicator or reminder), Analysis and personal records, preset exercises, tutorials, release readiness. Also parked: see `DECISIONS.md` section 6.
+- **Sprint 3 (D46):** backup safety (a "last backup" indicator or reminder), Analysis and personal records, preset exercises, tutorials, release readiness. Also parked: see `DECISIONS.md` section 6. *(Sprint 4 brings backup reminders, presets, a first-run flow and hints: sections 22 to 25.)*
+- **Sprint 4 (D60):** ads, rewarded ads, billing, consent message, a Remove ads entry, release readiness (final name, package id, icon, privacy policy URL, Play listing), translated presets, personal records and Analysis, tappable streak dots. Also parked: see `DECISIONS.md` section 6.
