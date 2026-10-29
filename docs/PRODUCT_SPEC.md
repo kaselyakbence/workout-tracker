@@ -10,6 +10,8 @@ Visuals are defined by the wireframes and `DESIGN_TOKENS.md`. Screens and states
 
 **Sprint 4:** the rules of `docs/sprint4/SPEC_CHANGES.md` are merged into this file (phase U0), with the same conventions; that file stays as the change record and wins where the two disagree. Its rule IDs are kept as written: the phone-note fixes `FIX-25` to `FIX-34` (TEST_NOTES 25 to 34), the clean-ups `CLN-1` to `CLN-4`, and the new families `DISC`, `RC`, `DT`, `STAT-10`, `NAV-19` to `NAV-26`, `STREAK-10` to `STREAK-16`, `RUN`, `PRE`, `HINT`, `BKP` and `LIGHT`. **CHECK** marks a point that depended on the code (the phase U0 answers are in `DECISIONS.md`, section 5); **PROPOSED** marks a suggestion the owner has not agreed yet (built as written and listed in the reports). Sizes are dp at 390 dp wide, from the wireframe markup.
 
+**Sprint 5:** the rules of `docs/sprint5/SPEC_CHANGES.md` are merged into this file (phase V0), with the same conventions; that file stays as the change record and wins where the two disagree. Its rule IDs are kept as written: the phone-note fixes `FIX-35` to `FIX-40` (TEST_NOTES 35 to 40), `PRE-14` to `PRE-16`, `LIGHT-2`, and the new families `ADS`, `RM`, `SUP`, `PRIV`, `REL`, `COPY` and `LOOK`. **Sprint 5's `LOG-1` to `LOG-3` are new rules that reuse the IDs of section 5's LOG-1 to LOG-3.** They do not revise the old rules: they are kept as written in their own subsection of section 5 and referred to as "LOG-1 (sprint 5)" elsewhere (Q47 proposes new numbers). **CHECK** and **PROPOSED** as in sprint 4 (the phase V0 answers are in `DECISIONS.md`, section 5).
+
 ## 1. Glossary
 
 | Term | Meaning |
@@ -27,6 +29,9 @@ Visuals are defined by the wireframes and `DESIGN_TOKENS.md`. Screens and states
 | **Preset pack** | *(sprint 4)* A bundled group of exercises, cardio activities or routines that can be loaded (Gym basics, Bodyweight, Cardio machines, Routines). Loaded items are ordinary items with no preset flag (PRE-1 to PRE-3). |
 | **Hint** | *(sprint 4)* A one-time card or callout inside a screen with a "Got it" button (HINT-1 to HINT-4, H1 to H6). |
 | **First-run flow** | *(sprint 4)* Welcome, Units and Start, shown on the first launch of a fresh install (RUN-1 to RUN-8). |
+| **Mock ad** | *(sprint 5)* A banner or rewarded "sample ad" drawn by the app itself, with no ads software and no network. It earns and collects nothing (ADS-3, ADS-4, ADS-13). |
+| **Ads gateway** | *(sprint 5)* The one interface that provides banner and rewarded ads. The mock implements it in sprint 5; a real implementation replaces it at go-live without changing a screen (ADS-2, `GO_LIVE.md`). |
+| **Banner slot** | *(sprint 5)* The fixed strip at the bottom of the screen: a 24 dp separator row, then the ad (ADS-6). |
 | **Workout** | A **derived** group of finished entries close together in time (section 10). Never stored. |
 | **Draft** | An entry that has sets (for a cardio activity: a duration of at least 1 second, CARDIO-7) but has not been finished yet. |
 | **Finished** | An entry the user completed with "Finish exercise" (or "Save as finished" from a draft). |
@@ -93,7 +98,7 @@ Visuals are defined by the wireframes and `DESIGN_TOKENS.md`. Screens and states
 ### Categories (sprint 3, N23, D58)
 
 - **CAT-1** The **Categories page, its drawer item, its empty state and the Edit category sheet are removed** (EX-13 is removed). Main pages: Home, Exercises, Cardio, Routines, Tools, Settings.
-- **CAT-2** **Filter on Exercises** (wireframes 3, 48, 49; replaces the chip row of EX-9): under the search field a single **pill** reads **"Category: All ▾"**; with a category chosen it is accent-filled and reads **"{name} ▾"**. It opens a **bottom sheet** (wireframe 49), title "Category": a radio list with **"All exercises ({n})"** first and each visible category **alphabetically** with its count of visible exercises. **Tapping a row applies it and closes the sheet.** One category at a time. A category with 0 exercises stays listed (count 0); hidden categories are not listed. The pill and the search field combine with AND. The choice is **not remembered**: it resets to All each time the screen is opened. **[assumption]**
+- **CAT-2** **Filter on Exercises** (wireframes 3, 48, 49; replaces the chip row of EX-9): under the search field a single **pill** reads **"Category: All ▾"**; with a category chosen it is accent-filled and reads **"{name} ▾"**. It opens a **bottom sheet** (wireframe 49), title "Category": a radio list with **"All exercises ({n})"** first and each visible category **alphabetically** with its count of visible exercises. **Tapping a row applies it and closes the sheet.** One category at a time. A category with 0 exercises stays listed (count 0); hidden categories are not listed. The pill and the search field combine with AND. The choice is **not remembered**: it resets to All each time the screen is opened. **[assumption]** *(Sprint 5: search and the pill share one row; the pill shows a filter icon, the name and a chevron, FIX-36.)*
 - **CAT-3** **Creating** a category: the **"+ New"** chip in New exercise and Edit exercise opens a **New category dialog** (wireframe 50: Name, Cancel, Save; name rules EX-10). The new category is selected for the exercise being edited. **[assumption]**
 - **CAT-4** **Renaming:** a **"Rename"** button beside the "Category (optional)" label in New exercise (wireframe 4) and Edit exercise (wireframe 26) switches the chips into rename mode (each category chip dashed with a pencil, "None" and "+ New" dimmed or hidden, the button reads "Done", hint "Tap a category to rename it."). Tapping a chip opens the **Rename category dialog** (wireframe 51: shows "{n} exercises use this category. They keep it under the new name."). The rename applies everywhere.
 - **CAT-5** **Hide and show:** **Settings > Categories** (new row at the top of the DATA card; wireframe 52) lists every category with its exercise count and a **switch** (on = shown). A hidden category is removed from the filter sheet and the category chips; its exercises keep the link and their history (EX-11); turning the switch on restores it. **Hidden items** (wireframe 28) now lists **hidden exercises only**. *(Sprint 4: position of the row, CLN-4.)*
@@ -101,11 +106,17 @@ Visuals are defined by the wireframes and `DESIGN_TOKENS.md`. Screens and states
 - **FIX-30d.** A user category cannot be named "Cardio" (case-insensitive). The error shows inline under the Name field, like a duplicate name. **CHECK:** existing categories already named Cardio.
 - **CLN-4. Open (owner has not decided):** the position of the Categories row in Settings. The wireframe has Import / Export, Categories, Hidden items, then Load presets. Old rule CAT-5 said Categories at the top of the Data card. **PROPOSED:** build the wireframe order and update CAT-5.
 
+### Search and category on one row (sprint 5, N36, D106)
+
+- **FIX-36a.** On Exercises, the search field and the category picker share one row (4 dp above, 6 dp below, 10 dp gap). Search takes the remaining width (about 190 dp with "All") and must not shrink below that.
+- **FIX-36b.** The picker is a pill (44 dp tall) with a filter icon, the category name ("All" when none is chosen) and a chevron. With a category chosen it keeps its accent fill and dark text. Its accessibility label is "Filter by category: <name>". Tapping opens the category sheet as before.
+- **FIX-36c.** A long category name is truncated inside the pill, never the search field.
+
 ## 5. Logging an exercise
 
 The Log screen (tab "Log" of an exercise) is where entries are created.
 
-- **LOG-1** The screen has date and time chips (default: `Clock.now`, editable with pickers), a reps stepper, a weight stepper (not shown for `repsOnly`), an "Add set" button, a "This session" list, a notes field, a rest timer bar and "Finish exercise". *(Sprint 3: the date and time chips are replaced by LOG-1'.)*
+- **LOG-1** The screen has date and time chips (default: `Clock.now`, editable with pickers), a reps stepper, a weight stepper (not shown for `repsOnly`), an "Add set" button, a "This session" list, a notes field, a rest timer bar and "Finish exercise". *(Sprint 3: the date and time chips are replaced by LOG-1'.)* *(Sprint 5: the notes field becomes a note icon on the THIS SESSION row, LOG-1 (sprint 5).)*
 - **LOG-1'** *(sprint 3, N15, D48; replaces the date and time chips of LOG-1)* The Log screen has **no date or time chips**. "Add set" shares its row with a **date/time button** (54 x 54, calendar-clock icon) and is narrower accordingly (wireframe 7). Applies to strength, reps-only and cardio Log screens (cardio: the button sits in the bottom bar beside Finish exercise, wireframe 29). **Edit session keeps its chips** (wireframe 25).
 - **LOG-2** Steppers change the value by **1**. The value can also be **typed directly**. Weight accepts up to 2 decimals (UNIT-5).
 - **LOG-3'** *(sprint 2, N9, D39; replaces LOG-3 and D21)* When the user is about to add set number *k* of an exercise, the steppers are pre-filled as follows:
@@ -140,6 +151,14 @@ The Log screen (tab "Log" of an exercise) is where entries are created.
 
 - **DT-1.** Behaviour unchanged: Reset goes back to when the unfinished exercise's first set was added.
 - **DT-2.** The label is "Reset to start" when the exercise already has sets, and "Reset to now" otherwise. It still appears only when the time was changed.
+
+### Notes icon and routine subtitle (sprint 5, D92)
+
+*These three rules are sprint 5's LOG-1 to LOG-3, kept as written. They are not the LOG-1 to LOG-3 at the top of this section and do not revise them (Q47).*
+
+- **LOG-1. Notes behind an icon.** The notes field at the bottom of the set list is replaced by a note icon button (44 dp target, 20 dp icon) at the right end of the "THIS SESSION" row. That row is 44 dp tall with 4 dp above it. Tapping the icon opens the note editor (**PROPOSED:** a small bottom sheet with a multi-line field and Save and Cancel). When a note exists, the icon shows a small accent dot. The note is saved with the session as before. No notes field remains in the layout.
+- **LOG-2. Routine run header.** In a routine run, the previous/next strip is removed from the bottom panel. The routine name and position, "Push day · 1 of 5", become a 12 dp muted subtitle under the exercise name, with a small chevron. The header stays 64 dp. Tapping the title block (44 dp target) opens the routine overview (screen 34), where any exercise can be chosen. Accessibility label: "Push day, exercise 1 of 5. Open the routine." Outside a routine run the header is unchanged.
+- **LOG-3. One layout.** These two changes apply with and without ads (LOOK-2). Neither depends on the banner.
 
 ## 6. Drafts
 
@@ -250,14 +269,14 @@ All settings persist and apply immediately.
 - **SET-6** Import / Export: opens the modal (section 14).
 - **SET-7** Hidden items: lists hidden exercises and categories with a Restore button each. *(Sprint 3: hidden exercises only, CAT-5; hidden cardio activities are listed with them, marked "Cardio", CARDIO-13.)*
 - **SET-8'** *(sprint 2, replaces SET-8)* The drawer lists Home, Exercises, **Routines** (now active, between Exercises and Categories), Categories, Tools, and Settings at the bottom. The "LATER" section and the "Soon" tag are gone. *(Sprint 3: replaced by SET-8''.)*
-- **SET-8''** *(sprint 3, CAT-1, CARDIO-1; replaces SET-8')* The drawer lists Home, Exercises, **Cardio**, Routines, Tools; Settings at the bottom. Categories is gone. *(Sprint 4: the drawer is unchanged, but Settings is no longer a swipe page, NAV-19, NAV-26.)*
+- **SET-8''** *(sprint 3, CAT-1, CARDIO-1; replaces SET-8')* The drawer lists Home, Exercises, **Cardio**, Routines, Tools; Settings at the bottom. Categories is gone. *(Sprint 4: the drawer is unchanged, but Settings is no longer a swipe page, NAV-19, NAV-26.)* *(Sprint 5: a "Remove ads" row at the very bottom, below Settings, RM-1.)*
 - **SET-9** *(sprint 2, N10)* Settings > Training has a switch row "Start timer after each set" (on by default), below "Rest timer" (`autoStartRestTimer`, TIMER-1'). Wireframe 13 is updated.
 - **Distance and speed** *(sprint 2)*: km (km and km/h) or mi (mi and mph); default km. *(Sprint 3: visible again; preset distance and speed follow it, CARDIO-14.)*
 - **Categories** *(sprint 3)*: Settings > Categories, a row at the top of the DATA card, shows or hides each category (CAT-5).
 - *Settings after sprint 3:* Theme; Weight; **Distance and speed**; Rest timer default; Start timer after each set; Unfinished sets; Week starts on; Import / Export; **Categories**; Hidden items.
 - **Load presets** *(sprint 4)*: a row in the DATA card that opens the pack picker (PRE-11; row order CLN-4).
 - **Help** *(sprint 4)*: a card with "Replay tutorial" (RUN-8).
-- *Settings after sprint 4 (wireframe 13):* Theme; Weight; Distance and speed (hint "Used by cardio activities.", CLN-3); Rest timer default; Start timer after each set; Unfinished sets; Week starts on; Import / Export; Categories; Hidden items; **Load presets**; Help: **Replay tutorial**.
+- *Settings after sprint 4 (wireframe 13):* Theme; Weight; Distance and speed (hint "Used by cardio activities.", CLN-3); Rest timer default; Start timer after each set; Unfinished sets; Week starts on; Import / Export; Categories; Hidden items; **Load presets**; Help: **Replay tutorial**. *(Sprint 5: a SUPPORT card at the top while ads are allowed, SUP-1, and an ABOUT card after Help, PRIV-1.)*
 
 ## 14. Import and export
 
@@ -292,7 +311,7 @@ Every list-like screen has an empty state, designed in the wireframes (artboards
   - a floating action button sits **28 dp above the bottom edge of the safe area**, never under system buttons;
   - the last item of every scrollable list can be scrolled fully into view, with the usual bottom padding, above the navigation bar;
   - bottom bars (Log screen, edit screens) sit above the inset and add it to their own padding.
-- **LAYOUT-2** (new). The reserved empty slot for a future ad banner must not consume or hide the bottom inset. When it is empty it has zero height beyond the inset.
+- **LAYOUT-2** (new). The reserved empty slot for a future ad banner must not consume or hide the bottom inset. When it is empty it has zero height beyond the inset. *(Sprint 5: the slot holds the mock banner, ADS-6 to ADS-12.)*
 - Verification: test with a 48 dp bottom inset (3-button navigation) in widget tests, and once on a real phone with 3-button navigation.
 
 ### Tabs of an exercise (N8, N12; D40)
@@ -337,18 +356,25 @@ The swipe convention applies to every page, including pages added later.
 - **NAV-19.** The swipe loop is **Home, Exercises, Cardio, Routines, Tools**, in the menu order. In the main-pages row of the swipe table, Settings is removed.
 - **NAV-20.** Sub-screens (Log, History, Edit screens, Settings and so on) are outside the loop. They keep their own back-arrow header and show no page bar and no streak pill.
 - **NAV-21.** On the five pages the header (64 dp) holds the menu button (44 dp), the title (24 dp, 700) and the streak pill. It does **not** move while swiping.
-- **NAV-22.** During a swipe the title text cross-fades and the body slides (screen 54). **CHECK:** how the pager is built today so the header and + can sit outside the page view.
-- **NAV-23. Page bar.** Directly under the header: five segments, row height 10 dp, side padding 20 dp, gap 4 dp, each segment 4 dp tall with radius 2. The current page's segment is the accent, the others `#2A2F36`. During a swipe the two segments involved are half-lit.
-- **NAV-24. + button.** Exercises, Cardio and Routines share one + button (60 dp, 20 dp from the right, 28 dp from the bottom). It does not slide. It fades out on Home and Tools. Its accessibility label follows the page ("New exercise", "New cardio activity", "New routine").
+- **NAV-22.** During a swipe the title text cross-fades and the body slides (screen 54). **CHECK:** how the pager is built today so the header and + can sit outside the page view. *(Sprint 5: the title shows the page most on screen, FIX-37b.)*
+- **NAV-23. Page bar.** Directly under the header: five segments, row height 10 dp, side padding 20 dp, gap 4 dp, each segment 4 dp tall with radius 2. The current page's segment is the accent, the others `#2A2F36`. During a swipe the two segments involved are half-lit. *(Sprint 5: exactly one lit segment, the page most on screen; no half-lit segments, FIX-37.)*
+- **NAV-24. + button.** Exercises, Cardio and Routines share one + button (60 dp, 20 dp from the right, 28 dp from the bottom). It does not slide. It fades out on Home and Tools. Its accessibility label follows the page ("New exercise", "New cardio activity", "New routine"). *(Sprint 5: while the banner is shown, its bottom offset is 28 + 24 + banner height, ADS-9.)*
 - **NAV-25.** The first-run empty states (screens 15, 16, 32, 46) show the page bar and no pill, because the streak is 0.
 - **NAV-26.** Settings is opened from the menu and closes with the back button, as today.
+
+### One lit page; swipes parked (sprint 5, N37, N40, D105, D107)
+
+- **FIX-37a.** While swiping, exactly **one** page-bar segment is lit: the page with the larger visible share of the screen. It switches at the halfway point. Two segments are never lit, and no segment is half-lit.
+- **FIX-37b.** The title fade follows the same rule (the title shows the page that is most on screen).
+- **FIX-37c.** This replaces the half-lit behaviour in NAV-23. Screen 54 shows one frame (Cardio 64 percent visible, only its segment lit).
+- **FIX-40.** The owner finds swipes occasionally clumsy. It is low priority and not diagnosed. Do not change gesture thresholds in this sprint. When the owner next notices it, record the page, the direction and what the finger was doing, then triage.
 
 ## 18. Cardio (sprint 3, N24, D56, D59)
 
 *Replaces the sprint 2 cardio draft (CARD-1 to CARD-15, deleted in phase T0). Cardio is its own area of the app.*
 
 - **CARDIO-1** **Cardio is its own area of the app, not part of Exercises.** It has its own drawer item (between Exercises and Routines) and its own list of **cardio activities** (a treadmill, a stair machine, rowing...). Cardio activities **never appear in the Exercises list**, New exercise has **no cardio type**, and cardio activities **have no categories**. (Technically they remain exercise rows of type `cardio`; the type is internal.)
-- **CARDIO-2** **Cardio list** (wireframe 45; empty state 46): header with menu button and "Cardio"; a card per activity with name, a meta line (relative time of the last session, "No sessions yet" if none; FMT-1) and, at the right, the **last session's duration** with the caption "last session"; a "+" button (28 dp above the safe area) opens the **New cardio activity** sheet (wireframe 47: Name, **Fields to log**, Cancel, Save). Tapping a card opens the cardio activity page (CARDIO-5).
+- **CARDIO-2** **Cardio list** (wireframe 45; empty state 46): header with menu button and "Cardio"; a card per activity with name, a meta line (relative time of the last session, "No sessions yet" if none; FMT-1) and, at the right, the **last session's duration** with the caption "last session"; a "+" button (28 dp above the safe area) opens the **New cardio activity** sheet (wireframe 47: Name, **Fields to log**, Cancel, Save). Tapping a card opens the cardio activity page (CARDIO-5). *(Sprint 5: a search line under the page bar, FIX-35.)*
 - **CARDIO-3** **Fields.** Duration is always logged. In addition an activity has any number of **fields**, each a **preset** or a **custom field**:
 
   | Preset key | Label | Display unit | Stored as | Step |
@@ -380,6 +406,12 @@ The swipe convention applies to every page, including pages added later.
 - **CLN-2.** All chips are 44 dp tall (screens 4, 26, 30, 47): "+ New", the custom field chips, the Duration chip and "+ Custom field" match the preset chips.
 - **CLN-3.** The cardio Log button (screen 29) reads "Finish session". The Settings hint reads "Used by cardio activities."
 
+### Search (sprint 5, N35, D106)
+
+- **FIX-35a.** The Cardio page has a search line directly under the page bar, exactly like Exercises (48 dp tall, magnifier icon, placeholder "Search cardio"). It filters the cardio list by name as the user types.
+- **FIX-35b.** There is no category picker, because cardio has no categories.
+- **FIX-35c.** The empty Cardio state (no activities) shows no search line.
+
 ## 19. Routines (sprint 2, D34, D44)
 
 - **ROUT-1** A **routine** has a name (1 to 40 characters, unique case-insensitively among routines) and an **ordered list of exercises** (at least 1; each exercise at most once per routine; strength exercises and cardio activities allowed, CARDIO-12). It stores no targets (no sets, reps or weights).
@@ -397,7 +429,7 @@ The swipe convention applies to every page, including pages added later.
 - **ROUT-9** **Finish workout** ends the run and goes to Home. If the run differs from the routine (any skipped, **not-done**, swapped or added item) a dialog appears (wireframe 34): "Finish and update routine" / "Finish, keep routine as it was" / "Keep training" *(sprint 3: order and emphasis per ROUT-9')*. "Update" sets the routine's list to: the run's items in order, **without skipped or not-done ones**, with swaps applied (substitute in the original's position) and added items appended. If nothing differs, finishing needs no dialog. Entries already logged are unaffected either way.
 - **ROUT-9'** *(sprint 3, N18, D51; replaces the button order of ROUT-9)* Buttons top to bottom: **"Finish, keep routine as it was"** (primary, filled), **"Finish and update routine"** (secondary, outlined), **"Keep training"** (text). Everything else in ROUT-9 unchanged (wireframe 34).
 - **ROUT-14** **Routine screen** (wireframe 37; modelled on the old app's routine screen): header with back arrow, the routine name and a pencil (opens the editor); a one-line hint; one card per exercise with its name and a meta line `{category} · last completed {relative time}` or `{category} · never logged` (FMT-1); a rounded-square **play** button (60 x 60, accent, 28 dp above the safe area) that **starts the run**. Tapping an exercise card starts the run **at that exercise** and opens its Log screen. A hidden exercise is shown with a "Hidden" tag and is left out of the run. The old app's overflow menu (three dots) is not carried over; Delete lives in the editor. **[assumption for the card tap]**
-- **ROUT-15** **Previous and next** (wireframe 38; modelled on the old app's arrows): when a Log screen is opened from a routine or a run, a strip sits at the top of the bottom bar, above the rest timer: a **‹** button, the centre text `{routine} · {k} of {N}` with `Next: {name}` below it (tapping the centre opens the run screen), and a **›** button. ‹ and › move to the previous and next item of the run in run order (a swapped item counts as its substitute). ‹ is disabled on the first item and › on the last. Moving never marks anything Done or Skipped; an item left unfinished stays To do. At **Finish workout**, items still To do are treated like skipped ones for the update-routine question (ROUT-9).
+- **ROUT-15** **Previous and next** (wireframe 38; modelled on the old app's arrows): when a Log screen is opened from a routine or a run, a strip sits at the top of the bottom bar, above the rest timer: a **‹** button, the centre text `{routine} · {k} of {N}` with `Next: {name}` below it (tapping the centre opens the run screen), and a **›** button. ‹ and › move to the previous and next item of the run in run order (a swapped item counts as its substitute). ‹ is disabled on the first item and › on the last. Moving never marks anything Done or Skipped; an item left unfinished stays To do. At **Finish workout**, items still To do are treated like skipped ones for the update-routine question (ROUT-9). *(Sprint 5: the strip is removed from the Log screen; the routine and position become a subtitle in the header that opens the run screen, LOG-2 (sprint 5). The cardio page in a run: Q48.)*
 - **ROUT-10** The run **persists** across app restarts. A run with no activity for **12 hours** (since its start or its last finished entry) is discarded silently on app launch; its entries stay. *(Sprint 4: a run that expires with at least one finished exercise records a completion, RC-1, RC-2.)*
 - **ROUT-11** **Home:** while a run is active, Home shows a **"Routine in progress"** card above everything else (wireframe 36) with the routine name and "k of N done"; tapping it opens the run screen. It appears together with the draft banner when both exist.
 - **ROUT-12** A run does not change how entries are recorded or grouped (HOME-1 is unchanged); a run is only a checklist on top of normal logging.
@@ -431,13 +463,23 @@ The swipe convention applies to every page, including pages added later.
 ### Streak pill and sheet (sprint 4, N31, D73, D74)
 
 - **FIX-31** *(N31)* The streak moves out of Statistics into a clickable pill in the header: STREAK-10 to STREAK-16.
-- **STREAK-10. Pill.** Text "N week streak" with the flame icon in the accent colour (not an emoji). 36 dp tall inside a 44 dp touch target, background `#17191C`, border 1 dp `#2A2F36`, text 14 dp 700. It sits at the right end of the header on the five pages. Hidden when the streak is 0. It is a button with the label "N week streak. Show details".
-- **STREAK-11. Sheet (screen 40).** Tapping the pill opens a compact bottom sheet (padding 10 / 20 / 22, top radius 24, handle 40 x 4). Top row: flame block (44 dp), the streak in mono 24 dp ("4 weeks"), the caption "Current streak · at least 1 workout a week", and "Best" with the best streak on the right.
-- **STREAK-12. Last 12 weeks.** Below a hairline: the label "LAST 12 WEEKS", a counter such as "8 of 12", then **12 dots** (22 dp circles, spread across the width), oldest on the left and this week on the right. A week with at least one finished workout is an accent-filled dot, a week without is gray `#2A2F36`. **This week is an outline dot** (2 dp accent border) until it has a finished workout, then it fills. Captions "12 weeks ago" and "This week".
+- **STREAK-10. Pill.** Text "N week streak" with the flame icon in the accent colour (not an emoji). 36 dp tall inside a 44 dp touch target, background `#17191C`, border 1 dp `#2A2F36`, text 14 dp 700. It sits at the right end of the header on the five pages. Hidden when the streak is 0. It is a button with the label "N week streak. Show details". *(Sprint 5: the flame is recentred, FIX-38c, proposed.)*
+- **STREAK-11. Sheet (screen 40).** Tapping the pill opens a compact bottom sheet (padding 10 / 20 / 22, top radius 24, handle 40 x 4). Top row: flame block (44 dp), the streak in mono 24 dp ("4 weeks"), the caption "Current streak · at least 1 workout a week", and "Best" with the best streak on the right. *(Sprint 5: a 52 dp flame block with radius 16 and a centred flame about 30 dp tall, FIX-38; the perfect state is FIX-39.)*
+- **STREAK-12. Last 12 weeks.** Below a hairline: the label "LAST 12 WEEKS", a counter such as "8 of 12", then **12 dots** (22 dp circles, spread across the width), oldest on the left and this week on the right. A week with at least one finished workout is an accent-filled dot, a week without is gray `#2A2F36`. **This week is an outline dot** (2 dp accent border) until it has a finished workout, then it fills. Captions "12 weeks ago" and "This week". *(Sprint 5: 12 of 12 including this week shows the perfect state, FIX-39.)*
 - **STREAK-13.** The dots are static and not tappable. The best streak may be older than the 12 weeks shown.
 - **STREAK-14. Definitions.** Weeks start on the day chosen in settings (Monday, Sunday or Saturday; *Saturday cut by D84*). The window is this week plus the 11 before it. The counter counts weeks with a finished workout in that window, including this week if it already has one. The streak does not break while this week is still open and last week had a workout (keep the sprint 3 grace rule).
 - **STREAK-15. CHECK:** whether Settings already has a week-start setting. If it only knows Monday and Sunday, add Saturday and expose "Week starts on" in Settings. See `DATA_MODEL_V4.md`. *(D84: Saturday is not added; Settings keeps Mon | Sun.)*
 - **STREAK-16.** The streak card is removed from Statistics. The 5-second streak banner on Home is removed.
+
+### Bigger flame and perfect streak (sprint 5, N38, N39, D103, D104)
+
+- **FIX-38a.** The flame icon block in the streak sheet is 52 dp (was 44) with a radius of 16, and the flame is about 30 dp tall (was about 17).
+- **FIX-38b.** The flame is centred in its block, both ways. The old icon was drawn off-centre inside its box, so use a drawing whose bounds are centred, not a nudged offset.
+- **FIX-38c. PROPOSED:** the pill in the header uses the same drawing. Recentre it as well, and check that it still reads at its size.
+- **FIX-39a. Definition.** Perfect means a finished workout in **all 12 weeks of the window, including this week**. It shows while that holds. A streak of 12 or more weeks with an open this-week does **not** count (this week is an outline, so it is 11 of 12).
+- **FIX-39b. Look (screen 83).** The sheet is the normal sheet with these changes: a double ring around the flame block (a 4 dp gap in the sheet colour, then a 2 dp accent ring); seven small four-point sparkles in the accent (sizes 7 to 12 dp) around the block and at both ends of the dot row; a filled star icon (13 dp) before the counter; the counter "12 of 12" in the accent; all 12 dots filled. The streak and "Best" read as they do today (a perfect window is at least 12 weeks).
+- **FIX-39c. Animation (PROPOSED).** When the sheet opens in this state, the dots fill left to right (40 ms apart), then the ring pulses once (scale 1.00 to 1.06 and back, 300 ms). It plays once per opening. With reduced motion (system setting), show the end state with no animation.
+- **FIX-39d. Light mode.** Ring, sparkles and star use `accentText` (LIGHT-1, LIGHT-2).
 
 ## 21. Statistics (sprint 3, N21, D54)
 
@@ -454,7 +496,7 @@ The swipe convention applies to every page, including pages added later.
 ## 22. First-run flow (sprint 4, D76)
 
 - **RUN-1.** Shown on the first launch of a fresh install (screens 59, 60, 61). Every step has a back button. Nothing in the flow is a hint (HINT-1).
-- **RUN-2. Welcome (59).** App name (placeholder "Workout Log"), one line, three facts including "Everything stays on this phone. No account, no cloud." Button "Get started". "Skip" top right goes to Home with the defaults.
+- **RUN-2. Welcome (59).** App name (placeholder "Workout Log"), one line, three facts including "Everything stays on this phone. No account, no cloud." Button "Get started". "Skip" top right goes to Home with the defaults. *(Sprint 5: the name is "Workout Tracker" and the fact reads "Your workouts stay on this phone. No account, no cloud.", COPY-1, COPY-3.)*
 - **RUN-3. Units (60).** Three segmented choices: Weight kg or lb, Distance and speed km or mi, Week starts on Monday, Sunday or Saturday (*Monday or Sunday only, D84*). Helper under the week choice: "Your streak counts whole weeks." Values are written to the same settings Settings uses. "Skip" goes to Home with the preselected values.
 - **RUN-4.** The choices are preselected from the phone's region. **PROPOSED:** lb and Sunday for regions that use them, otherwise kg, km and Monday. *(Decided in U9, Q39: kept as built, D86.)*
 - **RUN-5. Start (61).** Two cards: "Load presets" (opens screen 62) and "Start empty" (goes to Home). Start empty is the same as skipping.
@@ -464,9 +506,9 @@ The swipe convention applies to every page, including pages added later.
 
 ## 23. Presets (sprint 4, D77)
 
-Data is in `docs/sprint4/PRESETS.md` and `docs/sprint4/presets.json` (a draft the owner has not approved yet, A67).
+Data is in `docs/sprint4/PRESETS.md` and `docs/sprint4/presets.json` (a draft the owner has not approved yet, A67). *(Sprint 5: `docs/sprint5/PRESETS.md` and `docs/sprint5/presets.json` replace them, PRE-14 to PRE-16.)*
 
-- **PRE-1. Packs.** Gym basics (24 exercises in 7 categories), Bodyweight (8 exercises), Cardio machines (6 activities), Routines (4 routines).
+- **PRE-1. Packs.** Gym basics (24 exercises in 7 categories), Bodyweight (8 exercises), Cardio machines (6 activities), Routines (4 routines). *(Sprint 5: Bodyweight is 7 exercises, all Reps only, PRE-14, PRE-15.)*
 - **PRE-2.** Routines requires Gym basics. Ticking Routines ticks Gym basics. Gym basics cannot be unticked while Routines is ticked (the row carries the tag "Needed by Routines").
 - **PRE-3.** Loaded items are ordinary items with **no preset flag**. They can be hidden, renamed or deleted like any other.
 - **PRE-4.** Names are unique across exercises and cardio. An item whose name already exists (case-insensitive) is **skipped** and counted as skipped. A routine that uses a skipped exercise points at the existing one.
@@ -479,6 +521,12 @@ Data is in `docs/sprint4/PRESETS.md` and `docs/sprint4/presets.json` (a draft th
 - **PRE-11. From Settings > Data > Load presets or the Load presets button on the empty Exercises, Cardio and Routines pages (screen 63).** The same picker with a back arrow and the title "Load presets". Each row shows new versus existing counts. "Review" opens the preview dialog (screen 64): Exercises, Cardio activities, Routines, Categories (new ones) and "Skipped, already exist". "Back" returns and "Load" adds.
 - **PRE-12. PROPOSED:** after loading from Settings or an empty page, a short confirmation such as "Added 22 exercises, 6 cardio activities, 4 routines". It is not drawn.
 - **PRE-13. CHECK:** whether import can add to a non-empty database. If it can only replace, the loader needs its own add-only path (see `DATA_MODEL_V4.md`).
+
+### Sprint 5 changes (D102)
+
+- **PRE-14.** Plank is removed from the Bodyweight pack.
+- **PRE-15.** The Bodyweight pack is 7 exercises, each of type **Reps only** (no weight): Push-Up (Chest), Pull-Up (Back), Chin-Up (Biceps), Dip (Triceps), Bodyweight Squat (Legs), Lunge (Legs), Sit-Up (Abs). The pack row reads "7 exercises" with the description "Reps only: push-up, pull-up, dip, sit-up and more." and, from Settings, "7 new". Gym basics, Cardio machines and Routines are unchanged. **CHECK:** the Reps only exercise type exists and how a preset sets it.
+- **PRE-16.** Installs that already loaded the old Bodyweight pack are not changed. The pack's items already there are skipped on a new load, as PRE-4 says.
 
 ## 24. Hints (sprint 4, D78)
 
@@ -503,18 +551,98 @@ Data is in `docs/sprint4/PRESETS.md` and `docs/sprint4/presets.json` (a draft th
 - **BKP-1.** The app is local-only. The reminder gives the privacy reason and says that a lost or reset phone loses the data.
 - **BKP-2. First version (screen 70).** Title "Back up your data". Appears after **10 finished exercises** or **14 days** after first launch, whichever comes first, if the user has never exported.
 - **BKP-3. Repeat version (screen 71).** Title "Your last backup is N weeks old" (real age). Appears whenever the last export is more than **12 weeks (84 days)** old.
-- **BKP-4. Body.** "Your data stays private on this phone, with no account and no cloud copy. If the phone is lost or reset, it is gone. Export a backup in Tools > Import / Export."
+- **BKP-4. Body.** "Your data stays private on this phone, with no account and no cloud copy. If the phone is lost or reset, it is gone. Export a backup in Tools > Import / Export." *(Sprint 5: replaced by COPY-2.)*
 - **BKP-5.** The card has the link "Open Import / Export" (opens screen 24) and "Got it". "Got it" snoozes the card for **4 weeks (28 days)**; the seen flag is not permanent for this hint. A completed export clears the card and resets the age. An import does not count as an export.
 - **BKP-6. Tools tile (screen 6).** The subtitle reads "Last exported 3 weeks ago", or "Never exported". **PROPOSED:** under 1 day "Last exported today", 1 to 6 days "N days ago", 7 days or more "N weeks ago" (rounded down).
 - **BKP-7. Import / Export dialog (screen 24).** A row under the Export text: label "Last exported", value "21 Sep 2026 · 3 weeks ago" in the app's date format, or "Never".
 
-## 26. Light mode (sprint 4)
+## 26. Light mode (sprints 4 and 5)
 
-- **LIGHT-1.** No light wireframes exist. Follow D26: lime is only for fills with dark text on them. Any accent line or mark on a light background uses `accentText` (`#4D6B00`). This covers the pill's flame, the streak dots (filled and outline), hint borders and links, the lit page-bar segment, and the Cardio chip when selected.
+- **LIGHT-1.** No light wireframes exist. Follow D26: lime is only for fills with dark text on them. Any accent line or mark on a light background uses `accentText` (`#4D6B00`). This covers the pill's flame, the streak dots (filled and outline), hint borders and links, the lit page-bar segment, and the Cardio chip when selected. *(Sprint 5: LIGHT-2 adds the new marks.)*
+- **LIGHT-2.** No light wireframes exist. Follow D26 and LIGHT-1: lime only for fills with dark text on them, `accentText` for lines and marks. New marks this sprint: the perfect ring, sparkles and star, the note dot, the filter icon on an unselected picker, the switch track when on. The separator line and label use the divider and muted tokens. The ad creative is not themed.
 
-## 27. Out of scope
+## 27. Mock ads (sprint 5, D87 to D91, D93, D94, D97)
+
+Mock ads are the first stage of the ads feature. Everything about layout, placement and behaviour is the same as for real ads, so that going live later is a swap behind one interface.
+
+- **ADS-1. One check.** All ad behaviour goes through a single "ads allowed" check: it is true unless Remove ads is switched on (RM-2). Nothing else decides whether ads show. The purchase of a later sprint plugs into the same check.
+- **ADS-2. The gateway.** Ads are provided by an interface (banner and rewarded) with one implementation in this sprint, the **mock gateway**. Select it with a build setting (`ads mode = mock`). The `live` mode is not implemented in this sprint: selecting it must fail loudly in debug and fall back to mock in release. Tests use a fake with deterministic results.
+- **ADS-3. No ads software.** The app contains no ads SDK, no consent platform, no AdMob app ID or ad unit ID, no network request for ads and no new Android permission. Nothing about ads leaves the phone.
+- **ADS-4. Mock realism.** The mock behaves like real ads so the layout meets real edge cases: the banner loads after a delay of 0.8 to 2 s, about one request in five returns no ad, and the banner height is one of 50, 56 or 90 dp (the tall case). The creative is a neutral placeholder (an app icon block, two text bars, an install button, and the "Ad" corner badge, as on the boards), with at least three variants. In debug builds the delay, the no-fill rate and the height can be forced, so each case is testable. A retry after no ad waits at least 30 s.
+- **ADS-5. Label.** While ads are mock, the separator label reads **SAMPLE AD**. When real ads go live it reads ADVERTISEMENT. The creative keeps its "Ad" corner badge. The slot's accessibility label is "Sample ad".
+- **ADS-13. No revenue, no data.** The mock earns nothing and sends nothing. The app must not describe it as earning money or supporting the developer financially (SUP-2).
+
+### The banner slot
+
+- **ADS-6. The slot.** A fixed strip at the bottom of the screen: a 24 dp separator row, then the ad. The separator row is a full-width 1 dp line in the border colour with the centred label (10 sp, 600, letter spacing 0.08em, muted) with a 10 dp gap each side; it takes the background of the surface above it. The ad is flush with the bottom edge and above the system navigation inset, with the height from ADS-4 (at least 50 dp). It sits outside the scrolling area and never overlaps content.
+- **ADS-7. Loading.** Request the first banner at app start (not during the first-run flow). The slot appears when the first ad has loaded and then stays for the session, even if a later request returns no ad (keep the previous ad). If no ad ever loads, there is no slot and no blank strip. This limits the layout shift to at most once per session.
+- **ADS-8. Minimum distance.** The distance between any control and the ad is at least 24 dp, which the separator row provides. A panel above the banner (for example the Log Finish panel) drops its own bottom padding while the banner is shown, so the total gap stays 24 dp, not 44.
+- **ADS-9. The + button.** While the banner is shown, the + sits 28 dp above the separator row: its bottom offset is `28 + 24 + banner height` (108 dp for a 56 dp banner). Without the banner it stays at 28 dp (NAV-24).
+- **ADS-10. Sheets, dialogs and the menu.** Sheets, dialogs and the navigation menu sit above the banner. The scrim covers the area above the slot only, and the banner stays visible and unobstructed below (screens 85). **PROPOSED:** build the slot outside the navigator so this happens by construction.
+- **ADS-11. Keyboard.** While the keyboard is open, the banner is hidden, so it never floats over a field. It returns when the keyboard closes.
+- **ADS-12. Placement list.** One list says, per screen, whether the banner is shown. **Shown:** every screen except those below. **Hidden:** the first-run flow (Welcome, Units, Start, preset packs in first run) and the full-screen sample ad. Dropping a screen later is a one-line change. The list is the single source (screen 77).
+
+### Both looks
+
+- **LOOK-1.** Every screen works with and without ads. The existing wireframes are the no-ads look and the base.
+- **LOOK-2.** The with-ads look adds only the slot (ADS-6) and the rules that follow from it (ADS-8, ADS-9, ADS-10, ADS-11). No screen has a separate layout for ads. Log's note icon and routine subtitle are the same in both.
+- **LOOK-3.** Screens 75, 76, 79, 80, 81 and 85 show the with-ads look. Other screens follow the same slot rule without their own boards.
+- **LOOK-4.** Testers and the owner switch the looks with the Remove ads switch in the menu (RM-2). There is no separate debug switch for ads. Widget tests cover Log, Home, Exercises, Settings and the menu at 390 dp with ads on and off.
+
+## 28. Remove ads and Support the developer (sprint 5, D95, D96)
+
+### Remove ads (menu only, for now)
+
+- **RM-1. The row.** The navigation menu has a "Remove ads" row at the very bottom, below Settings (screen 85): a no-ads icon, the title "Remove ads", the subtitle "Free while testing", and a switch on the right (44 by 26 dp; off). The whole row is the control (60 dp tall) and its accessibility role is a switch.
+- **RM-2. Behaviour.** Switching it on sets `adsRemoved`. The banner slot disappears at once, the "Support the developer" row is hidden, and the menu row reads "Ads are off" with the subtitle "Tap to show ads again" and the switch on (screen 86). The menu then uses the full height. Switching it off shows the banner (after it has loaded again, ADS-7) and the Support row. The app looks exactly like the no-ads boards while the switch is on.
+- **RM-3. Storage.** `adsRemoved` is stored on the phone, survives restarts and is per install. It is not part of the backup file.
+- **RM-4. Only here.** For now the switch exists only in the menu. There is no row in Settings and no Home card (a drawn Home card was dropped).
+- **RM-5. Go-live.** At go-live the row opens the one-time purchase (sprint 6 designs, screen 82) and the wording "Free while testing" goes. Testers who removed the ads for free will see them again then. Mention it in the release notes.
+
+### Support the developer (a mock rewarded ad)
+
+- **SUP-1. Entry.** Settings has a SUPPORT card at the top (screen 81) with the row "Support the developer" (subtitle "Watch a sample ad. Nothing is earned yet."). The row is hidden while Remove ads is on (RM-2). It has no other rows in this sprint.
+- **SUP-2. Flow (PROPOSED copy).** Tapping the row opens a dialog: title "Support the developer", body "This is a sample ad, so nothing is earned yet. Watch it to try the flow.", buttons "Watch sample ad" and "Not now". "Watch sample ad" opens a full-screen sample ad: a placeholder creative with a 5 second countdown and a Close control (a close without finishing gives no reward). When the countdown ends, a dialog reads "Thanks for trying it!" with a Close button. Nothing is unlocked.
+- **SUP-3. Opt-in.** The sample ad starts only after the user taps "Watch sample ad".
+- **SUP-4. Cap.** At most 3 completed sample ads per local day, counted at local midnight. At the cap the row is disabled with the subtitle "You have tried it 3 times today. Thank you!".
+- **SUP-5. State (PROPOSED copy).** When the mock returns no ad (ADS-4): "No sample ad this time. Try again in a minute." It needs no network, so there is no offline state.
+- **SUP-6.** No retry loops. One request per tap.
+
+## 29. Privacy, About, release and copy (sprint 5, D98 to D101)
+
+### Privacy and About
+
+- **PRIV-1. About card.** Settings has an ABOUT card after Help (screen 84), in both looks. Row 1 "Privacy policy" (subtitle "Opens in your browser") opens the hosted policy page. Row 2 shows "Workout Tracker" and "Version 0.5.0 (1)" (static, from the build).
+- **PRIV-2. URL.** The policy URL is one configuration constant. **PROPOSED:** `https://kaselyakbence.com/workout-tracker/privacy`. The owner hosts the page. The text for this stage is `PRIVACY_POLICY.md` (no ads software). `PRIVACY_POLICY_LIVE.md` replaces it at go-live.
+- **PRIV-3. Legal notice.** A third row "Legal notice" exists behind a build flag that is **off**. The owner decides after checking whether an Impressum is required. When on, it opens a bundled text page.
+- **PRIV-4.** The policy page must name the developer exactly as the Play listing will. That is the owner's task, not the app's.
+
+### Release prerequisites
+
+- **REL-1.** The app name is **Workout Tracker** everywhere: launcher label, menu header, Welcome, About.
+- **REL-2. Application id.** `com.kaselyakbence.workouttracker`. **Warning:** a different id makes Android install a different app next to the old one, and its data does not carry over. The owner exports a backup from the old install first and imports it into the new one. Do not uninstall the old app until that is verified.
+- **REL-3. Version.** 0.5.0, build 1 (`0.5.0+1`). Every upload to Play needs a higher build number.
+- **REL-4. Signing.** Prepare the release signing configuration (a git-ignored `key.properties`). The owner generates the upload keystore, stores it outside the repo, and backs it up in two places. Never commit it. Document the steps. Play App Signing is chosen when the owner creates the app in Play Console.
+- **REL-5. Icon.** Keep the current icon. Check that it is a valid adaptive icon. Store graphics are the owner's task for the Play listing.
+- **REL-6. Release build.** Produce a release app bundle for upload and a release APK for a device smoke test. The smoke test covers first run, logging, presets, backup and restore, and the mock ads with Remove ads on and off.
+- **REL-7. Permissions audit.** The release manifest adds **no new permission**. The app still needs no network. List every permission in the design notes.
+- **REL-8. Target level.** **CHECK** Google's current target API requirement for new apps and meet it. Report the value.
+- **REL-9.** Debug-only features (the seeder and the forced mock cases) are compiled out or inert in release builds. "Replay tutorial" stays.
+- **REL-10. Closed-test build.** The build after phase V4 is the one the owner uploads first. It contains no ads yet. Later phases arrive as updates to the same test, each with a higher build number. The upload, the Play Console declarations and the tester recruitment are the owner's tasks (section K).
+
+### Copy
+
+- **COPY-1.** Welcome fact (screen 59): "Your workouts stay on this phone. No account, no cloud." (was "Everything stays on this phone...").
+- **COPY-2.** Backup reminder body (screens 70, 71): "Your workouts stay private on this phone, with no account and no cloud copy. If the phone is lost or reset, they are gone. Export a backup in Tools > Import / Export."
+- **COPY-3.** The name is "Workout Tracker", not "Workout Log" (menu header, Welcome).
+- **COPY-4.** The first two sentences stay true when real ads arrive, as long as they speak about workouts and not about everything.
+
+The closed-test owner tasks and the draft Play Console answers (`SPEC_CHANGES.md`, section K) are in `RELEASE.md`, section 7. They are not app work.
+
+## 30. Out of scope
 
 - **MVP (sprint 1):** cloud sync and accounts; ads and purchases; preset exercises and categories; iOS; localisation beyond English; backup reminders; widgets, wearables, social features. (Routines and cardio, also listed here for the MVP, are in sprint 2; the old-app conversion was done as a separate script.)
 - **Sprint 2 (D32):** release readiness, preset exercises and categories, tutorials, Analysis and personal records. Also parked: routine targets (sets, reps, weights per exercise), swiping between main drawer pages, localised date pickers (see `DECISIONS.md` section 6). *(Swiping between main pages is in sprint 3, NAV-11.)*
 - **Sprint 3 (D46):** backup safety (a "last backup" indicator or reminder), Analysis and personal records, preset exercises, tutorials, release readiness. Also parked: see `DECISIONS.md` section 6. *(Sprint 4 brings backup reminders, presets, a first-run flow and hints: sections 22 to 25.)*
 - **Sprint 4 (D60):** ads, rewarded ads, billing, consent message, a Remove ads entry, release readiness (final name, package id, icon, privacy policy URL, Play listing), translated presets, personal records and Analysis, tappable streak dots. Also parked: see `DECISIONS.md` section 6.
+- **Sprint 5 (D87):** real ads (ads software, consent form, ad unit IDs, permissions), the one-time purchase and everything tied to it (the Remove ads sheet, screen 82; Restore purchase; the paid state), Play billing, and the legal and tax steps that real ad revenue needs (`GO_LIVE.md`). Also parked: see `DECISIONS.md` section 6.

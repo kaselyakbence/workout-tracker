@@ -1,0 +1,284 @@
+{
+  "schema": "neutral draft, not the app's backup v3 format. 'type' is 'reps_and_weight' or 'reps_only'. Map it to the app's exercise type.",
+  "status": "sprint 5: Plank removed, Bodyweight is Reps only",
+  "language": "en",
+  "categories": [
+    "Chest",
+    "Back",
+    "Shoulders",
+    "Biceps",
+    "Triceps",
+    "Legs",
+    "Abs"
+  ],
+  "packs": {
+    "gym_basics": {
+      "title": "Gym basics",
+      "exercises": [
+        {
+          "name": "Bench Press",
+          "category": "Chest",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Incline Dumbbell Press",
+          "category": "Chest",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Cable Fly",
+          "category": "Chest",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Chest Press Machine",
+          "category": "Chest",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Lat Pulldown",
+          "category": "Back",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Seated Cable Row",
+          "category": "Back",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Barbell Row",
+          "category": "Back",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Deadlift",
+          "category": "Back",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Overhead Press",
+          "category": "Shoulders",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Dumbbell Shoulder Press",
+          "category": "Shoulders",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Lateral Raise",
+          "category": "Shoulders",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Face Pull",
+          "category": "Shoulders",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Barbell Curl",
+          "category": "Biceps",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Hammer Curl",
+          "category": "Biceps",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Triceps Pushdown",
+          "category": "Triceps",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Skull Crusher",
+          "category": "Triceps",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Back Squat",
+          "category": "Legs",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Leg Press",
+          "category": "Legs",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Romanian Deadlift",
+          "category": "Legs",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Leg Curl",
+          "category": "Legs",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Leg Extension",
+          "category": "Legs",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Calf Raise",
+          "category": "Legs",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Cable Crunch",
+          "category": "Abs",
+          "type": "reps_and_weight"
+        },
+        {
+          "name": "Ab Machine",
+          "category": "Abs",
+          "type": "reps_and_weight"
+        }
+      ]
+    },
+    "bodyweight": {
+      "title": "Bodyweight",
+      "exercises": [
+        {
+          "name": "Push-Up",
+          "category": "Chest",
+          "type": "reps_only"
+        },
+        {
+          "name": "Pull-Up",
+          "category": "Back",
+          "type": "reps_only"
+        },
+        {
+          "name": "Chin-Up",
+          "category": "Biceps",
+          "type": "reps_only"
+        },
+        {
+          "name": "Dip",
+          "category": "Triceps",
+          "type": "reps_only"
+        },
+        {
+          "name": "Bodyweight Squat",
+          "category": "Legs",
+          "type": "reps_only"
+        },
+        {
+          "name": "Lunge",
+          "category": "Legs",
+          "type": "reps_only"
+        },
+        {
+          "name": "Sit-Up",
+          "category": "Abs",
+          "type": "reps_only"
+        }
+      ]
+    },
+    "cardio_machines": {
+      "title": "Cardio machines",
+      "activities": [
+        {
+          "name": "Treadmill",
+          "fields": [
+            "Duration",
+            "Distance",
+            "Speed",
+            "Incline"
+          ]
+        },
+        {
+          "name": "Rowing machine",
+          "fields": [
+            "Duration",
+            "Distance",
+            "Level",
+            "Calories"
+          ]
+        },
+        {
+          "name": "Stairmaster",
+          "fields": [
+            "Duration",
+            "Level",
+            "Calories"
+          ]
+        },
+        {
+          "name": "Exercise bike",
+          "fields": [
+            "Duration",
+            "Distance",
+            "Level"
+          ]
+        },
+        {
+          "name": "Elliptical",
+          "fields": [
+            "Duration",
+            "Level",
+            "Calories"
+          ]
+        },
+        {
+          "name": "Outdoor run",
+          "fields": [
+            "Duration",
+            "Distance",
+            "Heart rate"
+          ]
+        }
+      ]
+    },
+    "routines": {
+      "title": "Routines",
+      "requires": [
+        "gym_basics"
+      ],
+      "routines": [
+        {
+          "name": "Push",
+          "exercises": [
+            "Bench Press",
+            "Overhead Press",
+            "Incline Dumbbell Press",
+            "Lateral Raise",
+            "Triceps Pushdown"
+          ]
+        },
+        {
+          "name": "Pull",
+          "exercises": [
+            "Lat Pulldown",
+            "Seated Cable Row",
+            "Barbell Row",
+            "Face Pull",
+            "Barbell Curl"
+          ]
+        },
+        {
+          "name": "Legs",
+          "exercises": [
+            "Back Squat",
+            "Leg Press",
+            "Romanian Deadlift",
+            "Leg Curl",
+            "Calf Raise"
+          ]
+        },
+        {
+          "name": "Full body",
+          "exercises": [
+            "Back Squat",
+            "Bench Press",
+            "Barbell Row",
+            "Overhead Press",
+            "Cable Crunch"
+          ]
+        }
+      ]
+    }
+  }
+}

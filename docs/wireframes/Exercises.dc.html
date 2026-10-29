@@ -25,16 +25,14 @@ a{color:#ECEDEF}
 </div>
 <div role="img" aria-label="Page 2 of 5" style="flex: none; display: flex; gap: 4px; padding: 0 20px; height: 10px; align-items: flex-start"><div style="flex: 1; height: 4px; border-radius: 2px; background: #2A2F36"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: {{accent}}"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #2A2F36"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #2A2F36"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #2A2F36"></div></div>
 
-<div style="flex: none; padding: 4px 20px 0 20px">
+<div style="flex: none; padding: 4px 20px 6px 20px; display: flex; align-items: center; gap: 10px">
 <label for="filter" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Filter exercises</label>
-<div style="display: flex; align-items: center; gap: 10px; height: 48px; box-sizing: border-box; padding: 0 14px; background: #17191C; border: 1px solid #2A2F36; border-radius: 14px">
+<div style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 48px; box-sizing: border-box; padding: 0 14px; background: #17191C; border: 1px solid #2A2F36; border-radius: 14px">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9BA1AA" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
 <input id="filter" type="text" placeholder="Search exercises" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 15px">
 </div>
-</div>
-
-<div style="flex: none; padding: 12px 20px 6px 20px">
-<a href="CategoryFilterSheet.dc.html" aria-label="Filter by category: {{pillText}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 12px 0 16px; border: 1px solid {{pillBorder}}; border-radius: 22px; background: {{pillBg}}; color: {{pillColor}}; text-decoration: none; font-size: 14px; font-weight: {{pillWeight}}">
+<a href="CategoryFilterSheet.dc.html" aria-label="Filter by category: {{pillText}}" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 10px 0 12px; border: 1px solid {{pillBorder}}; border-radius: 22px; background: {{pillBg}}; color: {{pillColor}}; text-decoration: none; font-size: 14px; font-weight: {{pillWeight}}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{pillColor}}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
 <span>{{pillText}}</span>
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{pillColor}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
 </a>
@@ -55,10 +53,13 @@ a{color:#ECEDEF}
 </sc-for>
 </div>
 
-<a href="NewExercise.dc.html" aria-label="Add exercise" style="position: absolute; right: 20px; bottom: 28px; width: 60px; height: 60px; border-radius: 20px; background: {{accent}}; display: flex; align-items: center; justify-content: center; text-decoration: none">
+<a href="NewExercise.dc.html" aria-label="Add exercise" style="position: absolute; right: 20px; bottom: {{fabBottom}}px; width: 60px; height: 60px; border-radius: 20px; background: {{accent}}; display: flex; align-items: center; justify-content: center; text-decoration: none">
 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0E0F11" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
 </a>
 
+<sc-if value="{{showAds}}" hint-placeholder-val="{{ false }}">
+<div role="separator" aria-label="Sample ad" style="flex: none; height: 24px; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 10px"><div style="flex: 1; height: 1px; background: #2A2F36"></div><div style="font-size: 10px; font-weight: 600; letter-spacing: 0.08em; color: #9BA1AA">SAMPLE AD</div><div style="flex: 1; height: 1px; background: #2A2F36"></div></div><div style="flex: none; background: #0E0F11"><div role="img" aria-label="Example ad" style="position: relative; box-sizing: border-box; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 14px; background: #E9EBEE; overflow: hidden"><div style="width: 38px; height: 38px; border-radius: 9px; background: #B9BEC6; flex: none"></div><div style="flex: 1; min-width: 0"><div style="height: 8px; width: 60%; border-radius: 4px; background: #8E949D"></div><div style="height: 6px; width: 85%; border-radius: 3px; background: #B9BEC6; margin-top: 7px"></div></div><div style="height: 30px; padding: 0 14px; border-radius: 15px; background: #3D4450; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; flex: none">Install</div><span style="position: absolute; left: 0; top: 0; padding: 1px 5px; background: #5F6670; color: #FFFFFF; font-size: 9px; font-weight: 700; border-radius: 0 0 6px 0">Ad</span></div></div>
+</sc-if>
 <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
 <div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; z-index: 20">
 <dc-import name="Drawer" open="{{menuOpen}}" close-menu="{{closeMenu}}" active="exercises" hint-size="390px,844px"></dc-import>
@@ -67,7 +68,7 @@ a{color:#ECEDEF}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"category":{"editor":"text","default":""},"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"ads":{"editor":"boolean","default":false},"category":{"editor":"text","default":""},"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     const accent = this.props.accent ?? '#C8F25C';
@@ -86,11 +87,13 @@ class Component extends DCLogic {
       { name: 'Pec Deck', cat: 'Chest', meta: 'Chest · never logged', last: '', cap: '' }
     ];
     return {
+      showAds: !!this.props.ads,
+      fabBottom: this.props.ads ? 108 : 28,
       accent,
       menuOpen: open,
       openMenu: () => this.setState({ menuOpen: true }),
       closeMenu: () => this.setState({ menuOpen: false }),
-      pillText: cat ? cat : 'Category: All',
+      pillText: cat ? cat : 'All',
       pillBg: cat ? accent : 'transparent',
       pillColor: cat ? '#0E0F11' : '#ECEDEF',
       pillBorder: cat ? accent : '#3A4048',

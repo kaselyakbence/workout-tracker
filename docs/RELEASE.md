@@ -4,6 +4,8 @@ How to build a signed release of Workout Tracker. Nothing secret is ever committ
 
 ## Before the first release (owner decisions)
 
+*Sprint 5 (V0): decided by the owner. Name **Workout Tracker**, id `com.kaselyakbence.workouttracker`, version `0.5.0+1` (D98, REL-1 to REL-3); keep the current icon (REL-5); the policy text for the test stage is `docs/PRIVACY_POLICY.md`, for go-live `docs/PRIVACY_POLICY_LIVE.md` (D100). Phase V4 applies them; the bullets below are the original questions.*
+
 - **Application id** (Q1). Today it is the placeholder `com.example.workouttracker` in `android/app/build.gradle.kts`. Google Play rejects `com.example.*`, and the id can never change after the first upload. Pick it before signing anything.
 - **App name** (Q1). `android:label` in `android/app/src/main/AndroidManifest.xml` and `Strings.appName`.
 - **Launch icon** (Q1). The current one is a draft: the app's barbell glyph on the accent lime, as an adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`, a vector foreground with a monochrome layer for themed icons) plus legacy PNGs. To replace it, swap `drawable/ic_launcher_foreground.xml` (108 dp canvas, keep the artwork inside the central 66 dp circle) and regenerate the `mipmap-*/ic_launcher.png` files.
@@ -78,3 +80,16 @@ On a real phone (`adb install -r …/app-release.apk`):
 - **Health apps declaration:** the app stores body weight and body fat locally. Answer the health declaration accordingly when Play asks (check current requirements at release time, Q4).
 - **Exact alarms:** `SCHEDULE_EXACT_ALARM` needs no declaration. `USE_EXACT_ALARM` is not used (see DECISIONS, Phase 7 TIMER-9).
 - **Ads / in-app purchases:** none in the MVP.
+
+## 7. Closed test (sprint 5)
+
+From `docs/sprint5/SPEC_CHANGES.md`, section K (phase V0). The first upload is the build after phase V4 (REL-10, D99). Real ads later: `docs/GO_LIVE.md`.
+
+These are not app work. They are listed so the first upload does not stall. Nothing here is legal advice.
+
+- **Create the app** in Play Console with the name and id above and choose Play App Signing. Upload the app bundle from REL-6 to a closed testing track. A new personal account needs at least 12 testers opted in for 14 continuous days before production access, so recruit about 15 and ask them to use the app on several days.
+- **Privacy policy:** host `PRIVACY_POLICY.md` and enter its URL in Play Console and keep the About link (PRIV-1). Replace the placeholders first.
+- **Ads declaration (PROPOSED):** answer **yes**, because the build shows banner placeholders labelled as ads. Misrepresenting ads can lead to suspension, so when in doubt, say yes.
+- **Data safety:** no data collected or shared, because the app has no network use and no ads software.
+- **Target audience and content rating:** not directed at children. **PROPOSED:** 13 and over, matching the policy text. The questionnaire for a fitness tracker with no user-generated content.
+- **Developer information:** Google may ask whether you are a "trader" under EU rules, which can publish your contact details on the listing, and the Impressum question in PRIV-3 is related. These are legal questions for the owner. Decide them before publishing beyond the closed test.

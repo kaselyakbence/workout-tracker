@@ -12,21 +12,21 @@ Conventions inside the files:
 - Interactive behaviour (drawer toggle, tab switching, dialogs, chips, switches) is implemented in the small script block at the bottom of a file; use it to see states, but the rules come from `PRODUCT_SPEC.md`.
 - **Thin wrappers** only pass a flag to another file; read the imported file for the markup. They are marked "wrapper" below.
 
-**Superseded (not in this folder, do not build):** the Categories list (5), its empty state (17) and the Edit category sheet (27). The sprint 4 handoff zip still contains their files (`Categories`, `CategoriesEmpty`, `CategoryEdit`) and three rejected header options (`HomeAltA` to `HomeAltC`, not on the canvas); they were not copied here (phase U0).
+**Superseded (not in this folder, do not build):** the Categories list (5), its empty state (17) and the Edit category sheet (27). The sprint 4 handoff zip still contains their files (`Categories`, `CategoriesEmpty`, `CategoryEdit`) and three rejected header options (`HomeAltA` to `HomeAltC`, not on the canvas); they were not copied here (phase U0). The sprint 5 zip still contains the three Categories files; they were not copied either (phase V0).
 
-**Sprint 5, do not build:** the six `AdBanner*` boards (ad banner explorations with the old header). They are kept because the canvas lists them.
+**Sprint 5 references and sprint 6 designs, do not build:** `BannerPlacement` (77) and `AdsDecisions` (78) are references, not app screens. `RemoveAdsSheet` (82) and the purchase rows of the Settings SUPPORT card (`ads="purchase"`) are sprint 6 and go-live designs. The `hint="noads"` state of `Main` (a Home card "Try the app without ads") is the dropped Home card (RM-4). The six `AdBanner*` explorations (old header) are no longer on the sprint 5 canvas and were removed in phase V0; the chosen edge strip is boards 75 to 80 and 85 (D91).
 
 ## File to screen map
 
 | File | Artboard # and title |
 |---|---|
-| `Main.dc.html` | 1 Home (sprint 4: header with the "N week streak" pill and the page bar; the `sheet` prop gives the streak sheet, the `hint` prop the Home hints) |
-| `Drawer.dc.html` | 2 Menu (open) |
-| `Exercises.dc.html` | 3 Exercises (with the category filter pill; sprint 4: pill and page bar) |
+| `Main.dc.html` | 1 Home (sprint 4: header with the "N week streak" pill and the page bar; the `sheet` prop gives the streak sheet, the `hint` prop the Home hints; sprint 5: the 52 dp centred flame block, the backup reminder copy, `ads` gives the banner slot, `perfect="b"` the perfect streak) |
+| `Drawer.dc.html` | 2 Menu (open) (sprint 5: header "Workout Tracker"; `ads="on"` and `ads="off"` add the Remove ads row) |
+| `Exercises.dc.html` | 3 Exercises (with the category filter pill; sprint 4: pill and page bar; sprint 5: search and the category pill on one row, `ads` gives the banner slot and moves the + up) |
 | `NewExercise.dc.html` | 4 New exercise (category chips with Rename; sprint 4: preselected category via the `category` prop, 44 dp "+ New") |
 | `Tools.dc.html` | 6 Tools (sprint 4: new tile order, "Last exported", pill and page bar) |
-| `Settings.dc.html` | 13 Settings (sprint 4: Load presets row, Help card with Replay tutorial) |
-| `ExerciseLog.dc.html` | 7 Log sets (sprint 4: pencil per set, `edit-set`, `hint` and `set-count` props) |
+| `Settings.dc.html` | 13 Settings (sprint 4: Load presets row, Help card with Replay tutorial; sprint 5: back arrow, ABOUT card after Help, SUPPORT card at the top with ads on; the `ads`, `focus` and `sheet` props drive the variants) |
+| `ExerciseLog.dc.html` | 7 Log sets (sprint 4: pencil per set, `edit-set`, `hint` and `set-count` props; sprint 5: note icon on the THIS SESSION row; with `routine`, the routine subtitle in the header and no previous/next strip) |
 | `ExerciseHistory.dc.html` | 8 Exercise history |
 | `ExerciseGraph.dc.html` | 9 Exercise graph |
 | `Calendar.dc.html` | 10 Calendar |
@@ -61,7 +61,7 @@ Conventions inside the files:
 | `ExerciseLogDateChanged.dc.html` | 42 Log sets after the date was changed (wrapper: imports `ExerciseLog.dc.html` with `custom-time`) |
 | `RoutineRunFresh.dc.html` | 43 Routine in progress, nothing done (wrapper: imports `RoutineRun.dc.html` with `fresh`) |
 | `CustomFieldSheet.dc.html` | 44 Custom cardio field sheet |
-| `Cardio.dc.html` | 45 Cardio (list) |
+| `Cardio.dc.html` | 45 Cardio (list) (sprint 5: search line under the page bar) |
 | `CardioEmpty.dc.html` | 46 Cardio (empty) |
 | `NewCardio.dc.html` | 47 New cardio activity (sprint 4: 44 dp chips) |
 | `ExercisesChest.dc.html` | 48 Exercises with a category filter on (wrapper: imports `Exercises.dc.html` with `category="Chest"`) |
@@ -70,16 +70,16 @@ Conventions inside the files:
 | `RenameCategoryDialog.dc.html` | 51 Rename category dialog |
 | `SettingsCategories.dc.html` | 52 Settings: Categories (show or hide each) |
 | `HomeNoRoutine.dc.html` | 53 Home with no routine (wrapper: imports `Main.dc.html` with `plain=true`) |
-| `PagerSwipe.dc.html` | 54 Swiping: static header, page bar and + (mid-swipe from Exercises to Cardio) |
+| `PagerSwipe.dc.html` | 54 Swiping: static header, page bar and + (mid-swipe from Exercises to Cardio; sprint 5: one lit segment, Cardio at 64 percent, the new search lines) |
 | `RoutinePickerCardio.dc.html` | 55 Add exercises to a routine, Cardio chip selected |
 | `RoutinePickerAll.dc.html` | 56 Add exercises to a routine, All, with EXERCISES and CARDIO groups |
 | `ExerciseLogEditSet.dc.html` | 57 Log sets while editing set 3 (wrapper: imports `ExerciseLog.dc.html` with `edit-set="3"`) |
 | `NewExerciseFromFilter.dc.html` | 58 New exercise opened from the Abs filter (wrapper: imports `NewExercise.dc.html` with `category="Abs"`) |
-| `FirstRunWelcome.dc.html` | 59 First run, step 1: Welcome |
-| `FirstRunUnits.dc.html` | 60 First run, step 2: Units |
+| `FirstRunWelcome.dc.html` | 59 First run, step 1: Welcome (sprint 5: "Workout Tracker", "Your workouts stay on this phone...") |
+| `FirstRunUnits.dc.html` | 60 First run, step 2: Units (sprint 5: week start Monday and Sunday only) |
 | `FirstRunStart.dc.html` | 61 First run, step 3: Start |
-| `PresetPacksFirstRun.dc.html` | 62 Preset packs in the first-run flow |
-| `PresetPacksSettings.dc.html` | 63 Load presets, from Settings or an empty page |
+| `PresetPacksFirstRun.dc.html` | 62 Preset packs in the first-run flow (sprint 5: Bodyweight "7 exercises", Reps only) |
+| `PresetPacksSettings.dc.html` | 63 Load presets, from Settings or an empty page (sprint 5: Bodyweight "7 new") |
 | `PresetPreviewDialog.dc.html` | 64 Load presets preview dialog, drawn over 63 |
 | `ExerciseLogHint.dc.html` | 65 Hint H1 on Log (wrapper: imports `ExerciseLog.dc.html` with `hint` and `set-count="1"`) |
 | `HomeHintSwipe.dc.html` | 66 Hint H4 on Home (wrapper: imports `Main.dc.html` with `hint="swipe"`) |
@@ -89,9 +89,20 @@ Conventions inside the files:
 | `HomeHintBackup.dc.html` | 70 Hint H6, first version (wrapper: imports `Main.dc.html` with `hint="backup"`) |
 | `HomeHintBackupOld.dc.html` | 71 Hint H6, repeat version (wrapper: imports `Main.dc.html` with `hint="backup-old"`) |
 | `DateTimeModalResumed.dc.html` | 72 Date and time dialog on a resumed exercise, "Reset to start" (wrapper: imports `DateTimeModal.dc.html` with `resumed`) |
-| `PresetContentsExercises.dc.html` | 73 Preset contents: exercises (draft data reference, **not an app screen**) |
+| `PresetContentsExercises.dc.html` | 73 Preset contents: exercises (draft data reference, **not an app screen**; sprint 5: Bodyweight is 7 Reps only exercises, no Plank) |
 | `PresetContentsCardioRoutines.dc.html` | 74 Preset contents: cardio and routines (draft data reference, **not an app screen**) |
-| `AdBannerAHome.dc.html`, `AdBannerALog.dc.html`, `AdBannerBHome.dc.html`, `AdBannerBLog.dc.html`, `AdBannerCHome.dc.html`, `AdBannerCLog.dc.html` | Sprint 5 ad banner explorations (old header). **Do not build in sprint 4** |
+| `LogBanner.dc.html` | 75 Log sets with the banner: Finish panel with no bottom padding, separator row (SAMPLE AD), sample ad, note icon (sprint 5) |
+| `LogBannerRoutine.dc.html` | 76 Log sets in a routine run with the banner: routine subtitle in the header, note icon (sprint 5) |
+| `BannerPlacement.dc.html` | 77 Banner placement: where the banner shows and the slot rules (reference, **not an app screen**) |
+| `AdsDecisions.dc.html` | 78 Ad decisions in one place (reference, **not an app screen**) |
+| `HomeAds.dc.html` | 79 Home with the banner slot (wrapper: imports `Main.dc.html` with `ads`) |
+| `ExercisesAds.dc.html` | 80 Exercises with the banner; the + above the separator row (wrapper: imports `Exercises.dc.html` with `ads`) |
+| `SettingsAds.dc.html` | 81 Settings with the SUPPORT card and the banner (wrapper: imports `Settings.dc.html` with `ads`; build only the "Support the developer" row) |
+| `RemoveAdsSheet.dc.html` | 82 Remove ads purchase sheet over Settings (wrapper: imports `Settings.dc.html` with `ads="purchase"` and `sheet="remove"`). **Sprint 6, do not build** |
+| `HomeStreakPerfect.dc.html` | 83 Streak sheet, perfect 12 of 12, option B (wrapper: imports `Main.dc.html` with `sheet` and `perfect="b"`) |
+| `SettingsAbout.dc.html` | 84 Settings, ABOUT card: Privacy policy and version (wrapper: imports `Settings.dc.html` with `focus="about"`) |
+| `MenuAdsOn.dc.html` | 85 Menu with the Remove ads row, switch off, ending above the banner (wrapper: imports `Drawer.dc.html` with `ads="on"`) |
+| `MenuAdsOff.dc.html` | 86 Menu with ads removed: "Ads are off", switch on, full height (wrapper: imports `Drawer.dc.html` with `ads="off"`) |
 | `canvas.json` | layout of the canvas (positions and titles) |
 
 ## Where each sprint changed things
@@ -99,3 +110,4 @@ Conventions inside the files:
 - **Sprint 2:** routines, cardio draft (superseded), per-exercise unit and rest time, Settings rows. See `../sprint2/SCREENS_SPRINT2.md`.
 - **Sprint 3:** see `../sprint3/SCREENS_SPRINT3.md` (Home, Menu, Exercises and the category filter, New/Edit exercise, Tools and Statistics, Log screen, Calendar, Settings, Hidden items, the Finish dialog, the redesigned cardio area, the removed Categories page).
 - **Sprint 4:** see `../sprint4/SCREENS_SPRINT4.md` and `../SCREENS.md` ("Sprint 4 screens"): the static header with the streak pill and page bar on Home, Exercises, Cardio, Routines and Tools and their empty states; the streak sheet (40); New exercise from a filter; edit a set on Log; the Cardio chip in the routine picker; the first-run flow and preset packs; the hints; "Last exported" on Tools and Import / Export; 44 dp chips; no Type row on Edit cardio activity.
+- **Sprint 5:** see `../sprint5/SCREENS_SPRINT5.md` and `../SCREENS.md` ("Sprint 5 screens"): the with-ads look (the banner slot on Log, Home, Exercises and Settings, and the menu with the Remove ads row), the note icon and the routine subtitle on Log, the bigger centred flame and the perfect streak, search on Cardio and one search row on Exercises, one lit page-bar segment, the ABOUT and SUPPORT cards in Settings, the new name and copy, and the 7-exercise Bodyweight pack. The existing boards are the no-ads look (LOOK-1).

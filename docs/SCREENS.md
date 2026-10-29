@@ -33,12 +33,21 @@ Sprint 4:
  First launch of a fresh install ──► Welcome ──► Units ──► Start ──► Home, or Preset packs ──► Home
  Header of the five swipe pages: streak pill ──► Streak sheet (last 12 weeks)
  Empty Exercises, Cardio, Routines ──► Load presets ──► Preview (dialog)
+
+Sprint 5:
+ Menu ──► Remove ads row (switch, bottom of the menu)
+ Settings ──► SUPPORT: Support the developer ──► dialog ──► full-screen sample ad ──► Thanks dialog
+          ──► ABOUT: Privacy policy (browser) · Legal notice (behind a flag, off)
+ Log in a routine run: title block (routine subtitle) ──► Routine in progress
+ Log: note icon ──► note editor (sheet)
+ Every screen but the first-run flow and the full-screen sample ad: the banner slot at the bottom
 ```
 
 - Top-level screens (Home, Exercises, Cardio, Routines, Tools, Settings; sprint 3, Categories is gone) show a **hamburger** that opens the drawer. The drawer is a left panel (about 304 px) over a dimmed scrim; tapping the scrim closes it. The active item is highlighted.
 - Detail and sub screens (exercise detail, cardio activity, Calendar, History, Weight, Statistics, Hidden items, Settings > Categories, Edit screens) show a **back arrow** (or a close X for edit screens).
 - *Sprint 3:* every page follows the swipe convention (NAV-10 to NAV-18 in `PRODUCT_SPEC.md`).
 - *Sprint 4:* the swipe loop is Home, Exercises, Cardio, Routines, Tools (NAV-19). These five pages share a static header (menu button, title, streak pill), a five-segment page bar under it, and one + button (NAV-21 to NAV-24). Settings and every sub-screen are outside the loop and show no page bar and no pill (NAV-20). Settings is opened from the menu (NAV-26).
+- *Sprint 5:* while ads are allowed and a sample ad has loaded, the banner slot (a 24 dp separator row and the ad) sits at the bottom of every screen except the first-run flow and the full-screen sample ad, and is hidden while the keyboard is open. Sheets, dialogs and the menu end above it (ADS-6 to ADS-12). The menu ends with the Remove ads row (RM-1).
 - Sheets are bottom sheets with a drag handle and rounded top corners; dialogs are centred cards over a scrim.
 
 ## Inventory
@@ -109,6 +118,18 @@ Sprint 4:
 | 72 | Date and time (resumed exercise) | state of 41 | "Reset to start" *(sprint 4)* |
 | 73 | Preset contents: exercises | data reference | Not an app screen *(sprint 4)* |
 | 74 | Preset contents: cardio and routines | data reference | Not an app screen *(sprint 4)* |
+| 75 | Log sets with the banner | state of 7 | Finish panel with no bottom padding, separator row, sample ad, note icon *(sprint 5)* |
+| 76 | Log sets in a routine run with the banner | state of 38 | Routine subtitle in the header, note icon *(sprint 5)* |
+| 77 | Banner placement | reference | Not an app screen *(sprint 5)* |
+| 78 | Ad decisions | reference | Not an app screen *(sprint 5)* |
+| 79 | Home with the banner | state of 1 | Banner slot *(sprint 5)* |
+| 80 | Exercises with the banner | state of 3 | The + above the separator row *(sprint 5)* |
+| 81 | Settings with the SUPPORT card and the banner | state of 13 | Support the developer *(sprint 5; the purchase rows are sprint 6)* |
+| 82 | Remove ads sheet | sheet over 13 | **Sprint 6, do not build** |
+| 83 | Streak sheet, perfect 12 of 12 | state of 40 | Option B: double ring, sparkles, star *(sprint 5)* |
+| 84 | Settings, ABOUT card | state of 13 | Privacy policy and version *(sprint 5)* |
+| 85 | Menu with Remove ads, ads on | state of 2 | Switch off, ends above the banner *(sprint 5)* |
+| 86 | Menu with ads removed | state of 2 | "Ads are off", switch on, full height *(sprint 5)* |
 
 Routes for 31 to 38 were chosen in phase S8 (`DECISIONS.md`, S8 "Navigation"). Routes for the sprint 3 screens are chosen when they are built and recorded in `DECISIONS.md`; the same applies to sprint 4.
 
@@ -345,6 +366,61 @@ Screens 73 and 74 are data references for the preset lists. Do not build them as
 
 Header changes apply to the five swipe pages and their empty states only. Every other screen keeps its header.
 
+## Sprint 5 screens (75 to 86) and changed screens
+
+Merged from `docs/sprint5/SCREENS_SPRINT5.md` (phase V0). Each board is a `.dc.html` file in `docs/wireframes/`; read the file for exact values. Several boards are thin wrappers that import another file with a flag: the table says which.
+
+**Both looks.** The existing boards are the no-ads look and the base. The with-ads boards (75, 76, 79, 80, 81, 85) add the mock banner slot. Every other screen follows the same slot rule without its own board (LOOK-1, LOOK-3). The menu switch (85, 86) flips between the looks.
+
+**Sprint 6 designs.** Board 82 (the Remove ads sheet) and the purchase rows of the Settings SUPPORT card are sprint 6 and go-live designs. Do not build them in sprint 5.
+
+### New screens
+
+| # | File | Screen | Rules |
+|---|---|---|---|
+| 75 | `LogBanner` | Log with the banner: Finish panel with no bottom padding, separator row (SAMPLE AD), ad, notes icon | ADS-6, ADS-8, LOG-1 |
+| 76 | `LogBannerRoutine` | Log in a routine run with the banner: routine subtitle in the header, notes icon | LOG-1, LOG-2, ADS-6 |
+| 77 | `BannerPlacement` | Reference, not an app screen: where the banner shows, where it never does, and the slot rules | ADS-6, ADS-12 |
+| 78 | `AdsDecisions` | Reference, not an app screen: the ad decisions in one place | ADS-1 to ADS-13, RM-1 to RM-5, SUP-1 to SUP-6 |
+| 79 | `HomeAds` | Home with the banner slot. Wrapper: imports `Main` with `ads` | ADS-6 |
+| 80 | `ExercisesAds` | Exercises with the banner; the + sits above the separator row. Wrapper: imports `Exercises` with `ads` | ADS-6, ADS-9 |
+| 81 | `SettingsAds` | Settings with the SUPPORT card (Support the developer) and the banner. Wrapper: imports `Settings` with `ads` | SUP-1 |
+| 82 | `RemoveAdsSheet` | **Sprint 6.** The Remove ads purchase sheet over Settings. Wrapper: imports `Settings` with `ads="purchase"` and `sheet="remove"` | sprint 6 |
+| 83 | `HomeStreakPerfect` | Streak sheet, perfect 12 of 12, option B. Wrapper: imports `Main` with `sheet` and `perfect="b"` | FIX-39 |
+| 84 | `SettingsAbout` | Settings, ABOUT card: Privacy policy and version. Wrapper: imports `Settings` with `focus="about"` | PRIV-1 |
+| 85 | `MenuAdsOn` | The menu with the Remove ads row at the bottom, switch off, ending above the banner. Wrapper: imports `Drawer` with `ads="on"` | RM-1, ADS-10 |
+| 86 | `MenuAdsOff` | The menu with ads removed: "Ads are off", switch on, full height. Wrapper: imports `Drawer` with `ads="off"` | RM-2 |
+
+Screens 77 and 78 are data references. Do not build them as app screens.
+
+### Changed screens
+
+| # | File | What changed |
+|---|---|---|
+| 3 | `Exercises` | Search and the category pill share one row. The pill shows a filter icon, the category name ("All" by default) and a chevron. The `ads` prop shows the banner slot and moves the + up. |
+| 7, 38 | `ExerciseLog` | The notes field is a note icon on the THIS SESSION row. In a routine run the previous/next strip is gone from the panel and the header has the routine subtitle. |
+| 13 | `Settings` | Back arrow (not the menu button). New ABOUT card after Help. In the with-ads look, a SUPPORT card at the top. The `ads`, `focus` and `sheet` props drive the board variants. |
+| 40 | `HomeStreak` | The streak sheet: a 52 dp flame block with a bigger, centred flame. The perfect state is board 83. |
+| 45 | `Cardio` | A search line under the page bar, like Exercises. |
+| 54 | `PagerSwipe` | One lit segment, the page most on screen. The mid-swipe frame is now Cardio at 64 percent. Cardio and Exercises show their new search lines. |
+| 59 | `FirstRunWelcome` | Name "Workout Tracker". Fact: "Your workouts stay on this phone. No account, no cloud." |
+| 60 | `FirstRunUnits` | Week start offers Monday and Sunday only (Saturday was cut in sprint 4). |
+| 62, 63 | `PresetPacksFirstRun`, `PresetPacksSettings` | Bodyweight row: "7 exercises" ("7 new" from Settings), "Reps only: push-up, pull-up, dip, sit-up and more." |
+| 70, 71 | `Main` (hint states) | The backup reminder body reads "Your workouts stay private on this phone...". |
+| 73 | `PresetContentsExercises` | Bodyweight is 7 exercises, Reps only. Plank is gone. |
+| 2 | `Drawer` | The header reads "Workout Tracker". With the `ads` prop it gets the Remove ads row and ends above the banner slot (boards 85, 86). |
+
+Header changes apply to the five swipe pages and their empty states only. Every other screen keeps its header.
+
+### Known differences between the boards and the app
+
+- Board 39 (Statistics) still draws the y-axis labels in their old position. The app puts them on the grid lines (STAT-10).
+- The title fades out and then in during a swipe, rather than cross-fading (sprint 4 decision).
+- Dates use the phone's format, so "21 Sept 2026" can read differently from the board.
+- "Last exported 3 weeks ago" can wrap to two lines on the Tools tile.
+- *(V0)* `Main` has a `hint="noads"` state, a Home card "Try the app without ads" that points to the menu **or Settings**. It is the dropped Home card (RM-4): not built (Q49).
+- *(V0)* The separator line is `#2A2F36` on the Home and Exercises boards and `#3A4048` inside the Log panel (board 75); ADS-6 says "the border colour" (Q50).
+
 ## Empty states (15 to 23)
 
 All use the same pattern: a large rounded square icon (muted), a title, one or two lines of muted text, and a primary button. Home's first-run variant is richer: accent logo square, "No workouts yet", two buttons (Add your first exercise, Import a backup) and a three-step "How it works" card.
@@ -398,6 +474,18 @@ Sprint 4 (build minimally, in the style of the neighbouring screens, and log in 
 - Title cross-fade timing and the half-lit page-bar segments (screen 54 shows one frame).
 - Hints at larger font scales (cards wrap; callouts must keep the arrow aligned to the control).
 
+Sprint 5 (build minimally, in the style of the neighbouring screens, and log in DECISIONS):
+
+- The note editor (LOG-1, proposed: a small bottom sheet with Save and Cancel).
+- The sample ad flow: the intro dialog, the full-screen sample ad with its countdown and Close control, the thank-you dialog, and the states "No sample ad this time" and "Daily limit reached" (SUP-2 to SUP-5, copy in the spec).
+- The slot on every screen that has no board, and on sheets and dialogs (ADS-10).
+- The Legal notice row and page (PRIV-3, off).
+- Light mode for every new or changed screen (LIGHT-2).
+- The pill with the recentred flame (FIX-38c).
+- The animation of the perfect state (FIX-39c) and the page bar during a fast swipe.
+- The slot at 360 dp, at font scale 1.3 and with the 90 dp banner.
+- The mock banner appearing late (a layout shift once per session) and a banner that never loads.
+
 ## Visual check list for sprint 2 (new and changed screens)
 
 Per screen: header and app bar, card radii and borders, spacing, status dots and progress bar (34), chip states (4, 26, 30), the switch (13), icon style (swap, skip, play, drag handle), copy text, and the light-mode rendering of every new component (no light wireframe exists; judge against `DESIGN_TOKENS.md`).
@@ -409,3 +497,8 @@ Changed screens: Home, Menu, Exercises, New exercise, Edit exercise, Tools, Log 
 ## Visual check list for sprint 4
 
 Changed screens: Home, Exercises, Cardio, Routines, Tools (new header, pill and page bar; Home also loses the streak banner), New exercise, Edit exercise, Edit cardio activity, Log sets, Cardio activity, Settings, Import / Export, Statistics, Date and time, the empty states of Home, Exercises, Cardio and Routines. New screens: 54 to 72 (73 and 74 are data references). Compare each with its markup in dark (390 x 844, seeder profiles in `WIREFRAME_SAMPLE_DATA.md`, sprint 4 appendix) and check light against `DESIGN_TOKENS.md` and D26 (LIGHT-1).
+
+
+## Visual check list for sprint 5
+
+Both looks (LOOK-1): every screen with a with-ads board (75, 76, 79, 80, 81, 85) is checked with ads on and off; the others with the slot rule. New screens: 75, 76, 79 to 81, 83 to 86 (77 and 78 are references, 82 is sprint 6). Changed screens: Menu (2), Exercises (3), Log sets (7, 38), Settings (13, 84), Streak sheet (40, 83), Cardio (45), Swiping (54), the first-run Welcome and Units (59, 60), preset packs (62, 63) and the Home backup reminder (70, 71). Per screen: header, page bar (one lit segment), the search row and pill, the note icon and its dot, the routine subtitle, the flame block, the perfect ring, sparkles and star, the separator row (24 dp, SAMPLE AD), the ad creative and its heights (50, 56, 90 dp), the + offset, the Finish panel padding, sheets, dialogs and the menu ending above the banner, the Remove ads row and switch, the SUPPORT and ABOUT cards, and copy. Robustness: 360 and 412 dp, font scale 1.3, a 48 dp bottom inset, the 90 dp banner and light mode (LIGHT-2).

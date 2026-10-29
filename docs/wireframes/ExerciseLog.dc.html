@@ -20,7 +20,7 @@ a{color:#ECEDEF}
 <a href="Exercises.dc.html" aria-label="Back to exercises" style="width: 44px; height: 44px; border-radius: 12px; background: #17191C; display: flex; align-items: center; justify-content: center; text-decoration: none">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
 </a>
-<h1 style="margin: 0; font-size: 22px; font-weight: 700; flex: 1; letter-spacing: -0.01em">Bench Press</h1>
+<sc-if value="{{inRoutine}}" hint-placeholder-val="{{ false }}"><a href="RoutineRun.dc.html" aria-label="Push day, exercise 1 of 5. Open the routine" style="flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; text-decoration: none; color: #ECEDEF"><div style="font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 26px">Bench Press</div><div style="font-size: 12px; color: #9BA1AA; margin-top: 1px; line-height: 15px; display: flex; align-items: center; gap: 4px">Push day · 1 of 5 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#9BA1AA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div></a></sc-if><sc-if value="{{notInRoutine}}" hint-placeholder-val="{{ true }}"><h1 style="margin: 0; font-size: 22px; font-weight: 700; flex: 1; letter-spacing: -0.01em">Bench Press</h1></sc-if>
 <a href="ExerciseEdit.dc.html" aria-label="Edit exercise" style="width: 44px; height: 44px; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; text-decoration: none">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>
 </a>
@@ -74,9 +74,12 @@ a{color:#ECEDEF}
 <sc-if value="{{showHint}}" hint-placeholder-val="{{ false }}">
 <div role="note" style="box-sizing: border-box; display: flex; gap: 12px; margin-top: 14px; padding: 14px 16px; background: #14180B; border: 1px solid {{accent}}; border-radius: 18px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><div style="flex: 1"><div style="font-size: 14px; line-height: 1.5">Add set saves one set. Finish exercise saves the whole exercise. An unfinished exercise is kept for about 3 days.</div><button aria-label="Dismiss hint" style="height: 44px; margin: 2px 0 -10px -6px; padding: 0 6px; border: 0; background: transparent; color: {{accent}}; font-family: inherit; font-size: 14px; font-weight: 700">Got it</button></div></div>
 </sc-if>
-<div style="display: flex; align-items: center; justify-content: space-between; margin: 18px 0 6px 0">
+<div style="display: flex; align-items: center; justify-content: space-between; margin: 4px 0 0 0; min-height: 44px">
+<div style="display: flex; align-items: baseline; gap: 10px">
 <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #9BA1AA">{{sessionLabel}}</div>
 <div style="font-size: 12px; color: #9BA1AA">{{setsLabel}}</div>
+</div>
+<button aria-label="Add a note" style="width: 44px; height: 44px; margin-right: -8px; border: 0; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v12H9l-4 4V4z"/></svg></button>
 </div>
 <sc-for list="{{sets}}" as="s" hint-placeholder-count="3">
 <div style="display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: 44px; padding: 0 0 0 {{s.pad}}; border: {{s.border}}; border-radius: {{s.radius}}; background: {{s.bg}}; box-shadow: inset 0 -1px 0 {{s.line}}">
@@ -88,22 +91,10 @@ a{color:#ECEDEF}
 </div>
 </sc-for>
 
-<label for="notes" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Notes</label>
-<input id="notes" type="text" placeholder="Add a note (optional)" style="width: 100%; box-sizing: border-box; height: 48px; margin-top: 12px; padding: 0 14px; border: 1px solid #2A2F36; border-radius: 14px; background: #17191C; color: #ECEDEF; font-family: inherit; font-size: 15px">
 
 </div>
 
 <div style="flex: none; box-sizing: border-box; padding: 12px 20px 20px 20px; background: #14161A; border-top: 1px solid #2A2F36; border-radius: 22px 22px 0 0">
-<sc-if value="{{inRoutine}}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #2A2F36">
-<button disabled aria-disabled="true" aria-label="Previous exercise (none, this is the first)" style="flex: none; width: 52px; height: 44px; border: 0; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A626C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-<a href="RoutineRun.dc.html" style="flex: 1; min-width: 0; text-align: center; text-decoration: none">
-<div style="font-size: 14px; font-weight: 700">Push day · 1 of 5</div>
-<div style="font-size: 12px; color: #9BA1AA; margin-top: 2px">Next: Incline Press</div>
-</a>
-<a href="ExerciseLog.dc.html" aria-label="Next exercise: Incline Press" style="flex: none; width: 52px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
-</div>
-</sc-if>
 <div style="display: flex; align-items: center; justify-content: space-between">
 <button aria-label="Reset rest timer" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg></button>
 <button aria-label="Decrease rest time" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
@@ -127,6 +118,7 @@ class Component extends DCLogic {
     return {
       accent: this.props.accent ?? '#C8F25C',
       inRoutine: !!this.props.routine,
+      notInRoutine: !this.props.routine,
       customTime: !!this.props.customTime,
       sessionLabel: this.props.customTime ? 'THIS SESSION · 10/10 09:00' : 'THIS SESSION',
       wVal: unit === 'lb' ? '88' : '39.9',

@@ -1,51 +1,60 @@
-# Privacy policy (draft)
+# Privacy policy source: Workout Tracker, test version
 
-*Draft for the owner to review and publish (Q3: Play requires a public URL). Replace the bracketed parts before publishing.*
+This is the text for the hosted policy page (PRIV-2) **while the ads are mock** (sprint 5): the app has no ads software and no network use. The owner hosts it on their own site. The part between the first and second divider is the page text. The notes after the second divider are for the owner and are not part of the page. At go-live, `PRIVACY_POLICY_LIVE.md` replaces it.
 
 ---
 
-**Workout Tracker: Privacy Policy**
-Last updated: [date]
+# Privacy Policy: Workout Tracker
 
-Workout Tracker is a workout log that keeps everything on your phone. This policy explains what the app stores and where it goes.
+**Last updated:** [date you publish it]
 
-## The short version
+## 1. Who I am
+Workout Tracker ("the app") is developed by [developer name exactly as on the Play listing] ("I", "me"). You can reach me at [email address].
 
-- Your data stays on your device. The app has no accounts, no servers and no cloud sync.
-- The app cannot connect to the internet: it does not request the Android internet permission.
-- We do not collect, see, sell or share any of your data. There are no analytics, no advertising and no crash-reporting tools.
-- Data leaves your phone only when **you** export a backup file and choose where to save or send it.
+## 2. The short version
+- The app has no accounts and no cloud. Your workouts, exercises, routines, weights and settings stay on your phone.
+- I don't collect, receive or sell your data. The app contains no analytics, no crash reporting of its own, and no advertising software.
+- The app does not use the internet.
 
-## What the app stores on your device
+## 3. Data on your phone
+Everything you enter is stored only on your device. It is never sent to me or to anyone else. Uninstalling the app removes it, and you can also clear it in Android's app settings.
 
-- **Workout data:** the exercises and categories you create, the sessions and sets you log (reps, weights, dates and times, notes).
-- **Body measurements:** body weight, body fat and any other measurements you choose to record. This is health-related information. It is stored only in the app's private storage on your device and in backup files you create yourself.
-- **Settings:** theme, weight unit, rest timer length and similar preferences.
+The Export function creates a backup file that you save wherever you choose. I never receive it. Anyone who has the file can read it, so keep it somewhere safe.
 
-This data is kept in the app's private storage, which other apps cannot read. It is deleted when you uninstall the app or clear its storage in Android settings. The app opts out of Android's automatic cloud backup, so it is not copied to your Google account. When you set up a new phone by connecting it directly to the old one, Android may copy the app's data across. Otherwise, use Export backup to keep a copy.
+## 4. Permissions
+The app doesn't ask for any special permission. It doesn't use your location, contacts, camera, microphone or the internet.
 
-## Backup files
+## 5. Sample ads
+This is a test version. The banners and the "Support the developer" video you may see are **sample ads** drawn by the app itself, to try out the layout. They are labelled "Sample ad". No advertising company is involved, nothing is sent anywhere, and nothing is earned. You can switch them off in the menu with "Remove ads".
 
-When you use **Export backup**, the app writes all of your data (including body measurements) to a single file in a place you choose, or hands it to an app you choose through Android's share sheet. From then on, that file is in your control: anyone you give it to, or any service you upload it to, can read it. The file is not encrypted.
+## 6. Google Play
+If you installed the app from Google Play, Google may collect technical information about the installation and about crashes under its own privacy policy, and may give me aggregated reports. I receive no information that identifies you. See https://policies.google.com/privacy.
 
-When you use **Import**, the app reads only the file you pick in Android's file chooser.
+## 7. Your rights
+I hold no personal data about you, so there is nothing for me to show, correct or delete. You have the right to complain to your local data protection authority.
 
-## Permissions
+## 8. Children
+The app is not directed at children under [13]. I don't knowingly collect data from children.
 
-- **Notifications:** to alert you when a rest timer ends while the app is in the background. You can refuse; the timer still works inside the app.
-- **Alarms & reminders** (optional): lets that alert arrive on time. Without it, Android may deliver it late.
-- **Vibration:** used by the rest timer alert.
+## 9. Security
+I don't transmit your data, so there is no server holding it. Your phone's own protections (screen lock and device encryption) protect it.
 
-The app does not request access to your contacts, location, camera, microphone, photos or storage. Files are opened and saved only through Android's own file chooser.
+## 10. Changes
+If I change this policy, for example when real ads are added, I will post the new version here with a new date. For significant changes I will also say so in the app.
 
-## Children
+## 11. Contact
+Questions about this policy: [email address].
 
-The app is not directed at children under 13 and collects no data from anyone.
+---
 
-## Changes
+## Notes for the owner (not part of the page)
 
-If this policy changes, the new version will be posted at this address with a new date. Because the app has no internet access, it cannot notify you itself.
-
-## Contact
-
-[Developer name], [contact email]
+**Fill in or check before publishing**
+- **Developer name:** it must match the name on the Play listing. Google requires the policy to name the developer or the app.
+- **Email and date:** placeholders.
+- **Age line:** it must match the target audience chosen in Play Console. Confirm 13 or another age.
+- **Section 4 and 5:** true only while the build has no ads software, no network use and no new permission (REL-7, ADS-3). If that changes, switch to the live version.
+- **Data safety form:** the answers must agree with this text: no data collected or shared. The draft answers are in `SPEC_CHANGES.md`, section K.
+- **Page rules:** the page must be public, on an active URL, readable in a normal browser (not a PDF) and labelled as a privacy policy.
+- **Impressum:** a separate legal notice, not covered here. Check whether one is required before you publish beyond the closed test.
+- **Where it goes:** the page URL goes in the Play Console field, and Settings > About > Privacy policy links to the same page.

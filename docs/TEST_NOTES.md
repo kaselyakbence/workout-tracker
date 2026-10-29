@@ -224,68 +224,111 @@ Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merge
 - Type: improvement
 - Where: Exercises (category filter) and New exercise
 - What: when I add a new exercise and a category is already chosen in the list, the new exercise should have that category as default. Example: I pick Abs, the exercise I want is not in the list, I tap Add and want Abs preselected.
-- Status: fixed (2026-10-26, phase U1): New exercise opened with the + on Exercises preselects the category chosen in the filter; from All, or if that category was hidden meanwhile, it stays None.
+- Status: verified (2026-10-29, owner's phone: the sprint 4 checks are clean; swipes that sometimes feel clumsy are item 40). Fixed (2026-10-26, phase U1): New exercise opened with the + on Exercises preselects the category chosen in the filter; from All, or if that category was hidden meanwhile, it stays None.
 - Spec impact: FIX-25; wireframes 58, 4.
 
 ## 26. Settings should not be reachable by swiping
 - Type: improvement
 - Where: main pages, Settings
 - What: Settings should not be reachable by swiping.
-- Status: fixed (phase U5)
+- Status: verified (2026-10-29, owner's phone: the sprint 4 checks are clean; swipes that sometimes feel clumsy are item 40). Fixed (phase U5)
 - Spec impact: FIX-26, NAV-19, NAV-26.
 
 ## 27. Show that swiping between pages exists
 - Type: improvement
 - Where: main pages
 - What: something should show that you can navigate by swiping, not only with the menu.
-- Status: fixed (the page bar in phase U5; the swipe hint H4 in phase U9)
+- Status: verified (2026-10-29, owner's phone: the sprint 4 checks are clean; swipes that sometimes feel clumsy are item 40). Fixed (the page bar in phase U5; the swipe hint H4 in phase U9)
 - Spec impact: FIX-27, NAV-23 (page bar), HINT-4 and the swipe hint H4; wireframes 54, 66.
 
 ## 28. Round kg to lb conversions
 - Type: improvement
 - Where: every place that shows a weight converted between kg and lb (the Log screen's Weight card and `kg | lb` switch first)
 - What: kg to lb conversions should be rounded. 8 kg should not become 17.64 lb.
-- Status: fixed (phase U2)
+- Status: verified (2026-10-29, owner's phone: the sprint 4 checks are clean; swipes that sometimes feel clumsy are item 40). Fixed (phase U2)
 - Spec impact: FIX-28 (one decimal for conversions; the stored value is not changed); wireframe 7.
 
 ## 29. Suggestion from the original measurement
 - Type: improvement
 - Where: Log tab, the reps and weight steppers
 - What: the suggestion should be taken from the last record with the same original measurement.
-- Status: fixed (phase U2)
+- Status: verified (2026-10-29, owner's phone: the sprint 4 checks are clean; swipes that sometimes feel clumsy are item 40). Fixed (phase U2)
 - Spec impact: FIX-29 (prefill from the last record's original number and unit, converted and rounded as FIX-28); check 1 of phase U0.
 
 ## 30. A Cardio choice in the add-to-routine picker
 - Type: improvement
 - Where: Edit routine, "+ Add exercises" picker
 - What: when adding exercises to a routine there should be a category for cardio. Today I pick All and scroll to the bottom.
-- Status: fixed (phase U4)
+- Status: verified (2026-10-29, owner's phone: the sprint 4 checks are clean; swipes that sometimes feel clumsy are item 40). Fixed (phase U4)
 - Spec impact: FIX-30 (built-in Cardio chip; no user category may be named "Cardio"); wireframes 55, 56.
 
 ## 31. The streak as a permanent badge
 - Type: improvement
 - Where: Statistics, the main pages' header
 - What: move the streak out of Statistics into a clickable permanent badge at the top of the screen.
-- Status: fixed (2026-10-26, phase U6): the header pill "N week streak" on the five main pages opens the streak sheet (current, best, last 12 weeks); the Statistics card and the Home banner are gone.
+- Status: verified (2026-10-29, owner's phone: the sprint 4 checks are clean; swipes that sometimes feel clumsy are item 40). Fixed (2026-10-26, phase U6): the header pill "N week streak" on the five main pages opens the streak sheet (current, best, last 12 weeks); the Statistics card and the Home banner are gone.
 - Spec impact: FIX-31, STREAK-10 to STREAK-16 (header pill and sheet; the Statistics card and the Home banner are removed); wireframes 1, 40.
 
 ## 32. Tools order
 - Type: improvement
 - Where: Tools
 - What: Tools order: Calendar, Weight, Statistics, History, Import / Export.
-- Status: fixed (2026-10-26, phase U1): Tools reads Calendar, Weight, Statistics, History, Import / Export.
+- Status: verified (2026-10-29, owner's phone: the sprint 4 checks are clean; swipes that sometimes feel clumsy are item 40). Fixed (2026-10-26, phase U1): Tools reads Calendar, Weight, Statistics, History, Import / Export.
 - Spec impact: FIX-32; wireframe 6.
 
 ## 33. Edit a set before finishing the exercise
 - Type: improvement
 - Where: Log tab, "This session" list
 - What: there should be a way to edit a set before adding the whole exercise, with an edit icon beside the delete X.
-- Status: fixed (2026-10-26, phase U3): each set of the unfinished exercise has a pencil beside the X; it loads the set into the steppers, Add set reads "Save set N" and Cancel replaces the date button.
+- Status: verified (2026-10-29, owner's phone: the sprint 4 checks are clean; swipes that sometimes feel clumsy are item 40). Fixed (2026-10-26, phase U3): each set of the unfinished exercise has a pencil beside the X; it loads the set into the steppers, Add set reads "Save set N" and Cancel replaces the date button.
 - Spec impact: FIX-33; wireframe 57.
 
 ## 34. Static header and + button
 - Type: improvement
 - Where: main pages (Home, Exercises, Cardio, Routines, Tools)
 - What: the top part of the screen (menu button, title, badge) should not move when swiping between pages, only the text should change. The + button is in the same place on several pages and should not move either.
-- Status: fixed (phase U5)
+- Status: verified (2026-10-29, owner's phone: the sprint 4 checks are clean; swipes that sometimes feel clumsy are item 40). Fixed (phase U5)
 - Spec impact: FIX-34, NAV-21 to NAV-24; wireframe 54.
+
+## 35. Cardio search
+- Type: improvement
+- Where: Cardio (list)
+- What: Cardio should have a search line too, exactly like Exercises.
+- Status: open (sprint 5, phase V1)
+- Spec impact: FIX-35; wireframes 45, 54.
+
+## 36. Search and category picker on one line
+- Type: improvement
+- Where: Exercises
+- What: the search bar and the category picker could sit on the same line next to each other.
+- Status: open (sprint 5, phase V1)
+- Spec impact: FIX-36; wireframes 3, 54, 80.
+
+## 37. The swipe indicator lights two pages
+- Type: bug
+- Where: page bar on the five main pages
+- What: the swipe indicator at the top is not smooth. When swiping for about a second it shows two pages lit at once. Strictly one should be lit, the page that is most on screen.
+- Status: open (sprint 5, phase V1)
+- Spec impact: FIX-37 (replaces the half-lit segments of NAV-23); wireframe 54.
+
+## 38. Streak flame bigger and centred
+- Type: improvement
+- Where: streak sheet (and the header pill)
+- What: the icon in the streak widget (green with a flame) should be reworked: the flame bigger and centred.
+- Status: open (sprint 5, phase V3)
+- Spec impact: FIX-38; wireframe 40.
+
+## 39. Perfect streak effect
+- Type: improvement
+- Where: streak sheet
+- What: when the 12 of 12 weeks are all trained (a perfect score) the streak widget should have an extra effect. The owner chose option B (ring and sparkles).
+- Status: open (sprint 5, phase V3)
+- Spec impact: FIX-39; wireframe 83.
+
+## 40. Swipes feel clumsy sometimes
+- Type: bug
+- Where: swipes (not yet narrowed down)
+- What: swipes feel clumsy sometimes. Low priority, to be checked later.
+- How bad: annoying
+- Status: parked (sprint 5, D107: no threshold changes this sprint; the owner rechecks it in phase V8 and records the page, the direction and what the finger was doing, Q45)
+- Spec impact: FIX-40.
