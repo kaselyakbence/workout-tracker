@@ -252,8 +252,8 @@ abstract final class AppRadius {
   /// The Statistics "Exercises | Categories" options (wireframe 39).
   static const double rankOption = 9;
 
-  /// The flame square of the streak sheet (wireframe 40).
-  static const double flame = 14;
+  /// The flame square of the streak sheet (wireframes 40, 83, FIX-38a).
+  static const double flame = 16;
 
   /// The header's streak pill (wireframe 1, STREAK-10).
   static const double streakPill = 18;
@@ -326,7 +326,20 @@ abstract final class AppSize {
   static const double streakPillHeight = 36;
   static const double streakDot = 22;
   static const double streakDotRing = 2;
-  static const double flameBlock = 44;
+  static const double flameBlock = 52;
+
+  /// The centred flame in the sheet's block: the wireframe's 38 dp svg
+  /// shows a 20 unit viewBox, so the 24 box is 38 × 24 / 20, and the flame
+  /// is about 29.5 dp tall (FIX-38a).
+  static const double flameGlyph = 45.6;
+
+  /// The perfect streak's double ring around the flame block (wireframe
+  /// 83, FIX-39b): a gap in the sheet colour, then the accent ring.
+  static const double perfectRingGap = 4;
+  static const double perfectRing = 2;
+
+  /// The star before the perfect counter "12 of 12" (wireframe 83).
+  static const double perfectStar = 13;
 
   /// Routines (sprint 2, wireframes 31 to 38).
   static const double playButton = 52;

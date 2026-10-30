@@ -10,6 +10,8 @@ import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/settings/app_settings.dart';
 import 'package:workoutlog/features/streak/streak_pill.dart';
+import 'package:workoutlog/shared/widgets/app_icon.dart';
+import 'package:workoutlog/shared/widgets/flame_square.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -84,6 +86,32 @@ List<String> dots(WidgetTester tester) {
       },
   ];
 }
+
+/// A finished workout on the Monday of each of the 12 weeks up to today
+/// (Mon 12 Oct 2026): the perfect streak (FIX-39a).
+Future<void> seedPerfect(TestRepos r) async {
+  final squat = await r.exercises.create(name: 'Squat');
+  for (var i = 11; i >= 0; i--) {
+    final d = LocalDate(2026, 10, 12).addDays(-7 * i);
+    await finished(r, squat, at(d.year, d.month, d.day, 8), [s(5, 100)]);
+  }
+}
+
+/// The scale the flame block is drawn at (the pulse, FIX-39c).
+double flameScale(WidgetTester tester) => tester
+    .widget<Transform>(
+      find
+          .ancestor(
+            of: find.byType(FlameSquare),
+            matching: find.byType(Transform),
+          )
+          .first,
+    )
+    .transform
+    .getMaxScaleOnAxis();
+
+bool Function(Widget) isMark(AppIconData icon) =>
+    (w) => w is AppIcon && w.icon == icon;
 
 void main() {
   group('pill (STREAK-10)', () {
@@ -243,6 +271,135 @@ void main() {
       await tester.tapAt(const Offset(195, 120));
       await settle(tester);
       expect(find.text('5 week streak'), findsOneWidget);
+    });
+
+    testWidgets('the flame block is 52 dp, radius 16, flame centred (FIX-38)', (
+      tester,
+    ) async {
+      await open(tester, Routes.home, seedStreak);
+      await tester.tap(pill);
+      await settle(tester);
+      final block = find.byType(FlameSquare);
+      expect(tester.getSize(block), const Size.square(52));
+      final deco =
+          tester
+                  .widget<Container>(
+                    find.descendant(
+                      of: block,
+                      matching: find.byType(Container),
+                    ),
+                  )
+                  .decoration!
+              as BoxDecoration;
+      expect(deco.borderRadius, BorderRadius.circular(16));
+      expect(deco.boxShadow, isNull); // no ring outside the perfect state
+      final flame = find.descendant(of: block, matching: find.byType(AppIcon));
+      expect(tester.widget<AppIcon>(flame).icon, AppIcons.flameCentred);
+      expect(tester.getCenter(flame), tester.getCenter(block));
+      // No perfect marks with this week open.
+      expect(find.byWidgetPredicate(isMark(AppIcons.sparkle)), findsNothing);
+      expect(find.byWidgetPredicate(isMark(AppIcons.star)), findsNothing);
+    });
+  });
+
+  group('perfect streak (FIX-39)', () {
+    testWidgets('12 of 12: ring, sparkles, star, accent counter, all filled; '
+        'the dots fill in order once per opening', (tester) async {
+      await open(tester, Routes.home, seedPerfect);
+      await tester.tap(find.bySemanticsLabel(Strings.streakPillSemantics(12)));
+      // The ticker counts from its first frame: 300 ms after it, dots 0
+      // to 4 are filled and the last one not yet.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 300));
+      final early = dots(tester);
+      expect(early.first, 'filled');
+      expect(early.last, isNot('filled'));
+      expect(flameScale(tester), 1);
+      // The pulse: 560 to 860 ms, at its peak half-way.
+      await tester.pump(const Duration(milliseconds: 410));
+      expect(flameScale(tester), closeTo(1.06, 0.001));
+      await tester.pumpAndSettle();
+      expect(flameScale(tester), 1);
+      final t = tester.element(find.byType(FlameSquare)).tokens;
+      expect(dots(tester), List.filled(12, 'filled'));
+      expect(find.text('12 of 12'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text('12 of 12')).style!.color,
+        t.accentText,
+      );
+      expect(find.byWidgetPredicate(isMark(AppIcons.star)), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(isMark(AppIcons.sparkle)),
+        findsNWidgets(7),
+      );
+      final shadows =
+          (tester
+                      .widget<Container>(
+                        find.descendant(
+                          of: find.byType(FlameSquare),
+                          matching: find.byType(Container),
+                        ),
+                      )
+                      .decoration!
+                  as BoxDecoration)
+              .boxShadow!;
+      expect(
+        [for (final s in shadows) (s.color, s.spreadRadius)],
+        [(t.accentText, 6.0), (t.surface, 4.0)],
+      );
+      expect(
+        find.bySemanticsLabel(Strings.perfectStreakDotsSemantics),
+        findsOneWidget,
+      );
+      // Closed and opened again: it plays again from the start.
+      await tester.tapAt(const Offset(195, 120));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.streakPillSemantics(12)));
+      // The ticker counts from its first frame: 300 ms after it, dots 0
+      // to 4 are filled and the last one not yet.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(dots(tester).last, isNot('filled'));
+      await tester.pumpAndSettle();
+      expect(dots(tester), List.filled(12, 'filled'));
+    });
+
+    testWidgets('reduced motion shows the end state at once', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await open(tester, Routes.home, seedPerfect);
+      await tester.tap(find.bySemanticsLabel(Strings.streakPillSemantics(12)));
+      await tester.pump();
+      expect(dots(tester), List.filled(12, 'filled'));
+      // No pulse: the block is drawn at scale 1 throughout.
+      for (final ms in const [100, 300, 300, 300]) {
+        await tester.pump(Duration(milliseconds: ms));
+        expect(dots(tester), List.filled(12, 'filled'));
+        expect(flameScale(tester), 1);
+      }
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a 13-week streak with this week open is not perfect', (
+      tester,
+    ) async {
+      await open(tester, Routes.home, (r) async {
+        final squat = await r.exercises.create(name: 'Squat');
+        for (var i = 13; i >= 1; i--) {
+          final d = LocalDate(2026, 10, 12).addDays(-7 * i);
+          await finished(r, squat, at(d.year, d.month, d.day, 8), [s(5, 100)]);
+        }
+      });
+      await tester.tap(find.bySemanticsLabel(Strings.streakPillSemantics(13)));
+      await settle(tester);
+      expect(find.text('11 of 12'), findsOneWidget);
+      expect(dots(tester).last, 'ring');
+      expect(find.byWidgetPredicate(isMark(AppIcons.sparkle)), findsNothing);
     });
   });
 

@@ -150,6 +150,23 @@ abstract final class AppIcons {
     'M12 2c1 3.5-3.5 5.5-3.5 10a5.5 5.5 0 0 0 11 0c0-2.2-1-3.7-2.2-4.8'
         '-.1 2-1 3.2-2.3 3.5.4-3.3-.5-6.5-3-8.7z',
   ], filled: true);
+
+  /// [flame] moved by (-2, +2.25) so its bounds (11 × 15.5) are centred in
+  /// the 24 box (FIX-38b): the streak sheet and pill draw this one.
+  static const flameCentred = AppIconData([
+    'M10 4.25c1 3.5-3.5 5.5-3.5 10a5.5 5.5 0 0 0 11 0c0-2.2-1-3.7-2.2-4.8'
+        '-.1 2-1 3.2-2.3 3.5.4-3.3-.5-6.5-3-8.7z',
+  ], filled: true);
+
+  /// The perfect streak's four-point sparkle (wireframe 83), filled.
+  static const sparkle = AppIconData([
+    'M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z',
+  ], filled: true);
+
+  /// The perfect streak's star before the counter (wireframe 83), filled.
+  static const star = AppIconData([
+    'M12 2l2.9 6.6 7.1.7-5.3 4.8 1.5 7-6.2-3.6-6.2 3.6 1.5-7L2 9.3l7.1-.7z',
+  ], filled: true);
   static const clock = AppIconData(['M12 8v4l3 2'], circles: [(12, 12, 8)]);
 
   /// The date/time button's calendar-clock, in three layers drawn on top of

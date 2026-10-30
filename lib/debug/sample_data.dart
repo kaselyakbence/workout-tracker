@@ -52,6 +52,15 @@ enum SampleProfile {
   /// week open.
   streak,
 
+  /// Screen 83 (sprint 5 appendix 1): `base` plus a Tuesday Squat in each
+  /// week of the window it leaves empty, so all 12 weeks are trained, this
+  /// week included: "12 weeks", best 12, "12 of 12" (FIX-39).
+  streakPerfect,
+
+  /// The negative case: `streakPerfect` without this week's workouts, so
+  /// "11 of 12" with an open dot and no perfect state.
+  streakPerfectOpen,
+
   /// Screens 63, 64 (sprint 4 appendix 3): Bench Press (Chest) and Back
   /// Squat (Legs), categories Chest, Back, Biceps, Legs and Abs; nothing
   /// else. Gym basics reads "22 new"; the preview 22, 6, 4, 2, 2.
@@ -174,6 +183,8 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
         SampleProfile.routineFresh ||
         SampleProfile.stats ||
         SampleProfile.streak ||
+        SampleProfile.streakPerfect ||
+        SampleProfile.streakPerfectOpen ||
         SampleProfile.hintFirstSet ||
         SampleProfile.hintDate ||
         SampleProfile.hintUnfinished ||
@@ -425,9 +436,11 @@ class _Seeder {
 
     // `streak`: this week is still open (no workout yet).
     final streak = profile == SampleProfile.streak;
+    // `streakPerfectOpen`: no workout this week either.
+    final noToday = streak || profile == SampleProfile.streakPerfectOpen;
 
     // Today: 3 exercises, 15 sets, 140 reps, 9,304 lb.
-    if (!streak) await _today();
+    if (!noToday) await _today();
 
     // Bench Press history.
     await _entry(
@@ -522,6 +535,24 @@ class _Seeder {
       }
     }
 
+    if (profile == SampleProfile.streakPerfect ||
+        profile == SampleProfile.streakPerfectOpen) {
+      // The weeks of the window `base` leaves empty (27 Jul to 24 Aug,
+      // 31 Aug, 14 Sep, 21 Sep); 20 Jul stays empty, so the run is 12.
+      for (final (m, d) in const [
+        (7, 28),
+        (8, 4),
+        (8, 11),
+        (8, 18),
+        (8, 25),
+        (9, 1),
+        (9, 15),
+        (9, 22),
+      ]) {
+        await _entry('Squat', _at(2026, m, d, 18, 0), repeat(3, 8, 135));
+      }
+    }
+
     if (profile == SampleProfile.graph) {
       for (final (m, d, w) in const [
         (7, 20, 88),
@@ -550,7 +581,7 @@ class _Seeder {
 
     // Sprint 3 appendix: the Core day completion around today's three
     // entries (09:56 to 10:22); its routine has since been deleted.
-    if (profile != SampleProfile.plainHome && !streak) {
+    if (profile != SampleProfile.plainHome && !noToday) {
       await DriftRoutineCompletionRepository(db).add(
         routineId: null,
         routineName: 'Core day',

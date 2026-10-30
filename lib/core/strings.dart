@@ -498,6 +498,9 @@ abstract final class Strings {
 
   /// The dots' label (wireframe 40): the finished weeks while this week is
   /// still open, else all 12, and the current run.
+  /// The dots' label in the perfect state (wireframe 83, FIX-39).
+  static const perfectStreakDotsSemantics =
+      'Trained in all of the last 12 weeks. A perfect streak.';
   static String streakDotsSemantics({
     required int trained,
     required int current,

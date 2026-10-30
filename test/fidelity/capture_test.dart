@@ -971,6 +971,19 @@ void main() {
       },
     );
 
+    // Sprint 5 (V3, FIX-39): the perfect streak (83) and its negative case.
+    for (final (shot, profile, weeks) in [
+      ('83-home-streak-perfect', SampleProfile.streakPerfect, 12),
+      ('83b-home-streak-open', SampleProfile.streakPerfectOpen, 11),
+    ]) {
+      testWidgets('sprint 5: $shot ($th)', skip: skip != null, (tester) async {
+        await _open(tester, profile, theme, (_) async => Routes.home);
+        await tester.tap(find.text(Strings.streakPill(weeks)));
+        await tester.pumpAndSettle();
+        await _shot(tester, '$shot-$th');
+      });
+    }
+
     // Sprint 4 hints (65 to 71), one profile per test.
     for (final (shot, profile, onLog) in [
       ('65-log-hint-firstset', SampleProfile.hintFirstSet, true),

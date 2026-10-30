@@ -315,14 +315,14 @@ Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merge
 - Type: improvement
 - Where: streak sheet (and the header pill)
 - What: the icon in the streak widget (green with a flame) should be reworked: the flame bigger and centred.
-- Status: open (sprint 5, phase V3)
+- Status: fixed (2026-10-30, phase V3): the sheet's flame block is 52 dp (radius 16) with a centred flame about 30 dp tall; the header pill draws the same centred flame.
 - Spec impact: FIX-38; wireframe 40.
 
 ## 39. Perfect streak effect
 - Type: improvement
 - Where: streak sheet
 - What: when the 12 of 12 weeks are all trained (a perfect score) the streak widget should have an extra effect. The owner chose option B (ring and sparkles).
-- Status: open (sprint 5, phase V3)
+- Status: fixed (2026-10-30, phase V3): with a workout in all 12 weeks (this week included) the sheet shows option B: double ring, seven sparkles, star, accent "12 of 12"; the dots fill in order and the ring pulses once per opening (no animation with reduced motion).
 - Spec impact: FIX-39; wireframe 83.
 
 ## 40. Swipes feel clumsy sometimes

@@ -25,6 +25,11 @@ extension StreakSheetCounts on StreakSheet {
 
   /// This week has no finished workout yet: its dot is an outline.
   bool get thisWeekOpen => !weeks.last;
+
+  /// A finished workout in every week of the window, this week included
+  /// (FIX-39a): the sheet's perfect state. An open this week never counts.
+  bool get perfect =>
+      weeks.length == StreakRules.windowWeeks && weeks.every((w) => w);
 }
 
 /// Calendar weeks that follow the "Week starts on" setting (SET-5,

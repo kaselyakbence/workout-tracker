@@ -236,6 +236,39 @@ void main() {
       expect(sheet.current, 5);
     });
 
+    // Mondays of the 12 weeks of the window, the last one today.
+    final everyWeek = [for (var i = 11; i >= 0; i--) today.addDays(-7 * i)];
+
+    StreakSheet sheetOf(List<LocalDate> dates) => StreakRules.sheet(
+      Workouts.spans(entriesOn(dates)),
+      today: today,
+      weekStart: WeekStart.mon,
+    );
+
+    test(
+      'perfect: a workout in all 12 weeks, this week included (FIX-39a)',
+      () {
+        final sheet = sheetOf(everyWeek);
+        expect(sheet.trained, 12);
+        expect(sheet.perfect, isTrue);
+      },
+    );
+
+    test('not perfect while this week is open, whatever the streak', () {
+      // 13 weeks in a row before this week: a 13-week streak, 11 of 12.
+      final sheet = sheetOf([
+        for (var i = 13; i >= 1; i--) today.addDays(-7 * i),
+      ]);
+      expect(sheet.current, greaterThanOrEqualTo(12));
+      expect(sheet.thisWeekOpen, isTrue);
+      expect(sheet.perfect, isFalse);
+    });
+
+    test('not perfect with one missed week in the window', () {
+      expect(sheetOf([...everyWeek]..removeAt(3)).perfect, isFalse);
+      expect(sheetOf([]).perfect, isFalse);
+    });
+
     test('no workouts: 12 empty weeks', () {
       expect(weeks([]), List.filled(12, false));
     });

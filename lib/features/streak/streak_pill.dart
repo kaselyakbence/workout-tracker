@@ -99,8 +99,9 @@ class StreakPill extends ConsumerWidget {
                           children: [
                             // A mark on the surface: accentText, so it stays
                             // visible in light mode (D26).
+                            // The centred flame, like the sheet's (FIX-38c).
                             AppIcon(
-                              AppIcons.flame,
+                              AppIcons.flameCentred,
                               size: AppSize.chipIcon,
                               color: t.accentText,
                             ),
