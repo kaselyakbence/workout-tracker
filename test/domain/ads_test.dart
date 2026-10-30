@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/domain/ads.dart';
 
 void main() {
@@ -242,6 +243,67 @@ void main() {
         ).filled,
         isFalse,
       );
+    });
+  });
+
+  group('SupportRules (SUP-1 to SUP-4)', () {
+    final today = LocalDate(2026, 10, 12);
+    final yesterday = LocalDate(2026, 10, 11);
+
+    test('the count belongs to its day and resets at local midnight', () {
+      expect(SupportRules.countOn(null, today), 0);
+      expect(SupportRules.countOn((count: 2, date: today), today), 2);
+      expect(SupportRules.countOn((count: 3, date: yesterday), today), 0);
+    });
+
+    test('a completion adds one to today, or starts today at 1', () {
+      expect(SupportRules.afterCompletion(null, today), (
+        count: 1,
+        date: today,
+      ));
+      expect(SupportRules.afterCompletion((count: 2, date: today), today), (
+        count: 3,
+        date: today,
+      ));
+      expect(SupportRules.afterCompletion((count: 3, date: yesterday), today), (
+        count: 1,
+        date: today,
+      ));
+    });
+
+    SupportRow row(RewardedCount? stored, {bool allowed = true}) =>
+        SupportRules.row(
+          allowed: allowed,
+          loaded: true,
+          stored: stored,
+          today: today,
+        );
+
+    test('the row: available under the cap, capped at 3 for today', () {
+      expect(row(null), SupportRow.available);
+      expect(row((count: 2, date: today)), SupportRow.available);
+      expect(row((count: 3, date: today)), SupportRow.capped);
+      expect(row((count: 3, date: yesterday)), SupportRow.available);
+    });
+
+    test('hidden while ads are off or the counter is not read yet', () {
+      expect(row(null, allowed: false), SupportRow.hidden);
+      expect(
+        SupportRules.row(
+          allowed: true,
+          loaded: false,
+          stored: null,
+          today: today,
+        ),
+        SupportRow.hidden,
+      );
+    });
+
+    test('the countdown runs 5 seconds and stops at 0', () {
+      expect(SupportRules.secondsLeft(0), 5);
+      expect(SupportRules.secondsLeft(4), 1);
+      expect(SupportRules.secondsLeft(5), 0);
+      expect(SupportRules.secondsLeft(9), 0);
     });
   });
 }

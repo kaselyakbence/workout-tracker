@@ -231,12 +231,13 @@ void main() {
   });
 
   group('the placement list (ADS-12)', () {
-    test('hides exactly the first-run flow', () {
+    test('hides exactly the first-run flow and the sample ad', () {
       expect(BannerPlacement.hidden, {
         Routes.firstRun,
         Routes.firstRunUnits,
         Routes.firstRunStart,
         Routes.firstRunPresets,
+        Routes.sampleAd,
       });
       for (final path in BannerPlacement.hidden) {
         expect(BannerPlacement.showsBanner(path), isFalse, reason: path);

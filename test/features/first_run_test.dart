@@ -197,6 +197,12 @@ void main() {
         await put('lastExportAt', '5');
       },
     );
+    // Below the SUPPORT card (SUP-1) even in the tall view.
+    await tester.scrollUntilVisible(
+      find.text(Strings.replayTutorialNote),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text(Strings.replayTutorialNote), findsOneWidget);
     expect(
       tester.getTopLeft(find.text(Strings.replayTutorial)).dy,

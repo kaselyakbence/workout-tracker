@@ -258,8 +258,16 @@ class _BannerSlotHostState extends ConsumerState<BannerSlotHost> {
     _path = _currentPath(router);
   }
 
-  static String _currentPath(GoRouter router) =>
-      router.routerDelegate.currentConfiguration.uri.path;
+  /// The top route's path. A pushed route (the sample ad, a first-run
+  /// step) leaves the configuration's `uri` on the route it was pushed
+  /// from; its own location is in its [ImperativeRouteMatch].
+  static String _currentPath(GoRouter router) {
+    final config = router.routerDelegate.currentConfiguration;
+    return switch (config.lastOrNull) {
+      final ImperativeRouteMatch top => top.matches.uri.path,
+      _ => config.uri.path,
+    };
+  }
 
   void _onRoute() {
     final path = _currentPath(_router!);

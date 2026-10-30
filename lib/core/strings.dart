@@ -49,6 +49,28 @@ abstract final class Strings {
   static const adInstall = 'Install';
   static const adBadge = 'Ad';
 
+  // Support the developer, a mock rewarded ad (SUP-1 to SUP-5; the dialog,
+  // thank-you and no-ad copy is PROPOSED, A70). Never say it earns money
+  // (ADS-13).
+  static const settingsSupport = 'Support';
+  static const supportDeveloper = 'Support the developer';
+  static const supportHint = 'Watch a sample ad. Nothing is earned yet.';
+  static String supportCapped(int times) =>
+      'You have tried it $times times today. Thank you!';
+  static const supportDialogBody =
+      'This is a sample ad, so nothing is earned yet. Watch it to try the '
+      'flow.';
+  static const watchSampleAd = 'Watch sample ad';
+  static const notNow = 'Not now';
+  static const supportThanks = 'Thanks for trying it!';
+  static const noSampleAd = 'No sample ad this time. Try again in a minute.';
+
+  // The full-screen sample ad (SUP-2, not wireframed).
+  static const sampleAdTitle = 'Sample ad';
+  static const closeSampleAd = 'Close sample ad';
+  static String sampleAdSecondsLeft(int seconds) =>
+      'Sample ad ends in $seconds ${seconds == 1 ? 'second' : 'seconds'}';
+
   // Screen titles
   static const titleHistory = 'History';
   static const titleCalendar = 'Calendar';

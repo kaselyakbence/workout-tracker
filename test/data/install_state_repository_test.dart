@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/data/repositories/drift_install_state_repository.dart';
@@ -192,5 +193,39 @@ void main() {
     expect(await again.install.watchAdsRemoved().first, isTrue);
     await again.install.setAdsRemoved(false);
     expect(await again.install.watchAdsRemoved().first, isFalse);
+  });
+
+  test('the sample-ad counter: per local day, kept on reopen, untouched by '
+      'Replay tutorial (SUP-4)', () async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final dir = await Directory.systemTemp.createTemp('rewarded');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/app.sqlite');
+    final clock = FakeClock(DateTime.utc(2026, 10, 12, 17));
+    final today = LocalDate(2026, 10, 12);
+
+    final first = TestRepos.over(AppDatabase(NativeDatabase(file)), clock);
+    expect(await first.install.watchRewardedCount().first, isNull);
+    await first.install.recordRewardedCompletion(today);
+    await first.install.recordRewardedCompletion(today);
+    await first.install.resetTutorial();
+    expect(await first.install.watchRewardedCount().first, (
+      count: 2,
+      date: today,
+    ));
+    await first.db.close();
+
+    final again = TestRepos.over(AppDatabase(NativeDatabase(file)), clock);
+    addTearDown(again.db.close);
+    expect(await again.install.watchRewardedCount().first, (
+      count: 2,
+      date: today,
+    ));
+    // The next local day starts again at 1.
+    await again.install.recordRewardedCompletion(today.addDays(1));
+    expect(await again.install.watchRewardedCount().first, (
+      count: 1,
+      date: today.addDays(1),
+    ));
   });
 }

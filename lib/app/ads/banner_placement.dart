@@ -5,13 +5,13 @@ import '../routes.dart';
 /// one line here.
 abstract final class BannerPlacement {
   /// The first-run flow (Welcome, Units, Start, preset packs in first
-  /// run). The full-screen sample ad joins this list with the Support flow
-  /// (V7, SUP-2).
+  /// run) and the full-screen sample ad (SUP-2).
   static const hidden = {
     Routes.firstRun,
     Routes.firstRunUnits,
     Routes.firstRunStart,
     Routes.firstRunPresets,
+    Routes.sampleAd,
   };
 
   /// [path] is the current location's path, without its query.

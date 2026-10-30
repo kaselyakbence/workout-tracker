@@ -19,6 +19,10 @@ abstract final class Routes {
 
   /// The bundled legal notice (PRIV-3), behind `AppInfo.showLegalNotice`.
   static const settingsLegal = '/settings/legal';
+
+  /// The mock's full-screen sample ad (SUP-2), pushed by the ads gateway;
+  /// it pops with a `RewardedOutcome`.
+  static const sampleAd = '/sample-ad';
   static const routines = '/routines';
 
   /// Load presets (63), from Settings > Data or an empty page (PRE-11).

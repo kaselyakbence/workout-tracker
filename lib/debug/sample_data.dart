@@ -93,6 +93,13 @@ enum SampleProfile {
 
   /// Tools and Import / Export never exported (appendix 5).
   neverExported,
+
+  /// Screen 81's Support row (sprint 5 appendix 5): `base` with the
+  /// sample-ad counter at 2 today (`base` itself is 0), at 3 today (the
+  /// cap, the row disabled) and at 3 yesterday (so today it is 0).
+  supportTwo,
+  supportCapped,
+  supportYesterday,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -192,7 +199,10 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
         SampleProfile.hintStreak ||
         SampleProfile.hintBackup ||
         SampleProfile.hintBackupOld ||
-        SampleProfile.neverExported:
+        SampleProfile.neverExported ||
+        SampleProfile.supportTwo ||
+        SampleProfile.supportCapped ||
+        SampleProfile.supportYesterday:
       await _Seeder(db).run(profile);
   }
   await _seedTutorial(db, profile);
@@ -231,6 +241,16 @@ Future<void> _seedTutorial(AppDatabase db, SampleProfile profile) async {
       await install.setLastExportAt(at(7, 6));
     default:
       await install.setLastExportAt(at(9, 21));
+  }
+  final today = LocalDate.fromDateTime(sampleNow);
+  final (rewarded, on) = switch (profile) {
+    SampleProfile.supportTwo => (2, today),
+    SampleProfile.supportCapped => (3, today),
+    SampleProfile.supportYesterday => (3, today.addDays(-1)),
+    _ => (0, today),
+  };
+  for (var i = 0; i < rewarded; i++) {
+    await install.recordRewardedCompletion(on);
   }
 }
 

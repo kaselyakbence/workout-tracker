@@ -31,6 +31,7 @@ import '../features/tools/tools_screen.dart';
 import '../features/tools/weight/edit_measurement_screen.dart';
 import '../features/tools/weight/weight_screen.dart';
 import 'ads/banner_slot.dart';
+import 'ads/sample_rewarded_ad.dart';
 import 'gestures/main_pager.dart';
 import 'gestures/page_type.dart';
 import 'routes.dart';
@@ -256,6 +257,13 @@ final appRoutes = <RouteBase>[
     path: Routes.firstRunPresets,
     type: PageType.detail,
     builder: (_, _) => const PresetPacksScreen(firstRun: true),
+  ),
+  // The mock's full-screen sample ad (SUP-2): X, edge swipe and Back
+  // close it early.
+  AppRoute(
+    path: Routes.sampleAd,
+    type: PageType.detail,
+    builder: (_, _) => const SampleRewardedAdScreen(),
   ),
   // A sub-screen since sprint 4 (NAV-19, NAV-20, NAV-26): the drawer
   // pushes it over the pager, its back arrow returns there.

@@ -89,6 +89,8 @@ Future<AppDatabase> _open(
   Future<String> Function(AppDatabase db) location, {
   bool legalNotice = false,
   int? banner,
+  bool adsRemoved = false,
+  List<RewardedOutcome> rewarded = const [RewardEarned()],
 }) async {
   final bannerDp = banner ?? (_banner > 0 ? _banner : null);
   tester.view.physicalSize = Size(_width * _scale, 844 * _scale);
@@ -106,6 +108,7 @@ Future<AppDatabase> _open(
     await seedSampleProfile(db, profile);
     final r = TestRepos.over(db, FakeClock(sampleNow));
     await r.settings.setTheme(theme);
+    if (adsRemoved) await r.install.setAdsRemoved(true);
     return location(db);
   }))!;
   await pumpApp(
@@ -114,14 +117,17 @@ Future<AppDatabase> _open(
     clock: FakeClock(sampleNow),
     location: route,
     legalNotice: legalNotice,
-    ads: bannerDp == null
-        ? null
-        : FakeAdsGateway(
-            banners: [
-              BannerReady(heightDp: bannerDp, creative: AdCreative.first),
-            ],
-            sampleView: true,
-          ),
+    ads: FakeAdsGateway(
+      banners: [
+        if (bannerDp == null)
+          const BannerNoFill()
+        else
+          BannerReady(heightDp: bannerDp, creative: AdCreative.first),
+      ],
+      sampleView: true,
+      rewarded: rewarded,
+      fullScreen: true,
+    ),
   );
   await settle(tester);
   return db;
@@ -258,6 +264,7 @@ void main() {
         SampleProfile.base,
         theme,
         (_) async => Routes.settings,
+        adsRemoved: true,
       );
       await _shot(tester, '13-settings-$th');
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
@@ -271,6 +278,48 @@ void main() {
       await _shot(tester, '13d-settings-help-$th');
     });
 
+    // V7 (81, SUP-1 to SUP-5): the SUPPORT card's states and the flow,
+    // with ads on and no banner loaded (81's banner is the 'banner' test).
+    for (final (shot, profile) in [
+      ('81c-settings-support-two', SampleProfile.supportTwo),
+      ('81d-settings-support-capped', SampleProfile.supportCapped),
+      ('81e-settings-support-yesterday', SampleProfile.supportYesterday),
+    ]) {
+      testWidgets('support $shot ($th)', skip: skip != null, (tester) async {
+        await _open(tester, profile, theme, (_) async => Routes.settings);
+        await _shot(tester, '$shot-$th');
+      });
+    }
+
+    testWidgets('support flow ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (_) async => Routes.settings,
+        banner: _banner > 0 ? _banner : 56,
+        rewarded: const [RewardEarned(), RewardedNoFill()],
+      );
+      await tester.tap(find.text(Strings.supportDeveloper));
+      await settle(tester);
+      await _shot(tester, '81f-support-dialog-$th');
+      await tester.tap(find.text(Strings.watchSampleAd));
+      await settle(tester);
+      await _shot(tester, '81g-sample-ad-5-$th');
+      await tester.pump(const Duration(seconds: 3));
+      await _shot(tester, '81h-sample-ad-2-$th');
+      await tester.pump(const Duration(seconds: 2));
+      await settle(tester);
+      await _shot(tester, '81i-support-thanks-$th');
+      await tester.tap(find.text(Strings.a11yClose));
+      await settle(tester);
+      await tester.tap(find.text(Strings.supportDeveloper));
+      await settle(tester);
+      await tester.tap(find.text(Strings.watchSampleAd));
+      await settle(tester);
+      await _shot(tester, '81j-support-noad-$th');
+    });
+
     // Sprint 5 (84, PRIV-1): the ABOUT card after Help.
     testWidgets('settings about ($th)', skip: skip != null, (tester) async {
       await _open(
@@ -278,6 +327,7 @@ void main() {
         SampleProfile.base,
         theme,
         (_) async => Routes.settings,
+        adsRemoved: true,
       );
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
       await tester.pumpAndSettle();

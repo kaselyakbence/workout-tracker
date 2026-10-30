@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:workoutlog/app/ads/ads_gateway.dart';
 import 'package:workoutlog/app/ads/sample_ad_banner.dart';
+import 'package:workoutlog/app/ads/sample_rewarded_ad.dart';
 import 'package:workoutlog/domain/ads.dart';
 
 /// Deterministic ads (ADS-2): each request takes the next scripted result
@@ -11,6 +12,7 @@ class FakeAdsGateway implements AdsGateway {
     List<BannerLoad> banners = const [BannerNoFill()],
     List<RewardedOutcome> rewarded = const [RewardedNoFill()],
     this.sampleView = false,
+    this.fullScreen = false,
   }) : _banners = [...banners],
        _rewarded = [...rewarded];
 
@@ -21,6 +23,11 @@ class FakeAdsGateway implements AdsGateway {
   /// Draws the mock's real creative instead of a keyed box (screenshots).
   final bool sampleView;
   int rewardedRequests = 0;
+
+  /// A filled rewarded request shows the mock's real full-screen sample ad
+  /// (SUP-2) instead of returning its scripted outcome; [_rewarded] then
+  /// only says whether it fills ([RewardedNoFill] or anything else).
+  final bool fullScreen;
 
   static T _next<T>(List<T> queue) =>
       queue.length > 1 ? queue.removeAt(0) : queue.single;
@@ -42,6 +49,8 @@ class FakeAdsGateway implements AdsGateway {
   @override
   Future<RewardedOutcome> showRewarded(BuildContext context) async {
     rewardedRequests++;
-    return _next(_rewarded);
+    final next = _next(_rewarded);
+    if (!fullScreen || next is RewardedNoFill) return next;
+    return presentSampleRewardedAd(context);
   }
 }

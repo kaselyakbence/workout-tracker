@@ -65,3 +65,8 @@ final adsRemovedProvider = StreamProvider<bool>(
 final adsAllowedProvider = Provider<bool>(
   (ref) => AdsRules.allowed(adsRemoved: ref.watch(adsRemovedProvider).value),
 );
+
+/// SUP-4: the sample-ad counter, live (`null` until the first one).
+final rewardedCountProvider = StreamProvider<RewardedCount?>(
+  (ref) => ref.watch(installStateRepositoryProvider).watchRewardedCount(),
+);

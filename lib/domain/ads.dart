@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import '../core/time.dart';
+
 /// Mock ads, sprint 5 (PRODUCT_SPEC section 27; V0 check 7). Pure rules:
 /// the one "ads allowed" check (ADS-1), the gateway's results and mode
 /// (ADS-2), and the mock's numbers (ADS-4, A76). The gateway itself and its
@@ -263,4 +265,59 @@ abstract final class MockAdsRules {
 
   static MockRewarded nextRewarded(Random random, MockAdsScenario s) =>
       (delay: _delay(random, s), filled: _fills(random, s));
+}
+
+/// The stored sample-ad counter (`rewardedCount` on `rewardedCountDate`,
+/// DATA_MODEL "Sprint 5"): completed sample ads on one local day.
+typedef RewardedCount = ({int count, LocalDate date});
+
+/// The Settings SUPPORT card's row (SUP-1, SUP-4).
+enum SupportRow {
+  /// Ads are off (RM-2) or the counter is not read yet.
+  hidden,
+  available,
+
+  /// The daily cap is reached: disabled, "You have tried it 3 times
+  /// today" (SUP-4).
+  capped,
+}
+
+/// Support the developer, a mock rewarded ad (SUP-1 to SUP-6). Nothing is
+/// earned or unlocked; the count only enforces the daily cap.
+abstract final class SupportRules {
+  /// SUP-4: completed sample ads per local day.
+  static const dailyCap = 3;
+
+  /// SUP-2: the sample ad's countdown (A76).
+  static const sampleAdSeconds = 5;
+
+  /// The completions counted today: a count stored for another day is 0
+  /// (the cap resets at local midnight, SUP-4).
+  static int countOn(RewardedCount? stored, LocalDate today) =>
+      stored != null && stored.date == today ? stored.count : 0;
+
+  /// The counter after one more completed sample ad [today].
+  static RewardedCount afterCompletion(
+    RewardedCount? stored,
+    LocalDate today,
+  ) => (count: countOn(stored, today) + 1, date: today);
+
+  /// SUP-1, SUP-4: [loaded] is false until the counter has been read, so
+  /// a capped row never flashes in as available.
+  static SupportRow row({
+    required bool allowed,
+    required bool loaded,
+    required RewardedCount? stored,
+    required LocalDate today,
+  }) {
+    if (!allowed || !loaded) return SupportRow.hidden;
+    return countOn(stored, today) >= dailyCap
+        ? SupportRow.capped
+        : SupportRow.available;
+  }
+
+  /// The seconds left on the countdown after [elapsedSeconds] ticks
+  /// (SUP-2); 0 ends the sample ad with a reward.
+  static int secondsLeft(int elapsedSeconds) =>
+      max(0, sampleAdSeconds - elapsedSeconds);
 }

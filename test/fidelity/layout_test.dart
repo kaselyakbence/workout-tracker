@@ -15,6 +15,7 @@ import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/app/theme/app_tokens.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/data/database/app_database.dart';
+import 'package:workoutlog/data/repositories/drift_install_state_repository.dart';
 import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/domain/backup/backup_codec.dart';
 import 'package:workoutlog/domain/backup/import_plan.dart';
@@ -71,6 +72,7 @@ Future<void> _open(
   SampleProfile profile,
   Future<String> Function(AppDatabase db) route, {
   double heightDp = 844,
+  bool adsRemoved = false,
 }) async {
   tester.view.physicalSize = Size(1170, heightDp * 3);
   tester.view.devicePixelRatio = 3;
@@ -78,6 +80,9 @@ Future<void> _open(
   final db = openTestDb();
   final location = (await tester.runAsync(() async {
     await seedSampleProfile(db, profile);
+    if (adsRemoved) {
+      await DriftInstallStateRepository(db).setAdsRemoved(true);
+    }
     return route(db);
   }))!;
   await pumpApp(
@@ -136,11 +141,13 @@ void main() {
   _cardioLayout();
 
   testWidgets('Settings (13)', (tester) async {
+    // The no-ads look (LOOK-1): Remove ads on, no SUPPORT card.
     await _open(
       tester,
       SampleProfile.base,
       (_) async => Routes.settings,
       heightDp: 1200,
+      adsRemoved: true,
     );
     final cards = find.byType(AppCard);
     _at(tester, find.text('APPEARANCE'), top: 74);
@@ -163,6 +170,23 @@ void main() {
     // Sprint 3 (CAT-5): the Categories row joins the DATA card (60 + 1);
     // sprint 4 (PRE-11) adds Load presets: 4 rows of 60, 3 dividers.
     _at(tester, cards.at(3), top: 798.2 + 138.6, height: 245);
+  });
+
+  // Sprint 5 (81, SUP-1): the SUPPORT card first (label 6 below the 4 dp
+  // list padding), a 60 dp row with its 1 px border, then APPEARANCE 20
+  // below it.
+  testWidgets('Settings with the SUPPORT card (81)', (tester) async {
+    await _open(tester, SampleProfile.base, (_) async => Routes.settings);
+    final cards = find.byType(AppCard);
+    _at(tester, find.text('SUPPORT'), top: 74);
+    _at(tester, cards.at(0), top: 98.4, height: 62);
+    expect(
+      tester.getTopLeft(find.text(Strings.supportDeveloper)).dy -
+          tester.getTopLeft(cards.at(0)).dy,
+      closeTo(1 + (60 - 21.9 - 2 - 17.8) / 2, 1.5),
+    );
+    _at(tester, find.text('APPEARANCE'), top: 180.4);
+    _at(tester, cards.at(1), top: 204.8, height: 139.6);
   });
 
   // Sprint 2 (S8): routines, from the RoutineRun/Detail/Edit markup.

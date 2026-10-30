@@ -1,3 +1,5 @@
+import '../../core/time.dart';
+import '../../domain/ads.dart';
 import '../../domain/first_run.dart';
 import '../../domain/hints.dart';
 import '../../domain/repositories.dart';
@@ -25,6 +27,10 @@ final class DriftInstallStateRepository implements InstallStateRepository {
   /// The menu's Remove ads switch (RM-3, sprint 5). Replay tutorial
   /// leaves it alone.
   static const adsRemovedKey = 'adsRemoved';
+
+  /// Completed sample ads on [rewardedCountDateKey]'s local day (SUP-4).
+  static const rewardedCountKey = 'rewardedCount';
+  static const rewardedCountDateKey = 'rewardedCountDate';
 
   Future<String?> _get(String key) async => (await (_db.select(
     _db.settings,
@@ -123,4 +129,23 @@ final class DriftInstallStateRepository implements InstallStateRepository {
 
   @override
   Future<void> setAdsRemoved(bool value) => _put(adsRemovedKey, '$value');
+
+  Future<RewardedCount?> _rewardedCount() async {
+    final count = int.tryParse(await _get(rewardedCountKey) ?? '');
+    final date = LocalDate.tryParse(await _get(rewardedCountDateKey));
+    return count == null || date == null ? null : (count: count, date: date);
+  }
+
+  @override
+  Stream<RewardedCount?> watchRewardedCount() =>
+      _db.watchTables([_db.settings], _rewardedCount).distinct();
+
+  @override
+  Future<void> recordRewardedCompletion(LocalDate today) => _db.transaction(
+    () async {
+      final next = SupportRules.afterCompletion(await _rewardedCount(), today);
+      await _put(rewardedCountKey, '${next.count}');
+      await _put(rewardedCountDateKey, '${next.date}');
+    },
+  );
 }

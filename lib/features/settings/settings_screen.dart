@@ -12,6 +12,7 @@ import '../../core/formatters.dart';
 import '../../core/strings.dart';
 import '../../core/units.dart';
 import '../../data/providers.dart';
+import '../../domain/ads.dart';
 import '../../domain/draft_policy.dart';
 import '../../domain/settings/app_settings.dart';
 import '../../domain/settings/theme_preference.dart';
@@ -23,6 +24,7 @@ import '../../shared/widgets/inline_stepper.dart';
 import '../../shared/widgets/section_label.dart';
 import '../../shared/widgets/segmented_tabs.dart';
 import '../tools/import_export/show_import_export.dart';
+import 'support_flow.dart';
 
 /// Settings (wireframe 13, PRODUCT_SPEC section 13). Every control writes
 /// through the settings repository and applies immediately.
@@ -39,6 +41,7 @@ class SettingsScreen extends ConsumerWidget {
     final repo = ref.read(settingsRepositoryProvider);
     final t = context.tokens;
     final text = context.text;
+    final support = ref.watch(supportRowProvider);
 
     Widget divider() => Divider(color: t.line, height: 1);
 
@@ -55,7 +58,27 @@ class SettingsScreen extends ConsumerWidget {
           AppSpace.xxl,
         ),
         children: [
-          const SectionLabel(Strings.settingsAppearance, top: 6),
+          // Sprint 5 (wireframe 81, SUP-1): at the top while ads are allowed.
+          if (support != SupportRow.hidden) ...[
+            const SectionLabel(Strings.settingsSupport, top: 6),
+            AppCard(
+              radius: AppRadius.settingsCard,
+              padding: EdgeInsets.zero,
+              child: _LinkRow(
+                label: Strings.supportDeveloper,
+                hint: support == SupportRow.capped
+                    ? Strings.supportCapped(SupportRules.dailyCap)
+                    : Strings.supportHint,
+                onTap: support == SupportRow.capped
+                    ? null
+                    : () => ref.read(supportFlowProvider.notifier).run(context),
+              ),
+            ),
+          ],
+          SectionLabel(
+            Strings.settingsAppearance,
+            top: support == SupportRow.hidden ? 6 : 20,
+          ),
           _ControlCard(
             title: Strings.settingsTheme,
             hint: s.theme == ThemePreference.system
@@ -417,12 +440,21 @@ class _LinkRow extends StatelessWidget {
 
   final String label;
   final String? hint;
-  final VoidCallback onTap;
+
+  /// `null` disables the row (the Support row at its cap, SUP-4): muted
+  /// title and chevron, no tap.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
+    final enabled = onTap != null;
+    final title = enabled
+        ? context.text.rowTitle
+        : context.text.rowTitle.copyWith(color: t.mutedDim);
     return Semantics(
       button: true,
+      enabled: enabled,
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
@@ -433,11 +465,11 @@ class _LinkRow extends StatelessWidget {
               children: [
                 Expanded(
                   child: hint == null
-                      ? Text(label, style: context.text.rowTitle)
+                      ? Text(label, style: title)
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(label, style: context.text.rowTitle),
+                            Text(label, style: title),
                             const SizedBox(height: 2),
                             Text(hint!, style: context.text.secondary),
                           ],
@@ -446,7 +478,7 @@ class _LinkRow extends StatelessWidget {
                 AppIcon(
                   AppIcons.chevronRight,
                   size: 20,
-                  color: context.tokens.text,
+                  color: enabled ? t.text : t.mutedDim,
                 ),
               ],
             ),

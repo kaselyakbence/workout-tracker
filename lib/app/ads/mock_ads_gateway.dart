@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../../domain/ads.dart';
 import 'ads_gateway.dart';
 import 'sample_ad_banner.dart';
+import 'sample_rewarded_ad.dart';
 
 /// The mock gateway (ADS-2 to ADS-4): sample ads drawn by the app. No ads
 /// software, no network, nothing earned or sent (ADS-3, ADS-13).
@@ -16,19 +17,16 @@ class MockAdsGateway implements AdsGateway {
     Future<RewardedOutcome> Function(BuildContext)? presentSampleAd,
   }) : _random = random ?? Random(),
        _wait = wait ?? Future<void>.delayed,
-       _present = presentSampleAd ?? _closedEarly;
+       _present = presentSampleAd ?? presentSampleRewardedAd;
 
   final Random _random;
 
   /// Debug forcing (ADS-4); [MockAdsScenario.none] in release.
   final MockAdsScenario scenario;
   final Future<void> Function(Duration) _wait;
-  final Future<RewardedOutcome> Function(BuildContext) _present;
 
-  /// The full-screen sample ad (SUP-2) arrives with the Support flow in
-  /// V7; until then a filled request ends as if closed early.
-  static Future<RewardedOutcome> _closedEarly(BuildContext _) async =>
-      const ClosedEarly();
+  /// Shows the full-screen sample ad (SUP-2); tests replace it.
+  final Future<RewardedOutcome> Function(BuildContext) _present;
 
   @override
   Future<BannerLoad> loadBanner() async {

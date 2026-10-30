@@ -1,5 +1,6 @@
 import '../core/time.dart';
 import '../core/units.dart';
+import 'ads.dart';
 import 'backup/backup_codec.dart';
 import 'backup/import_plan.dart';
 import 'cardio.dart';
@@ -345,6 +346,12 @@ abstract interface class InstallStateRepository {
 
   /// RM-2: the menu's Remove ads switch. Per install, never exported.
   Future<void> setAdsRemoved(bool value);
+
+  /// SUP-4: the sample-ad counter, live (`null` until the first one).
+  Stream<RewardedCount?> watchRewardedCount();
+
+  /// SUP-4: one sample ad completed [today] (one transaction).
+  Future<void> recordRewardedCompletion(LocalDate today);
 }
 
 /// Backup export and import (IO-2..7, EXPORT_FORMAT).
