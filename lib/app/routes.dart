@@ -16,6 +16,9 @@ abstract final class Routes {
   static const settings = '/settings';
   static const settingsHidden = '/settings/hidden';
   static const settingsCategories = '/settings/categories';
+
+  /// The bundled legal notice (PRIV-3), behind `AppInfo.showLegalNotice`.
+  static const settingsLegal = '/settings/legal';
   static const routines = '/routines';
 
   /// Load presets (63), from Settings > Data or an empty page (PRE-11).

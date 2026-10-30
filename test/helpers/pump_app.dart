@@ -6,6 +6,7 @@ import 'package:workoutlog/app/providers.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/services/alert_sound.dart';
 import 'package:workoutlog/app/services/backup_files.dart';
+import 'package:workoutlog/app/services/link_opener.dart';
 import 'package:workoutlog/app/services/timer_notifications.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/data/database/app_database.dart';
@@ -14,6 +15,7 @@ import 'package:workoutlog/data/providers.dart';
 import 'fake_alert_sound.dart';
 import 'fake_backup_files.dart';
 import 'fake_clock.dart';
+import 'fake_link_opener.dart';
 import 'fake_timer_notifier.dart';
 import 'test_db.dart';
 
@@ -30,6 +32,8 @@ Future<ProviderContainer> pumpApp(
   String locale = 'en_GB',
   TimeZoneRules? zone,
   BackgroundRunner? runner,
+  FakeLinkOpener? links,
+  bool legalNotice = false,
 }) async {
   // Phone-sized viewport (the wireframe's 390 x 844) unless the test set
   // its own size; the framework default is 800 x 600.
@@ -53,6 +57,8 @@ Future<ProviderContainer> pumpApp(
       // unless a test passes the real runner (see import_export_test).
       backgroundRunnerProvider.overrideWithValue(runner ?? _inline),
       timerNotifierProvider.overrideWithValue(notifier ?? FakeTimerNotifier()),
+      linkOpenerProvider.overrideWithValue(links ?? FakeLinkOpener()),
+      legalNoticeEnabledProvider.overrideWithValue(legalNotice),
       if (location != null) initialLocationProvider.overrideWithValue(location),
     ],
   );

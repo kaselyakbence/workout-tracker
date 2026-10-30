@@ -40,7 +40,7 @@ wait=${3:-8}   # a debug build opens a route slowly the first time (JIT)
 
 "$ADB" get-state > /dev/null 2>&1 || { echo "No emulator/device. Start it as docs/DEVICE_NOTES.md says (Emulator on D:)."; exit 1; }
 "$ADB" shell cmd alarm set-timezone Europe/Berlin > /dev/null   # the seeder's zone
-"$ADB" shell am start -n com.example.workouttracker/.MainActivity --es route "'$route'" > /dev/null
+"$ADB" shell am start -n com.kaselyakbence.workouttracker/.MainActivity --es route "'$route'" > /dev/null
 sleep "$wait"
 "$ADB" shell screencap -p /sdcard/shot.png
 "$ADB" pull /sdcard/shot.png "$OUT/$name.png" > /dev/null

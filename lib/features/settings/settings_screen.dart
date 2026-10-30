@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/app_scaffold.dart';
 import '../../app/routes.dart';
+import '../../app/services/link_opener.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
+import '../../core/app_info.dart';
 import '../../core/formatters.dart';
 import '../../core/strings.dart';
 import '../../core/units.dart';
@@ -13,6 +15,7 @@ import '../../data/providers.dart';
 import '../../domain/draft_policy.dart';
 import '../../domain/settings/app_settings.dart';
 import '../../domain/settings/theme_preference.dart';
+import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/app_switch.dart';
@@ -229,9 +232,54 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
           ),
+          // Sprint 5 (wireframe 84, PRIV-1 to PRIV-3): after Help.
+          const SectionLabel(Strings.settingsAbout),
+          AppCard(
+            radius: AppRadius.settingsCard,
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                _LinkRow(
+                  label: Strings.privacyPolicy,
+                  hint: Strings.opensInBrowser,
+                  onTap: () => _openPrivacyPolicy(context, ref),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+                  child: divider(),
+                ),
+                _InfoRow(
+                  label: Strings.appName,
+                  hint: Strings.versionLine(AppInfo.version, AppInfo.build),
+                ),
+                if (ref.watch(legalNoticeEnabledProvider)) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.lg,
+                    ),
+                    child: divider(),
+                  ),
+                  _LinkRow(
+                    label: Strings.legalNotice,
+                    onTap: () => context.push(Routes.settingsLegal),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  static Future<void> _openPrivacyPolicy(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final opened = await ref
+        .read(linkOpenerProvider)
+        .open(Uri.parse(AppInfo.privacyPolicyUrl));
+    if (!opened && context.mounted) showAppSnack(context, Strings.linkFailed);
   }
 
   /// A stepper callback for [next], or `null` (disabled) at a limit.
@@ -329,7 +377,40 @@ class _SettingRow extends StatelessWidget {
   }
 }
 
-/// A 60-high tappable row with a chevron (DATA and HELP cards), with an
+/// A 60-high row of plain text, title over a 13 dp `muted` note (the
+/// version row of the ABOUT card).
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.hint});
+
+  final String label;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 60),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: context.text.rowTitle),
+                const SizedBox(height: 2),
+                Text(hint, style: context.text.secondary),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A 60-high tappable row with a chevron (DATA, HELP and ABOUT cards), with an
 /// optional 13 dp `muted` note 2 below the label (Replay tutorial).
 class _LinkRow extends StatelessWidget {
   const _LinkRow({required this.label, required this.onTap, this.hint});

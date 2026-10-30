@@ -37,8 +37,8 @@ Perf test on a phone: `flutter drive --profile --no-dds --driver=test_driver/per
 
 ## Placeholders awaiting the owner
 
-- Application id `com.example.workouttracker`, the name "Workout Tracker" and the draft launch icon (Q1). Play rejects `com.example.*`.
-- Privacy policy URL (Q3); the text is drafted in `PRIVACY_POLICY.md`.
+- *Resolved in sprint 5 (V4):* the id is `com.kaselyakbence.workouttracker`, the name "Workout Tracker", the icon kept (REL-1, REL-2, REL-5).
+- The privacy policy page at `AppInfo.privacyPolicyUrl` (PRIV-2, proposed URL) is hosted by the owner; until then the About link opens a page that does not exist. Its section 4 on permissions is still open (Q51).
 - Without `android/key.properties`, the release build is signed with the debug key (`RELEASE.md`).
 
 ## Cosmetic differences from the wireframes (accepted)

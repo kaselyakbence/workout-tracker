@@ -80,8 +80,9 @@ Future<AppDatabase> _open(
   WidgetTester tester,
   SampleProfile profile,
   ThemePreference theme,
-  Future<String> Function(AppDatabase db) location,
-) async {
+  Future<String> Function(AppDatabase db) location, {
+  bool legalNotice = false,
+}) async {
   tester.view.physicalSize = Size(_width * _scale, 844 * _scale);
   tester.view.devicePixelRatio = _scale;
   if (_inset > 0) {
@@ -99,7 +100,13 @@ Future<AppDatabase> _open(
     await r.settings.setTheme(theme);
     return location(db);
   }))!;
-  await pumpApp(tester, db: db, clock: FakeClock(sampleNow), location: route);
+  await pumpApp(
+    tester,
+    db: db,
+    clock: FakeClock(sampleNow),
+    location: route,
+    legalNotice: legalNotice,
+  );
   await settle(tester);
   return db;
 }
@@ -240,6 +247,38 @@ void main() {
       // The Help card (RUN-8) at the end of the list.
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -800));
       await _shot(tester, '13d-settings-help-$th');
+    });
+
+    // Sprint 5 (84, PRIV-1): the ABOUT card after Help.
+    testWidgets('settings about ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (_) async => Routes.settings,
+      );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      await _shot(tester, '84-settings-about-$th');
+    });
+
+    // PRIV-3 with the flag on (off in the app; not wireframed).
+    testWidgets('settings legal notice ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (_) async => Routes.settings,
+        legalNotice: true,
+      );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      await _shot(tester, '84b-settings-about-legal-$th');
+      await tester.tap(find.text(Strings.legalNotice));
+      await tester.pumpAndSettle();
+      await _shot(tester, '84c-legal-notice-$th');
     });
 
     testWidgets('load presets ($th)', skip: skip != null, (tester) async {

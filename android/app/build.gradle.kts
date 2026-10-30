@@ -15,7 +15,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.workouttracker"
+    namespace = "com.kaselyakbence.workouttracker"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -27,9 +27,9 @@ android {
     }
 
     defaultConfig {
-        // Placeholder until the owner picks the final id (Q1). It can't
-        // change after the first Play upload.
-        applicationId = "com.example.workouttracker"
+        // REL-2 (sprint 5, D98). Permanent once uploaded to Play; a new id
+        // installs a second app beside the old com.example one.
+        applicationId = "com.kaselyakbence.workouttracker"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

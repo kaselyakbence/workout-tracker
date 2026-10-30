@@ -868,6 +868,17 @@ abstract final class Strings {
   static const replayTutorialNote =
       'Shows the setup and hints again. Kept for testing.';
 
+  // About (sprint 5: 84, PRIV-1 to PRIV-3)
+  static const settingsAbout = 'About';
+  static const privacyPolicy = 'Privacy policy';
+  static const opensInBrowser = 'Opens in your browser';
+  static String versionLine(String version, int build) =>
+      'Version $version ($build)';
+  static const linkFailed = "Couldn't open the browser.";
+  static const legalNotice = 'Legal notice';
+  static const legalNoticeBody =
+      'The legal notice is added here if one is required.';
+
   // Presets (sprint 4: 62, 63, 64, PRE-1 to PRE-12)
   static const loadPresets = 'Load presets';
   static const presetsIntro =

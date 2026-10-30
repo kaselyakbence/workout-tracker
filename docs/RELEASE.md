@@ -4,7 +4,9 @@ How to build a signed release of Workout Tracker. Nothing secret is ever committ
 
 ## Before the first release (owner decisions)
 
-*Sprint 5 (V0): decided by the owner. Name **Workout Tracker**, id `com.kaselyakbence.workouttracker`, version `0.5.0+1` (D98, REL-1 to REL-3); keep the current icon (REL-5); the policy text for the test stage is `docs/PRIVACY_POLICY.md`, for go-live `docs/PRIVACY_POLICY_LIVE.md` (D100). Phase V4 applies them; the bullets below are the original questions.*
+*Sprint 5: decided by the owner (V0) and applied in phase V4. Name **Workout Tracker**, id `com.kaselyakbence.workouttracker` (`applicationId` and `namespace`; `MainActivity` moved to the matching Kotlin package), version `0.5.0+1` (D98, REL-1 to REL-3); the current icon is kept (REL-5); the policy URL is `AppInfo.privacyPolicyUrl` (PRIV-2, A69), its test-stage text `docs/PRIVACY_POLICY.md`, the go-live text `docs/PRIVACY_POLICY_LIVE.md` (D100). The bullets below are the original questions.*
+
+**The new id is a new app.** Android installs it next to the old `com.example.workouttracker` install, with an empty database. Export a backup from the old install first, import it into the new one, check it, and only then uninstall the old one (REL-2).
 
 - **Application id** (Q1). Today it is the placeholder `com.example.workouttracker` in `android/app/build.gradle.kts`. Google Play rejects `com.example.*`, and the id can never change after the first upload. Pick it before signing anything.
 - **App name** (Q1). `android:label` in `android/app/src/main/AndroidManifest.xml` and `Strings.appName`.
@@ -35,7 +37,7 @@ storeFile=C:/Users/<you>/workout-tracker-upload.jks
 
 ## 3. Version
 
-Bump `version:` in `pubspec.yaml` (`0.1.0+1` = versionName `0.1.0`, versionCode `1`). Every Play upload needs a higher versionCode. Keep `AppInfo.version` (`lib/core/app_info.dart`) equal to the versionName; a unit test checks it.
+Bump `version:` in `pubspec.yaml` (`0.5.0+1` = versionName `0.5.0`, versionCode `1`). Every Play upload needs a higher versionCode (the next is `+2`). Keep `AppInfo.version` and `AppInfo.build` (`lib/core/app_info.dart`) equal to the two halves; a unit test checks them, and Settings > About shows them ("Version 0.5.0 (1)").
 
 ## 4. Build and check
 
@@ -55,7 +57,7 @@ The permission list must be exactly:
 | `VIBRATE` | Rest timer alert (added by `flutter_local_notifications`) |
 | `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | App-private, added by AndroidX |
 
-**No `INTERNET`.** If anything else appears, a dependency added it: find it before shipping.
+**No `INTERNET`.** If anything else appears, a dependency added it: find it before shipping. `url_launcher` (the privacy policy link, sprint 5) adds no permission, only a `<queries>` entry for `https` VIEW intents in the manifest, so the link can find a browser.
 
 Cloud backup must stay off (health data never leaves the device unless exported):
 
@@ -69,10 +71,15 @@ Check the signature: `apksigner verify --print-certs build/app/outputs/flutter-a
 
 On a real phone (`adb install -r …/app-release.apk`):
 
-1. First run shows "No workouts yet". Create an exercise, log two sets, finish, see it on Home, History and Calendar.
-2. Start a rest timer, send the app to the background, and hear the alert when it ends.
-3. Export a backup, uninstall, reinstall, import it: everything is back.
-4. Switch to light theme and to kg; restart the app; both are kept.
+The REL-6 smoke test (sprint 5):
+
+1. **First run:** a fresh install opens on Welcome ("Workout Tracker"); pick units, then Choose presets; the packs load.
+2. **Logging:** log two sets on a preset exercise, finish, see it on Home, History and Calendar. Start a rest timer, send the app to the background, and hear the alert when it ends.
+3. **Presets:** Settings > Load presets shows the loaded items as already there and adds only what is new.
+4. **Backup and restore:** import the backup exported from the old install; everything is back. Export again, uninstall, reinstall, import: everything is back.
+5. **About:** Settings > About shows "Version 0.5.0 (1)"; Privacy policy opens the browser at the policy URL.
+6. Switch to light theme and to kg; restart the app; both are kept.
+7. **Mock ads** (from phase V5 on; the V4 build has none, REL-10): the banner and the sample ad show with Remove ads off and are gone with it on.
 
 ## 6. Play Console notes
 

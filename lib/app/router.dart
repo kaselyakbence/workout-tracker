@@ -21,6 +21,7 @@ import '../features/routines/routine_screen.dart';
 import '../features/routines/routines_screen.dart';
 import '../features/routines/run_screen.dart';
 import '../features/settings/hidden_items_screen.dart';
+import '../features/settings/legal_notice_screen.dart';
 import '../features/settings/settings_categories_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/tools/calendar/calendar_screen.dart';
@@ -269,6 +270,11 @@ final appRoutes = <RouteBase>[
         path: 'categories',
         type: PageType.detail,
         builder: (_, _) => const SettingsCategoriesScreen(),
+      ),
+      AppRoute(
+        path: 'legal',
+        type: PageType.detail,
+        builder: (_, _) => const LegalNoticeScreen(),
       ),
     ],
   ),

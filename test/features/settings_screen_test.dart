@@ -1,15 +1,81 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/core/app_info.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/data/providers.dart';
 import 'package:workoutlog/domain/settings/app_settings.dart';
 import 'package:workoutlog/domain/settings/theme_preference.dart';
 
+import '../helpers/fake_link_opener.dart';
 import '../helpers/pump_app.dart';
 
 void main() {
+  group('About (PRIV-1 to PRIV-3, wireframe 84)', () {
+    Future<void> showAbout(WidgetTester tester) async {
+      await tester.scrollUntilVisible(
+        find.text(Strings.versionLine(AppInfo.version, AppInfo.build)),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows the policy row and the version from the build', (
+      tester,
+    ) async {
+      await pumpApp(tester, location: Routes.settings);
+      await showAbout(tester);
+      expect(find.text(Strings.settingsAbout.toUpperCase()), findsOneWidget);
+      expect(find.text(Strings.privacyPolicy), findsOneWidget);
+      expect(find.text(Strings.opensInBrowser), findsOneWidget);
+      expect(find.text('Version 0.5.0 (1)'), findsOneWidget);
+      expect(find.text(Strings.appName), findsOneWidget);
+      // PRIV-3: the Legal notice row ships off.
+      expect(find.text(Strings.legalNotice), findsNothing);
+    });
+
+    testWidgets('Privacy policy opens the configured URL', (tester) async {
+      final links = FakeLinkOpener();
+      await pumpApp(tester, location: Routes.settings, links: links);
+      await showAbout(tester);
+      await tester.tap(find.text(Strings.privacyPolicy));
+      await tester.pumpAndSettle();
+      expect(links.opened, [Uri.parse(AppInfo.privacyPolicyUrl)]);
+      expect(find.text(Strings.linkFailed), findsNothing);
+    });
+
+    testWidgets('says so when no browser can open the link', (tester) async {
+      await pumpApp(
+        tester,
+        location: Routes.settings,
+        links: FakeLinkOpener(succeeds: false),
+      );
+      await showAbout(tester);
+      await tester.tap(find.text(Strings.privacyPolicy));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.linkFailed), findsOneWidget);
+    });
+
+    testWidgets('with the flag on, Legal notice opens its page', (
+      tester,
+    ) async {
+      await pumpApp(tester, location: Routes.settings, legalNotice: true);
+      await tester.scrollUntilVisible(
+        find.text(Strings.legalNotice),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text(Strings.legalNotice));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.legalNoticeBody), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(Strings.backToSettings));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.privacyPolicy), findsOneWidget);
+    });
+  });
+
   testWidgets('shows the defaults (section 13)', (tester) async {
     await pumpApp(tester, location: Routes.settings);
     expect(find.text(Strings.settingsThemeHintDefault), findsOneWidget);
