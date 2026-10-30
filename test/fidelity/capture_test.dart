@@ -20,6 +20,7 @@ import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/debug/sample_data.dart';
+import 'package:workoutlog/domain/ads.dart';
 import 'package:workoutlog/domain/backup/import_plan.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/presets.dart';
@@ -29,6 +30,8 @@ import 'package:workoutlog/features/tools/import_export/import_export_dialog.dar
 import 'package:workoutlog/shared/widgets/date_time_button.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
 
+import '../helpers/categories.dart';
+import '../helpers/fake_ads_gateway.dart';
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
@@ -37,12 +40,15 @@ final _outDir = Platform.environment['CAPTURE_DIR'];
 const _scale = 1080 / 390; // the AVD's px per dp
 
 // Robustness checks: CAPTURE_WIDTH=360, CAPTURE_TEXT_SCALE=1.3 or
-// CAPTURE_INSET=48 (a bottom system inset in dp). Defaults: the wireframe.
+// CAPTURE_INSET=48 (a bottom system inset in dp), CAPTURE_BANNER=90.
+// Defaults: the wireframe, no banner.
 double _env(String name, double fallback) =>
     double.tryParse(Platform.environment[name] ?? '') ?? fallback;
 final _width = _env('CAPTURE_WIDTH', 390);
 final _textScale = _env('CAPTURE_TEXT_SCALE', 1);
 final _inset = _env('CAPTURE_INSET', 0);
+// CAPTURE_BANNER=50|56|90 puts the sample banner on every screen (V6).
+final _banner = _env('CAPTURE_BANNER', 0).toInt();
 
 Future<void> _loadFonts() async {
   Future<void> family(String name, List<String> files) async {
@@ -82,7 +88,9 @@ Future<AppDatabase> _open(
   ThemePreference theme,
   Future<String> Function(AppDatabase db) location, {
   bool legalNotice = false,
+  int? banner,
 }) async {
+  final bannerDp = banner ?? (_banner > 0 ? _banner : null);
   tester.view.physicalSize = Size(_width * _scale, 844 * _scale);
   tester.view.devicePixelRatio = _scale;
   if (_inset > 0) {
@@ -106,6 +114,14 @@ Future<AppDatabase> _open(
     clock: FakeClock(sampleNow),
     location: route,
     legalNotice: legalNotice,
+    ads: bannerDp == null
+        ? null
+        : FakeAdsGateway(
+            banners: [
+              BannerReady(heightDp: bannerDp, creative: AdCreative.first),
+            ],
+            sampleView: true,
+          ),
   );
   await settle(tester);
   return db;
@@ -507,6 +523,50 @@ void main() {
       );
       await _shot(tester, '16-exercises-empty-$th');
     });
+
+    // V6: the with-ads boards (75, 76, 79, 80, 81, 85), a 56 dp banner.
+    for (final (shot, profile, Future<String> Function(AppDatabase) route) in [
+      ('79-home-ads', SampleProfile.base, (_) async => Routes.home),
+      ('80-exercises-ads', SampleProfile.base, (_) async => Routes.exercises),
+      ('81-settings-ads', SampleProfile.base, (_) async => Routes.settings),
+      (
+        '75-log-ads',
+        SampleProfile.log,
+        (db) async => Routes.exercise(await _exerciseId(db, 'Bench Press')),
+      ),
+      (
+        '76-log-routine-ads',
+        SampleProfile.routineLog,
+        (db) async =>
+            Routes.exerciseInRun(await _exerciseId(db, 'Bench Press')),
+      ),
+    ]) {
+      testWidgets('banner $shot ($th)', skip: skip != null, (tester) async {
+        await _open(
+          tester,
+          profile,
+          theme,
+          route,
+          banner: _banner > 0 ? _banner : 56,
+        );
+        await _shot(tester, '$shot-$th');
+        if (shot == '79-home-ads') {
+          await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
+          await settle(tester);
+          await _shot(tester, '85-menu-adson-$th');
+        } else if (shot == '80-exercises-ads') {
+          await openCategoryFilter(tester);
+          await _shot(tester, '80b-exercises-ads-sheet-$th');
+        } else if (shot == '75-log-ads') {
+          await tester.tap(find.bySemanticsLabel(Strings.useLb));
+          await settle(tester);
+          await _shot(tester, '75b-log-ads-lb-$th');
+          await tester.tap(find.text(Strings.tabHistory));
+          await settle(tester);
+          await _shot(tester, '75c-history-ads-$th');
+        }
+      });
+    }
 
     testWidgets('log ($th)', skip: skip != null, (tester) async {
       await _open(

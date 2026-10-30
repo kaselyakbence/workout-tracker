@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/ads/banner_placement.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
+import 'package:workoutlog/domain/ads.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_button.dart';
@@ -11,6 +13,7 @@ import 'package:workoutlog/shared/widgets/app_fab.dart';
 import '../features/history_test.dart' show finished;
 import '../features/home_test.dart' show seedSampleWorkout;
 import '../helpers/categories.dart';
+import '../helpers/fake_ads_gateway.dart';
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
@@ -129,6 +132,7 @@ void main() {
     String Function(Map<String, String> ids) route,
     double inset, {
     RunSeed run = RunSeed.benchDone,
+    int? banner,
   }) async {
     tester.view.physicalSize = const Size(390 * 3, height * 3);
     tester.view.devicePixelRatio = 3;
@@ -137,7 +141,19 @@ void main() {
     tester.view.viewPadding = padding;
     addTearDown(tester.view.reset);
     final r = await seed(tester, run: run);
-    await pumpApp(tester, db: r.db, clock: r.clock, location: route(ids));
+    await pumpApp(
+      tester,
+      db: r.db,
+      clock: r.clock,
+      location: route(ids),
+      ads: banner == null
+          ? null
+          : FakeAdsGateway(
+              banners: [
+                BannerReady(heightDp: banner, creative: AdCreative.first),
+              ],
+            ),
+    );
     await settle(tester);
   }
 
@@ -168,13 +184,24 @@ void main() {
     }
   }
 
-  for (final inset in const [48.0, 0.0]) {
-    final nav = inset > 0 ? '3-button navigation' : 'no inset';
+  // Sprint 5 (ADS-6, ADS-9): with the banner, everything ends above the
+  // slot instead (the tall 90 dp banner over 3-button navigation).
+  for (final (viewInset, int? banner) in const [
+    (48.0, null),
+    (0.0, null),
+    (48.0, 90),
+  ]) {
+    final inset =
+        viewInset +
+        (banner == null ? 0 : BannerRules.separatorHeightDp + banner);
+    final nav =
+        (viewInset > 0 ? '3-button navigation' : 'no inset') +
+        (banner == null ? '' : ', $banner dp banner');
 
     testWidgets('Exercises: + sits 28 dp above the safe area ($nav)', (
       tester,
     ) async {
-      await open(tester, (_) => Routes.exercises, inset);
+      await open(tester, (_) => Routes.exercises, viewInset, banner: banner);
       final fab = tester.getRect(find.byType(AppFab));
       expect(fab.bottom, moreOrLessEquals(height - inset - 28));
       expectListsAboveBar(tester, inset, 'Exercises list');
@@ -188,7 +215,7 @@ void main() {
       testWidgets('$name: the button sits 28 dp above the safe area ($nav)', (
         tester,
       ) async {
-        await open(tester, route, inset);
+        await open(tester, route, viewInset, banner: banner);
         final fab = tester.getRect(find.byType(FloatingActionButton));
         expect(fab.bottom, moreOrLessEquals(height - inset - 28));
         expectListsAboveBar(tester, inset, name);
@@ -197,7 +224,12 @@ void main() {
 
     testWidgets('Exercise picker sheet: its buttons sit above the bar '
         '($nav)', (tester) async {
-      await open(tester, (ids) => Routes.editRoutine(ids['routine']!), inset);
+      await open(
+        tester,
+        (ids) => Routes.editRoutine(ids['routine']!),
+        viewInset,
+        banner: banner,
+      );
       final add = find.text(Strings.addExercises, skipOffstage: false);
       await tester.ensureVisible(add);
       await settle(tester);
@@ -209,7 +241,7 @@ void main() {
 
     testWidgets('New cardio activity and Custom field sheets: Save sits '
         'above the bar ($nav)', (tester) async {
-      await open(tester, (_) => Routes.cardio, inset);
+      await open(tester, (_) => Routes.cardio, viewInset, banner: banner);
       await tester.tap(find.byType(AppFab));
       await settle(tester);
       double saveBottom() => tester
@@ -224,7 +256,7 @@ void main() {
 
     testWidgets('Exercises: category filter sheet: its last row scrolls '
         'above the bar ($nav)', (tester) async {
-      await open(tester, (_) => Routes.exercises, inset);
+      await open(tester, (_) => Routes.exercises, viewInset, banner: banner);
       await openCategoryFilter(tester);
       final sheet = find.byType(AppBottomSheet);
       expect(sheet, findsOneWidget);
@@ -251,7 +283,7 @@ void main() {
 
     testWidgets('Home has no + button and its list ends above the bar '
         '($nav)', (tester) async {
-      await open(tester, (_) => Routes.home, inset);
+      await open(tester, (_) => Routes.home, viewInset, banner: banner);
       // The shared + is faded out and inert on Home (NAV-24).
       expect(find.byType(AppFab).hitTestable(), findsNothing);
       expectListsAboveBar(tester, inset, 'Home');
@@ -273,7 +305,7 @@ void main() {
       ),
     ]) {
       testWidgets('$name: lists end above the bar ($nav)', (tester) async {
-        await open(tester, (_) => location, inset);
+        await open(tester, (_) => location, viewInset, banner: banner);
         expectListsAboveBar(tester, inset, name);
         expectFixedButtonsAboveBar(tester, inset, name);
       });
@@ -407,18 +439,25 @@ void main() {
       testWidgets('$name: the bottom bar sits above the bar ($nav)', (
         tester,
       ) async {
-        await open(tester, route, inset, run: run);
+        await open(tester, route, viewInset, banner: banner, run: run);
+        // The first-run flow never shows the banner (ADS-12).
+        final slot = BannerPlacement.showsBanner(Uri.parse(route(ids)).path);
+        final edge = slot ? inset : viewInset;
+        expect(
+          find.text(Strings.sampleAdLabel),
+          banner != null && slot ? findsOneWidget : findsNothing,
+        );
         if (shows != null) {
           final button = find.widgetWithText(AppButton, shows);
           expect(button, findsOneWidget);
           expect(
             tester.getRect(button).bottom,
-            lessThanOrEqualTo(height - inset + 0.01),
+            lessThanOrEqualTo(height - edge + 0.01),
             reason: name,
           );
         }
-        expectFixedButtonsAboveBar(tester, inset, name);
-        expectListsAboveBar(tester, inset, name);
+        expectFixedButtonsAboveBar(tester, edge, name);
+        expectListsAboveBar(tester, edge, name);
       });
     }
   }

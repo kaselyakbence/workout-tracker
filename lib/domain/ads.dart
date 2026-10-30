@@ -24,6 +24,50 @@ abstract final class AdsRules {
       nowMillis - lastNoFillAtMillis >= retryWait.inMilliseconds;
 }
 
+/// The banner slot (ADS-6 to ADS-12). Where it may show is the placement
+/// list (`BannerPlacement`, app layer, because it names routes).
+abstract final class BannerRules {
+  /// The separator row above the ad: the 24 dp minimum distance (ADS-8).
+  static const separatorHeightDp = 24;
+
+  /// ADS-7: request a banner while ads are allowed, none is loaded or on
+  /// its way, the screen may show one (not during the first-run flow), and
+  /// the last no-fill is at least [AdsRules.retryWait] old (ADS-4). A
+  /// loaded ad is kept for the session, so this asks at most until the
+  /// first one arrives.
+  static bool shouldRequest({
+    required bool allowed,
+    required bool hasAd,
+    required bool loading,
+    required bool placementShows,
+    required int? lastNoFillAtMillis,
+    required int nowMillis,
+  }) =>
+      allowed &&
+      !hasAd &&
+      !loading &&
+      placementShows &&
+      AdsRules.mayRequestBanner(
+        lastNoFillAtMillis: lastNoFillAtMillis,
+        nowMillis: nowMillis,
+      );
+
+  /// Whether the slot is on screen: an ad has loaded (ADS-7: no ad, no
+  /// blank strip), ads are allowed (ADS-1, RM-2), the placement list shows
+  /// it here (ADS-12) and the keyboard is closed (ADS-11).
+  static bool visible({
+    required bool allowed,
+    required bool hasAd,
+    required bool placementShows,
+    required bool keyboardOpen,
+  }) => allowed && hasAd && placementShows && !keyboardOpen;
+
+  /// ADS-9: the + button's distance from the screen's safe bottom: 28 dp,
+  /// plus the slot (separator row and ad) while it shows.
+  static int fabBottomOffsetDp({required int? bannerHeightDp}) =>
+      28 + (bannerHeightDp == null ? 0 : separatorHeightDp + bannerHeightDp);
+}
+
 /// The build setting `ADS_MODE` (ADS-2).
 enum AdsMode {
   mock,

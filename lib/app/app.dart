@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/strings.dart';
 import '../data/providers.dart';
 import '../domain/settings/theme_preference.dart';
+import 'ads/banner_slot.dart';
 import 'router.dart';
 import 'services/draft_expiry.dart';
 import 'services/timer_alerts_watcher.dart';
@@ -34,6 +35,9 @@ class WorkoutLogApp extends ConsumerWidget {
             ThemePreference.system => ThemeMode.system,
           },
           routerConfig: ref.watch(routerProvider),
+          // The banner slot sits below the navigator (ADS-6, ADS-10).
+          builder: (context, child) =>
+              BannerSlotHost(child: child ?? const SizedBox.shrink()),
         ),
       ),
     );

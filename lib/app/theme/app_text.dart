@@ -59,6 +59,7 @@ class AppText extends ThemeExtension<AppText> {
     required this.inlineMuted,
     required this.sheetTitleLarge,
     required this.entryTitle,
+    required this.adLabel,
     required this.heroTitle,
     required this.flowTitle,
     required this.badgeLarge,
@@ -146,6 +147,7 @@ class AppText extends ThemeExtension<AppText> {
       inlineMuted: ui(14, regular, t.muted),
       sheetTitleLarge: ui(24, bold, t.text),
       entryTitle: ui(17, bold, t.text),
+      adLabel: ui(10, semi, t.muted, ls: 0.08),
       heroTitle: ui(30, bold, t.text, ls: -0.02, height: 1.15),
       flowTitle: ui(28, bold, t.text, ls: -0.02, height: 1.15),
       badgeLarge: ui(13, bold, t.text),
@@ -276,6 +278,10 @@ class AppText extends ThemeExtension<AppText> {
   /// Home detail card title (17/w700).
   final TextStyle entryTitle;
 
+  /// The banner slot's separator label, SAMPLE AD (10/w600, 0.08em,
+  /// muted; ADS-6).
+  final TextStyle adLabel;
+
   /// First-run headline (30/w700, line height 1.15).
   final TextStyle heroTitle;
 
@@ -357,6 +363,7 @@ class AppText extends ThemeExtension<AppText> {
       inlineMuted: l(inlineMuted, other.inlineMuted),
       sheetTitleLarge: l(sheetTitleLarge, other.sheetTitleLarge),
       entryTitle: l(entryTitle, other.entryTitle),
+      adLabel: l(adLabel, other.adLabel),
       heroTitle: l(heroTitle, other.heroTitle),
       flowTitle: l(flowTitle, other.flowTitle),
       badgeLarge: l(badgeLarge, other.badgeLarge),

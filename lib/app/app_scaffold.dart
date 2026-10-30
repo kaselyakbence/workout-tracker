@@ -5,6 +5,7 @@ import '../core/strings.dart';
 import '../shared/widgets/app_fab.dart';
 import '../shared/widgets/app_icon.dart';
 import '../shared/widgets/icon_square_button.dart';
+import 'ads/banner_slot.dart';
 import 'app_drawer.dart';
 import 'gestures/main_pager.dart';
 import 'gestures/page_type.dart';
@@ -33,9 +34,9 @@ enum AppBarLeading {
 /// The one scaffold every screen is built in.
 ///
 /// It owns safe-area padding, the 64 dp app bar, the drawer, the FAB
-/// position and the bottom area: an optional per-screen [bottomBar] above a
-/// reserved banner slot that is empty in the MVP but keeps room for a future
-/// ad banner without touching every screen.
+/// position and the bottom area: an optional per-screen [bottomBar] above
+/// the bottom inset. The ad banner is below the navigator, not in here
+/// (`BannerSlotHost`, sprint 5).
 ///
 /// Sprint 3: it is also where the swipe convention meets every page
 /// (NAV-10 to NAV-18). A menu page opens the drawer on a hard right; any
@@ -110,6 +111,14 @@ class AppScaffold extends StatelessWidget {
         (type == PageType.period) == (periodSwipe != null);
   }
 
+  void _drawerChanged(BuildContext context, bool open) {
+    MainPagerScope.maybeOf(context)?.onDrawerChanged(open);
+    // The separator row below the open menu (board 85, ADS-10).
+    BannerSlotScope.surfacesOf(
+      context,
+    )?.setMenuOpen(ModalRoute.of(context), open: open);
+  }
+
   @override
   Widget build(BuildContext context) {
     assert(
@@ -128,9 +137,7 @@ class AppScaffold extends StatelessWidget {
       drawerEdgeDragWidth: MediaQuery.systemGestureInsetsOf(context).left > 0
           ? 0
           : SwipeGestures.edgeWidth,
-      onDrawerChanged: isMain
-          ? MainPagerScope.maybeOf(context)?.onDrawerChanged
-          : null,
+      onDrawerChanged: isMain ? (open) => _drawerChanged(context, open) : null,
       floatingActionButton: floatingActionButton,
       floatingActionButtonLocation: const WireframeFabLocation(),
       body: SafeArea(
@@ -176,7 +183,9 @@ class AppScaffold extends StatelessWidget {
   }
 }
 
-/// Reserved for a future bottom banner. Renders nothing in the MVP.
+/// Holds the bottom system inset. The banner itself is outside the
+/// navigator (`BannerSlotHost`, ADS-6); while it shows, the navigator has
+/// no bottom inset, so this is 0.
 ///
 /// Because the Scaffold has a bottom bar (this slot), it takes the bottom
 /// system inset away from the body and leaves it to the bar. So when there

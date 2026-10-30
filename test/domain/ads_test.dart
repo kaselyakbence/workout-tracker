@@ -15,6 +15,74 @@ void main() {
     });
   });
 
+  group('BannerRules.shouldRequest (ADS-7)', () {
+    bool ask({
+      bool allowed = true,
+      bool hasAd = false,
+      bool loading = false,
+      bool placementShows = true,
+      int? lastNoFillAtMillis,
+      int nowMillis = 100000,
+    }) => BannerRules.shouldRequest(
+      allowed: allowed,
+      hasAd: hasAd,
+      loading: loading,
+      placementShows: placementShows,
+      lastNoFillAtMillis: lastNoFillAtMillis,
+      nowMillis: nowMillis,
+    );
+
+    test('asks at start on a screen that shows the banner', () {
+      expect(ask(), isTrue);
+    });
+
+    test('never during the first-run flow, or with ads removed', () {
+      expect(ask(placementShows: false), isFalse);
+      expect(ask(allowed: false), isFalse);
+    });
+
+    test('keeps the loaded ad for the session and never asks twice', () {
+      expect(ask(hasAd: true), isFalse);
+      expect(ask(loading: true), isFalse);
+    });
+
+    test('after no ad, waits 30 s before asking again (ADS-4)', () {
+      expect(ask(lastNoFillAtMillis: 80000), isFalse);
+      expect(ask(lastNoFillAtMillis: 70000), isTrue);
+    });
+  });
+
+  group('BannerRules.visible (ADS-6, ADS-7, ADS-11, ADS-12, RM-2)', () {
+    bool show({
+      bool allowed = true,
+      bool hasAd = true,
+      bool placementShows = true,
+      bool keyboardOpen = false,
+    }) => BannerRules.visible(
+      allowed: allowed,
+      hasAd: hasAd,
+      placementShows: placementShows,
+      keyboardOpen: keyboardOpen,
+    );
+
+    test('shows once an ad has loaded', () {
+      expect(show(), isTrue);
+      expect(show(hasAd: false), isFalse);
+    });
+
+    test('hidden with Remove ads on, on hidden screens, with the keyboard', () {
+      expect(show(allowed: false), isFalse);
+      expect(show(placementShows: false), isFalse);
+      expect(show(keyboardOpen: true), isFalse);
+    });
+  });
+
+  test('BannerRules.fabBottomOffsetDp (ADS-9, NAV-24)', () {
+    expect(BannerRules.fabBottomOffsetDp(bannerHeightDp: null), 28);
+    expect(BannerRules.fabBottomOffsetDp(bannerHeightDp: 56), 108);
+    expect(BannerRules.fabBottomOffsetDp(bannerHeightDp: 90), 142);
+  });
+
   group('AdsRules.mayRequestBanner (ADS-4 retry)', () {
     test('the first request is always allowed', () {
       expect(

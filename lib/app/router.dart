@@ -30,6 +30,7 @@ import '../features/tools/statistics/statistics_screen.dart';
 import '../features/tools/tools_screen.dart';
 import '../features/tools/weight/edit_measurement_screen.dart';
 import '../features/tools/weight/weight_screen.dart';
+import 'ads/banner_slot.dart';
 import 'gestures/main_pager.dart';
 import 'gestures/page_type.dart';
 import 'routes.dart';
@@ -49,6 +50,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: ref.watch(initialLocationProvider),
     // Always start where the app says, never at an OS-supplied deep link.
     overridePlatformDefaultLocation: true,
+    // Tells the banner slot which surface is above it (ADS-6).
+    observers: [ref.watch(bannerSurfacesProvider)],
   );
   ref.onDispose(router.dispose);
   return router;

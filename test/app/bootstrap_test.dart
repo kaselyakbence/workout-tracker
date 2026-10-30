@@ -11,6 +11,7 @@ import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/data/providers.dart';
 import 'package:workoutlog/data/repositories/drift_settings_repository.dart';
+import 'package:workoutlog/domain/ads.dart';
 
 void main() {
   setUp(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
@@ -87,6 +88,8 @@ void main() {
     }
 
     Future<void> quit() async {
+      // The real mock gateway's banner request (ADS-7) ends first.
+      await tester.pump(MockAdsRules.maxDelay);
       final db = ProviderScope.containerOf(
         tester.element(find.byType(WorkoutLogApp)),
       ).read(appDatabaseProvider);
