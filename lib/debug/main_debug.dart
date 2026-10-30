@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../app/ads/ads_gateway.dart';
 import '../app/app.dart';
 import '../app/providers.dart';
 import '../app/router.dart';
@@ -34,6 +35,7 @@ import 'sample_data.dart';
 Future<void> main() async {
   if (!kDebugMode) throw StateError('main_debug.dart is debug-only.');
   WidgetsFlutterBinding.ensureInitialized();
+  AdsConfig.validate();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await initializeDateFormatting();
 

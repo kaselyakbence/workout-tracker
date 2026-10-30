@@ -1,0 +1,179 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/domain/ads.dart';
+
+void main() {
+  group('AdsRules.allowed (ADS-1)', () {
+    test('ads are allowed unless Remove ads is on', () {
+      expect(AdsRules.allowed(adsRemoved: false), isTrue);
+      expect(AdsRules.allowed(adsRemoved: true), isFalse);
+    });
+
+    test('an unknown switch (still loading) shows no ads', () {
+      expect(AdsRules.allowed(adsRemoved: null), isFalse);
+    });
+  });
+
+  group('AdsRules.mayRequestBanner (ADS-4 retry)', () {
+    test('the first request is always allowed', () {
+      expect(
+        AdsRules.mayRequestBanner(lastNoFillAtMillis: null, nowMillis: 0),
+        isTrue,
+      );
+    });
+
+    test('after no ad, the next request waits at least 30 s', () {
+      const noFill = 1000000;
+      expect(
+        AdsRules.mayRequestBanner(
+          lastNoFillAtMillis: noFill,
+          nowMillis: noFill + 29999,
+        ),
+        isFalse,
+      );
+      expect(
+        AdsRules.mayRequestBanner(
+          lastNoFillAtMillis: noFill,
+          nowMillis: noFill + 30000,
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  group('AdsMode.resolve (ADS-2)', () {
+    test('mock is the default and the only implemented mode', () {
+      expect(AdsMode.resolve('', debug: true), AdsMode.mock);
+      expect(AdsMode.resolve('mock', debug: true), AdsMode.mock);
+      expect(AdsMode.resolve('mock', debug: false), AdsMode.mock);
+    });
+
+    test('live fails loudly in debug', () {
+      expect(
+        () => AdsMode.resolve('live', debug: true),
+        throwsA(isA<UnsupportedError>()),
+      );
+    });
+
+    test('live falls back to mock in release', () {
+      expect(AdsMode.resolve('live', debug: false), AdsMode.mock);
+    });
+
+    test('an unknown mode fails in debug and is mock in release', () {
+      expect(
+        () => AdsMode.resolve('admob', debug: true),
+        throwsA(isA<ArgumentError>()),
+      );
+      expect(AdsMode.resolve('admob', debug: false), AdsMode.mock);
+    });
+  });
+
+  group('MockAdsScenario.parse (ADS-4 debug controls)', () {
+    test('empty means no forcing', () {
+      final s = MockAdsScenario.parse('');
+      expect(s.delay, isNull);
+      expect(s.fill, MockFill.random);
+      expect(s.heightDp, isNull);
+    });
+
+    test('reads delay, fill and height', () {
+      final s = MockAdsScenario.parse('delay=0, fill=never ,height=90');
+      expect(s.delay, Duration.zero);
+      expect(s.fill, MockFill.never);
+      expect(s.heightDp, 90);
+      expect(MockAdsScenario.parse('fill=always').fill, MockFill.always);
+      expect(
+        MockAdsScenario.parse('delay=2500').delay,
+        const Duration(milliseconds: 2500),
+      );
+    });
+
+    test('rejects heights the mock does not serve and unknown keys', () {
+      expect(() => MockAdsScenario.parse('height=60'), throwsArgumentError);
+      expect(() => MockAdsScenario.parse('colour=red'), throwsArgumentError);
+      expect(
+        () => MockAdsScenario.parse('fill=sometimes'),
+        throwsArgumentError,
+      );
+      expect(() => MockAdsScenario.parse('delay=-1'), throwsArgumentError);
+    });
+  });
+
+  group('MockAdsRules (ADS-4 realism)', () {
+    test('delays are 0.8 to 2 s, heights 50/56/90, about one in five '
+        'no-fill, at least three creatives', () {
+      final random = Random(7);
+      const n = 5000;
+      var noFill = 0;
+      final heights = <int>{};
+      final creatives = <int>{};
+      for (var i = 0; i < n; i++) {
+        final r = MockAdsRules.nextBanner(random, MockAdsScenario.none);
+        expect(r.delay.inMilliseconds, inInclusiveRange(800, 2000));
+        switch (r.result) {
+          case BannerNoFill():
+            noFill++;
+          case BannerReady(:final heightDp, :final creative):
+            heights.add(heightDp);
+            creatives.add(creative.index);
+        }
+      }
+      expect(heights, {50, 56, 90});
+      expect(creatives.length, greaterThanOrEqualTo(3));
+      expect(noFill / n, closeTo(0.2, 0.03));
+    });
+
+    test('the same seed gives the same sequence', () {
+      List<String> run() {
+        final random = Random(42);
+        return [
+          for (var i = 0; i < 20; i++)
+            '${MockAdsRules.nextBanner(random, MockAdsScenario.none)}',
+        ];
+      }
+
+      expect(run(), run());
+    });
+
+    test('a debug scenario forces delay, fill and height', () {
+      final random = Random(1);
+      const forced = MockAdsScenario(
+        delay: Duration.zero,
+        fill: MockFill.always,
+        heightDp: 90,
+      );
+      for (var i = 0; i < 50; i++) {
+        final r = MockAdsRules.nextBanner(random, forced);
+        expect(r.delay, Duration.zero);
+        expect(r.result, isA<BannerReady>());
+        expect((r.result as BannerReady).heightDp, 90);
+      }
+      const never = MockAdsScenario(fill: MockFill.never);
+      for (var i = 0; i < 50; i++) {
+        expect(
+          MockAdsRules.nextBanner(random, never).result,
+          isA<BannerNoFill>(),
+        );
+      }
+    });
+
+    test('rewarded requests use the same delay and no-fill', () {
+      final random = Random(3);
+      var noFill = 0;
+      for (var i = 0; i < 2000; i++) {
+        final r = MockAdsRules.nextRewarded(random, MockAdsScenario.none);
+        expect(r.delay.inMilliseconds, inInclusiveRange(800, 2000));
+        if (!r.filled) noFill++;
+      }
+      expect(noFill / 2000, closeTo(0.2, 0.04));
+      expect(
+        MockAdsRules.nextRewarded(
+          random,
+          const MockAdsScenario(fill: MockFill.never),
+        ).filled,
+        isFalse,
+      );
+    });
+  });
+}

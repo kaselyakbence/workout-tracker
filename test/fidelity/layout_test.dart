@@ -433,7 +433,10 @@ void main() {
     _at(tester, _material(Strings.navRoutines), top: 264, height: 52);
     _at(tester, _material(Strings.navTools), top: 320, height: 52);
     expect(find.text('Categories'), findsNothing);
-    _at(tester, _material(Strings.navSettings), top: 768, height: 52);
+    // Sprint 5 (board 86, ads off): Remove ads is the last row, 60 dp,
+    // 4 below Settings and 24 above the bottom (RM-1).
+    _at(tester, _material(Strings.navSettings), top: 704, height: 52);
+    _at(tester, _material(Strings.removeAds), top: 760, height: 60);
   });
 
   testWidgets('Settings: Categories (52)', (tester) async {

@@ -244,6 +244,7 @@ abstract final class AppRadius {
   /// The picker's square checkbox (wireframes 55, 56).
   static const double checkbox = 7;
   static const double switchTrack = 15;
+  static const double menuSwitch = 13;
 
   /// The run screen's progress segments (wireframe 34) and the Statistics
   /// ranking bars (wireframe 39).
@@ -308,6 +309,14 @@ abstract final class AppSize {
   static const double switchTrackHeight = 30;
   static const double switchTrackPadding = 3;
   static const double switchThumb = 22;
+
+  /// The menu's smaller switch (RM-1, board 85): 44 x 26, a 20 dp knob
+  /// inset 3, no border.
+  static const double menuSwitchWidth = 44;
+  static const double menuSwitchHeight = 26;
+  static const double menuSwitchKnob = 20;
+  static const double menuSwitchInset = 3;
+  static const double removeAdsRow = 60;
   static const double chipHeight = 44;
 
   /// An icon inside a chip (the picker's Cardio chip, wireframes 55, 56).
@@ -364,4 +373,15 @@ abstract final class AppScrim {
 
   /// Light mode uses one lighter scrim (DESIGN_TOKENS, derived).
   static const double light = 0.40;
+}
+
+/// The sample ad's placeholder creative (ADS-4, boards 75, 76, 85). It
+/// stands for a third party's ad, so it keeps these colours in both themes.
+abstract final class AdColors {
+  static const Color background = Color(0xFFE9EBEE);
+  static const Color block = Color(0xFFB9BEC6);
+  static const Color bar = Color(0xFF8E949D);
+  static const Color button = Color(0xFF3D4450);
+  static const Color badge = Color(0xFF5F6670);
+  static const Color onDark = Color(0xFFFFFFFF);
 }

@@ -146,6 +146,12 @@ void main() {
       await _shot(tester, '03-exercises-$th');
       await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
       await _shot(tester, '02-drawer-$th');
+      // Sprint 5: the Remove ads switch on (board 86), then off again.
+      await tester.tap(find.text(Strings.removeAds));
+      await settle(tester);
+      await _shot(tester, '86-menu-adsoff-$th');
+      await tester.tap(find.text(Strings.adsOff));
+      await settle(tester);
       await tester.tapAt(const Offset(370, 400));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(Strings.newExercise));

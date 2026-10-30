@@ -11,6 +11,7 @@ import 'package:workoutlog/domain/first_run.dart';
 import 'package:workoutlog/domain/hints.dart';
 import 'package:workoutlog/domain/settings/app_settings.dart';
 
+import '../helpers/fake_clock.dart';
 import '../helpers/test_db.dart';
 import 'backup_repository_test.dart' show counts;
 
@@ -156,5 +157,40 @@ void main() {
       await r.install.watchTutorial().first,
       const TutorialState(firstLaunchAt: now, lastExportAt: 7),
     );
+  });
+
+  test('Remove ads: off by default, kept on reopen, untouched by Replay '
+      'tutorial (RM-2, RM-3)', () async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final dir = await Directory.systemTemp.createTemp('ads_removed');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/app.sqlite');
+
+    final clock = FakeClock(DateTime.utc(2026, 10, 12, 17));
+    final first = TestRepos.over(AppDatabase(NativeDatabase(file)), clock);
+    await first.install.prepare(
+      freshDatabase: true,
+      nowMillis: now,
+      region: us,
+    );
+    final seen = <bool>[];
+    final sub = first.install.watchAdsRemoved().listen(seen.add);
+    await pumpEventQueue();
+    expect(seen, [false]);
+
+    await first.install.setAdsRemoved(true);
+    await pumpEventQueue();
+    expect(seen, [false, true]);
+    await first.install.resetTutorial();
+    await pumpEventQueue();
+    expect(seen, [false, true]);
+    await sub.cancel();
+    await first.db.close();
+
+    final again = TestRepos.over(AppDatabase(NativeDatabase(file)), clock);
+    addTearDown(again.db.close);
+    expect(await again.install.watchAdsRemoved().first, isTrue);
+    await again.install.setAdsRemoved(false);
+    expect(await again.install.watchAdsRemoved().first, isFalse);
   });
 }

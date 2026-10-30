@@ -89,6 +89,12 @@ abstract final class AppIcons {
     ['M8 11V8a4 4 0 0 1 8 0v3'],
     rects: [(5, 11, 14, 9, 2)],
   );
+
+  /// The menu's Remove ads row (RM-1, board 85): an "Ad" block, struck.
+  static const noAds = AppIconData(
+    ['M8 14l1.6-4 1.6 4M8.6 12.8h2M15 10v4', 'M4 20L20 4'],
+    rects: [(3, 6, 18, 12, 3)],
+  );
   static const pencil = AppIconData(['M4 20h4L19 9l-4-4L4 16v4z']);
   static const history = AppIconData([
     'M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2',

@@ -22,6 +22,10 @@ final class DriftInstallStateRepository implements InstallStateRepository {
   /// A completed export (BKP-5); an import never writes it.
   static const lastExportAtKey = 'lastExportAt';
 
+  /// The menu's Remove ads switch (RM-3, sprint 5). Replay tutorial
+  /// leaves it alone.
+  static const adsRemovedKey = 'adsRemoved';
+
   Future<String?> _get(String key) async => (await (_db.select(
     _db.settings,
   )..where((s) => s.key.equals(key))).getSingleOrNull())?.value;
@@ -110,4 +114,13 @@ final class DriftInstallStateRepository implements InstallStateRepository {
 
   @override
   Future<void> setLastExportAt(int millis) => _put(lastExportAtKey, '$millis');
+
+  @override
+  Stream<bool> watchAdsRemoved() => _db
+      .watchTables([_db.settings], () => _get(adsRemovedKey))
+      .map((v) => v == 'true')
+      .distinct();
+
+  @override
+  Future<void> setAdsRemoved(bool value) => _put(adsRemovedKey, '$value');
 }

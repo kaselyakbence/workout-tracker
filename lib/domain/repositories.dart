@@ -339,6 +339,12 @@ abstract interface class InstallStateRepository {
 
   /// BKP-5: a completed export (UTC ms). An import never calls this.
   Future<void> setLastExportAt(int millis);
+
+  /// RM-3: the Remove ads switch, live (false until it is first set).
+  Stream<bool> watchAdsRemoved();
+
+  /// RM-2: the menu's Remove ads switch. Per install, never exported.
+  Future<void> setAdsRemoved(bool value);
 }
 
 /// Backup export and import (IO-2..7, EXPORT_FORMAT).

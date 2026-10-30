@@ -33,6 +33,17 @@ abstract final class Strings {
   static const navRoutines = 'Routines';
   static const navSettings = 'Settings';
 
+  // Remove ads, the menu's last row (RM-1, RM-2; screens 85, 86).
+  static const removeAds = 'Remove ads';
+  static const removeAdsSubtitle = 'Free while testing';
+  static const adsOff = 'Ads are off';
+  static const adsOffSubtitle = 'Tap to show ads again';
+
+  // The mock banner's placeholder creative (ADS-4, ADS-5).
+  static const exampleAd = 'Example ad';
+  static const adInstall = 'Install';
+  static const adBadge = 'Ad';
+
   // Screen titles
   static const titleHistory = 'History';
   static const titleCalendar = 'Calendar';

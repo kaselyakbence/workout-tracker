@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/ads/ads_gateway.dart';
 import 'package:workoutlog/app/app.dart';
 import 'package:workoutlog/app/providers.dart';
 import 'package:workoutlog/app/router.dart';
@@ -12,6 +13,7 @@ import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/data/providers.dart';
 
+import 'fake_ads_gateway.dart';
 import 'fake_alert_sound.dart';
 import 'fake_backup_files.dart';
 import 'fake_clock.dart';
@@ -34,6 +36,7 @@ Future<ProviderContainer> pumpApp(
   BackgroundRunner? runner,
   FakeLinkOpener? links,
   bool legalNotice = false,
+  FakeAdsGateway? ads,
 }) async {
   // Phone-sized viewport (the wireframe's 390 x 844) unless the test set
   // its own size; the framework default is 800 x 600.
@@ -59,6 +62,7 @@ Future<ProviderContainer> pumpApp(
       timerNotifierProvider.overrideWithValue(notifier ?? FakeTimerNotifier()),
       linkOpenerProvider.overrideWithValue(links ?? FakeLinkOpener()),
       legalNoticeEnabledProvider.overrideWithValue(legalNotice),
+      adsGatewayProvider.overrideWithValue(ads ?? FakeAdsGateway()),
       if (location != null) initialLocationProvider.overrideWithValue(location),
     ],
   );
