@@ -8,7 +8,9 @@ import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/validation/number_input.dart';
+import 'package:workoutlog/features/exercises/category_filter.dart';
 import 'package:workoutlog/features/routines/exercise_picker_sheet.dart';
+import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_button.dart';
 import 'package:workoutlog/shared/widgets/notes_field.dart';
 import 'package:workoutlog/shared/widgets/stat_tile.dart';
@@ -148,6 +150,27 @@ void main() {
     expect(find.text('Treadmill'), findsNothing);
   });
 
+  testWidgets('the search line filters by name, no category picker '
+      '(FIX-35a, FIX-35b)', (tester) async {
+    await open(tester);
+    expect(find.text(Strings.searchCardio), findsOneWidget);
+    expect(find.bySemanticsLabel(Strings.filterCardio), findsOneWidget);
+    expect(find.byType(CategoryFilterPill), findsNothing);
+    await tester.enterText(find.byType(TextField), 'STAIR');
+    await tester.pump();
+    expect(find.text('Stairmaster'), findsOneWidget);
+    expect(find.text('Treadmill'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'zzz');
+    await tester.pump();
+    expect(find.text('Stairmaster'), findsNothing);
+    expect(find.text(Strings.cardioNoMatch), findsOneWidget);
+    // The + stays: there are activities, only none match.
+    expect(find.byTooltip(Strings.newCardioActivity), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump();
+    expect(find.text('Treadmill'), findsOneWidget);
+  });
+
   testWidgets('empty state (46) and New cardio activity (47) with a custom '
       'field', (tester) async {
     useTallView(tester);
@@ -158,6 +181,8 @@ void main() {
     await settle(tester);
     expect(find.text(Strings.cardioEmptyTitle), findsOneWidget);
     expect(find.text(Strings.cardioEmptyBody), findsOneWidget);
+    // No search line on the empty page (FIX-35c).
+    expect(find.text(Strings.searchCardio), findsNothing);
 
     await tester.tap(find.text(Strings.addCardioActivity));
     await settle(tester);
@@ -207,7 +232,16 @@ void main() {
     await open(tester);
     await tester.tap(find.byType(FloatingActionButton));
     await settle(tester);
-    await tester.enterText(find.byType(TextField).first, 'bench press');
+    // The sheet's name field, not the list's search line under it.
+    await tester.enterText(
+      find
+          .descendant(
+            of: find.byType(AppBottomSheet),
+            matching: find.byType(TextField),
+          )
+          .first,
+      'bench press',
+    );
     await tester.tap(find.text(Strings.save));
     await settle(tester);
     expect(find.text(Strings.duplicateName(hidden: false)), findsOneWidget);

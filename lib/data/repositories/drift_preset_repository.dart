@@ -49,6 +49,7 @@ final class DriftPresetRepository implements PresetRepository {
     for (final e in plan.exercises) {
       final created = await _exercises.create(
         name: e.name,
+        type: e.type,
         categoryId: categoryIds[NameRules.key(e.category)],
       );
       exerciseIds[NameRules.key(e.name)] = created.id;

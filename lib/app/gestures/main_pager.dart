@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/strings.dart';
+import '../../domain/pager_rules.dart';
 import '../../features/streak/streak_pill.dart';
 import '../../shared/widgets/app_fab.dart';
 import '../app_scaffold.dart';
@@ -116,7 +117,7 @@ class _MainPagerState extends State<MainPager> {
   bool _onScrollEnd(ScrollEndNotification n) {
     // Only the pager's own scrolling, not lists inside a page.
     if (n.depth != 0 || !_controller.hasClients) return false;
-    final i = _controller.page!.round();
+    final i = PagerRules.litPage(_controller.page!, widget.pages.length);
     if (i != widget.index) context.go(widget.pages[i].route);
     return false;
   }
@@ -251,8 +252,9 @@ class _MainPageSlot extends InheritedWidget {
 
 /// The header title (NAV-22): the two pages' titles cross-fade with the
 /// swipe, one after the other (the first half fades the old title out,
-/// the second fades the new one in), so their letters never overlap. The
-/// header itself does not move.
+/// the second fades the new one in), so their letters never overlap. It
+/// names the page most on screen, the one the page bar lights (FIX-37b).
+/// The header itself does not move.
 class _PagerTitle extends StatelessWidget {
   const _PagerTitle({
     required this.controller,
@@ -271,24 +273,25 @@ class _PagerTitle extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final p = position().clamp(0, titles.length - 1).toDouble();
-        final i = p.floor();
-        final f = p - i;
-        Widget title(int page, double opacity) => Opacity(
-          opacity: opacity,
-          child: Text(
-            titles[page],
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style,
-          ),
-        );
+        final lit = PagerRules.litPage(p, titles.length);
+        // 1 on a settled page, 0 at the halfway point where the title
+        // switches.
+        final opacity = (2 * (p - p.floor()) - 1).abs();
         return Semantics(
           header: true,
-          label: titles[p.round()],
+          label: titles[lit],
           excludeSemantics: true,
           child: Align(
             alignment: AlignmentDirectional.centerStart,
-            child: f < 0.5 ? title(i, 1 - 2 * f) : title(i + 1, 2 * f - 1),
+            child: Opacity(
+              opacity: opacity,
+              child: Text(
+                titles[lit],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
+            ),
           ),
         );
       },
@@ -296,8 +299,9 @@ class _PagerTitle extends StatelessWidget {
   }
 }
 
-/// The page bar under the header (NAV-23): one 4 dp segment per page, the
-/// current one lit; during a swipe the two pages' segments are half-lit.
+/// The page bar under the header (NAV-23): one 4 dp segment per page.
+/// Exactly one is lit, also during a swipe: the page most on screen
+/// (FIX-37a).
 class _PageBar extends StatelessWidget {
   const _PageBar({
     required this.controller,
@@ -309,19 +313,13 @@ class _PageBar extends StatelessWidget {
   final double Function() position;
   final int count;
 
-  /// How far from a whole page still counts as settled.
-  static const _settled = 0.001;
-
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
-        final p = position().clamp(0, count - 1).toDouble();
-        final current = p.round();
-        final moving = (p - current).abs() > _settled;
-        final from = p.floor();
+        final current = PagerRules.litPage(position(), count);
         return Semantics(
           label: Strings.a11yPageOf(current + 1, count),
           child: SizedBox(
@@ -339,11 +337,7 @@ class _PageBar extends StatelessWidget {
                         decoration: BoxDecoration(
                           // A thin mark: accentText, so it stays visible on
                           // the light background (D26).
-                          color: moving && (i == from || i == from + 1)
-                              ? t.accentText.withValues(alpha: 0.5)
-                              : !moving && i == current
-                              ? t.accentText
-                              : t.line,
+                          color: i == current ? t.accentText : t.line,
                           borderRadius: BorderRadius.circular(
                             AppRadius.pageBarSegment,
                           ),
@@ -389,7 +383,7 @@ class _PagerAdd extends StatelessWidget {
         final to = (from + 1).clamp(0, pages.length - 1);
         double on(int i) => shown.value[i] ? 1 : 0;
         final opacity = on(from) + (on(to) - on(from)) * (p - from);
-        final current = p.round();
+        final current = PagerRules.litPage(p, pages.length);
         final active = shown.value[current];
         final label =
             pages[current].addLabel ??

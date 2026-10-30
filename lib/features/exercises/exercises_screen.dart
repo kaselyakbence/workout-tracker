@@ -16,8 +16,8 @@ import '../../domain/exercise_settings.dart';
 import '../../domain/models/models.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_icon.dart';
-import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/list_search_row.dart';
 import 'category_filter.dart';
 import 'new_exercise_sheet.dart';
 
@@ -29,7 +29,8 @@ final _filterCategoriesProvider = StreamProvider.autoDispose<List<Category>>(
   (ref) => ref.watch(categoryRepositoryProvider).watchVisible(),
 );
 
-/// Exercises list (wireframes 3, 16 and 48, PRODUCT_SPEC EX-8, EX-9').
+/// Exercises list (wireframes 3, 16 and 48, PRODUCT_SPEC EX-8, EX-9',
+/// FIX-36).
 ///
 /// The category filter lives in this state, so it starts at All each time
 /// the screen is opened (CAT-2).
@@ -79,50 +80,27 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         ),
         AsyncData(:final value) => Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.screen,
-                AppSpace.xxs,
-                AppSpace.screen,
-                0,
-              ),
-              child: SearchField(
-                controller: _query,
-                placeholder: Strings.searchExercises,
-                semanticLabel: Strings.filterExercises,
-                leading: AppIcon(
-                  AppIcons.search,
-                  size: AppSize.iconSmall,
-                  color: context.tokens.muted,
-                ),
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.screen,
-                AppSpace.md,
-                AppSpace.screen,
-                6,
-              ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: CategoryFilterPill(
-                  selectedName: [
-                    for (final c in categories)
-                      if (c.id == categoryId) c.name,
-                  ].firstOrNull,
-                  onPressed: () async {
-                    final picked = await showCategoryFilterSheet(
-                      context,
-                      options: categoryFilterOptions(value, categories),
-                      selectedId: categoryId,
-                    );
-                    if (picked != null && mounted) {
-                      setState(() => _categoryId = picked.id);
-                    }
-                  },
-                ),
+            // FIX-36: search and the category pill on one row.
+            ListSearchRow(
+              controller: _query,
+              placeholder: Strings.searchExercises,
+              semanticLabel: Strings.filterExercises,
+              onChanged: (_) => setState(() {}),
+              trailing: CategoryFilterPill(
+                selectedName: [
+                  for (final c in categories)
+                    if (c.id == categoryId) c.name,
+                ].firstOrNull,
+                onPressed: () async {
+                  final picked = await showCategoryFilterSheet(
+                    context,
+                    options: categoryFilterOptions(value, categories),
+                    selectedId: categoryId,
+                  );
+                  if (picked != null && mounted) {
+                    setState(() => _categoryId = picked.id);
+                  }
+                },
               ),
             ),
             Expanded(

@@ -4,8 +4,9 @@ import 'validation/names.dart';
 /// The preset packs (PRE-1), in picker order (screens 62, 63).
 enum PresetPack { gymBasics, bodyweight, cardioMachines, routines }
 
-/// A preset strength exercise: Reps & weight in [category] (PRE-5, Q38).
-typedef PresetExercise = ({String name, String category});
+/// A preset strength exercise of [type] in [category] (PRE-5, PRE-15):
+/// Gym basics are Reps & weight, Bodyweight is Reps only.
+typedef PresetExercise = ({String name, String category, ExerciseType type});
 
 /// A preset cardio activity: Duration plus [fields] (PRE-6).
 typedef PresetActivity = ({String name, List<CardioPreset> fields});
@@ -13,46 +14,72 @@ typedef PresetActivity = ({String name, List<CardioPreset> fields});
 /// A preset routine; [exercises] are names from Gym basics (PRE-2).
 typedef PresetRoutine = ({String name, List<String> exercises});
 
-/// The bundled preset data (`docs/sprint4/presets.json`, a draft the owner
-/// has not approved yet, A67). English only (PRE-9). A test keeps it equal
-/// to the JSON file.
+/// The bundled preset data (`docs/sprint5/presets.json`). English only
+/// (PRE-9). A test keeps it equal to the JSON file.
 abstract final class PresetCatalog {
   static const List<PresetExercise> gymBasics = [
-    (name: 'Bench Press', category: 'Chest'),
-    (name: 'Incline Dumbbell Press', category: 'Chest'),
-    (name: 'Cable Fly', category: 'Chest'),
-    (name: 'Chest Press Machine', category: 'Chest'),
-    (name: 'Lat Pulldown', category: 'Back'),
-    (name: 'Seated Cable Row', category: 'Back'),
-    (name: 'Barbell Row', category: 'Back'),
-    (name: 'Deadlift', category: 'Back'),
-    (name: 'Overhead Press', category: 'Shoulders'),
-    (name: 'Dumbbell Shoulder Press', category: 'Shoulders'),
-    (name: 'Lateral Raise', category: 'Shoulders'),
-    (name: 'Face Pull', category: 'Shoulders'),
-    (name: 'Barbell Curl', category: 'Biceps'),
-    (name: 'Hammer Curl', category: 'Biceps'),
-    (name: 'Triceps Pushdown', category: 'Triceps'),
-    (name: 'Skull Crusher', category: 'Triceps'),
-    (name: 'Back Squat', category: 'Legs'),
-    (name: 'Leg Press', category: 'Legs'),
-    (name: 'Romanian Deadlift', category: 'Legs'),
-    (name: 'Leg Curl', category: 'Legs'),
-    (name: 'Leg Extension', category: 'Legs'),
-    (name: 'Calf Raise', category: 'Legs'),
-    (name: 'Cable Crunch', category: 'Abs'),
-    (name: 'Ab Machine', category: 'Abs'),
+    (name: 'Bench Press', category: 'Chest', type: ExerciseType.repsWeight),
+    (
+      name: 'Incline Dumbbell Press',
+      category: 'Chest',
+      type: ExerciseType.repsWeight,
+    ),
+    (name: 'Cable Fly', category: 'Chest', type: ExerciseType.repsWeight),
+    (
+      name: 'Chest Press Machine',
+      category: 'Chest',
+      type: ExerciseType.repsWeight,
+    ),
+    (name: 'Lat Pulldown', category: 'Back', type: ExerciseType.repsWeight),
+    (name: 'Seated Cable Row', category: 'Back', type: ExerciseType.repsWeight),
+    (name: 'Barbell Row', category: 'Back', type: ExerciseType.repsWeight),
+    (name: 'Deadlift', category: 'Back', type: ExerciseType.repsWeight),
+    (
+      name: 'Overhead Press',
+      category: 'Shoulders',
+      type: ExerciseType.repsWeight,
+    ),
+    (
+      name: 'Dumbbell Shoulder Press',
+      category: 'Shoulders',
+      type: ExerciseType.repsWeight,
+    ),
+    (
+      name: 'Lateral Raise',
+      category: 'Shoulders',
+      type: ExerciseType.repsWeight,
+    ),
+    (name: 'Face Pull', category: 'Shoulders', type: ExerciseType.repsWeight),
+    (name: 'Barbell Curl', category: 'Biceps', type: ExerciseType.repsWeight),
+    (name: 'Hammer Curl', category: 'Biceps', type: ExerciseType.repsWeight),
+    (
+      name: 'Triceps Pushdown',
+      category: 'Triceps',
+      type: ExerciseType.repsWeight,
+    ),
+    (name: 'Skull Crusher', category: 'Triceps', type: ExerciseType.repsWeight),
+    (name: 'Back Squat', category: 'Legs', type: ExerciseType.repsWeight),
+    (name: 'Leg Press', category: 'Legs', type: ExerciseType.repsWeight),
+    (
+      name: 'Romanian Deadlift',
+      category: 'Legs',
+      type: ExerciseType.repsWeight,
+    ),
+    (name: 'Leg Curl', category: 'Legs', type: ExerciseType.repsWeight),
+    (name: 'Leg Extension', category: 'Legs', type: ExerciseType.repsWeight),
+    (name: 'Calf Raise', category: 'Legs', type: ExerciseType.repsWeight),
+    (name: 'Cable Crunch', category: 'Abs', type: ExerciseType.repsWeight),
+    (name: 'Ab Machine', category: 'Abs', type: ExerciseType.repsWeight),
   ];
 
   static const List<PresetExercise> bodyweight = [
-    (name: 'Push-Up', category: 'Chest'),
-    (name: 'Pull-Up', category: 'Back'),
-    (name: 'Chin-Up', category: 'Biceps'),
-    (name: 'Dip', category: 'Triceps'),
-    (name: 'Bodyweight Squat', category: 'Legs'),
-    (name: 'Lunge', category: 'Legs'),
-    (name: 'Plank', category: 'Abs'),
-    (name: 'Sit-Up', category: 'Abs'),
+    (name: 'Push-Up', category: 'Chest', type: ExerciseType.repsOnly),
+    (name: 'Pull-Up', category: 'Back', type: ExerciseType.repsOnly),
+    (name: 'Chin-Up', category: 'Biceps', type: ExerciseType.repsOnly),
+    (name: 'Dip', category: 'Triceps', type: ExerciseType.repsOnly),
+    (name: 'Bodyweight Squat', category: 'Legs', type: ExerciseType.repsOnly),
+    (name: 'Lunge', category: 'Legs', type: ExerciseType.repsOnly),
+    (name: 'Sit-Up', category: 'Abs', type: ExerciseType.repsOnly),
   ];
 
   static const List<PresetActivity> cardioMachines = [

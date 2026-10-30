@@ -8,6 +8,9 @@ import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/data/providers.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/validation/names.dart';
+import 'package:workoutlog/features/exercises/category_filter.dart';
+import 'package:workoutlog/shared/widgets/app_text_field.dart';
+import 'package:workoutlog/shared/widgets/list_search_row.dart';
 
 import '../helpers/categories.dart';
 import '../helpers/fake_clock.dart';
@@ -159,16 +162,42 @@ void main() {
     expect((await db(tester, () => exercises.byId(x.id)))!.hidden, isTrue);
   });
 
-  testWidgets('with no categories the pill sits at the left edge', (
-    tester,
-  ) async {
+  testWidgets('search and the pill share one row (FIX-36a)', (tester) async {
     final r = TestRepos.over(openTestDb(), FakeClock(DateTime(2026, 10, 12)));
     await db(tester, () => r.exercises.create(name: 'Squat'));
     await pumpApp(tester, db: r.db, location: Routes.exercises);
     await settle(tester);
+    final search = tester.getRect(find.byType(SearchField));
+    final pill = tester.getRect(find.byType(CategoryFilterPill));
+    expect(pill.center.dy, closeTo(search.center.dy, 0.5));
+    expect(pill.left - search.right, closeTo(10, 0.5));
+    expect(pill.right, 390 - 20);
+  });
+
+  testWidgets('a long category is cut in the pill, never the search '
+      '(FIX-36c)', (tester) async {
+    const long = 'Upper back and rear shoulders';
+    final r = TestRepos.over(openTestDb(), FakeClock(DateTime(2026, 10, 12)));
+    await db(tester, () async {
+      final c = await r.categories.create(long);
+      await r.exercises.create(name: 'Face Pull', categoryId: c.id);
+    });
+    await pumpApp(tester, db: r.db, location: Routes.exercises);
+    await settle(tester);
+    await pickCategory(tester, long);
+    final search = tester.getRect(find.byType(SearchField));
+    expect(search.width, greaterThanOrEqualTo(ListSearchRow.minSearchWidth));
+    final label = tester.widget<Text>(
+      find.descendant(
+        of: find.byType(CategoryFilterPill),
+        matching: find.text(long),
+      ),
+    );
+    expect(label.overflow, TextOverflow.ellipsis);
+    expect(tester.getRect(find.byType(CategoryFilterPill)).right, 370);
     expect(
-      tester.getTopLeft(find.text(Strings.categoryFilterAll)).dx,
-      lessThan(60),
+      tester.getSemantics(find.byType(CategoryFilterPill)),
+      isSemantics(label: Strings.categoryFilterLabel(long)),
     );
   });
 

@@ -94,16 +94,17 @@ void main() {
     }
     // Title 24/700 after the 44 dp menu button: 12 + 44 + 8 in.
     expect(tester.getTopLeft(find.text(Strings.navCardio)).dx, 64);
-    // The body starts under the bar's 10 dp row: the list's 8 dp padding.
+    // The body starts under the bar's 10 dp row: the search row (4 above,
+    // 48 high, 6 below, FIX-35) and the list's 6 dp padding.
     final card = find.ancestor(
       of: find.text('Stairmaster'),
       matching: find.byType(Material),
     );
-    expect(tester.getRect(card.first).top, 64 + 10 + 8);
+    expect(tester.getRect(card.first).top, 64 + 10 + 4 + 48 + 6 + 6);
   });
 
   testWidgets('during a swipe only the body slides: header and + stay, the '
-      'title cross-fades, two segments are half-lit (NAV-21 to NAV-23)', (
+      'title cross-fades, one segment is lit (NAV-21 to NAV-23, FIX-37)', (
     tester,
   ) async {
     await openAt(tester, (_) => Routes.exercises, seed: seedCardio);
@@ -138,11 +139,19 @@ void main() {
       moreOrLessEquals(1 / 3, epsilon: 0.05),
     );
     expect(find.text(Strings.navCardio), findsNothing);
-    final half = AppTokens.dark.accentText.withValues(alpha: 0.5);
-    expect(segmentColor(tester, 0), AppTokens.dark.line);
-    expect(segmentColor(tester, 1), half);
-    expect(segmentColor(tester, 2), half);
-    expect(segmentColor(tester, 3), AppTokens.dark.line);
+    // Only the page most on screen is lit, never half (FIX-37a).
+    void litOnly(int page) {
+      for (var i = 0; i < 5; i++) {
+        expect(
+          segmentColor(tester, i),
+          i == page ? AppTokens.dark.accentText : AppTokens.dark.line,
+          reason: 'segment $i',
+        );
+      }
+    }
+
+    litOnly(1);
+    expect(find.bySemanticsLabel('Page 2 of 5'), findsOneWidget);
 
     // Two thirds: the new title fades in, in the same place.
     await g.moveBy(const Offset(-130, 0));
@@ -153,6 +162,8 @@ void main() {
       opacityOf(Strings.navCardio),
       moreOrLessEquals(1 / 3, epsilon: 0.05),
     );
+    litOnly(2);
+    expect(find.bySemanticsLabel('Page 3 of 5'), findsOneWidget);
     await g.up();
     await settle(tester);
     expect(find.text(Strings.navCardio), findsOneWidget);

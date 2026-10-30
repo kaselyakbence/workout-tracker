@@ -9,9 +9,10 @@ import '../../domain/exercise_filter.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
 import '../../shared/widgets/app_icon.dart';
 
-/// The category filter pill under the Exercises search field (wireframes
-/// 3 and 48, CAT-2): "Category: All" with a `lineStrong` outline, or the
-/// chosen category's name, bold on an accent fill. A chevron at the right.
+/// The category filter pill at the end of the Exercises search row
+/// (wireframe 3, CAT-2, FIX-36b): a filter mark, "All" with a `lineStrong`
+/// outline, or the chosen category's name, bold on an accent fill, and a
+/// chevron. A long name is cut inside the pill (FIX-36c).
 class CategoryFilterPill extends StatelessWidget {
   const CategoryFilterPill({
     super.key,
@@ -48,14 +49,16 @@ class CategoryFilterPill extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: AppSize.chipHeight),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
-                16 + AppSize.border,
-                0,
                 12 + AppSize.border,
+                0,
+                10 + AppSize.border,
                 0,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  AppIcon(AppIcons.filter, size: 16, color: fg),
+                  const SizedBox(width: AppSpace.xs),
                   Flexible(
                     child: Text(
                       label,

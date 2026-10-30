@@ -11,21 +11,37 @@ import '../../core/relative_time.dart';
 import '../../core/strings.dart';
 import '../../core/time.dart';
 import '../../domain/cardio.dart';
+import '../../domain/exercise_filter.dart';
 import '../../domain/models/models.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/list_search_row.dart';
 import 'cardio_providers.dart';
 import 'new_cardio_sheet.dart';
 
-/// The Cardio main page (wireframes 45 and 46, CARDIO-1, CARDIO-2): one
-/// card per activity with the time of its last session and that session's
-/// duration; "+" opens New cardio activity.
-class CardioScreen extends ConsumerWidget {
+/// The Cardio main page (wireframes 45 and 46, CARDIO-1, CARDIO-2): a
+/// search line (FIX-35), then one card per activity with the time of its
+/// last session and that session's duration; "+" opens New cardio
+/// activity. The empty state has no search line.
+class CardioScreen extends ConsumerStatefulWidget {
   const CardioScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CardioScreen> createState() => _CardioScreenState();
+}
+
+class _CardioScreenState extends ConsumerState<CardioScreen> {
+  final _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final activities = ref.watch(cardioSummariesProvider);
     final empty = activities.value?.isEmpty ?? false;
     // The body of the main pager's Cardio page and what its + does
@@ -44,7 +60,21 @@ class CardioScreen extends ConsumerWidget {
           secondaryLabel: Strings.loadPresets,
           onSecondary: () => context.push(Routes.loadPresets),
         ),
-        AsyncData(:final value) => _CardioList(activities: value),
+        AsyncData(:final value) => Column(
+          children: [
+            ListSearchRow(
+              controller: _query,
+              placeholder: Strings.searchCardio,
+              semanticLabel: Strings.filterCardio,
+              onChanged: (_) => setState(() {}),
+            ),
+            Expanded(
+              child: _CardioList(
+                activities: filterExercises(value, query: _query.text),
+              ),
+            ),
+          ],
+        ),
         AsyncError(:final error) => Center(child: Text('$error')),
         _ => const SizedBox.shrink(),
       },
@@ -59,13 +89,23 @@ class _CardioList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (activities.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(AppSpace.screen),
+        child: Text(
+          Strings.cardioNoMatch,
+          textAlign: TextAlign.center,
+          style: context.text.body.copyWith(color: context.tokens.muted),
+        ),
+      );
+    }
     final today = LocalDate.fromDateTime(ref.watch(clockProvider).now());
     return ListView.separated(
-      // Wireframe 45: 8 above, 10 between cards; the bottom keeps the last
-      // card clear of the FAB.
+      // Wireframe 45: 6 under the search line, 10 between cards; the
+      // bottom keeps the last card clear of the FAB.
       padding: const EdgeInsets.fromLTRB(
         AppSpace.screen,
-        AppSpace.xs,
+        6,
         AppSpace.screen,
         104,
       ),

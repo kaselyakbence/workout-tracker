@@ -30,6 +30,7 @@ import 'package:workoutlog/shared/widgets/app_button.dart';
 import 'package:workoutlog/shared/widgets/app_card.dart';
 import 'package:workoutlog/shared/widgets/app_icon.dart';
 import 'package:workoutlog/shared/widgets/app_switch.dart';
+import 'package:workoutlog/shared/widgets/app_text_field.dart';
 import 'package:workoutlog/shared/widgets/bottom_action_bar.dart';
 import 'package:workoutlog/shared/widgets/dashed_button.dart';
 import 'package:workoutlog/shared/widgets/date_range_chips.dart';
@@ -314,8 +315,8 @@ void main() {
     expect(timer.top - prev.bottom, closeTo(8 + 1 + 8, 0.5));
   });
 
-  // Sprint 3 (CAT-2): the filter pill replaces the chip row; 12 under the
-  // search field, 6 + 6 above the first card.
+  // Sprint 5 (FIX-36): search and the filter pill share one row, 4 under
+  // the page bar and 6 + 6 above the first card.
   Finder pill(String label) => find.ancestor(
     of: find.text(label),
     matching: find.byType(CategoryFilterPill),
@@ -323,16 +324,22 @@ void main() {
 
   testWidgets('Exercises (3)', (tester) async {
     await _open(tester, SampleProfile.base, (_) async => Routes.exercises);
-    _at(tester, pill(Strings.categoryFilterAll), top: 128 + _bar, height: 44);
-    // Natural width (inline-flex): 16 + 1 before the text.
+    final search = tester.getRect(find.byType(SearchField));
+    expect(search.top, closeTo(68 + _bar, 0.5));
+    expect(search.height, 48);
+    expect(search.left, 20);
+    // The pill: 44 high, centred on the row, at the right end, 10 apart.
+    _at(tester, pill(Strings.categoryFilterAll), top: 70 + _bar, height: 44);
     final box = tester.getRect(pill(Strings.categoryFilterAll));
-    expect(box.left, 20);
+    expect(box.right, 370);
+    expect(box.left - search.right, closeTo(10, 0.5));
+    // Natural width (inline-flex): 1 + 12, the 16 dp mark, 8, the text.
     expect(
       tester.getRect(find.text(Strings.categoryFilterAll)).left - box.left,
-      closeTo(17, 0.5),
+      closeTo(37, 0.5),
     );
-    _at(tester, find.byType(AppCard).at(0), top: 184 + _bar, height: 72);
-    _at(tester, find.byType(AppCard).at(1), top: 266 + _bar, height: 72);
+    _at(tester, find.byType(AppCard).at(0), top: 128 + _bar, height: 72);
+    _at(tester, find.byType(AppCard).at(1), top: 210 + _bar, height: 72);
     _at(tester, find.byType(FloatingActionButton), top: 756, height: 60);
   });
 
@@ -366,7 +373,8 @@ void main() {
     await tester.tap(inSheet('Chest'));
     await tester.pumpAndSettle();
     expect(find.byType(AppBottomSheet), findsNothing);
-    _at(tester, pill('Chest'), top: 128 + _bar, height: 44);
+    _at(tester, pill('Chest'), top: 70 + _bar, height: 44);
+    expect(tester.getRect(pill('Chest')).right, 370);
     expect(
       [
         for (final e in tester.widgetList<Text>(
@@ -1023,15 +1031,19 @@ void main() {
 void _cardioLayout() {
   testWidgets('Cardio list (45)', (tester) async {
     await _open(tester, SampleProfile.base, (_) async => Routes.cardio);
-    // Header 64, page bar 10, list padding 8; cards min-height 72, 10 apart, 20 in.
+    // Header 64, page bar 10, the search line (4 + 48 + 6, FIX-35), list
+    // padding 6; cards min-height 72, 10 apart, 20 in.
+    final search = tester.getRect(find.byType(SearchField));
+    expect(search, const Rect.fromLTWH(20, 68 + _bar, 350, 48));
+    expect(find.text(Strings.searchCardio), findsOneWidget);
     final first = tester.getRect(_card('Stairmaster'));
-    expect(first.top, closeTo(72 + _bar, 0.5));
+    expect(first.top, closeTo(128 + _bar, 0.5));
     expect(first.height, closeTo(72, 0.5));
     expect(first.left, 20);
     expect(first.width, 350);
     expect(
       tester.getRect(_card('Treadmill')).top,
-      closeTo(72 + _bar + 72 + 10, 0.5),
+      closeTo(128 + _bar + 72 + 10, 0.5),
     );
     // Padding 0 16 inside the 1 px border.
     expect(tester.getRect(find.text('Stairmaster')).left, 20 + 16 + 1);

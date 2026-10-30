@@ -140,14 +140,57 @@ void main() {
     },
   );
 
+  test(
+    'Bodyweight is 7 Reps only exercises, no Plank (PRE-14, PRE-15)',
+    () async {
+      final plan = await r.presets.load({body});
+      expect(
+        [for (final e in plan.exercises) e.name],
+        [
+          'Push-Up',
+          'Pull-Up',
+          'Chin-Up',
+          'Dip',
+          'Bodyweight Squat',
+          'Lunge',
+          'Sit-Up',
+        ],
+      );
+      for (final e in plan.exercises) {
+        expect(
+          (await byName(e.name)).type,
+          ExerciseType.repsOnly,
+          reason: e.name,
+        );
+      }
+      expect(await counts(), (
+        exercises: 7,
+        categories: 6,
+        routines: 0,
+        fields: 0,
+      ));
+    },
+  );
+
+  test('an old Bodyweight pack keeps Plank and its types (PRE-16)', () async {
+    // Loaded by sprint 4: Reps & weight, with Plank.
+    final pushUp = await r.exercises.create(name: 'Push-Up');
+    await r.exercises.create(name: 'Plank');
+    final plan = await r.presets.load({body});
+    expect(plan.exercises, hasLength(6));
+    expect(plan.skipped, 1);
+    expect((await r.exercises.byId(pushUp.id))!.type, ExerciseType.repsWeight);
+    expect((await byName('Plank')).hidden, isFalse);
+  });
+
   test('loading twice adds nothing (PRE-8)', () async {
     await r.presets.load(PresetPack.values.toSet());
     final before = await counts();
-    expect(before.exercises, 38);
+    expect(before.exercises, 37);
     final again = await r.presets.load(PresetPack.values.toSet());
     expect(again.items, 0);
     expect(again.categories, isEmpty);
-    expect(again.skipped, 42);
+    expect(again.skipped, 41);
     expect(await counts(), before);
   });
 
@@ -169,9 +212,9 @@ void main() {
 
   test('loaded items are ordinary: hide, rename, delete (PRE-3)', () async {
     await r.presets.load({gym, body, routines});
-    final plank = await byName('Plank');
-    await r.exercises.setHidden(plank.id, hidden: true);
-    expect((await r.exercises.byId(plank.id))!.hidden, isTrue);
+    final situp = await byName('Sit-Up');
+    await r.exercises.setHidden(situp.id, hidden: true);
+    expect((await r.exercises.byId(situp.id))!.hidden, isTrue);
     final dip = await byName('Dip');
     await r.exercises.update(dip.id, name: 'Weighted Dip', categoryId: null);
     expect((await r.exercises.byId(dip.id))!.name, 'Weighted Dip');
@@ -194,6 +237,6 @@ void main() {
     await r.presets.load({body});
     await pumpEventQueue();
     expect(emissions.first, 0);
-    expect(emissions.last, 8);
+    expect(emissions.last, 7);
   });
 }

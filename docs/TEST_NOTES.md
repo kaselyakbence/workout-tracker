@@ -294,21 +294,21 @@ Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merge
 - Type: improvement
 - Where: Cardio (list)
 - What: Cardio should have a search line too, exactly like Exercises.
-- Status: open (sprint 5, phase V1)
+- Status: fixed (2026-10-30, phase V1): Cardio has the Exercises search line ("Search cardio", 48 dp, magnifier), filtering by name; no category picker; the empty page has none.
 - Spec impact: FIX-35; wireframes 45, 54.
 
 ## 36. Search and category picker on one line
 - Type: improvement
 - Where: Exercises
 - What: the search bar and the category picker could sit on the same line next to each other.
-- Status: open (sprint 5, phase V1)
+- Status: fixed (2026-10-30, phase V1): search and the category pill (filter mark, "All" or the category, chevron) share one row; the pill is capped so search stays at least 190 dp wide and a long name is cut inside the pill.
 - Spec impact: FIX-36; wireframes 3, 54, 80.
 
 ## 37. The swipe indicator lights two pages
 - Type: bug
 - Where: page bar on the five main pages
 - What: the swipe indicator at the top is not smooth. When swiping for about a second it shows two pages lit at once. Strictly one should be lit, the page that is most on screen.
-- Status: open (sprint 5, phase V1)
+- Status: fixed (2026-10-30, phase V1): exactly one segment is lit, the page most on screen, switching at the halfway point (`PagerRules.litPage`); the title, the page-bar label and the + follow the same rule.
 - Spec impact: FIX-37 (replaces the half-lit segments of NAV-23); wireframe 54.
 
 ## 38. Streak flame bigger and centred

@@ -100,6 +100,9 @@ abstract final class AppIcons {
     filled: true,
   );
   static const search = AppIconData(['M16 16l4 4'], circles: [(11, 11, 6.5)]);
+
+  /// The Exercises category pill's filter mark (wireframe 3, sprint 5).
+  static const filter = AppIconData(['M4 7h16M7 12h10M10 17h4']);
   static const calendar = AppIconData(
     ['M4 10h16M9 3v4M15 3v4'],
     rects: [(4, 5, 16, 15, 3)],

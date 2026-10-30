@@ -160,6 +160,10 @@ void main() {
       await tester.pump();
       await g.moveBy(const Offset(-110, 0));
       await _shot(tester, '54-pager-swipe-$th');
+      // Screen 54's frame: Cardio 64 % on screen, only its segment lit.
+      await g.moveBy(const Offset(-120, 0));
+      await _shot(tester, '54c-pager-swipe-cardio64-$th');
+      await g.moveBy(const Offset(120, 0));
       // Towards Home: the + fades.
       await g.moveBy(const Offset(130 + 160, 0));
       await _shot(tester, '54b-pager-swipe-home-$th');
@@ -335,6 +339,13 @@ void main() {
           (_) async => Routes.cardio,
         );
         await _shot(tester, '45-cardio-$th');
+        // FIX-35: the search line filters by name.
+        await tester.enterText(find.byType(TextField), 'tread');
+        await _shot(tester, '45b-cardio-search-$th');
+        await tester.enterText(find.byType(TextField), 'zzz');
+        await _shot(tester, '45c-cardio-search-nomatch-$th');
+        await tester.enterText(find.byType(TextField), '');
+        await tester.pumpAndSettle();
         await tester.tap(find.byTooltip(Strings.newCardioActivity));
         await _shot(tester, '47-newcardio-$th');
         await tester.tap(find.text('Speed'));

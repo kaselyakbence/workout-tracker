@@ -29,9 +29,9 @@ final settingsProfile = inventory(
 
 void main() {
   group('catalog (PRE-1, PRE-6, PRE-9)', () {
-    test('counts: 24 + 8 exercises in 7 categories, 6 cardio, 4 routines', () {
+    test('counts: 24 + 7 exercises in 7 categories, 6 cardio, 4 routines', () {
       expect(PresetCatalog.gymBasics, hasLength(24));
-      expect(PresetCatalog.bodyweight, hasLength(8));
+      expect(PresetCatalog.bodyweight, hasLength(7));
       expect(PresetCatalog.cardioMachines, hasLength(6));
       expect(PresetCatalog.routines, hasLength(4));
       expect(
@@ -44,7 +44,7 @@ void main() {
       final names = [
         for (final p in [gym, body, cardio]) ...PresetCatalog.namesOf(p),
       ];
-      expect({for (final n in names) NameRules.key(n)}, hasLength(38));
+      expect({for (final n in names) NameRules.key(n)}, hasLength(37));
       for (final n in names) {
         expect(
           NameRules.validate(n, maxLength: NameRules.exerciseMaxLength),
@@ -66,23 +66,28 @@ void main() {
       }
     });
 
-    test('equals docs/sprint4/presets.json', () {
+    test('equals docs/sprint5/presets.json', () {
       final json =
-          jsonDecode(File('docs/sprint4/presets.json').readAsStringSync())
+          jsonDecode(File('docs/sprint5/presets.json').readAsStringSync())
               as Map<String, dynamic>;
       final packs = json['packs'] as Map<String, dynamic>;
       List<Map<String, dynamic>> items(String pack, String key) => [
         for (final e in (packs[pack] as Map<String, dynamic>)[key] as List)
           e as Map<String, dynamic>,
       ];
+      const types = {
+        'reps_and_weight': ExerciseType.repsWeight,
+        'reps_only': ExerciseType.repsOnly,
+      };
       List<Object> exercises(String pack) => [
-        for (final e in items(pack, 'exercises')) [e['name'], e['category']],
+        for (final e in items(pack, 'exercises'))
+          [e['name'], e['category'], types[e['type']]],
       ];
       expect(exercises('gym_basics'), [
-        for (final e in PresetCatalog.gymBasics) [e.name, e.category],
+        for (final e in PresetCatalog.gymBasics) [e.name, e.category, e.type],
       ]);
       expect(exercises('bodyweight'), [
-        for (final e in PresetCatalog.bodyweight) [e.name, e.category],
+        for (final e in PresetCatalog.bodyweight) [e.name, e.category, e.type],
       ]);
       // Duration is always logged, not a field (U0 check 7).
       const keys = {
@@ -167,7 +172,7 @@ void main() {
     test('the Settings profile: 22 new, 2 exist, 6, 4 and 2 categories', () {
       final gymCount = PresetRules.count(gym, settingsProfile);
       expect((gymCount.total, gymCount.existing, gymCount.fresh), (24, 2, 22));
-      expect(PresetRules.count(body, settingsProfile).fresh, 8);
+      expect(PresetRules.count(body, settingsProfile).fresh, 7);
       expect(PresetRules.count(cardio, settingsProfile).fresh, 6);
       expect(PresetRules.count(routines, settingsProfile).fresh, 4);
       final plan = PresetRules.plan({gym, cardio, routines}, settingsProfile);
@@ -210,7 +215,7 @@ void main() {
 
     test('Bodyweight reuses the categories Gym basics creates', () {
       final plan = PresetRules.plan({gym, body}, const PresetInventory());
-      expect(plan.exercises, hasLength(32));
+      expect(plan.exercises, hasLength(31));
       expect(plan.categories, hasLength(7));
     });
 
@@ -233,7 +238,7 @@ void main() {
       final plan = PresetRules.plan(PresetPack.values.toSet(), inv);
       expect(plan.items, 0);
       expect(plan.categories, isEmpty);
-      expect(plan.skipped, 42);
+      expect(plan.skipped, 41);
     });
   });
 }

@@ -295,7 +295,7 @@ abstract final class Strings {
   static const rename = 'Rename';
   static const categoryRenameHint = 'Tap a category to rename it.';
   static const categoryFilterTitle = 'Category';
-  static const categoryFilterAll = 'Category: All';
+  static const categoryFilterAll = 'All';
   static const allExercises = 'All exercises';
   static String categoryFilterLabel(String pill) => 'Filter by category: $pill';
   static const titleCategories = 'Categories';
@@ -730,6 +730,9 @@ abstract final class Strings {
   };
 
   // Cardio (sprint 3, 29, 30, 44 to 47, CARDIO-1 to CARDIO-15)
+  static const searchCardio = 'Search cardio';
+  static const filterCardio = 'Filter cardio activities';
+  static const cardioNoMatch = 'No cardio activities match.';
   static const cardioEmptyTitle = 'No cardio yet';
   static const cardioEmptyBody =
       'Add the machines or activities you do, such as a treadmill or a '
@@ -840,7 +843,7 @@ abstract final class Strings {
   static const welcomeFacts = [
     'Log sets by weight and reps, and cardio by duration',
     'Build routines and keep a weekly streak',
-    'Everything stays on this phone. No account, no cloud.',
+    'Your workouts stay on this phone. No account, no cloud.',
   ];
   static const getStarted = 'Get started';
   static const unitsTitle = 'Set your units';
@@ -910,7 +913,8 @@ abstract final class Strings {
         PresetPack.gymBasics =>
           'Barbell, dumbbell, cable and machine exercises, sorted into '
               'categories.',
-        PresetPack.bodyweight => 'Push-up, pull-up, dip, plank and more.',
+        PresetPack.bodyweight =>
+          'Reps only: push-up, pull-up, dip, sit-up and more.',
         PresetPack.cardioMachines =>
           firstRun
               ? 'Treadmill, rowing machine, stairmaster, exercise bike, '
@@ -962,9 +966,9 @@ abstract final class Strings {
   static String backupHintOldTitle(int weeks) =>
       'Your last backup is ${Strings.weeks(weeks)} old';
   static const backupHintBody =
-      'Your data stays private on this phone, with no account and no cloud '
-      'copy. If the phone is lost or reset, it is gone. Export a backup in '
-      'Tools > Import / Export.';
+      'Your workouts stay private on this phone, with no account and no '
+      'cloud copy. If the phone is lost or reset, they are gone. Export a '
+      'backup in Tools > Import / Export.';
   static const openImportExport = 'Open Import / Export';
   static const lastExported = 'Last exported';
   static const neverExportedValue = 'Never';
