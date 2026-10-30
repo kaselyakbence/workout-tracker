@@ -244,21 +244,14 @@ abstract final class Strings {
       'All its exercises are hidden. Restore one in Settings under Hidden '
       'items, or edit the routine.';
 
-  // Home card (36) and the Log strip (38)
+  // Home card (36) and the Log header in a run (38, LOG-2 (sprint 5))
   static const routineInProgressTitle = 'Routine in progress';
   static String routineProgressLine(String name, int done, int total) =>
       '$name · $done of $total done';
   static String runPosition(String name, int index, int total) =>
       '$name · $index of $total';
-  static String runNext(String name) => 'Next: $name';
-  static const runLast = 'Last exercise';
-  static String previousExercise(String? name) => name == null
-      ? 'Previous exercise (none, this is the first)'
-      : 'Previous exercise: $name';
-  static String nextExercise(String? name) => name == null
-      ? 'Next exercise (none, this is the last)'
-      : 'Next exercise: $name';
-  static const openRun = 'Open the routine';
+  static String runTitleLabel(String name, int index, int total) =>
+      '$name, exercise $index of $total. Open the routine.';
 
   // Edit exercise (26)
   static const closeWithoutSaving = 'Close without saving';
@@ -332,6 +325,8 @@ abstract final class Strings {
   static const cancelEditingSet = 'Cancel editing set';
   static const notes = 'Notes';
   static const notesPlaceholder = 'Add a note (optional)';
+  static const addNote = 'Add a note';
+  static const editNote = 'Edit note';
   static const noSetsTitle = 'No sets yet';
   static const noSetsBody =
       'Enter reps and weight, then tap Add set. Sets are saved when you tap '

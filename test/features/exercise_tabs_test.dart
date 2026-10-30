@@ -170,16 +170,21 @@ void main() {
   group('tabs stay alive (NAV-2, TEST_NOTES 12)', () {
     testWidgets('Log values survive History and Graph', (tester) async {
       final container = await open(tester, seedShrug);
-      await addSet(tester); // the notes field appears with the first set
+      await addSet(tester); // the note button appears with the first set
+      // LOG-1 (sprint 5): the note is saved from its sheet.
+      await tester.tap(find.bySemanticsLabel(Strings.addNote));
+      await settle(tester);
+      await tester.enterText(find.byType(EditableText), 'heavy day');
+      await tester.tap(find.text(Strings.save));
+      await settle(tester);
       await tapReps(tester, 1); // set 2: 12 → 13, not added yet
-      await tester.enterText(find.byType(EditableText).last, 'heavy day');
-      await tester.pump(const Duration(milliseconds: 500)); // notes saved
       await tab(tester, Strings.tabHistory);
       expect(find.text(Strings.addSet), findsNothing);
       await tab(tester, Strings.tabGraph);
       await tab(tester, Strings.tabLog);
       expect(repsIs(13), findsOneWidget);
-      expect(find.text('heavy day'), findsOneWidget);
+      expect(find.bySemanticsLabel(Strings.editNote), findsOneWidget);
+      expect(find.byKey(const ValueKey('noteDot')), findsOneWidget);
       stopTimer(container);
     });
 

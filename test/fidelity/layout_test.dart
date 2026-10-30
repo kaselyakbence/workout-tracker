@@ -306,13 +306,26 @@ void main() {
       SampleProfile.routineLog,
       (db) async => Routes.exerciseInRun(await _exercise(db, 'Bench Press')),
     );
-    // The strip: 52 x 44 arrows, then 8 + 1 hairline + 8 above the timer.
-    final prev = tester.getRect(
-      find.bySemanticsLabel(Strings.previousExercise(null)),
+    // Sprint 5 (LOG-2): the name (26 line) over "Push day · 1 of 5" (15
+    // line) 1 below it, the block centred on the back button, 8 after it.
+    final name = tester.getRect(find.text('Bench Press'));
+    final line = tester.getRect(
+      find.text(Strings.runPosition('Push day', 1, 5)),
     );
-    expect(prev.size, const Size(52, 44));
+    expect(name.height, 26);
+    expect(line.height, 15);
+    expect(line.top - name.bottom, closeTo(1, 0.5));
+    final back = tester.getRect(find.bySemanticsLabel(Strings.backToRoutine));
+    expect((name.top + line.bottom) / 2, closeTo(back.center.dy, 0.5));
+    expect(name.left - back.right, closeTo(8, 0.5));
+    final block = tester.getRect(
+      find.bySemanticsLabel(Strings.runTitleLabel('Push day', 1, 5)),
+    );
+    expect(block.height, greaterThanOrEqualTo(44));
+    // No strip: the timer row starts the bottom bar (1 + 12 above it).
+    final bar = tester.getRect(find.byType(BottomActionBar));
     final timer = tester.getRect(find.bySemanticsLabel(Strings.resetRestTimer));
-    expect(timer.top - prev.bottom, closeTo(8 + 1 + 8, 0.5));
+    expect(timer.top - bar.top, closeTo(1 + 12, 0.5));
   });
 
   // Sprint 5 (FIX-36): search and the filter pill share one row, 4 under
@@ -473,8 +486,19 @@ void main() {
     expect(button.size, const Size(54, 54));
     expect(tester.getRect(_material(Strings.addSet)).right, closeTo(306, 0.5));
     expect(find.byKey(const ValueKey('dateTimeChangedDot')), findsNothing);
-    _at(tester, find.byType(SetRow).first, top: 410.9, height: 44);
-    _at(tester, find.byType(TextField), top: 554.9, height: 48);
+    // Sprint 5 (LOG-1): THIS SESSION is a 44 dp row 4 below Add set, the
+    // set count 10 after the label, the note button at the end (margin
+    // -8); the sets follow at once, and no notes field is left.
+    final note = tester.getRect(find.bySemanticsLabel(Strings.addNote));
+    expect(note.size, const Size(44, 44));
+    expect(note.top, closeTo(316.5 + 54 + 4, 0.5));
+    expect(note.right, closeTo(378, 0.5));
+    final count = tester.getRect(find.text(Strings.setCount(3)));
+    final label = tester.getRect(find.text('THIS SESSION'));
+    expect(count.left - label.right, closeTo(10, 0.5));
+    expect(find.byKey(const ValueKey('noteDot')), findsNothing);
+    _at(tester, find.byType(SetRow).first, top: 418.5, height: 44);
+    expect(find.byType(TextField), findsNothing);
     _at(tester, _material(Strings.finishExercise), top: 770, height: 54);
     // The kg | lb switch (UNIT-13): 44 x 44 targets, the lb pill centred
     // where the markup has it (x 343, 23 below the card's top edge).

@@ -334,7 +334,6 @@ abstract final class AppSize {
   static const double editRowMinHeight = 64;
   static const double statusDot = 28;
   static const double progressBarHeight = 6;
-  static const double stripArrowWidth = 52;
   static const double pickerSheetHeight = 700;
 
   /// The routine editor's multi-select picker (wireframes 55, 56): a taller

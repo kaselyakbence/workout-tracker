@@ -819,8 +819,8 @@ void main() {
     expect(find.text('Dips'), findsOneWidget);
   });
 
-  testWidgets('routines: the picker has a Cardio group; in a run the strip '
-      'shows and Finish goes on (CARDIO-12)', (tester) async {
+  testWidgets('routines: the picker has a Cardio group; in a run the header '
+      'shows the routine and Finish goes on (CARDIO-12, Q48)', (tester) async {
     final env = await open(tester, route: (_) => Routes.newRoutine);
     await tester.tap(find.text(Strings.addExercises));
     await settle(tester);
@@ -864,8 +864,10 @@ void main() {
         .push<void>(Routes.exerciseInRun(env.stairs.id))
         .ignore();
     await settle(tester);
-    expect(find.text(Strings.runNext('Bench Press')), findsNothing);
-    expect(find.textContaining('Mixed'), findsWidgets);
+    // LOG-2 (sprint 5) on the cardio page too (Q48): the routine line in
+    // the header, no strip.
+    expect(find.text(Strings.runPosition('Mixed', 2, 2)), findsOneWidget);
+    expect(find.textContaining('Next:'), findsNothing);
     await tapLabel(tester, Strings.increaseDuration);
     // A cardio draft is in progress: the run no longer offers Discard.
     final active = await db(tester, env.r.runs.active);

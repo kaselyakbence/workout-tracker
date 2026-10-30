@@ -179,13 +179,91 @@ void main() {
       expect(find.text('88'), findsOneWidget);
       // Done yesterday, created today: the changed time shows (LOG-12).
       expect(find.text('THIS SESSION · 11/10 17:00'), findsOneWidget);
-      expect(find.text('heavy'), findsOneWidget);
+      // LOG-1 (sprint 5): the note sits behind the button, which has a dot.
+      expect(find.text('heavy'), findsNothing);
+      expect(find.bySemanticsLabel(Strings.editNote), findsOneWidget);
+      expect(find.byKey(const ValueKey('noteDot')), findsOneWidget);
       expect(
         tester.getSemantics(find.text(Strings.finishExercise)),
         isSemantics(isEnabled: true),
       );
     },
   );
+
+  testWidgets('the note button opens a sheet that saves the note with the '
+      'draft (LOG-1 (sprint 5), Q52)', (tester) async {
+    final env = await openLog(
+      tester,
+      setUp: (r) => r.exercises.create(name: 'Bench Press'),
+    );
+    Future<String?> stored() async => (await db(
+      tester,
+      () => env.r.entries.watchDrafts().first,
+    )).single.entry.notes;
+    Finder field() => find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byType(TextField),
+    );
+    // No button before the first set: a note alone makes no draft.
+    expect(find.bySemanticsLabel(Strings.addNote), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.bySemanticsLabel(Strings.increaseReps));
+    await tester.tap(find.text(Strings.addSet));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('noteDot')), findsNothing);
+
+    // Cancel keeps nothing.
+    await tester.tap(find.bySemanticsLabel(Strings.addNote));
+    await settle(tester);
+    expect(find.text(Strings.addNote), findsOneWidget); // the sheet's title
+    await tester.enterText(field(), 'dropped');
+    await tester.tap(find.text(Strings.cancel));
+    await settle(tester);
+    expect(await stored(), isNull);
+
+    // Save writes it once, trimmed; the button gets its dot.
+    await tester.tap(find.bySemanticsLabel(Strings.addNote));
+    await settle(tester);
+    await tester.enterText(field(), '  felt strong ');
+    await tester.tap(find.text(Strings.save));
+    await settle(tester);
+    expect(await stored(), 'felt strong');
+    expect(find.byKey(const ValueKey('noteDot')), findsOneWidget);
+
+    // Edit note opens with the text; saving it empty clears the note.
+    await tester.tap(find.bySemanticsLabel(Strings.editNote));
+    await settle(tester);
+    expect(find.text(Strings.editNote), findsOneWidget);
+    expect(find.text('felt strong'), findsOneWidget);
+    await tester.enterText(field(), '');
+    await tester.tap(find.text(Strings.save));
+    await settle(tester);
+    expect(await stored(), isNull);
+    expect(find.byKey(const ValueKey('noteDot')), findsNothing);
+    expect(find.bySemanticsLabel(Strings.addNote), findsOneWidget);
+    stopTimer(env.container);
+  });
+
+  testWidgets('from a run that has ended, the header is the plain title '
+      '(LOG-2 (sprint 5))', (tester) async {
+    final clock = FakeClock(DateTime(2026, 10, 12, 17));
+    final r = TestRepos.over(openTestDb(), clock);
+    final bench = (await tester.runAsync(
+      () => r.exercises.create(name: 'Bench Press'),
+    ))!;
+    await pumpApp(
+      tester,
+      db: r.db,
+      clock: clock,
+      location: Routes.exerciseInRun(bench.id),
+    );
+    await settle(tester);
+    expect(
+      tester.getSemantics(find.text('Bench Press')),
+      isSemantics(label: 'Bench Press', isHeader: true, isButton: false),
+    );
+    expect(find.textContaining(' of '), findsNothing);
+  });
 
   testWidgets('reps-only exercise shows only the Reps card', (tester) async {
     final env = await openLog(

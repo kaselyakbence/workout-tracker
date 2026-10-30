@@ -16,6 +16,7 @@ import '../cardio/cardio_detail_screen.dart';
 import '../graph/exercise_graph_tab.dart';
 import '../history/exercise_history_tab.dart';
 import '../logging/log_tab.dart';
+import '../routines/run_title.dart';
 
 enum ExerciseTab { log, history, graph }
 
@@ -76,9 +77,15 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
         backLabel: Strings.a11yBack,
       );
     }
+    // Blank while loading (no flicker); "Exercise" if the id is unknown.
+    final title =
+        exercise?.name ?? (async.hasValue ? Strings.titleExercise : '');
     return AppScaffold(
-      // Blank while loading (no flicker); "Exercise" if the id is unknown.
-      title: exercise?.name ?? (async.hasValue ? Strings.titleExercise : ''),
+      title: title,
+      // LOG-2 (sprint 5): the routine line under the name in a run.
+      titleWidget: widget.fromRun
+          ? RunTitle(exerciseId: widget.exerciseId, title: title)
+          : null,
       leading: AppBarLeading.back,
       leadingSemanticLabel: widget.fromRun
           ? Strings.backToRoutine

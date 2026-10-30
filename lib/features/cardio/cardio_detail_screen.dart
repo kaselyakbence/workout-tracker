@@ -11,6 +11,7 @@ import '../../data/providers.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/icon_square_button.dart';
 import '../../shared/widgets/segmented_tabs.dart';
+import '../routines/run_title.dart';
 import 'cardio_graph_tab.dart';
 import 'cardio_history_tab.dart';
 import 'cardio_log_tab.dart';
@@ -69,8 +70,13 @@ class _CardioDetailScreenState extends ConsumerState<CardioDetailScreen> {
   Widget build(BuildContext context) {
     final async = ref.watch(exerciseByIdProvider(widget.exerciseId));
     final exercise = async.value;
+    final title = exercise?.name ?? (async.hasValue ? Strings.navCardio : '');
     return AppScaffold(
-      title: exercise?.name ?? (async.hasValue ? Strings.navCardio : ''),
+      title: title,
+      // LOG-2 (sprint 5) on the cardio page too (Q48).
+      titleWidget: widget.fromRun
+          ? RunTitle(exerciseId: widget.exerciseId, title: title)
+          : null,
       leading: AppBarLeading.back,
       leadingSemanticLabel: widget.fromRun
           ? Strings.backToRoutine

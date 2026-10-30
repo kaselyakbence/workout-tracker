@@ -25,7 +25,6 @@ import '../../shared/widgets/date_time_button.dart';
 import '../../shared/widgets/notes_field.dart';
 import '../../shared/widgets/stepper_card.dart';
 import '../routines/run_flow.dart';
-import '../routines/run_strip.dart';
 import 'cardio_providers.dart';
 import 'cardio_value_dialog.dart';
 
@@ -538,7 +537,6 @@ class CardioBottomBar extends ConsumerWidget {
           top: 12,
           bottom: 20,
           children: [
-            if (fromRun) RunStrip(exerciseId: controller.exerciseId),
             Row(
               children: [
                 Expanded(

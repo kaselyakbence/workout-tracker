@@ -300,32 +300,40 @@ void main() {
     });
 
     testWidgets('Finish exercise goes to the next to do, then the run '
-        'screen (D44); the strip moves without finishing (ROUT-15)', (
+        'screen (D44); the header opens the run (LOG-2 (sprint 5))', (
       tester,
     ) async {
       final env = await open(tester);
       await startPush(tester);
+      await tester.tap(find.text('Incline'));
+      await settle(tester);
+      expect(find.text(Strings.runPosition('Push day', 2, 3)), findsOneWidget);
+      // The title block is one button; the name stays its own heading.
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel(Strings.runTitleLabel('Push day', 2, 3)),
+        ),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      expect(
+        tester.getSemantics(find.text('Incline')),
+        isSemantics(label: 'Incline', isHeader: true),
+      );
+      // The sprint 2 strip is gone.
+      expect(find.textContaining('Next:'), findsNothing);
+      // A tap opens the routine overview; nothing becomes done.
+      await tester.tap(find.text(Strings.runPosition('Push day', 2, 3)));
+      await settle(tester);
+      expect(find.text(Strings.runProgress(0, 3, 0)), findsOneWidget);
+      expect((await active(tester, env))!.done, isEmpty);
       await tester.tap(find.text('Bench'));
       await settle(tester);
       expect(find.text(Strings.runPosition('Push day', 1, 3)), findsOneWidget);
-      expect(find.text(Strings.runNext('Incline')), findsOneWidget);
-      expect(
-        tester.getSemantics(
-          find.bySemanticsLabel(Strings.previousExercise(null)),
-        ),
-        isSemantics(isEnabled: false, isButton: true),
-      );
-      // › moves on; nothing becomes done.
-      await tester.tap(find.bySemanticsLabel(Strings.nextExercise('Incline')));
-      await settle(tester);
-      expect(find.text(Strings.runPosition('Push day', 2, 3)), findsOneWidget);
-      expect((await active(tester, env))!.done, isEmpty);
 
-      await logAndFinish(tester); // Incline done → Fly (next after it)
+      await logAndFinish(tester); // Bench done → Incline (next after it)
+      expect(find.text(Strings.runPosition('Push day', 2, 3)), findsOneWidget);
+      await logAndFinish(tester); // Incline done → Fly
       expect(find.text(Strings.runPosition('Push day', 3, 3)), findsOneWidget);
-      expect(find.text(Strings.runLast), findsOneWidget);
-      await logAndFinish(tester); // Fly done → back to Bench (earlier)
-      expect(find.text(Strings.runPosition('Push day', 1, 3)), findsOneWidget);
       await logAndFinish(tester); // all done → the run screen
       expect(find.text(Strings.runProgress(3, 3, 0)), findsOneWidget);
       expect(find.text(Strings.finishWorkout), findsOneWidget);

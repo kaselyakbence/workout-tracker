@@ -279,21 +279,36 @@ class _TopBar extends StatelessWidget {
                 ),
             const SizedBox(width: AppSpace.xs),
             Expanded(
-              child:
-                  titleWidget ??
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: detailTitle ? text.detailTitle : text.screenTitle,
-                    ),
-                  ),
+              child: titleWidget ?? AppBarTitle(title, detail: detailTitle),
             ),
             ...actions,
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The app bar's plain title: one line, a heading for screen readers.
+/// Public so a custom `titleWidget` can fall back to it.
+class AppBarTitle extends StatelessWidget {
+  const AppBarTitle(this.title, {super.key, this.detail = false});
+
+  final String title;
+
+  /// `detailTitle` (22) instead of `screenTitle` (24).
+  final bool detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = context.text;
+    return Semantics(
+      header: true,
+      child: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: detail ? text.detailTitle : text.screenTitle,
       ),
     );
   }

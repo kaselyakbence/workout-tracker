@@ -25,17 +25,17 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/dashed_border.dart';
 import '../../shared/widgets/date_time_button.dart';
-import '../../shared/widgets/notes_field.dart';
 import '../../shared/widgets/number_entry_dialog.dart';
 import '../../shared/widgets/set_row.dart';
 import '../../shared/widgets/stepper_card.dart';
 import '../../shared/widgets/unit_switch.dart';
 import '../hints/hint_visit.dart';
 import '../routines/run_flow.dart';
-import '../routines/run_strip.dart';
 import 'exercise_rest_time.dart';
 import 'log_hints.dart';
 import 'log_providers.dart';
+import 'note_button.dart';
+import 'note_sheet.dart';
 import 'rest_timer_bar.dart';
 import 'rest_timer_controller.dart';
 
@@ -70,9 +70,6 @@ class _LogTabState extends ConsumerState<LogTab>
   /// `null` while adding. It lives only in this state, so leaving the
   /// screen drops the edit without asking (FIX-33e).
   String? _editingSetId;
-  final _notes = TextEditingController();
-  bool _notesLoaded = false;
-  Timer? _notesDebounce;
 
   String get _exerciseId => widget.exercise.id;
 
@@ -80,13 +77,6 @@ class _LogTabState extends ConsumerState<LogTab>
   void initState() {
     super.initState();
     unawaited(_loadInitialValues());
-  }
-
-  @override
-  void dispose() {
-    _flushNotes();
-    _notes.dispose();
-    super.dispose();
   }
 
   /// Pre-fills the steppers for the next set (LOG-3', LOG-3b: also when
@@ -216,7 +206,7 @@ class _LogTabState extends ConsumerState<LogTab>
     );
   }
 
-  // ---- Add set (LOG-4) and notes (DRAFT-2) ----
+  // ---- Add set (LOG-4) ----
 
   Future<void> _addSet(EntryDetail? draft) async {
     // Read the current values, not a build-time copy (fast taps).
@@ -225,14 +215,12 @@ class _LogTabState extends ConsumerState<LogTab>
       _snack(Strings.needOneRep);
       return;
     }
-    _notesDebounce?.cancel();
     await ref
         .read(entryRepositoryProvider)
         .addDraftSet(
           exerciseId: _exerciseId,
           set: set,
           performedAt: draft?.entry.performedAt ?? _pickedAt ?? zonedNow(ref),
-          notes: _notes.text,
         );
     // The next set starts from the last session's set k+1, not from what
     // was just typed (LOG-3a). Read the draft fresh: a build-time copy can
@@ -298,29 +286,19 @@ class _LogTabState extends ConsumerState<LogTab>
     if (mounted) _endEdit(fresh?.setData ?? const []);
   }
 
-  void _onNotesChanged(EntryDetail? draft) {
-    if (draft == null) return; // saved with the first set
-    _notesDebounce?.cancel();
-    _notesDebounce = Timer(
-      const Duration(milliseconds: 400),
-      () => ref
-          .read(entryRepositoryProvider)
-          .setDraftNotes(draft.entry.id, _notes.text),
-    );
-  }
+  // ---- the session's note (LOG-1 (sprint 5), DRAFT-2) ----
 
-  void _flushNotes() {
-    final pending = _notesDebounce;
-    if (pending == null || !pending.isActive) return;
-    pending.cancel();
+  /// The note sheet; Save writes the note to the draft once (empty text
+  /// clears it), Cancel leaves it as it was.
+  Future<void> _editNote() async {
+    // The button shows only while the draft has a set (Q52).
     final draft = ref.read(draftProvider(_exerciseId)).value;
-    if (draft != null) {
-      unawaited(
-        ref
-            .read(entryRepositoryProvider)
-            .setDraftNotes(draft.entry.id, _notes.text),
-      );
-    }
+    if (draft == null) return;
+    // Read the repository before the await: the tab may be gone after.
+    final entries = ref.read(entryRepositoryProvider);
+    final note = await showNoteSheet(context, note: draft.entry.notes);
+    if (note == null) return;
+    await entries.setDraftNotes(draft.entry.id, note);
   }
 
   @override
@@ -329,10 +307,6 @@ class _LogTabState extends ConsumerState<LogTab>
     final values = _values;
     if (!draftValue.hasValue || values == null) return const SizedBox.shrink();
     final draft = draftValue.value;
-    if (!_notesLoaded) {
-      _notes.text = draft?.entry.notes ?? '';
-      _notesLoaded = true;
-    }
 
     final t = context.tokens;
     final text = context.text;
@@ -478,27 +452,11 @@ class _LogTabState extends ConsumerState<LogTab>
           const SizedBox(height: AppSpace.md),
           DateHintCallout(onDismiss: dismissHint),
         ],
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  (changedText == null
-                          ? Strings.thisSession
-                          : Strings.thisSessionAt(changedText))
-                      .toUpperCase(),
-                  style: text.sectionLabel,
-                ),
-              ),
-            ),
-            if (sets.isNotEmpty)
-              Text(Strings.setCount(sets.length), style: text.hint),
-          ],
-        ),
-        const SizedBox(height: 6),
-        if (sets.isEmpty)
+        if (sets.isEmpty) ...[
+          // Wireframe 18 is unchanged: no note before the first set (Q52).
+          const SizedBox(height: 18),
+          _SessionLabel(changedText: changedText),
+          const SizedBox(height: 6),
           DashedBorder(
             radius: AppRadius.card,
             color: t.lineStrong,
@@ -520,8 +478,38 @@ class _LogTabState extends ConsumerState<LogTab>
                 ],
               ),
             ),
-          )
-        else ...[
+          ),
+        ] else ...[
+          // LOG-1 (sprint 5): a 44 dp row, 4 dp below the buttons, with the
+          // set count beside the label and the note button at its end.
+          const SizedBox(height: AppSpace.xxs),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSize.minTouch),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Flexible(child: _SessionLabel(changedText: changedText)),
+                      const SizedBox(width: AppSpace.sm),
+                      Text(Strings.setCount(sets.length), style: text.hint),
+                    ],
+                  ),
+                ),
+                // Markup: margin-right -8, so the icon lines up with the
+                // set rows' buttons.
+                Transform.translate(
+                  offset: const Offset(AppSpace.xs, 0),
+                  child: NoteButton(
+                    hasNote: draft?.entry.notes != null,
+                    onPressed: _editNote,
+                  ),
+                ),
+              ],
+            ),
+          ),
           for (final s in sets)
             SetRow(
               number: s.position,
@@ -532,20 +520,39 @@ class _LogTabState extends ConsumerState<LogTab>
               removeLabel: Strings.deleteSet(s.position),
               onRemove: () => _removeSet(s.id),
             ),
-          const SizedBox(height: AppSpace.md),
-          NotesField(
-            controller: _notes,
-            onChanged: (_) => _onNotesChanged(draft),
-          ),
         ],
       ],
     );
   }
 }
 
+/// "THIS SESSION", or "THIS SESSION · 10/10 09:00" when the session's time
+/// was changed (LOG-12); a heading for screen readers.
+class _SessionLabel extends StatelessWidget {
+  const _SessionLabel({required this.changedText});
+
+  final String? changedText;
+
+  @override
+  Widget build(BuildContext context) {
+    final changed = changedText;
+    return Semantics(
+      header: true,
+      child: Text(
+        (changed == null ? Strings.thisSession : Strings.thisSessionAt(changed))
+            .toUpperCase(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: context.text.sectionLabel,
+      ),
+    );
+  }
+}
+
 /// The Log screen's bottom bar: rest timer and Finish exercise (LOG-6).
-/// Opened from a routine or its run, it starts with the previous/next
-/// strip, and Finish goes on to the next exercise to do (D44, ROUT-5).
+/// Opened from a routine or its run, Finish goes on to the next exercise
+/// to do (D44, ROUT-5); the run's position is in the header since sprint 5
+/// (LOG-2 (sprint 5), `RunTitle`).
 class LogBottomBar extends ConsumerWidget {
   const LogBottomBar({
     super.key,
@@ -564,7 +571,6 @@ class LogBottomBar extends ConsumerWidget {
       top: 12,
       bottom: 20,
       children: [
-        if (fromRun) RunStrip(exerciseId: exerciseId),
         const _AlertHint(),
         RestTimerBar(exerciseId: exerciseId),
         const SizedBox(height: AppSpace.sm),

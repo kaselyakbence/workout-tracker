@@ -849,6 +849,46 @@ void main() {
             Routes.exerciseInRun(await _exerciseId(db, 'Bench Press')),
       );
       await _shot(tester, '38-log-routine-$th');
+      // LOG-2 (sprint 5): the title block opens the routine overview (34).
+      await tester.tap(find.text(Strings.runPosition('Push day', 1, 5)));
+      await settle(tester);
+      await _shot(tester, '38b-log-routine-overview-$th');
+    });
+
+    testWidgets('cardio in a run ($th)', skip: skip != null, (tester) async {
+      await _open(tester, SampleProfile.base, theme, (db) async {
+        final r = TestRepos.over(db, FakeClock(sampleNow));
+        final stairs = await _exerciseId(db, 'Stairmaster');
+        final routine = await r.routines.create(
+          name: 'Cardio day',
+          exerciseIds: [await _exerciseId(db, 'Bench Press'), stairs],
+        );
+        await r.runs.start(
+          routine.id,
+          at: ZonedInstant.fromDateTime(DateTime(2026, 10, 12, 16, 30)),
+        );
+        return Routes.exerciseInRun(stairs);
+      });
+      await _shot(tester, '29f-cardio-run-$th');
+    });
+
+    testWidgets('log, note ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.log,
+        theme,
+        (db) async => Routes.exercise(await _exerciseId(db, 'Bench Press')),
+      );
+      // LOG-1 (sprint 5): the note sheet, then the button with its dot.
+      await tester.tap(find.bySemanticsLabel(Strings.addNote));
+      await settle(tester);
+      await _shot(tester, '07c-log-notesheet-$th');
+      await tester.enterText(find.byType(TextField), 'Felt strong today');
+      await tester.pump();
+      await _shot(tester, '07d-log-notesheet-typed-$th');
+      await tester.tap(find.text(Strings.save));
+      await settle(tester);
+      await _shot(tester, '07e-log-note-$th');
     });
 
     testWidgets('sprint 3: statistics 39 ($th)', skip: skip != null, (
