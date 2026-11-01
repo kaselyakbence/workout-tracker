@@ -171,6 +171,58 @@ void main() {
     expect(segmentColor(tester, 2), AppTokens.dark.accentText);
   });
 
+  testWidgets('one segment is lit at every swipe offset, both ways, and it '
+      'switches at the halfway point (FIX-37a)', (tester) async {
+    await openAt(tester, (_) => Routes.exercises, seed: seedCardio);
+    final controller = tester
+        .widget<PageView>(find.byType(PageView).first)
+        .controller!;
+    void check(String where) {
+      final page = controller.page!;
+      final lit = [
+        for (var i = 0; i < 5; i++)
+          if (segmentColor(tester, i) == AppTokens.dark.accentText) i,
+      ];
+      final others = [
+        for (var i = 0; i < 5; i++)
+          if (!lit.contains(i)) segmentColor(tester, i),
+      ];
+      expect(lit, [page.floor() + (page % 1 >= 0.5 ? 1 : 0)], reason: where);
+      expect(others, everyElement(AppTokens.dark.line), reason: where);
+      expect(
+        find.bySemanticsLabel('Page ${lit.single + 1} of 5'),
+        findsOneWidget,
+        reason: where,
+      );
+    }
+
+    // Towards Cardio and back, finger down, in 10 dp steps.
+    // The right sweep starts past the 24 dp menu edge (hard right).
+    for (final (start, dir) in const [(380.0, -1.0), (28.0, 1.0)]) {
+      final g = await tester.startGesture(Offset(start, 500));
+      await g.moveBy(Offset(20 * dir, 0)); // past the drag slop
+      await tester.pump();
+      final from = controller.page!;
+      var crossed = false;
+      for (var dx = 10; dx <= 340; dx += 10) {
+        await g.moveBy(Offset(10 * dir, 0));
+        await tester.pump();
+        check('${dir < 0 ? 'left' : 'right'} $dx dp, page ${controller.page}');
+        if ((controller.page! - from).abs() >= 0.5) crossed = true;
+      }
+      expect(crossed, isTrue, reason: 'the sweep passes the halfway point');
+      await g.moveBy(Offset(-340 * dir, 0)); // back where it started
+      await g.up();
+      await settle(tester);
+      check('settled');
+      if (dir < 0) {
+        // Leave from Cardio for the sweep back towards Exercises.
+        await soft(tester, -260);
+        expect(controller.page, 2);
+      }
+    }
+  });
+
   testWidgets('the + fades towards Home and Tools', (tester) async {
     await openAt(tester, (_) => Routes.exercises, seed: seedCardio);
     final g = await tester.startGesture(const Offset(60, 500));

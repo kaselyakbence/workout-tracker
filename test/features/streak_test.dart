@@ -157,6 +157,11 @@ void main() {
         expect(target.center.dy, menu.center.dy);
         final text = tester.getRect(find.text('4 week streak'));
         expect(target.right - text.right, 14 + 1);
+        // The sheet's centred flame, at the chip icon size (FIX-38c).
+        final flame = find.descendant(of: pill, matching: find.byType(AppIcon));
+        expect(tester.widget<AppIcon>(flame).icon, AppIcons.flameCentred);
+        expect(tester.getSize(flame), const Size.square(AppSize.chipIcon));
+        expect(tester.getCenter(flame).dy, closeTo(text.center.dy, 0.5));
       });
     }
 
