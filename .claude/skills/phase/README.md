@@ -8,41 +8,61 @@ repo (it lives in `.claude/skills/`).
 
 In a new Claude Code session in this repo, type:
 
-```
-/phase U2
-/phase U3 Q34: go with option A. New note: the pill overlaps the title at 1.3x.
+```text
+/phase W0
+/phase W1 Build number 7. Q55: go with option A. New note: the Remove ads row is hard to see in Forest light.
 /phase review
 ```
 
-- `/phase U<N>` does that phase and stops with the six-part report, as before.
-  Put your answers, corrections and new test notes after the phase id, in
-  place of the "My answers and feedback" line of the old continue prompt.
-- `/phase review` does a review round (the old review prompt).
+- `/phase W<N>` does that phase and stops with the six-part report, as before.
+  Put your answers, corrections, new test notes (from #50), the next build
+  number and the icon file after the phase id, in place of the "My answers
+  and feedback" line of the continue prompt.
+- `/phase review` does a review round (the plan asks for one after W4 and W8).
 - One phase per session still holds: start a new session (or `/clear`) for
   each phase.
 
-You don't need to paste the continue prompt any more. The kickoff prompt of
+You don't need to paste the continue or review prompt. The kickoff prompt of
 a *new* sprint is still worth writing by hand, because it sets the scope.
 
 ## What makes it cheaper
 
 | Before | Now |
 |---|---|
-| The agent re-reads about 520 KB of docs per phase | `brief.py U<N>` prints the phase's plan section, rule texts, test notes and DECISIONS rows: 4 to 10 KB |
-| Wireframe files read whole (a wrapper board means two files) | `wf.py <Board>` follows the wrapper and hides the branches that board doesn't show: Main goes from 18 KB to 8 KB |
+| The agent re-reads about 520 KB of docs per phase | `brief.py W<N>` prints the phase's plan section, rule texts, test notes and DECISIONS rows: 1.5 to 8 KB in sprint 6 |
+| DECISIONS (over 200 KB) opened to find the next D number or the end of the log | `brief.py next` prints the next D/Q/A/note numbers and the line each section ends on |
+| Big docs read to find where to insert | `brief.py map PRODUCT_SPEC` prints headings with line ranges |
+| The review prompt and the TEST_NOTES file read whole | `brief.py review`: the checklist, the phase commits, one line per fixed note |
+| Wireframe files read whole (a wrapper board means two files) | `wf.py <Board>` follows the wrapper and hides the branches that board doesn't show |
 | Raw `flutter test` output | `check.sh` prints one line per step, plus the failures |
 | Full-size emulator screenshots | `shot.sh` saves a half-size copy to read first, and crops for detail |
 
 ## Files
 
-- `SKILL.md`: the procedure Claude follows (your continue and review prompts, condensed).
-- `scripts/brief.py`: phase brief, or look up any rule, note or decision (`brief.py FIX-29 N33 D68`).
+- `SKILL.md`: the procedure Claude follows (the continue and review prompts,
+  condensed), the token rules, and a short "Sprint 6 rules" section.
+- `scripts/brief.py`: phase brief, rule/note/decision lookup, `next`, `map`,
+  `review`.
 - `scripts/wf.py`: compact wireframe markup (`--list`, `--grep`, `--all`).
 - `scripts/check.sh`: format, analyze and test with short output; logs in `build/check/`.
 - `scripts/shot.sh`: emulator screenshot to `D:/AndroidAVD/shots/`.
 
 The scripts read the docs as they are, so they keep working as the docs
 change. They expect the same layout: rule ids like `FIX-29` at the start of
-a bullet or heading, TEST_NOTES items as `## 28. Title`, and the plan's
-phase table with columns Phase | Title | Rules | TEST_NOTES. For a new
-sprint they pick the highest-numbered `docs/sprint*/SPRINT*_PLAN.md`.
+a bullet or heading, TEST_NOTES items as `## 28. Title`, the plan's phase
+table with columns Phase | Title | Rules | TEST_NOTES, and `docs/sprintN/`
+folders. They pick the highest-numbered sprint folder by themselves.
+
+Rule lookup order: the current sprint's `SPEC_CHANGES.md` (it wins, and it
+may reuse an old id, like sprint 5's LOG-1 to LOG-3), then `PRODUCT_SPEC.md`,
+then older sprints that `PRODUCT_SPEC.md` doesn't say are merged. Before the
+first phase merges the new test notes, they are read from the sprint's
+`TEST_NOTES_ADDITIONS.md`.
+
+## For a new sprint
+
+1. In `SKILL.md`: the phase letter in the frontmatter and the arguments, the
+   first test note number, and the "Sprint N rules" section (take it from
+   the new continue prompt; keep it short).
+2. Check the briefs: `brief.py <X>0` to `<X>N`. Look for "no definition
+   found" and for "an older rule with the same id" lines.
