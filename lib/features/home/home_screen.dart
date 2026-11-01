@@ -389,7 +389,12 @@ class _StatTile extends StatelessWidget {
                   child: Text(value, maxLines: 1, style: text.statValue),
                 ),
                 const SizedBox(height: AppSpace.xxs),
-                Text(label, style: text.caption),
+                // One line: at 1.3x "exercises" would break mid-word.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(label, maxLines: 1, style: text.caption),
+                ),
               ],
             ),
           ),
