@@ -6,7 +6,7 @@ They are reference material, not code to port. They use a small templating runti
 
 Conventions inside the files:
 
-- Colours are literal hex values; they match `DESIGN_TOKENS.md`. The accent is the `{{accent}}` hole (default `#C8F25C`).
+- Colours are literal hex values; they match `DESIGN_TOKENS.md`. The accent is the `{{accent}}` hole (default `#C8F25C`). *(Sprint 6: the lime look is gone. Colours come from the six palettes in `../DESIGN_TOKENS.md` (`../sprint6/PALETTES.md`), which win over any hex in a board; the `HomeColor*` boards (89 to 94) are `Main` with the colours replaced.)*
 - Sizes are CSS pixels at a 390-wide artboard. Treat 1 px as 1 dp.
 - Sample text and numbers are placeholders (see `../WIREFRAME_SAMPLE_DATA.md`).
 - Interactive behaviour (drawer toggle, tab switching, dialogs, chips, switches) is implemented in the small script block at the bottom of a file; use it to see states, but the rules come from `PRODUCT_SPEC.md`.
@@ -14,18 +14,20 @@ Conventions inside the files:
 
 **Superseded (not in this folder, do not build):** the Categories list (5), its empty state (17) and the Edit category sheet (27). The sprint 4 handoff zip still contains their files (`Categories`, `CategoriesEmpty`, `CategoryEdit`) and three rejected header options (`HomeAltA` to `HomeAltC`, not on the canvas); they were not copied here (phase U0). The sprint 5 zip still contains the three Categories files; they were not copied either (phase V0).
 
+**Sprint 6 references and storyboards, do not build as screens:** `MotionRules` (96) is a reference; `AnimFinishExercise` (97), `AnimFinishRoutine` (98) and `AnimPerfectStreak` (99) are storyboards (some are wider than a phone). `RemoveAdsSheet` (82) and the purchase rows of the Settings SUPPORT card are now **sprint 7** designs.
+
 **Sprint 5 references and sprint 6 designs, do not build:** `BannerPlacement` (77) and `AdsDecisions` (78) are references, not app screens. `RemoveAdsSheet` (82) and the purchase rows of the Settings SUPPORT card (`ads="purchase"`) are sprint 6 and go-live designs. The `hint="noads"` state of `Main` (a Home card "Try the app without ads") is the dropped Home card (RM-4). The six `AdBanner*` explorations (old header) are no longer on the sprint 5 canvas and were removed in phase V0; the chosen edge strip is boards 75 to 80 and 85 (D91).
 
 ## File to screen map
 
 | File | Artboard # and title |
 |---|---|
-| `Main.dc.html` | 1 Home (sprint 4: header with the "N week streak" pill and the page bar; the `sheet` prop gives the streak sheet, the `hint` prop the Home hints; sprint 5: the 52 dp centred flame block, the backup reminder copy, `ads` gives the banner slot, `perfect="b"` the perfect streak) |
-| `Drawer.dc.html` | 2 Menu (open) (sprint 5: header "Workout Tracker"; `ads="on"` and `ads="off"` add the Remove ads row) |
-| `Exercises.dc.html` | 3 Exercises (with the category filter pill; sprint 4: pill and page bar; sprint 5: search and the category pill on one row, `ads` gives the banner slot and moves the + up) |
+| `Main.dc.html` | 1 Home (sprint 4: header with the "N week streak" pill and the page bar; the `sheet` prop gives the streak sheet, the `hint` prop the Home hints; sprint 5: the 52 dp centred flame block, the backup reminder copy, `ads` gives the banner slot, `perfect="b"` the perfect streak; sprint 6: no separator line or label above the ad, the corner badge reads "Sample ad") |
+| `Drawer.dc.html` | 2 Menu (open) (sprint 5: header "Workout Tracker"; `ads="on"` and `ads="off"` add the Remove ads row; sprint 6: Remove ads sits right above the line over Settings, and the banner is hidden while the menu is open, RM-6, ADS-14) |
+| `Exercises.dc.html` | 3 Exercises (with the category filter pill; sprint 4: pill and page bar; sprint 5: search and the category pill on one row, `ads` gives the banner slot and moves the + up; sprint 6: the empty 24 dp gap, no line above the ad) |
 | `NewExercise.dc.html` | 4 New exercise (category chips with Rename; sprint 4: preselected category via the `category` prop, 44 dp "+ New") |
 | `Tools.dc.html` | 6 Tools (sprint 4: new tile order, "Last exported", pill and page bar) |
-| `Settings.dc.html` | 13 Settings (sprint 4: Load presets row, Help card with Replay tutorial; sprint 5: back arrow, ABOUT card after Help, SUPPORT card at the top with ads on; the `ads`, `focus` and `sheet` props drive the variants) |
+| `Settings.dc.html` | 13 Settings (sprint 4: Load presets row, Help card with Replay tutorial; sprint 5: back arrow, ABOUT card after Help, SUPPORT card at the top with ads on; the `ads`, `focus` and `sheet` props drive the variants; sprint 6: no Help card, Replay tutorial is debug only; the Appearance card is not drawn) |
 | `ExerciseLog.dc.html` | 7 Log sets (sprint 4: pencil per set, `edit-set`, `hint` and `set-count` props; sprint 5: note icon on the THIS SESSION row; with `routine`, the routine subtitle in the header and no previous/next strip) |
 | `ExerciseHistory.dc.html` | 8 Exercise history |
 | `ExerciseGraph.dc.html` | 9 Exercise graph |
@@ -91,18 +93,31 @@ Conventions inside the files:
 | `DateTimeModalResumed.dc.html` | 72 Date and time dialog on a resumed exercise, "Reset to start" (wrapper: imports `DateTimeModal.dc.html` with `resumed`) |
 | `PresetContentsExercises.dc.html` | 73 Preset contents: exercises (draft data reference, **not an app screen**; sprint 5: Bodyweight is 7 Reps only exercises, no Plank) |
 | `PresetContentsCardioRoutines.dc.html` | 74 Preset contents: cardio and routines (draft data reference, **not an app screen**) |
-| `LogBanner.dc.html` | 75 Log sets with the banner: Finish panel with no bottom padding, separator row (SAMPLE AD), sample ad, note icon (sprint 5) |
-| `LogBannerRoutine.dc.html` | 76 Log sets in a routine run with the banner: routine subtitle in the header, note icon (sprint 5) |
-| `BannerPlacement.dc.html` | 77 Banner placement: where the banner shows and the slot rules (reference, **not an app screen**) |
-| `AdsDecisions.dc.html` | 78 Ad decisions in one place (reference, **not an app screen**) |
+| `LogBanner.dc.html` | 75 Log sets with the banner: Finish panel with no bottom padding, separator row (SAMPLE AD), sample ad, note icon (sprint 5; sprint 6: a plain line in the gap, no text, badge "Sample ad") |
+| `LogBannerRoutine.dc.html` | 76 Log sets in a routine run with the banner: routine subtitle in the header, note icon (sprint 5; sprint 6: a plain line in the gap, no text, badge "Sample ad") |
+| `BannerPlacement.dc.html` | 77 Banner placement: where the banner shows and the slot rules (reference, **not an app screen**; sprint 6: the gap rule, the banner hidden while the menu is open) |
+| `AdsDecisions.dc.html` | 78 Ad decisions in one place (reference, **not an app screen**; sprint 6: the Remove ads row position) |
 | `HomeAds.dc.html` | 79 Home with the banner slot (wrapper: imports `Main.dc.html` with `ads`) |
 | `ExercisesAds.dc.html` | 80 Exercises with the banner; the + above the separator row (wrapper: imports `Exercises.dc.html` with `ads`) |
 | `SettingsAds.dc.html` | 81 Settings with the SUPPORT card and the banner (wrapper: imports `Settings.dc.html` with `ads`; build only the "Support the developer" row) |
-| `RemoveAdsSheet.dc.html` | 82 Remove ads purchase sheet over Settings (wrapper: imports `Settings.dc.html` with `ads="purchase"` and `sheet="remove"`). **Sprint 6, do not build** |
+| `RemoveAdsSheet.dc.html` | 82 Remove ads purchase sheet over Settings (wrapper: imports `Settings.dc.html` with `ads="purchase"` and `sheet="remove"`). **Sprint 7, do not build** |
 | `HomeStreakPerfect.dc.html` | 83 Streak sheet, perfect 12 of 12, option B (wrapper: imports `Main.dc.html` with `sheet` and `perfect="b"`) |
 | `SettingsAbout.dc.html` | 84 Settings, ABOUT card: Privacy policy and version (wrapper: imports `Settings.dc.html` with `focus="about"`) |
 | `MenuAdsOn.dc.html` | 85 Menu with the Remove ads row, switch off, ending above the banner (wrapper: imports `Drawer.dc.html` with `ads="on"`) |
 | `MenuAdsOff.dc.html` | 86 Menu with ads removed: "Ads are off", switch on, full height (wrapper: imports `Drawer.dc.html` with `ads="off"`) |
+| `FirstRunLookCobalt.dc.html` | 87 First run, step 2 of 4: Pick your look, Cobalt selected (default), Mode System (sprint 6) |
+| `FirstRunLookBlush.dc.html` | 88 The same step after tapping Blush: the whole screen recolours, dark mode (sprint 6) |
+| `HomeColorPinkBeige.dc.html` | 89 Home in Blush, light mode (a copy of `Main` with the palette; read colours only) |
+| `HomeColorPinkGreige.dc.html` | 90 Home in Blush, dark mode (colours only) |
+| `HomeColorStoneGreen.dc.html` | 91 Home in Forest, light mode (colours only) |
+| `HomeColorForestDark.dc.html` | 92 Home in Forest, dark mode (colours only) |
+| `HomeColorFogCobalt.dc.html` | 93 Home in Cobalt, light mode (colours only) |
+| `HomeColorCobaltDark.dc.html` | 94 Home in Cobalt, dark mode, the default theme (colours only) |
+| `AppIconsByTheme.dc.html` | 95 The app icon per theme: dark-mode primary tile, dark glyph (the glyph is a placeholder) |
+| `MotionRules.dc.html` | 96 Motion: durations, easing, reduced motion (reference, **not an app screen**) |
+| `AnimFinishExercise.dc.html` | 97 Finish exercise streak, four frames (storyboard, **not an app screen**) |
+| `AnimFinishRoutine.dc.html` | 98 Finish routine, five frames (storyboard, **not an app screen**) |
+| `AnimPerfectStreak.dc.html` | 99 Perfect streak twinkle and drift, three frames (storyboard, **not an app screen**) |
 | `canvas.json` | layout of the canvas (positions and titles) |
 
 ## Where each sprint changed things
@@ -111,3 +126,4 @@ Conventions inside the files:
 - **Sprint 3:** see `../sprint3/SCREENS_SPRINT3.md` (Home, Menu, Exercises and the category filter, New/Edit exercise, Tools and Statistics, Log screen, Calendar, Settings, Hidden items, the Finish dialog, the redesigned cardio area, the removed Categories page).
 - **Sprint 4:** see `../sprint4/SCREENS_SPRINT4.md` and `../SCREENS.md` ("Sprint 4 screens"): the static header with the streak pill and page bar on Home, Exercises, Cardio, Routines and Tools and their empty states; the streak sheet (40); New exercise from a filter; edit a set on Log; the Cardio chip in the routine picker; the first-run flow and preset packs; the hints; "Last exported" on Tools and Import / Export; 44 dp chips; no Type row on Edit cardio activity.
 - **Sprint 5:** see `../sprint5/SCREENS_SPRINT5.md` and `../SCREENS.md` ("Sprint 5 screens"): the with-ads look (the banner slot on Log, Home, Exercises and Settings, and the menu with the Remove ads row), the note icon and the routine subtitle on Log, the bigger centred flame and the perfect streak, search on Cardio and one search row on Exercises, one lit page-bar segment, the ABOUT and SUPPORT cards in Settings, the new name and copy, and the 7-exercise Bodyweight pack. The existing boards are the no-ads look (LOOK-1).
+- **Sprint 6:** see `../sprint6/SCREENS_SPRINT6.md` and `../SCREENS.md` ("Sprint 6 screens"): the Pick your look step (87, 88), Home in the six palettes (89 to 94), the app icon per theme (95), the motion reference and storyboards (96 to 99, not app screens), the menu with Remove ads above the line and no banner while open, the gap above the ad (a plain line only on the two logging screens, the "Sample ad" corner badge), and Settings without the Help card.

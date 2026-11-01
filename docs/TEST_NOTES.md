@@ -330,5 +330,79 @@ Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merge
 - Where: swipes (not yet narrowed down)
 - What: swipes feel clumsy sometimes. Low priority, to be checked later.
 - How bad: annoying
-- Status: parked (sprint 5, D107: no threshold changes this sprint; the owner rechecks it in phase V8 and records the page, the direction and what the finger was doing, Q45)
+- Status: parked (sprint 5, D107: no threshold changes this sprint; the owner rechecks it in phase V8 and records the page, the direction and what the finger was doing, Q45); sprint 6: still parked, no threshold changes, the owner rechecks it in phase W8, S6-Q5
 - Spec impact: FIX-40.
+
+Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tester's report (added in phase W0 from `docs/sprint6/TEST_NOTES_ADDITIONS.md`). New findings continue from #50.
+
+## 41. The extra line above the ad
+- Type: improvement
+- Where: banner slot (every screen with the ad)
+- What: remove the extra line above the ad from most of the app. Keep it on the exercise and cardio logging screens, without the text.
+- How bad: cosmetic
+- Status: open
+- Spec impact: FIX-41 (a to d), amends ADS-6 and ADS-8; boards 75, 76, 79 to 81; phase W1.
+
+## 42. Perfect streak sparkles should move
+- Type: improvement
+- Where: streak sheet, perfect state
+- What: in the perfect streak, the little stars just stand there. They should move: twinkle and slowly drift, only while the sheet is open.
+- How bad: cosmetic
+- Status: open
+- Spec impact: FIX-42, ANIM-4; storyboard 99; phase W7.
+
+## 43. Privacy policy on GitHub Pages
+- Type: improvement
+- Where: Settings > About, Play Console
+- What: move the privacy policy to GitHub Pages.
+- How bad: annoying
+- Status: open
+- Spec impact: FIX-43, PRIV-5, PRIV-6; phase W1.
+
+## 44. Finish animations
+- Type: improvement
+- Where: Log (finish exercise), routine run
+- What: when I finish an exercise there should be a small animation: a streak running around the edge of the screen. Finishing a routine gets a bigger version.
+- How bad: cosmetic
+- Status: open
+- Spec impact: FIX-44, ANIM-1, ANIM-2; storyboards 97, 98; phase W6.
+
+## 45. Remove ads above the line
+- Type: improvement
+- Where: menu
+- What: the Remove ads button should sit right on top of the line above Settings (Settings, line, Remove ads, reading from the bottom up).
+- How bad: cosmetic
+- Status: open
+- Spec impact: FIX-45, RM-6 (amends RM-1); boards 85, 86; phase W1.
+
+## 46. The banner over the side menu
+- Type: bug
+- Where: menu with ads on
+- What: the ad banner should not display over the side menu.
+- How bad: annoying
+- Status: open
+- Spec impact: FIX-46, ADS-14 (amends ADS-10); boards 2, 85; phase W1.
+
+## 47. Remove Replay tutorial
+- Type: improvement
+- Where: Settings
+- What: remove Replay tutorial from Settings for now.
+- How bad: cosmetic
+- Status: open
+- Spec impact: FIX-47 (amends RUN-8): release builds have no Help card, debug builds keep the entry; board 13; phase W1.
+
+## 48. More animations
+- Type: improvement
+- Where: whole app
+- What: more animations for a smoother feel: theme fade, a new set sliding in, switches and buttons, a smoother title change, rows collapsing (not the streak pill bump).
+- How bad: cosmetic
+- Status: open
+- Spec impact: FIX-48, ANIM-5 to ANIM-10; phase W7.
+
+## 49. The mock banner grows
+- Type: bug
+- Where: banner slot (Home, Cardio)
+- What: a tester saw the mock banner ad grow in size, now and then, after closing and reopening the app. It could not be reproduced. The agent should check. Screenshots: about 85 dp tall on Home and about 47 dp on Cardio, a minute apart.
+- How bad: annoying
+- Status: open
+- Spec impact: FIX-49, ADS-15 to ADS-17 (amends ADS-4); phase W1. Cause found in W0 (DECISIONS, W0 check 3).

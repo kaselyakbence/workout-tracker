@@ -12,6 +12,8 @@ Visuals are defined by the wireframes and `DESIGN_TOKENS.md`. Screens and states
 
 **Sprint 5:** the rules of `docs/sprint5/SPEC_CHANGES.md` are merged into this file (phase V0), with the same conventions; that file stays as the change record and wins where the two disagree. Its rule IDs are kept as written: the phone-note fixes `FIX-35` to `FIX-40` (TEST_NOTES 35 to 40), `PRE-14` to `PRE-16`, `LIGHT-2`, and the new families `ADS`, `RM`, `SUP`, `PRIV`, `REL`, `COPY` and `LOOK`. **Sprint 5's `LOG-1` to `LOG-3` are new rules that reuse the IDs of section 5's LOG-1 to LOG-3.** They do not revise the old rules: they are kept as written in their own subsection of section 5 and referred to as "LOG-1 (sprint 5)" elsewhere (Q47 proposes new numbers). **CHECK** and **PROPOSED** as in sprint 4 (the phase V0 answers are in `DECISIONS.md`, section 5).
 
+**Sprint 6:** the rules of `docs/sprint6/SPEC_CHANGES.md` are merged into this file (phase W0), with the same conventions; that file stays as the change record and wins where the two disagree. Its rule IDs are kept as written: the closed-test fixes `FIX-41` to `FIX-49` (TEST_NOTES 41 to 49; FIX-40 stays parked), `RUN-9` to `RUN-12`, `RM-6`, `ADS-14` to `ADS-17`, `PRIV-5`, `PRIV-6`, `REL-11` to `REL-13`, `LOOK-5`, `LIGHT-3`, and the new families `THEME`, `ICON` and `ANIM` (sections 30 to 32). Colour values are in `docs/sprint6/PALETTES.md` and `palettes.json` (merged into `DESIGN_TOKENS.md`). **CHECK** and **PROPOSED** as in sprint 4 (the phase W0 answers are in `DECISIONS.md`, section 5).
+
 ## 1. Glossary
 
 | Term | Meaning |
@@ -261,7 +263,7 @@ HIST-5 asks on Edit session; sprint 4 extends the question to four more edit scr
 
 All settings persist and apply immediately.
 
-- **SET-1** Theme: Dark, Light, System. **Default: Dark.**
+- **SET-1** Theme: Dark, Light, System. **Default: Dark.** *(Sprint 6: renamed **Mode**, Light, Dark, System, default System, THEME-2; a separate **Theme** chooses Cobalt, Blush or Forest, THEME-1, THEME-7.)*
 - **SET-2** Weight unit: lb or kg (UNIT-2'; since sprint 2 the **default** unit, which exercises can override, UNIT-10).
 - **SET-3** Rest timer default: 0:15 to 10:00 in 15 s steps; default 1:45.
 - **SET-4** Unfinished sets: keep for 1 to 14 days; default 3.
@@ -269,14 +271,15 @@ All settings persist and apply immediately.
 - **SET-6** Import / Export: opens the modal (section 14).
 - **SET-7** Hidden items: lists hidden exercises and categories with a Restore button each. *(Sprint 3: hidden exercises only, CAT-5; hidden cardio activities are listed with them, marked "Cardio", CARDIO-13.)*
 - **SET-8'** *(sprint 2, replaces SET-8)* The drawer lists Home, Exercises, **Routines** (now active, between Exercises and Categories), Categories, Tools, and Settings at the bottom. The "LATER" section and the "Soon" tag are gone. *(Sprint 3: replaced by SET-8''.)*
-- **SET-8''** *(sprint 3, CAT-1, CARDIO-1; replaces SET-8')* The drawer lists Home, Exercises, **Cardio**, Routines, Tools; Settings at the bottom. Categories is gone. *(Sprint 4: the drawer is unchanged, but Settings is no longer a swipe page, NAV-19, NAV-26.)* *(Sprint 5: a "Remove ads" row at the very bottom, below Settings, RM-1.)*
+- **SET-8''** *(sprint 3, CAT-1, CARDIO-1; replaces SET-8')* The drawer lists Home, Exercises, **Cardio**, Routines, Tools; Settings at the bottom. Categories is gone. *(Sprint 4: the drawer is unchanged, but Settings is no longer a swipe page, NAV-19, NAV-26.)* *(Sprint 5: a "Remove ads" row at the very bottom, below Settings, RM-1.)* *(Sprint 6: Remove ads moves right above the line over Settings, RM-6.)*
 - **SET-9** *(sprint 2, N10)* Settings > Training has a switch row "Start timer after each set" (on by default), below "Rest timer" (`autoStartRestTimer`, TIMER-1'). Wireframe 13 is updated.
 - **Distance and speed** *(sprint 2)*: km (km and km/h) or mi (mi and mph); default km. *(Sprint 3: visible again; preset distance and speed follow it, CARDIO-14.)*
 - **Categories** *(sprint 3)*: Settings > Categories, a row at the top of the DATA card, shows or hides each category (CAT-5).
 - *Settings after sprint 3:* Theme; Weight; **Distance and speed**; Rest timer default; Start timer after each set; Unfinished sets; Week starts on; Import / Export; **Categories**; Hidden items.
 - **Load presets** *(sprint 4)*: a row in the DATA card that opens the pack picker (PRE-11; row order CLN-4).
-- **Help** *(sprint 4)*: a card with "Replay tutorial" (RUN-8).
+- **Help** *(sprint 4)*: a card with "Replay tutorial" (RUN-8). *(Sprint 6: debug builds only, FIX-47.)*
 - *Settings after sprint 4 (wireframe 13):* Theme; Weight; Distance and speed (hint "Used by cardio activities.", CLN-3); Rest timer default; Start timer after each set; Unfinished sets; Week starts on; Import / Export; Categories; Hidden items; **Load presets**; Help: **Replay tutorial**. *(Sprint 5: a SUPPORT card at the top while ads are allowed, SUP-1, and an ABOUT card after Help, PRIV-1.)*
+- *Settings after sprint 6:* an **Appearance** card at the top with Theme and Mode (THEME-7, not wireframed); SUPPORT while ads are allowed; the rows above, without the Theme row; no Help card in release builds (FIX-47); ABOUT.
 
 ## 14. Import and export
 
@@ -367,7 +370,7 @@ The swipe convention applies to every page, including pages added later.
 - **FIX-37a.** While swiping, exactly **one** page-bar segment is lit: the page with the larger visible share of the screen. It switches at the halfway point. Two segments are never lit, and no segment is half-lit.
 - **FIX-37b.** The title fade follows the same rule (the title shows the page that is most on screen).
 - **FIX-37c.** This replaces the half-lit behaviour in NAV-23. Screen 54 shows one frame (Cardio 64 percent visible, only its segment lit).
-- **FIX-40.** The owner finds swipes occasionally clumsy. It is low priority and not diagnosed. Do not change gesture thresholds in this sprint. When the owner next notices it, record the page, the direction and what the finger was doing, then triage.
+- **FIX-40.** The owner finds swipes occasionally clumsy. It is low priority and not diagnosed. Do not change gesture thresholds in this sprint. When the owner next notices it, record the page, the direction and what the finger was doing, then triage. *(Sprint 6: still parked. The owner rechecks it during W8. Do not change gesture thresholds.)*
 
 ## 18. Cardio (sprint 3, N24, D56, D59)
 
@@ -479,7 +482,11 @@ The swipe convention applies to every page, including pages added later.
 - **FIX-39a. Definition.** Perfect means a finished workout in **all 12 weeks of the window, including this week**. It shows while that holds. A streak of 12 or more weeks with an open this-week does **not** count (this week is an outline, so it is 11 of 12).
 - **FIX-39b. Look (screen 83).** The sheet is the normal sheet with these changes: a double ring around the flame block (a 4 dp gap in the sheet colour, then a 2 dp accent ring); seven small four-point sparkles in the accent (sizes 7 to 12 dp) around the block and at both ends of the dot row; a filled star icon (13 dp) before the counter; the counter "12 of 12" in the accent; all 12 dots filled. The streak and "Best" read as they do today (a perfect window is at least 12 weeks).
 - **FIX-39c. Animation (PROPOSED).** When the sheet opens in this state, the dots fill left to right (40 ms apart), then the ring pulses once (scale 1.00 to 1.06 and back, 300 ms). It plays once per opening. With reduced motion (system setting), show the end state with no animation.
-- **FIX-39d. Light mode.** Ring, sparkles and star use `accentText` (LIGHT-1, LIGHT-2).
+- **FIX-39d. Light mode.** Ring, sparkles and star use `accentText` (LIGHT-1, LIGHT-2). *(Sprint 6: `primary` in dark palettes, `primaryText` in light ones, THEME-10.)*
+
+### Perfect streak sparkles move (sprint 6, N42)
+
+- **FIX-42.** The sparkles in the perfect streak sheet are no longer still. They twinkle and drift while the sheet is open (ANIM-4). Reduced motion keeps the still state. *(FIX-39c's opening animation is ANIM-3.)*
 
 ## 21. Statistics (sprint 3, N21, D54)
 
@@ -500,9 +507,17 @@ The swipe convention applies to every page, including pages added later.
 - **RUN-3. Units (60).** Three segmented choices: Weight kg or lb, Distance and speed km or mi, Week starts on Monday, Sunday or Saturday (*Monday or Sunday only, D84*). Helper under the week choice: "Your streak counts whole weeks." Values are written to the same settings Settings uses. "Skip" goes to Home with the preselected values.
 - **RUN-4.** The choices are preselected from the phone's region. **PROPOSED:** lb and Sunday for regions that use them, otherwise kg, km and Monday. *(Decided in U9, Q39: kept as built, D86.)*
 - **RUN-5. Start (61).** Two cards: "Load presets" (opens screen 62) and "Start empty" (goes to Home). Start empty is the same as skipping.
-- **RUN-6.** A three-segment progress bar shows the step. The flow ends on Home (screen 15 if nothing was loaded, otherwise screen 1).
+- **RUN-6.** A three-segment progress bar shows the step. *(Sprint 6: four segments, RUN-9.)* The flow ends on Home (screen 15 if nothing was loaded, otherwise screen 1).
 - **RUN-7.** Ending or skipping the flow sets `firstRunDone`. The flow is not shown again.
-- **RUN-8. Replay tutorial.** Settings (screen 13) has a Help card with "Replay tutorial" and the note "Shows the setup and hints again. Kept for testing." It reopens the flow and resets every hint's seen flag. It never deletes data and never reloads presets silently. The entry may be removed after testing.
+- **RUN-8. Replay tutorial.** Settings (screen 13) has a Help card with "Replay tutorial" and the note "Shows the setup and hints again. Kept for testing." It reopens the flow and resets every hint's seen flag. It never deletes data and never reloads presets silently. The entry may be removed after testing. *(Sprint 6: removed from release builds, debug only, FIX-47.)*
+
+### Pick your look and Replay tutorial (sprint 6, N47, D114, D120)
+
+- **RUN-9.** The first-run flow gets a new **step 2 of 4, "Pick your look"**, right after Welcome (screens 87, 88). Units and Start become steps 3 and 4, and the progress bar has four segments.
+- **RUN-10.** The step shows the title "Pick your look" and the line "You can change this any time in Settings." Then **THEME**: three cards (Cobalt with a DEFAULT tag, Blush, Forest), each with a split preview (a light half and a dark half) and a mood line ("Clear and cool", "Soft and warm", "Calm and natural"). The selected card has a primary border and a check. Then **MODE**: Light, Dark, System (System selected) and the line "System follows your phone's light or dark setting." Button "Continue".
+- **RUN-11.** Tapping a theme or mode recolours the screen at once, so the choice is visible before Continue. Skip keeps Cobalt and System. Welcome (step 1) is shown in Cobalt and System.
+- **RUN-12.** The app icon is changed once, **at the end of the first-run flow**, not while the user taps themes (ICON-5).
+- **FIX-47.** "Replay tutorial" is removed from Settings in release builds, together with its Help card. It stays as a **debug-only** entry so the first run can still be retested. This amends RUN-8.
 
 ## 23. Presets (sprint 4, D77)
 
@@ -532,7 +547,7 @@ Data is in `docs/sprint4/PRESETS.md` and `docs/sprint4/presets.json` (a draft th
 
 - **HINT-1.** Hints are small cards or callouts inside the screens, not overlays. Each shows **once**, has a "Got it" button, and keeps a persistent seen flag. None shows during the first-run flow.
 - **HINT-2. PROPOSED:** at most one hint per screen visit. If two are due, the one earlier in the list below goes first and the other waits for the next visit.
-- **HINT-3.** Style: tinted card `#14180B`, 1 dp accent border, radius 16 to 18, body 13 dp `#9BA1AA`, "Got it" in the accent (44 dp target). Callouts have a 12 dp arrow pointing at the control.
+- **HINT-3.** *(Sprint 6: colours by role, the `tint` card with a `primary` border and `primaryText` links, THEME-3.)* Style: tinted card `#14180B`, 1 dp accent border, radius 16 to 18, body 13 dp `#9BA1AA`, "Got it" in the accent (44 dp target). Callouts have a 12 dp arrow pointing at the control.
 - **HINT-4.** The empty Home state already explains logging, so it has no hint.
 
 | ID | Screen | Appears when | Copy | Style |
@@ -556,10 +571,11 @@ Data is in `docs/sprint4/PRESETS.md` and `docs/sprint4/presets.json` (a draft th
 - **BKP-6. Tools tile (screen 6).** The subtitle reads "Last exported 3 weeks ago", or "Never exported". **PROPOSED:** under 1 day "Last exported today", 1 to 6 days "N days ago", 7 days or more "N weeks ago" (rounded down).
 - **BKP-7. Import / Export dialog (screen 24).** A row under the Export text: label "Last exported", value "21 Sep 2026 · 3 weeks ago" in the app's date format, or "Never".
 
-## 26. Light mode (sprints 4 and 5)
+## 26. Light mode (sprints 4 and 5; replaced by THEME-12 in sprint 6)
 
 - **LIGHT-1.** No light wireframes exist. Follow D26: lime is only for fills with dark text on them. Any accent line or mark on a light background uses `accentText` (`#4D6B00`). This covers the pill's flame, the streak dots (filled and outline), hint borders and links, the lit page-bar segment, and the Cardio chip when selected. *(Sprint 5: LIGHT-2 adds the new marks.)*
 - **LIGHT-2.** No light wireframes exist. Follow D26 and LIGHT-1: lime only for fills with dark text on them, `accentText` for lines and marks. New marks this sprint: the perfect ring, sparkles and star, the note dot, the filter icon on an unselected picker, the switch track when on. The separator line and label use the divider and muted tokens. The ad creative is not themed.
+- **LIGHT-3.** See THEME-12. *(Sprint 6: LIGHT-1, LIGHT-2 and D26 become one rule for every palette.)*
 
 ## 27. Mock ads (sprint 5, D87 to D91, D93, D94, D97)
 
@@ -568,17 +584,17 @@ Mock ads are the first stage of the ads feature. Everything about layout, placem
 - **ADS-1. One check.** All ad behaviour goes through a single "ads allowed" check: it is true unless Remove ads is switched on (RM-2). Nothing else decides whether ads show. The purchase of a later sprint plugs into the same check.
 - **ADS-2. The gateway.** Ads are provided by an interface (banner and rewarded) with one implementation in this sprint, the **mock gateway**. Select it with a build setting (`ads mode = mock`). The `live` mode is not implemented in this sprint: selecting it must fail loudly in debug and fall back to mock in release. Tests use a fake with deterministic results.
 - **ADS-3. No ads software.** The app contains no ads SDK, no consent platform, no AdMob app ID or ad unit ID, no network request for ads and no new Android permission. Nothing about ads leaves the phone.
-- **ADS-4. Mock realism.** The mock behaves like real ads so the layout meets real edge cases: the banner loads after a delay of 0.8 to 2 s, about one request in five returns no ad, and the banner height is one of 50, 56 or 90 dp (the tall case). The creative is a neutral placeholder (an app icon block, two text bars, an install button, and the "Ad" corner badge, as on the boards), with at least three variants. In debug builds the delay, the no-fill rate and the height can be forced, so each case is testable. A retry after no ad waits at least 30 s.
-- **ADS-5. Label.** While ads are mock, the separator label reads **SAMPLE AD**. When real ads go live it reads ADVERTISEMENT. The creative keeps its "Ad" corner badge. The slot's accessibility label is "Sample ad".
+- **ADS-4. Mock realism.** The mock behaves like real ads so the layout meets real edge cases: the banner loads after a delay of 0.8 to 2 s, about one request in five returns no ad, and the banner height is one of 50, 56 or 90 dp (the tall case). *(Sprint 6: one height per session, 56 dp in tester builds, ADS-15.)* The creative is a neutral placeholder (an app icon block, two text bars, an install button, and the "Ad" corner badge, as on the boards), with at least three variants. *(Sprint 6: the badge reads "Sample ad", FIX-41c.)* In debug builds the delay, the no-fill rate and the height can be forced, so each case is testable. A retry after no ad waits at least 30 s.
+- **ADS-5. Label.** While ads are mock, the separator label reads **SAMPLE AD**. When real ads go live it reads ADVERTISEMENT. The creative keeps its "Ad" corner badge. The slot's accessibility label is "Sample ad". *(Sprint 6: the separator has no label; the words move into the corner badge, FIX-41.)*
 - **ADS-13. No revenue, no data.** The mock earns nothing and sends nothing. The app must not describe it as earning money or supporting the developer financially (SUP-2).
 
 ### The banner slot
 
-- **ADS-6. The slot.** A fixed strip at the bottom of the screen: a 24 dp separator row, then the ad. The separator row is a full-width 1 dp line in the border colour with the centred label (10 sp, 600, letter spacing 0.08em, muted) with a 10 dp gap each side; it takes the background of the surface above it. The ad is flush with the bottom edge and above the system navigation inset, with the height from ADS-4 (at least 50 dp). It sits outside the scrolling area and never overlaps content.
+- **ADS-6. The slot.** A fixed strip at the bottom of the screen: a 24 dp separator row, then the ad. The separator row is a full-width 1 dp line in the border colour with the centred label (10 sp, 600, letter spacing 0.08em, muted) with a 10 dp gap each side; it takes the background of the surface above it. The ad is flush with the bottom edge and above the system navigation inset, with the height from ADS-4 (at least 50 dp). It sits outside the scrolling area and never overlaps content. *(Sprint 6: the line and its label go; the gap stays, with a plain line only on the two logging screens, FIX-41.)*
 - **ADS-7. Loading.** Request the first banner at app start (not during the first-run flow). The slot appears when the first ad has loaded and then stays for the session, even if a later request returns no ad (keep the previous ad). If no ad ever loads, there is no slot and no blank strip. This limits the layout shift to at most once per session.
 - **ADS-8. Minimum distance.** The distance between any control and the ad is at least 24 dp, which the separator row provides. A panel above the banner (for example the Log Finish panel) drops its own bottom padding while the banner is shown, so the total gap stays 24 dp, not 44.
 - **ADS-9. The + button.** While the banner is shown, the + sits 28 dp above the separator row: its bottom offset is `28 + 24 + banner height` (108 dp for a 56 dp banner). Without the banner it stays at 28 dp (NAV-24).
-- **ADS-10. Sheets, dialogs and the menu.** Sheets, dialogs and the navigation menu sit above the banner. The scrim covers the area above the slot only, and the banner stays visible and unobstructed below (screens 85). **PROPOSED:** build the slot outside the navigator so this happens by construction.
+- **ADS-10. Sheets, dialogs and the menu.** Sheets, dialogs and the navigation menu sit above the banner. The scrim covers the area above the slot only, and the banner stays visible and unobstructed below (screens 85). **PROPOSED:** build the slot outside the navigator so this happens by construction. *(Sprint 6: the banner is hidden while the menu is open, ADS-14.)*
 - **ADS-11. Keyboard.** While the keyboard is open, the banner is hidden, so it never floats over a field. It returns when the keyboard closes.
 - **ADS-12. Placement list.** One list says, per screen, whether the banner is shown. **Shown:** every screen except those below. **Hidden:** the first-run flow (Welcome, Units, Start, preset packs in first run) and the full-screen sample ad. Dropping a screen later is a one-line change. The list is the single source (screen 77).
 
@@ -589,15 +605,31 @@ Mock ads are the first stage of the ads feature. Everything about layout, placem
 - **LOOK-3.** Screens 75, 76, 79, 80, 81 and 85 show the with-ads look. Other screens follow the same slot rule without their own boards.
 - **LOOK-4.** Testers and the owner switch the looks with the Remove ads switch in the menu (RM-2). There is no separate debug switch for ads. Widget tests cover Log, Home, Exercises, Settings and the menu at 390 dp with ads on and off.
 
+### Sprint 6 changes (N41, N46, N49; D118, D119, D121)
+
+- **FIX-41a.** The separator line and its text above the ad are removed on every screen except the two logging screens (the exercise Log and the cardio Log). There the gap holds a plain line with **no text**.
+- **FIX-41b.** The 24 dp gap stays on every screen, empty. Controls keep their distance and the + button keeps its place, 28 dp above the gap.
+- **FIX-41c.** The words "Sample ad" move into the ad's corner badge. When real ads go live the badge reads "Ad" and the label rule in `GO_LIVE.md` applies.
+- **FIX-41d.** This amends ADS-6 and ADS-8. Board 75 and 76 show the line, boards 79 to 81 show the empty gap.
+- **FIX-46.** The banner does not show over the side menu: it is hidden while the menu is open (ADS-14).
+- **FIX-49.** A tester saw the mock banner at two different heights within a minute, after closing and reopening the app. The mock must keep one height for the whole session, and the creative must lay out at any height (ADS-15 to ADS-17). **CHECK** the cause first. *(Answered in W0: `DECISIONS.md`, section 5.)*
+- **ADS-14. The banner and the menu.** The banner is hidden while the menu is open, and the menu uses the full height. Sheets and dialogs still end above the banner. This amends ADS-10.
+- **ADS-15. One height per session.** The mock banner's height is chosen **once per session** and kept. Page changes, refreshes and the app being closed and reopened within the process never change it. Tester builds use a fixed **56 dp**, like a real adaptive banner on this phone. The 50 and 90 dp cases remain debug scenarios only. This amends ADS-4.
+- **ADS-16. The creative scales.** The mock creative lays out at any slot height of 50 dp or more: vertically centred, with the "Sample ad" badge not covering the icon.
+- **ADS-17. Investigate the growth.** Find out why the height changed after reopening (screenshots: about 85 dp on Home and about 47 dp on Cardio, a minute apart). Check where the height is chosen (per request, per widget build or per session), whether the banner is created once in the shell or once per page, and what a resume does. Report the cause. Add tests: the height is constant across ten page changes and a simulated resume.
+- **LOOK-5.** Both looks (sprint 5) still apply: every screen works with and without ads, in every palette. The menu switch flips the ads.
+
 ## 28. Remove ads and Support the developer (sprint 5, D95, D96)
 
 ### Remove ads (menu only, for now)
 
-- **RM-1. The row.** The navigation menu has a "Remove ads" row at the very bottom, below Settings (screen 85): a no-ads icon, the title "Remove ads", the subtitle "Free while testing", and a switch on the right (44 by 26 dp; off). The whole row is the control (60 dp tall) and its accessibility role is a switch.
+- **RM-1. The row.** *(Sprint 6: the row moves right above the line over Settings, RM-6.)* The navigation menu has a "Remove ads" row at the very bottom, below Settings (screen 85): a no-ads icon, the title "Remove ads", the subtitle "Free while testing", and a switch on the right (44 by 26 dp; off). The whole row is the control (60 dp tall) and its accessibility role is a switch.
 - **RM-2. Behaviour.** Switching it on sets `adsRemoved`. The banner slot disappears at once, the "Support the developer" row is hidden, and the menu row reads "Ads are off" with the subtitle "Tap to show ads again" and the switch on (screen 86). The menu then uses the full height. Switching it off shows the banner (after it has loaded again, ADS-7) and the Support row. The app looks exactly like the no-ads boards while the switch is on.
 - **RM-3. Storage.** `adsRemoved` is stored on the phone, survives restarts and is per install. It is not part of the backup file.
 - **RM-4. Only here.** For now the switch exists only in the menu. There is no row in Settings and no Home card (a drawn Home card was dropped).
-- **RM-5. Go-live.** At go-live the row opens the one-time purchase (sprint 6 designs, screen 82) and the wording "Free while testing" goes. Testers who removed the ads for free will see them again then. Mention it in the release notes.
+- **RM-5. Go-live.** At go-live the row opens the one-time purchase (sprint 6 designs, screen 82) and the wording "Free while testing" goes. Testers who removed the ads for free will see them again then. Mention it in the release notes. *(Sprint 6: the purchase is sprint 7, D109.)*
+- **RM-6. Menu order** *(sprint 6, N45, D119)*. Top to bottom: the navigation items, the **Remove ads** row, the divider line, and **Settings** at the very bottom (screens 85, 86). This amends RM-1.
+- **FIX-45** *(sprint 6, N45)*. The Remove ads row sits right above the line over Settings (RM-6).
 
 ### Support the developer (a mock rewarded ad)
 
@@ -612,10 +644,13 @@ Mock ads are the first stage of the ads feature. Everything about layout, placem
 
 ### Privacy and About
 
-- **PRIV-1. About card.** Settings has an ABOUT card after Help (screen 84), in both looks. Row 1 "Privacy policy" (subtitle "Opens in your browser") opens the hosted policy page. Row 2 shows "Workout Tracker" and "Version 0.5.0 (1)" (static, from the build).
-- **PRIV-2. URL.** The policy URL is one configuration constant. **PROPOSED:** `https://kaselyakbence.com/workout-tracker/privacy`. The owner hosts the page. The text for this stage is `PRIVACY_POLICY.md` (no ads software). `PRIVACY_POLICY_LIVE.md` replaces it at go-live.
+- **PRIV-1. About card.** Settings has an ABOUT card after Help (screen 84), in both looks. Row 1 "Privacy policy" (subtitle "Opens in your browser") opens the hosted policy page. Row 2 shows "Workout Tracker" and "Version 0.5.0 (1)" (static, from the build). *(Sprint 6: the version from the build, 0.6.0, REL-11.)*
+- **PRIV-2. URL.** The policy URL is one configuration constant. **PROPOSED:** `https://kaselyakbence.com/workout-tracker/privacy`. The owner hosts the page. *(Sprint 6: replaced by PRIV-5, GitHub Pages.)* The text for this stage is `PRIVACY_POLICY.md` (no ads software). `PRIVACY_POLICY_LIVE.md` replaces it at go-live.
 - **PRIV-3. Legal notice.** A third row "Legal notice" exists behind a build flag that is **off**. The owner decides after checking whether an Impressum is required. When on, it opens a bundled text page.
 - **PRIV-4.** The policy page must name the developer exactly as the Play listing will. That is the owner's task, not the app's.
+- **FIX-43** *(sprint 6, N43, D117)*. The privacy policy is hosted on GitHub Pages (PRIV-5, PRIV-6).
+- **PRIV-5. URL** *(sprint 6)*. The policy URL constant becomes `https://kaselyakbence.github.io/<repo-name>/privacy`, with `<repo-name>` a placeholder until the owner creates the repository. The earlier `kaselyakbence.com/workout-tracker/privacy` is dropped.
+- **PRIV-6. Hosting** *(sprint 6)*. A public GitHub repository holds only the policy page, published with GitHub Pages. The text is `PRIVACY_POLICY.md`. The About card (PRIV-1) and, later, Play Console use the same URL. The page must stay public and must name the developer as the Play listing does. Changing the URL later needs a new build.
 
 ### Release prerequisites
 
@@ -623,12 +658,15 @@ Mock ads are the first stage of the ads feature. Everything about layout, placem
 - **REL-2. Application id.** `com.kaselyakbence.workouttracker`. **Warning:** a different id makes Android install a different app next to the old one, and its data does not carry over. The owner exports a backup from the old install first and imports it into the new one. Do not uninstall the old app until that is verified.
 - **REL-3. Version.** 0.5.0, build 1 (`0.5.0+1`). Every upload to Play needs a higher build number.
 - **REL-4. Signing.** Prepare the release signing configuration (a git-ignored `key.properties`). The owner generates the upload keystore, stores it outside the repo, and backs it up in two places. Never commit it. Document the steps. Play App Signing is chosen when the owner creates the app in Play Console.
-- **REL-5. Icon.** Keep the current icon. Check that it is a valid adaptive icon. Store graphics are the owner's task for the Play listing.
+- **REL-5. Icon.** *(Sprint 6: one icon per theme, section 31.)* Keep the current icon. Check that it is a valid adaptive icon. Store graphics are the owner's task for the Play listing.
 - **REL-6. Release build.** Produce a release app bundle for upload and a release APK for a device smoke test. The smoke test covers first run, logging, presets, backup and restore, and the mock ads with Remove ads on and off.
 - **REL-7. Permissions audit.** The release manifest adds **no new permission**. The app still needs no network. List every permission in the design notes.
 - **REL-8. Target level.** **CHECK** Google's current target API requirement for new apps and meet it. Report the value.
-- **REL-9.** Debug-only features (the seeder and the forced mock cases) are compiled out or inert in release builds. "Replay tutorial" stays.
+- **REL-9.** Debug-only features (the seeder and the forced mock cases) are compiled out or inert in release builds. "Replay tutorial" stays. *(Sprint 6: Replay tutorial is debug only, FIX-47.)*
 - **REL-10. Closed-test build.** The build after phase V4 is the one the owner uploads first. It contains no ads yet. Later phases arrive as updates to the same test, each with a higher build number. The upload, the Play Console declarations and the tester recruitment are the owner's tasks (section K).
+- **REL-11** *(sprint 6)*. Version **0.6.0**. The build number must be higher than the last uploaded build (the owner states it).
+- **REL-12** *(sprint 6)*. The first sprint 6 upload is the build after W1 (the quick fixes), the second after W4 (the themes), the last after W8. Upload them as separate updates to the closed test.
+- **REL-13** *(sprint 6)*. The icon aliases need no new permission. The release manifest still adds no permission (REL-7).
 
 ### Copy
 
@@ -639,10 +677,52 @@ Mock ads are the first stage of the ads feature. Everything about layout, placem
 
 The closed-test owner tasks and the draft Play Console answers (`SPEC_CHANGES.md`, section K) are in `RELEASE.md`, section 7. They are not app work.
 
-## 30. Out of scope
+## 30. Themes and Mode (sprint 6, D110 to D113)
+
+- **THEME-1. Three themes.** **Cobalt** (the default), **Blush** and **Forest**. Names are by mood and the same for everyone. Each has a light and a dark palette, six in all. The lime look is removed.
+- **THEME-2. Mode.** The old dark/light setting is renamed **Mode** with three choices: Light, Dark and **System** (the default). System follows the phone. **Migration:** a stored dark becomes Dark, a stored light becomes Light, nothing stored becomes System. An upgraded install gets the Cobalt theme and keeps its mode. **CHECK** the name and values of the current setting. *(Answered in W0: `DECISIONS.md`, section 5.)*
+- **THEME-3. Tokens.** Colours come from named roles only: `bg`, `surface`, `border`, `border2`, `divider`, `track`, `text`, `muted`, `tint`, `primary`, `onPrimary`, `primaryText`. No hex values in feature code. Use `primary` for fills and marks, `onPrimary` for text on a primary fill, and `primaryText` for small text or links in the primary colour.
+- **THEME-4. Palettes.** The values are in `PALETTES.md` and `palettes.json`. They win over the boards if the two differ. *(Merged into `DESIGN_TOKENS.md`.)*
+- **THEME-5. Contrast.** Text on `bg` and `surface` 4.5:1, `muted` text 4.5:1, `primary` as a mark or line 3:1, `onPrimary` on `primary` 4.5:1, `primaryText` on `bg` and `tint` 4.5:1. An automated test checks all six palettes against these, and fails the build if a pair drops below.
+- **THEME-6. Applying.** A theme or mode change applies at once with a 220 ms cross-fade (ANIM-5). The status bar and navigation bar icon brightness follow the mode. **PROPOSED:** the navigation bar colour follows `bg`.
+- **THEME-7. Settings.** Settings has an Appearance card at the top with **Theme** (three cards, as in screen 87) and **Mode** (a Light, Dark, System switch). It reuses the first-run components. Not wireframed (see `SCREENS_SPRINT6.md`).
+- **THEME-8. Persistence.** `themeId` (`cobalt`, `blush`, `forest`) and `modeSetting` (`light`, `dark`, `system`) are stored on the phone, per install. They are not in the backup file.
+- **THEME-9. What is themed.** Every screen, sheet and dialog, the menu, the first-run screens, charts, the streak sheet, the hints, the page bar and the pill. **Not themed:** the mock ad creative and its badge (a neutral placeholder), and the app icon (ICON-1).
+- **THEME-10. The perfect streak.** The ring, sparkles and star use `primary` in dark palettes and `primaryText` in light ones (FIX-39d).
+- **THEME-11. Both looks.** Themes and ads combine. Home, Log, Exercises, Settings and the menu are tested in all six palettes with ads on and off (LOOK-4 from sprint 5).
+- **THEME-12. Generalised rule.** The sprint 3 rule D26 (lime only for fills, a deeper colour for lines) and LIGHT-1 and LIGHT-2 become this: every palette defines `primary`, `onPrimary` and `primaryText`, and screens use the right role. There is no per-colour rule.
+
+## 31. App icon per theme (sprint 6, D115, D116)
+
+- **ICON-1.** One launcher icon per theme (Cobalt, the default, then Blush and Forest). It is the **same in light and dark mode**: the icon never changes with Mode.
+- **ICON-2.** Each tile is the theme's **dark-mode** `primary` with its dark `onPrimary` glyph: Cobalt `#6C8CFF`, Blush `#E87FA5`, Forest `#6CAC8C` (screen 95). Cobalt is the default.
+- **ICON-3.** The design is the existing app icon recoloured. The owner supplies the file, best as a vector or as adaptive-icon layers. Until then the boards show a placeholder glyph. **CHECK** the real icon's structure (flat or layered) and which parts follow the theme. *(Answered in W0: `DECISIONS.md`, section 5.)*
+- **ICON-4. Method.** Each icon is an alias of the launcher entry, and exactly one alias is enabled. The main activity has no launcher entry of its own. Switching enables the chosen alias and disables the others with the "don't kill the app" flag. Only icons bundled in the build can be used.
+- **ICON-5. When it changes.** The icon changes when the **theme** is confirmed, never for a mode change and never during live preview taps. In the first run, it changes once at the end of the flow. In Settings, it changes when the user leaves the Theme choice. The first switch may close the app on some phones, so save all state first.
+- **ICON-6. Notice (PROPOSED copy).** Before the first switch in Settings: "Your home screen icon will change to match. The app may close and the icon can take a moment to update." As far as known, on some launchers an icon placed on the home screen can disappear and must be re-added from the app drawer. Put this in the release notes.
+- **ICON-7.** The Play Store listing icon stays one static icon (Cobalt). It cannot follow the theme.
+- **ICON-8. PROPOSED:** add a monochrome layer to each adaptive icon, so Android 13 and later can recolour it with the wallpaper. That is separate from the themes.
+
+## 32. Animations (sprint 6, N42, N44, N48, D122 to D124)
+
+- **FIX-44.** Finishing an exercise runs a light streak around the screen edge (ANIM-1). Finishing the last exercise of a routine runs a bigger version (ANIM-2).
+- **FIX-48.** The animations in ANIM-5 to ANIM-9 are added, under the shared rules in ANIM-10. The streak pill does not bump (the owner declined it).
+- **ANIM-1. Finish exercise.** One light streak runs once, clockwise from the top-left, around the content edge in **800 ms** (ease-in-out): a 3 dp core in the primary colour with a soft glow. A short haptic tick at the start. It stops above the ad strip. Reduced motion: a single 200 ms outline flash. It never blocks input or going back (screen 97).
+- **ANIM-2. Finish routine.** Finishing the last exercise of a routine: the same streak, thicker (5 dp), two laps, **1,400 ms**, then a soft edge glow and a check that pops in the middle (scale 1.18 to 1.0 over 300 ms) with the routine name ("Push day done"). A double haptic. It also stops above the ad strip. Reduced motion: the check and name fade in, with no streak (screen 98).
+- **ANIM-3. Perfect streak, opening.** The dots fill left to right, 40 ms apart, then the ring pulses once (scale 1.00 to 1.06 and back, 300 ms). Once per opening.
+- **ANIM-4. Perfect streak, loop.** Each of the seven sparkles twinkles (size and brightness) on its own rhythm of 1.4 to 2.6 s and drifts in a small loop of up to about 6 dp. The loop runs **only while the sheet is open and visible** and stops when it closes. Reduced motion: still (screen 99).
+- **ANIM-5. Theme or mode change.** Colours cross-fade in 220 ms.
+- **ANIM-6. New set.** The new row slides in from the right in 220 ms and its numbers tick in 150 ms.
+- **ANIM-7. Switches, segments, buttons.** The knob and the highlight slide in 150 ms. Buttons press in to 0.97 over 100 ms.
+- **ANIM-8. Page title.** A true cross-fade in 220 ms, replacing the fade out then in.
+- **ANIM-9. Row delete.** The row collapses in 220 ms.
+- **ANIM-10. Rules.** Three standard durations: 150, 220 and 300 ms (the celebrations are longer). Ease-out for things entering, ease-in-out for loops and the streak. All timings are defined once, in a motion constants file. One shared check for reduced motion (the system "remove animations" setting): no motion, or a simple fade. **Nothing animates in the ad strip.** Loops run only while visible. Animations never block input. Use GPU-friendly properties (transform and opacity). **CHECK** smoothness on a low-end phone (screen 96).
+
+## 33. Out of scope
 
 - **MVP (sprint 1):** cloud sync and accounts; ads and purchases; preset exercises and categories; iOS; localisation beyond English; backup reminders; widgets, wearables, social features. (Routines and cardio, also listed here for the MVP, are in sprint 2; the old-app conversion was done as a separate script.)
 - **Sprint 2 (D32):** release readiness, preset exercises and categories, tutorials, Analysis and personal records. Also parked: routine targets (sets, reps, weights per exercise), swiping between main drawer pages, localised date pickers (see `DECISIONS.md` section 6). *(Swiping between main pages is in sprint 3, NAV-11.)*
 - **Sprint 3 (D46):** backup safety (a "last backup" indicator or reminder), Analysis and personal records, preset exercises, tutorials, release readiness. Also parked: see `DECISIONS.md` section 6. *(Sprint 4 brings backup reminders, presets, a first-run flow and hints: sections 22 to 25.)*
 - **Sprint 4 (D60):** ads, rewarded ads, billing, consent message, a Remove ads entry, release readiness (final name, package id, icon, privacy policy URL, Play listing), translated presets, personal records and Analysis, tappable streak dots. Also parked: see `DECISIONS.md` section 6.
 - **Sprint 5 (D87):** real ads (ads software, consent form, ad unit IDs, permissions), the one-time purchase and everything tied to it (the Remove ads sheet, screen 82; Restore purchase; the paid state), Play billing, and the legal and tax steps that real ad revenue needs (`GO_LIVE.md`). Also parked: see `DECISIONS.md` section 6.
+- **Sprint 6 (D109):** real ads (ads software, consent form, ad unit IDs, permissions), the one-time purchase, Play billing, and the legal and tax steps they need (`GO_LIVE.md`; sprint 7). Also parked: the Remove ads sheet and Restore purchase, a Remove ads row in Settings, a theme-aware ad creative, per-mode icons, a free colour picker, the streak pill bump, the swipe tuning (FIX-40), tappable streak dots, store graphics and listing (`DECISIONS.md` section 6).

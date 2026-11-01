@@ -1,6 +1,6 @@
 # Screens
 
-The wireframes are the visual reference: a canvas of phone-sized artboards (390 x 844), numbered in their titles: 1 to 28 from sprint 1, 29 to 38 added in sprint 2 (`docs/sprint2/SCREENS_SPRINT2.md`, merged here in phase S0), 39 to 53 added in sprint 3 (`docs/sprint3/SCREENS_SPRINT3.md`, merged here in phase T0; 5, 17 and 27 were removed then), 54 to 74 added in sprint 4 (`docs/sprint4/SCREENS_SPRINT4.md`, merged here in phase U0; 73 and 74 are preset data references, not app screens). The map of files is `docs/wireframes/README.md`. Some artboards are thin wrappers that import another file with a flag; read the imported file for the markup. This document makes the package self-contained: each screen's purpose, layout, states, data and navigation. If the wireframe and this file disagree on **layout**, the wireframe wins; on **behaviour**, `PRODUCT_SPEC.md` wins.
+The wireframes are the visual reference: a canvas of phone-sized artboards (390 x 844), numbered in their titles: 1 to 28 from sprint 1, 29 to 38 added in sprint 2 (`docs/sprint2/SCREENS_SPRINT2.md`, merged here in phase S0), 39 to 53 added in sprint 3 (`docs/sprint3/SCREENS_SPRINT3.md`, merged here in phase T0; 5, 17 and 27 were removed then), 54 to 74 added in sprint 4 (`docs/sprint4/SCREENS_SPRINT4.md`, merged here in phase U0; 73 and 74 are preset data references, not app screens). 75 to 86 were added in sprint 5 (`docs/sprint5/SCREENS_SPRINT5.md`, phase V0) and 87 to 99 in sprint 6 (`docs/sprint6/SCREENS_SPRINT6.md`, merged here in phase W0; 96 to 99 are references and storyboards, not app screens). The map of files is `docs/wireframes/README.md`. Some artboards are thin wrappers that import another file with a flag; read the imported file for the markup. This document makes the package self-contained: each screen's purpose, layout, states, data and navigation. If the wireframe and this file disagree on **layout**, the wireframe wins; on **behaviour**, `PRODUCT_SPEC.md` wins.
 
 Wireframe sample data (names, numbers, dates) is placeholder. Do not hard-code it.
 
@@ -48,6 +48,7 @@ Sprint 5:
 - *Sprint 3:* every page follows the swipe convention (NAV-10 to NAV-18 in `PRODUCT_SPEC.md`).
 - *Sprint 4:* the swipe loop is Home, Exercises, Cardio, Routines, Tools (NAV-19). These five pages share a static header (menu button, title, streak pill), a five-segment page bar under it, and one + button (NAV-21 to NAV-24). Settings and every sub-screen are outside the loop and show no page bar and no pill (NAV-20). Settings is opened from the menu (NAV-26).
 - *Sprint 5:* while ads are allowed and a sample ad has loaded, the banner slot (a 24 dp separator row and the ad) sits at the bottom of every screen except the first-run flow and the full-screen sample ad, and is hidden while the keyboard is open. Sheets, dialogs and the menu end above it (ADS-6 to ADS-12). The menu ends with the Remove ads row (RM-1).
+- *Sprint 6:* the first-run flow has four steps: Welcome, **Pick your look** (87, 88), Units, Start (RUN-9). Settings gets an Appearance card (Theme, Mode) at the top (THEME-7) and loses the Help card in release builds (FIX-47). The menu order is the navigation items, Remove ads, the line, Settings (RM-6); the banner is hidden while the menu is open (ADS-14). The 24 dp gap above the ad is empty, with a plain line only on the exercise Log and the cardio Log (FIX-41). Every screen follows the selected theme and mode (THEME-9).
 - Sheets are bottom sheets with a drag handle and rounded top corners; dialogs are centred cards over a scrim.
 
 ## Inventory
@@ -421,6 +422,66 @@ Header changes apply to the five swipe pages and their empty states only. Every 
 - *(V0)* `Main` has a `hint="noads"` state, a Home card "Try the app without ads" that points to the menu **or Settings**. It is the dropped Home card (RM-4): not built (Q49).
 - *(V0)* The separator line is `#2A2F36` on the Home and Exercises boards and `#3A4048` inside the Log panel (board 75); ADS-6 says "the border colour" (Q50).
 
+## Sprint 6 screens (87 to 99) and changed screens
+
+Merged from `docs/sprint6/SCREENS_SPRINT6.md` (phase W0). Each board is a `.dc.html` file in `docs/wireframes/`; read the file for exact values (colours, sizes, radii, copy). Several boards are thin wrappers that import another file with a flag, and the table says which. The boards for Home in the six palettes are copies of `Main` with the colours replaced, so only the colour values are meant to be read from them, and `PALETTES.md` (`DESIGN_TOKENS.md`) wins over any value in a board.
+
+**Both looks.** The existing boards are the no-ads look and the base. Boards 75, 76, 79, 80, 81 and 85 show the with-ads look. Every screen works with and without ads in every palette (THEME-11).
+
+**Sprint 7 designs.** Board 82 (the Remove ads purchase sheet) and the purchase rows of the Settings SUPPORT card belong to sprint 7. Do not build them.
+
+### New screens
+
+| # | File | Screen | Rules |
+|---|---|---|---|
+| 87 | `FirstRunLookCobalt` | First run, step 2 of 4: Pick your look. Cobalt is selected (the default), Mode is System | RUN-9, RUN-10 |
+| 88 | `FirstRunLookBlush` | The same step after tapping Blush: the whole screen recolours at once (dark mode) | RUN-11 |
+| 89 | `HomeColorPinkBeige` | Home in Blush, light mode. A copy of `Main` with the Blush light palette | THEME-1, THEME-4 |
+| 90 | `HomeColorPinkGreige` | Home in Blush, dark mode | THEME-1, THEME-4 |
+| 91 | `HomeColorStoneGreen` | Home in Forest, light mode | THEME-1, THEME-4 |
+| 92 | `HomeColorForestDark` | Home in Forest, dark mode | THEME-1, THEME-4 |
+| 93 | `HomeColorFogCobalt` | Home in Cobalt, light mode | THEME-1, THEME-4 |
+| 94 | `HomeColorCobaltDark` | Home in Cobalt, dark mode (the default theme) | THEME-1, THEME-4 |
+| 95 | `AppIconsByTheme` | The app icon per theme: the dark-mode primary tile with the dark glyph. The glyph is a placeholder | ICON-1, ICON-2 |
+| 96 | `MotionRules` | Reference, not an app screen: durations, easing and the reduced-motion rule | ANIM-10 |
+| 97 | `AnimFinishExercise` | Storyboard, not an app screen: the finish exercise streak, four frames | ANIM-1 |
+| 98 | `AnimFinishRoutine` | Storyboard, not an app screen: the bigger routine finish, five frames | ANIM-2 |
+| 99 | `AnimPerfectStreak` | Storyboard, not an app screen: the perfect streak twinkle and drift, three frames | ANIM-3, ANIM-4 |
+
+Screens 96 to 99 are references and storyboards (some are wider than a phone). Do not build them as app screens.
+
+### Changed screens
+
+| # | File | What changed |
+|---|---|---|
+| 2 | `Drawer` | Order: navigation items, Remove ads, the line, Settings at the bottom. The banner is hidden while it is open and it uses the full height (boards 85, 86). |
+| 75, 76 | `LogBanner`, `LogBannerRoutine` | The 24 dp gap above the ad holds a plain line with no text. The corner badge reads "Sample ad". |
+| 77 | `BannerPlacement` | Reference: the gap rule, and that the banner is hidden while the menu is open. |
+| 78 | `AdsDecisions` | Reference: the Remove ads row position. |
+| 79, 80, 81 | `HomeAds`, `ExercisesAds`, `SettingsAds` | No line and no text above the ad, just the empty 24 dp gap. The corner badge reads "Sample ad". |
+| 13 | `Settings` | No Help card (Replay tutorial is debug only). The new Appearance card (Theme and Mode) is not drawn. |
+| 54 | `PagerSwipe` | Unchanged since sprint 5. |
+
+*(W0: the changed files in the package are `Drawer`, `LogBanner`, `LogBannerRoutine`, `BannerPlacement`, `AdsDecisions`, `Main` (boards 79 and 85's separator), `Exercises` (board 80), `Settings` and `canvas.json`.)*
+
+### Not wireframed (build minimally, in the style of the neighbouring screens, and log it)
+
+- **Settings, Appearance card (THEME-7):** Theme (the three cards as in screen 87) and Mode (the Light, Dark, System switch), reusing the first-run components, at the top of Settings.
+- **The icon-change notice** (ICON-6) and what the app shows while the icon switches.
+- **The step progress bars** in Welcome, Units and Start, which now have four segments.
+- **The perfect streak sheet in all six palettes**, and the finish animations in all six palettes.
+- **Every screen not drawn in the six palettes** (THEME-9): Log, Statistics and charts, dialogs and sheets, the first-run steps. They follow the tokens.
+- **The cross-fade** when the theme changes (ANIM-5), and the other animations in ANIM-6 to ANIM-9 (only the finish and the streak have storyboards).
+- **The sheet and dialog states** for the new Mode and Theme choices, and the System mode following the phone.
+- **The ad strip in the six palettes** (the creative is not themed, but the gap and the line are).
+
+### Known differences between the boards and the app
+
+- Home in Blush light (board 89) used a muted text colour with 4.1 to 1 contrast in its first version. It was corrected to the value in `PALETTES.md`, and the board was updated.
+- The streak sheet and several other screens are only drawn in the Cobalt dark palette. The other palettes are by tokens.
+- Board 39 (Statistics) still draws the y-axis labels in the old position. The app puts them on the grid lines.
+- Dates use the phone's format, so "21 Sept 2026" can read differently from the board.
+
 ## Empty states (15 to 23)
 
 All use the same pattern: a large rounded square icon (muted), a title, one or two lines of muted text, and a primary button. Home's first-run variant is richer: accent logo square, "No workouts yet", two buttons (Add your first exercise, Import a backup) and a three-step "How it works" card.
@@ -502,3 +563,7 @@ Changed screens: Home, Exercises, Cardio, Routines, Tools (new header, pill and 
 ## Visual check list for sprint 5
 
 Both looks (LOOK-1): every screen with a with-ads board (75, 76, 79, 80, 81, 85) is checked with ads on and off; the others with the slot rule. New screens: 75, 76, 79 to 81, 83 to 86 (77 and 78 are references, 82 is sprint 6). Changed screens: Menu (2), Exercises (3), Log sets (7, 38), Settings (13, 84), Streak sheet (40, 83), Cardio (45), Swiping (54), the first-run Welcome and Units (59, 60), preset packs (62, 63) and the Home backup reminder (70, 71). Per screen: header, page bar (one lit segment), the search row and pill, the note icon and its dot, the routine subtitle, the flame block, the perfect ring, sparkles and star, the separator row (24 dp, SAMPLE AD), the ad creative and its heights (50, 56, 90 dp), the + offset, the Finish panel padding, sheets, dialogs and the menu ending above the banner, the Remove ads row and switch, the SUPPORT and ABOUT cards, and copy. Robustness: 360 and 412 dp, font scale 1.3, a 48 dp bottom inset, the 90 dp banner and light mode (LIGHT-2).
+
+## Visual check list for sprint 6
+
+Every palette (Cobalt, Blush, Forest × light, dark) once the palettes exist (W3), and both looks where a with-ads board exists (75, 76, 79, 80, 81, 85). New screens: 87 and 88 (Pick your look), 89 to 94 (Home in each palette), 95 (the icon, on a device). Changed screens: Menu (2, 85, 86: Remove ads above the line, banner hidden while open), Log and cardio Log with the banner (75, 76: plain line, no text), Home, Exercises and Settings with the banner (79 to 81: empty gap), Settings (13: no Help card in release, the Appearance card). Per screen: colours by role against the palette, the gap above the ad, the "Sample ad" badge, the banner height (56 dp in tester builds; the 50 and 90 dp debug cases), the four-segment progress bar, and copy. Animations (97 to 99) are checked on a device, with and without reduced motion. Robustness: 360 and 412 dp, font scale 1.3, a 48 dp bottom inset, the 50 and 90 dp banner.

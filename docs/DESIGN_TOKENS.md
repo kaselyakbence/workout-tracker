@@ -4,7 +4,42 @@ Extracted from the wireframes. Implement these as a `ThemeExtension` (a `AppToke
 
 The wireframes show only the **dark** theme everywhere, and a **light** preview on the Settings screen. The light values marked *(derived)* were not drawn; derive them with the same contrast discipline and check contrast ratios (text 4.5:1, large text 3:1).
 
-## Colour
+**Sprint 6 (phase W0):** the lime token set is **replaced** by six palettes: three themes (Cobalt, the default, Blush and Forest), each in light and dark (THEME-1 to THEME-12, PRODUCT_SPEC section 30). The source is `docs/sprint6/PALETTES.md` and `docs/sprint6/palettes.json`; they win over any hex in a board (THEME-4). The sprint 1 to 5 table is kept below as history, because the code still uses its token names until phase W2 maps them to the roles.
+
+## Colour (sprint 6: palettes and roles)
+
+**Roles.** `bg` page background. `surface` cards, sheets, the menu. `border`, `border2`, `divider`: lines at three strengths. `track`: inactive tracks and badges (page bar, chart gridlines, set number discs). `text` and `muted`: body and secondary text. `tint`: the accent-tinted card behind hints. `primary`: fills, marks, lines. `onPrimary`: text and icons on a primary fill. `primaryText`: primary used as **small text or a link** on `bg` or `tint`; it equals `primary` when `primary` already has 4.5:1.
+
+Use `primary` for fills and marks (3:1 is enough), `primaryText` for text (4.5:1), and never raw hex in feature code (THEME-3). This generalises D26, LIGHT-1 and LIGHT-2 (THEME-12): every palette defines `primary`, `onPrimary` and `primaryText`, and screens use the right role.
+
+| Role | Cobalt light | Cobalt dark | Blush light | Blush dark | Forest light | Forest dark |
+| --- | --- | --- | --- | --- | --- | --- |
+| `text` | `#12161C` | `#E8EDF5` | `#2A2320` | `#F3EEEA` | `#141914` | `#E9EDE7` |
+| `muted` | `#5C6676` | `#8F9BB0` | `#74695E` | `#AEA6A4` | `#5F6A5E` | `#98A397` |
+| `bg` | `#E9EDF2` | `#0F1319` | `#F3EBDD` | `#201E1F` | `#E7EAE6` | `#121512` |
+| `surface` | `#F7F9FB` | `#171C25` | `#FBF7EE` | `#2A2728` | `#F5F7F4` | `#1B1F1B` |
+| `border` | `#CFD6DF` | `#263040` | `#DDCFB6` | `#403C3D` | `#CBD1C9` | `#2D342D` |
+| `border2` | `#B9C2CE` | `#36435A` | `#CDBDA1` | `#514C4E` | `#B6BDB3` | `#3D463D` |
+| `divider` | `#DAE0E8` | `#1D2530` | `#E6DAC5` | `#332F30` | `#D8DDD5` | `#222822` |
+| `track` | `#D3DAE3` | `#222B38` | `#E4D7BF` | `#383435` | `#D1D7CE` | `#272E27` |
+| `tint` | `#DCE6FA` | `#121D3A` | `#F9E2EA` | `#2E2127` | `#D8EBDF` | `#19261F` |
+| `primary` | `#2457E6` | `#6C8CFF` | `#D6336C` | `#E87FA5` | `#1B6B47` | `#6CAC8C` |
+| `onPrimary` | `#FFFFFF` | `#0F1319` | `#FFFFFF` | `#201E1F` | `#FFFFFF` | `#0F1511` |
+| `primaryText` | `#2457E6` | `#6C8CFF` | `#C3275E` | `#E87FA5` | `#1B6B47` | `#6CAC8C` |
+
+**Contrast targets (THEME-5),** checked by an automated test over all six palettes: text on `bg` and `surface` 4.5:1, `muted` on `bg` and `surface` 4.5:1, `primary` on `bg` and `surface` (marks) 3:1, `onPrimary` on `primary` 4.5:1, `primaryText` on `bg` and `tint` 4.5:1. Every pair passes with the values above (the computed ratios are in `PALETTES.md`).
+
+Notes:
+- **Blush light:** `muted` is `#74695E` (not the first board value `#7B6F63`, which had only 4.1 to 1) and `primaryText` is `#C3275E`. Board 89 was updated to the corrected `muted`.
+- **App icon:** one per theme, using each theme's **dark** `primary` with its dark `onPrimary` glyph: Cobalt `#6C8CFF`, Blush `#E87FA5`, Forest `#6CAC8C` (ICON-2).
+- **Not themed:** the mock ad creative (a neutral placeholder) and its corner badge (THEME-9).
+- **Mode System** picks Light or Dark from the phone. The default theme is Cobalt (THEME-1). The Mode is Light, Dark or System (THEME-2).
+- The palettes define no role for danger text and lines, the scrim, the disabled text (`mutedDim`), the dashed "add" outline, the raised and deep surfaces, or the hint surface of the old set. Their mapping is decided in phase W2 (see `DECISIONS.md`, W0, Q63).
+- Colour is never the only carrier of meaning (selected states also change weight or fill; deltas carry a sign).
+- Text-field **placeholders** use `muted` (owner decision D30).
+
+### Sprint 1 to 5 tokens (history, replaced in sprint 6)
+
 
 | Token | Dark | Light | Used for |
 |---|---|---|---|
@@ -85,8 +120,12 @@ Build these once in `shared/widgets` and reuse:
 
 ## Motion
 
-Keep it minimal and quick: drawer slide, sheet slide, standard route transitions. No decorative animation. Honour the "reduce motion" system setting.
+~~Keep it minimal and quick: drawer slide, sheet slide, standard route transitions. No decorative animation. Honour the "reduce motion" system setting.~~ *(Replaced in sprint 6.)*
+
+**Sprint 6 (ANIM-10, screen 96):** three standard durations, **150, 220 and 300 ms** (the celebrations are longer: the finish streak 800 ms, the routine finish 1,400 ms). Ease-out for things entering, ease-in-out for loops and the streak. All timings are defined once, in a motion constants file. One shared check for reduced motion (the system "remove animations" setting): no motion, or a simple fade. **Nothing animates in the ad strip.** Loops run only while visible. Animations never block input. Use GPU-friendly properties (transform and opacity). The animations themselves are ANIM-1 to ANIM-9 (PRODUCT_SPEC section 32).
 
 ## Light theme task
 
 The agent must (1) build both token sets, (2) verify every screen in both modes, and (3) fix any place where the derived values hurt legibility. Do not leave a screen that only looks right in dark mode.
+
+*Sprint 6:* the same task for **six palettes**: every screen, sheet, dialog, the menu, charts, the streak sheet, the hints, the page bar and the pill follow the roles in every palette (THEME-9), with ads on and off (THEME-11).

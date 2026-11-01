@@ -1,6 +1,6 @@
 # Privacy policy source: Workout Tracker, test version
 
-This is the text for the hosted policy page (PRIV-2) **while the ads are mock** (sprint 5): the app has no ads software and no network use. The owner hosts it on their own site. The part between the first and second divider is the page text. The notes after the second divider are for the owner and are not part of the page. At go-live, `PRIVACY_POLICY_LIVE.md` replaces it.
+This is the text for the hosted policy page (PRIV-2) **while the ads are mock** (sprints 5 and 6): the app has no ads software and no network use. The owner hosts it on GitHub Pages (PRIV-5, PRIV-6). The part between the first and second divider is the page text. The notes after the second divider are for the owner and are not part of the page. At go-live, `PRIVACY_POLICY_LIVE.md` replaces it.
 
 ---
 
@@ -57,4 +57,5 @@ Questions about this policy: [email address].
 - **Data safety form:** the answers must agree with this text: no data collected or shared. The draft answers are in `SPEC_CHANGES.md`, section K.
 - **Page rules:** the page must be public, on an active URL, readable in a normal browser (not a PDF) and labelled as a privacy policy.
 - **Impressum:** a separate legal notice, not covered here. Check whether one is required before you publish beyond the closed test.
-- **Where it goes:** the page URL goes in the Play Console field, and Settings > About > Privacy policy links to the same page.
+- **Where it goes:** the page is published with GitHub Pages from a public repository that holds only this page, at `https://kaselyakbence.github.io/<repo-name>/privacy` (replace `<repo-name>`). That URL goes in the Play Console field, and Settings > About > Privacy policy links to the same page. Changing the URL later needs a new app build.
+- **GitHub Pages:** keep the repository public, and check that the page opens in a normal browser without signing in. Do not use a PDF.

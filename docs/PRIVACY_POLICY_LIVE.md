@@ -71,4 +71,4 @@ Questions about this policy: [email address].
 - **Data safety form and ads declaration:** they must agree with this text (advertising ID and device identifiers shared with Google, ads present). The draft answers are in `SPEC_CHANGES.md`, section J.
 - **Page rules:** the page must be public, on an active URL, readable in a normal browser (not a PDF) and labelled as a privacy policy.
 - **Impressum:** a separate legal notice, not covered here. Check whether one is required before release.
-- **Where it goes:** the page URL goes in the Play Console field (sprint 6), and Settings > About > Privacy policy links to the same page.
+- **Where it goes:** the same GitHub Pages address as the test version (`https://kaselyakbence.github.io/<repo-name>/privacy`), so the app and Play Console keep the same URL. Replace the page text, not the address.
