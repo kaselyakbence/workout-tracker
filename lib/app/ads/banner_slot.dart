@@ -77,20 +77,23 @@ class BannerController extends Notifier<BannerSlotState> {
 final bannerControllerProvider =
     NotifierProvider<BannerController, BannerSlotState>(BannerController.new);
 
-/// The surface right above the slot, which its separator row continues
-/// (ADS-6; Q50: `line` over a page, `lineStrong` over a raised panel and
-/// below the open menu, as boards 75, 79, 80 and 85 draw it).
-enum BannerSurface { page, raised, menu }
+/// The surface right above the slot, which its 24 dp gap continues
+/// (ADS-6, FIX-41): an empty gap over a page or a raised panel (boards 79
+/// to 81), a plain `lineStrong` line over the two logging panels (boards
+/// 75, 76; Q64: the Log tab of an exercise or cardio page).
+enum BannerSurface { page, raised, logging }
 
 /// Tracks which surface is above the slot: the top page route (popups such
 /// as sheets and dialogs don't change it, their scrim ends above the slot),
-/// whether that route shows a raised bottom panel ([BottomActionBar]), and
-/// whether its menu is open. Registered as the router's observer.
+/// whether that route shows a raised bottom panel ([BottomActionBar]) and
+/// whether that panel is a logging one, and whether its menu is open (the
+/// slot hides then, ADS-14). Registered as the router's observer.
 class BannerSurfaces extends NavigatorObserver with ChangeNotifier {
   final _routes = <Route<dynamic>>[];
   final _raised = <Route<dynamic>, int>{};
+  final _logging = <Route<dynamic>, int>{};
   Route<dynamic>? _menuRoute;
-  BannerSurface _notified = BannerSurface.page;
+  (BannerSurface, bool) _notified = (BannerSurface.page, false);
   bool _scheduled = false;
   bool _disposed = false;
 
@@ -104,19 +107,39 @@ class BannerSurfaces extends NavigatorObserver with ChangeNotifier {
   BannerSurface get surface {
     final top = _topPage;
     if (top == null) return BannerSurface.page;
-    if (identical(top, _menuRoute)) return BannerSurface.menu;
+    if ((_logging[top] ?? 0) > 0) return BannerSurface.logging;
     return (_raised[top] ?? 0) > 0 ? BannerSurface.raised : BannerSurface.page;
   }
 
-  /// A raised bottom panel appeared on (or left) [route].
-  void setRaised(Route<dynamic> route, {required bool raised}) {
-    final count = (_raised[route] ?? 0) + (raised ? 1 : -1);
-    if (count > 0) {
-      _raised[route] = count;
-    } else {
-      _raised.remove(route);
-    }
+  /// Whether the top page's menu is open (ADS-14).
+  bool get menuOpen {
+    final top = _topPage;
+    return top != null && identical(top, _menuRoute);
+  }
+
+  /// A raised bottom panel appeared on (or left) [route]; [logging] marks
+  /// the Log tab's panel, which keeps the plain line (FIX-41a).
+  void setRaised(
+    Route<dynamic> route, {
+    required bool raised,
+    bool logging = false,
+  }) {
+    _count(_raised, route, raised);
+    if (logging) _count(_logging, route, raised);
     _changed();
+  }
+
+  static void _count(
+    Map<Route<dynamic>, int> map,
+    Route<dynamic> route,
+    bool up,
+  ) {
+    final count = (map[route] ?? 0) + (up ? 1 : -1);
+    if (count > 0) {
+      map[route] = count;
+    } else {
+      map.remove(route);
+    }
   }
 
   /// The menu of [route] opened or closed.
@@ -157,6 +180,7 @@ class BannerSurfaces extends NavigatorObserver with ChangeNotifier {
   void _forget(Route<dynamic> route) {
     _routes.remove(route);
     _raised.remove(route);
+    _logging.remove(route);
     if (identical(route, _menuRoute)) _menuRoute = null;
     _changed();
   }
@@ -169,8 +193,9 @@ class BannerSurfaces extends NavigatorObserver with ChangeNotifier {
     SchedulerBinding.instance
       ..addPostFrameCallback((_) {
         _scheduled = false;
-        if (_disposed || surface == _notified) return;
-        _notified = surface;
+        final now = (surface, menuOpen);
+        if (_disposed || now == _notified) return;
+        _notified = now;
         notifyListeners();
       })
       ..ensureVisualUpdate();
@@ -312,6 +337,7 @@ class _BannerSlotHostState extends ConsumerState<BannerSlotHost> {
       hasAd: ad != null,
       placementShows: BannerPlacement.showsBanner(_path),
       keyboardOpen: media.viewInsets.bottom > 0,
+      menuOpen: _surfaces.menuOpen,
     );
     // The navigator keeps its place in the tree whether or not the slot
     // shows, so no route loses its state when the banner arrives.
@@ -338,9 +364,9 @@ class _BannerSlotHostState extends ConsumerState<BannerSlotHost> {
   }
 }
 
-/// The slot (ADS-5, ADS-6): the 24 dp separator row (SAMPLE AD) in the
-/// colour of the surface above, the ad flush below it, then the system
-/// navigation inset.
+/// The slot (ADS-5, ADS-6, FIX-41): the 24 dp gap in the colour of the
+/// surface above (a plain line in it only below the logging panels), the
+/// ad flush below it, then the system navigation inset.
 class BannerSlotView extends ConsumerWidget {
   const BannerSlotView({
     super.key,
@@ -356,12 +382,7 @@ class BannerSlotView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
-    final (background, line) = switch (surface) {
-      BannerSurface.page => (t.bg, t.line),
-      BannerSurface.raised => (t.surfaceDeep, t.lineStrong),
-      BannerSurface.menu => (t.bg, t.lineStrong),
-    };
-    Widget rule() => Expanded(child: Container(height: 1, color: line));
+    final background = surface == BannerSurface.page ? t.bg : t.surfaceDeep;
     return Semantics(
       container: true,
       label: Strings.sampleAdSlot,
@@ -380,19 +401,14 @@ class BannerSlotView extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpace.screen,
                 ),
-                child: Row(
-                  children: [
-                    rule(),
-                    const SizedBox(width: 10),
-                    Text(
-                      Strings.sampleAdLabel,
-                      maxLines: 1,
-                      style: context.text.adLabel,
-                    ),
-                    const SizedBox(width: 10),
-                    rule(),
-                  ],
-                ),
+                alignment: Alignment.center,
+                child: surface == BannerSurface.logging
+                    ? Container(
+                        key: const ValueKey('bannerLine'),
+                        height: 1,
+                        color: t.lineStrong,
+                      )
+                    : null,
               ),
             ),
             SizedBox(

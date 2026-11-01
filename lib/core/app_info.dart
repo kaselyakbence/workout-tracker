@@ -2,16 +2,19 @@
 /// Settings > About (PRIV-1). Keep [version] and [build] in step with
 /// `version:` in pubspec.yaml (checked by a unit test).
 abstract final class AppInfo {
-  static const version = '0.5.0';
+  static const version = '0.6.0';
 
   /// The build number after `+` in pubspec (Android's versionCode for the
   /// app bundle; split-per-ABI APKs add 1000 per ABI).
-  static const build = 1;
+  static const build = 2;
 
-  /// The hosted privacy policy (PRIV-2, A69): `docs/PRIVACY_POLICY.md`
-  /// while ads are mock, `docs/PRIVACY_POLICY_LIVE.md` at go-live.
+  /// The hosted privacy policy on GitHub Pages (PRIV-5, PRIV-6):
+  /// `docs/PRIVACY_POLICY.md` while ads are mock,
+  /// `docs/PRIVACY_POLICY_LIVE.md` at go-live. `<repo-name>` is a
+  /// placeholder until the owner creates the repository (Q66); changing
+  /// the URL needs a new build.
   static const privacyPolicyUrl =
-      'https://kaselyakbence.com/workout-tracker/privacy';
+      'https://kaselyakbence.github.io/<repo-name>/privacy';
 
   /// The Legal notice row in Settings > About (PRIV-3, A73): off until the
   /// owner decides whether an Impressum is required.

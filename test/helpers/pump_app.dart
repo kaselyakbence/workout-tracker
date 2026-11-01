@@ -12,6 +12,7 @@ import 'package:workoutlog/app/services/timer_notifications.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/data/providers.dart';
+import 'package:workoutlog/features/settings/settings_screen.dart';
 
 import 'fake_ads_gateway.dart';
 import 'fake_alert_sound.dart';
@@ -36,6 +37,7 @@ Future<ProviderContainer> pumpApp(
   BackgroundRunner? runner,
   FakeLinkOpener? links,
   bool legalNotice = false,
+  bool replayTutorial = false,
   FakeAdsGateway? ads,
 }) async {
   // Phone-sized viewport (the wireframe's 390 x 844) unless the test set
@@ -62,6 +64,8 @@ Future<ProviderContainer> pumpApp(
       timerNotifierProvider.overrideWithValue(notifier ?? FakeTimerNotifier()),
       linkOpenerProvider.overrideWithValue(links ?? FakeLinkOpener()),
       legalNoticeEnabledProvider.overrideWithValue(legalNotice),
+      // Release builds have no Replay tutorial (FIX-47); tests run in debug.
+      replayTutorialEnabledProvider.overrideWithValue(replayTutorial),
       adsGatewayProvider.overrideWithValue(ads ?? FakeAdsGateway()),
       if (location != null) initialLocationProvider.overrideWithValue(location),
     ],

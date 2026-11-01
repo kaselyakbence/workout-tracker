@@ -39,14 +39,14 @@ abstract final class Strings {
   static const adsOff = 'Ads are off';
   static const adsOffSubtitle = 'Tap to show ads again';
 
-  // The banner slot's separator row (ADS-5, ADS-6): the label reads
-  // ADVERTISEMENT once real ads go live (GO_LIVE.md).
-  static const sampleAdLabel = 'SAMPLE AD';
+  // The banner slot (ADS-5, ADS-6).
   static const sampleAdSlot = 'Sample ad';
 
-  // The mock banner's placeholder creative (ADS-4, ADS-5).
+  // The mock banner's placeholder creative (ADS-4, ADS-5). Its corner badge
+  // reads "Sample ad" (FIX-41c); a real ad's reads "Ad" (GO_LIVE.md).
   static const exampleAd = 'Example ad';
   static const adInstall = 'Install';
+  static const bannerBadge = 'Sample ad';
   static const adBadge = 'Ad';
 
   // Support the developer, a mock rewarded ad (SUP-1 to SUP-5; the dialog,

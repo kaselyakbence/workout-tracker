@@ -72,13 +72,15 @@ class AppDrawer extends StatelessWidget {
           const SizedBox(height: AppSpace.xxs),
           item(Routes.tools, AppIcons.tools, Strings.navTools),
           const Spacer(),
+          // RM-6 (boards 85, 86): Remove ads right above the line over
+          // Settings, which ends the menu.
+          const _RemoveAdsRow(),
+          const SizedBox(height: AppSpace.xs),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
             child: Divider(color: t.line, height: 1),
           ),
           item(Routes.settings, AppIcons.settings, Strings.navSettings),
-          const SizedBox(height: AppSpace.xxs),
-          const _RemoveAdsRow(),
         ],
       ),
     );
@@ -89,7 +91,7 @@ class AppDrawer extends StatelessWidget {
           border: Border(right: BorderSide(color: t.line)),
         ),
         child: SafeArea(
-          // Settings and Remove ads sit at the bottom; when the rows don't
+          // Remove ads and Settings sit at the bottom; when the rows don't
           // fit (1.3x font scale, sprint 5's extra row) the menu scrolls.
           child: LayoutBuilder(
             builder: (context, box) => SingleChildScrollView(

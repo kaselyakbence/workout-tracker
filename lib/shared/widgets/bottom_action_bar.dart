@@ -11,16 +11,21 @@ import '../../app/theme/app_tokens.dart';
 ///
 /// While the banner shows, the bar drops its bottom padding: the slot's
 /// separator row below continues the bar's surface and keeps the 24 dp
-/// gap to the ad (ADS-8, board 75).
+/// gap to the ad (ADS-8, FIX-41; boards 75, 81).
 class BottomActionBar extends StatefulWidget {
   const BottomActionBar({
     super.key,
     required this.children,
     this.top = 14,
     this.bottom = 22,
+    this.bannerLine = false,
   });
 
   final List<Widget> children;
+
+  /// The Log tab's panel (exercise and cardio): the gap below it keeps a
+  /// plain line (FIX-41a); every other panel gets the empty gap.
+  final bool bannerLine;
 
   /// Vertical padding: 14/22 on edit screens, 12/20 on the Log screen.
   final double top;
@@ -43,12 +48,16 @@ class _BottomActionBarState extends State<BottomActionBar> {
     _release();
     _surfaces = surfaces;
     _route = route;
-    if (route != null) surfaces?.setRaised(route, raised: true);
+    if (route != null) {
+      surfaces?.setRaised(route, raised: true, logging: widget.bannerLine);
+    }
   }
 
   void _release() {
     final route = _route;
-    if (route != null) _surfaces?.setRaised(route, raised: false);
+    if (route != null) {
+      _surfaces?.setRaised(route, raised: false, logging: widget.bannerLine);
+    }
   }
 
   @override

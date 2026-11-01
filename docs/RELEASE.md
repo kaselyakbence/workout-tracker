@@ -37,7 +37,7 @@ storeFile=C:/Users/<you>/workout-tracker-upload.jks
 
 ## 3. Version
 
-Bump `version:` in `pubspec.yaml` (`0.5.0+1` = versionName `0.5.0`, versionCode `1`). Every Play upload needs a higher versionCode (the next is `+2`). Keep `AppInfo.version` and `AppInfo.build` (`lib/core/app_info.dart`) equal to the two halves; a unit test checks them, and Settings > About shows them ("Version 0.5.0 (1)").
+Bump `version:` in `pubspec.yaml` (`0.5.0+1` = versionName `0.5.0`, versionCode `1`). Every Play upload needs a higher versionCode (sprint 6, W1: `0.6.0+2`, provisional until the owner confirms the last uploaded build, Q58). Keep `AppInfo.version` and `AppInfo.build` (`lib/core/app_info.dart`) equal to the two halves; a unit test checks them, and Settings > About shows them ("Version 0.5.0 (1)").
 
 ## 4. Build and check
 

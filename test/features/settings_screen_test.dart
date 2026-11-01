@@ -30,7 +30,7 @@ void main() {
       expect(find.text(Strings.settingsAbout.toUpperCase()), findsOneWidget);
       expect(find.text(Strings.privacyPolicy), findsOneWidget);
       expect(find.text(Strings.opensInBrowser), findsOneWidget);
-      expect(find.text('Version 0.5.0 (1)'), findsOneWidget);
+      expect(find.text('Version 0.6.0 (2)'), findsOneWidget);
       expect(find.text(Strings.appName), findsOneWidget);
       // PRIV-3: the Legal notice row ships off.
       expect(find.text(Strings.legalNotice), findsNothing);

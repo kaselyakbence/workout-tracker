@@ -340,7 +340,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: banner slot (every screen with the ad)
 - What: remove the extra line above the ad from most of the app. Keep it on the exercise and cardio logging screens, without the text.
 - How bad: cosmetic
-- Status: open
+- Status: fixed (2026-11-02, phase W1): the separator text is gone everywhere; the 24 dp gap is empty except below the Log tab's panel (exercise and cardio), which keeps a plain 1 px line (Q64 proposal); the corner badge reads "Sample ad"; the + keeps its place.
 - Spec impact: FIX-41 (a to d), amends ADS-6 and ADS-8; boards 75, 76, 79 to 81; phase W1.
 
 ## 42. Perfect streak sparkles should move
@@ -356,7 +356,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: Settings > About, Play Console
 - What: move the privacy policy to GitHub Pages.
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-11-02, phase W1): `AppInfo.privacyPolicyUrl` is `https://kaselyakbence.github.io/<repo-name>/privacy`; `<repo-name>` waits for the owner's repository name (Q66). About still opens it.
 - Spec impact: FIX-43, PRIV-5, PRIV-6; phase W1.
 
 ## 44. Finish animations
@@ -372,7 +372,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: menu
 - What: the Remove ads button should sit right on top of the line above Settings (Settings, line, Remove ads, reading from the bottom up).
 - How bad: cosmetic
-- Status: open
+- Status: fixed (2026-11-02, phase W1): menu order is the pages, Remove ads, the line, Settings (RM-6).
 - Spec impact: FIX-45, RM-6 (amends RM-1); boards 85, 86; phase W1.
 
 ## 46. The banner over the side menu
@@ -380,7 +380,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: menu with ads on
 - What: the ad banner should not display over the side menu.
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-11-02, phase W1): the banner hides while the menu is open (`BannerRules.visible(menuOpen:)`, ADS-14); the menu uses the full height.
 - Spec impact: FIX-46, ADS-14 (amends ADS-10); boards 2, 85; phase W1.
 
 ## 47. Remove Replay tutorial
@@ -388,7 +388,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: Settings
 - What: remove Replay tutorial from Settings for now.
 - How bad: cosmetic
-- Status: open
+- Status: fixed (2026-11-02, phase W1): the HELP card with Replay tutorial shows only in debug builds (`replayTutorialEnabledProvider`, default `kDebugMode`).
 - Spec impact: FIX-47 (amends RUN-8): release builds have no Help card, debug builds keep the entry; board 13; phase W1.
 
 ## 48. More animations
@@ -404,5 +404,5 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: banner slot (Home, Cardio)
 - What: a tester saw the mock banner ad grow in size, now and then, after closing and reopening the app. It could not be reproduced. The agent should check. Screenshots: about 85 dp tall on Home and about 47 dp on Cardio, a minute apart.
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-11-02, phase W1): cause: every app start (a new Flutter engine after system Back on Home or a swipe from Recents) drew a new random height from 50, 56, 90 dp (W0 check 3). The mock is now always 56 dp unless a debug scenario forces 50 or 90 (ADS-15); the creative is centred at any height (it was top-aligned) and moves right of the badge on short slots (ADS-16); tests cover ten page changes and a resume.
 - Spec impact: FIX-49, ADS-15 to ADS-17 (amends ADS-4); phase W1. Cause found in W0 (DECISIONS, W0 check 3).

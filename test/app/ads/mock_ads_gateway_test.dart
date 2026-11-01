@@ -87,7 +87,54 @@ void main() {
         );
         expect(find.bySemanticsLabel(Strings.exampleAd), findsOneWidget);
         expect(tester.takeException(), isNull);
+
+        // ADS-16: the row is centred and the badge never covers the icon.
+        final slot = tester.getRect(find.byType(SampleAdBanner));
+        final icon = tester.getRect(iconBlock);
+        expect(icon.size, const Size(38, 38));
+        expect(icon.center.dy, moreOrLessEquals(slot.center.dy));
+        final install = tester.getRect(find.text(Strings.adInstall));
+        expect(install.center.dy, moreOrLessEquals(slot.center.dy, epsilon: 1));
+        final badge = tester.getRect(find.text(Strings.bannerBadge));
+        expect(badge.inflate(1).overlaps(icon), isFalse);
       }
     });
   }
+
+  testWidgets('the badge reads "Sample ad" (FIX-41c); a 90 dp slot keeps the '
+      'icon 14 dp from the edge as drawn', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(Brightness.dark),
+        home: const Align(
+          alignment: Alignment.bottomCenter,
+          child: SampleAdBanner(
+            ad: BannerReady(heightDp: 90, creative: AdCreative.first),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Sample ad'), findsOneWidget);
+    expect(tester.getRect(iconBlock).left, 14);
+  });
+
+  test('unforced banners are always 56 dp, request after request '
+      '(ADS-15)', () async {
+    final gateway = MockAdsGateway(random: Random(9), wait: (_) async {});
+    final heights = <int>{};
+    for (var i = 0; i < 50; i++) {
+      if (await gateway.loadBanner() case BannerReady(:final heightDp)) {
+        heights.add(heightDp);
+      }
+    }
+    expect(heights, {56});
+  });
 }
+
+/// The creative's 38 dp icon block.
+final iconBlock = find.byWidgetPredicate(
+  (w) =>
+      w is Container &&
+      w.constraints?.maxWidth == 38 &&
+      w.constraints?.maxHeight == 38,
+);

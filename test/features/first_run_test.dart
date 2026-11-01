@@ -19,6 +19,7 @@ Future<TestRepos> openFlow(
   WidgetTester tester, {
   String location = Routes.firstRun,
   Future<void> Function(TestRepos r)? seed,
+  bool replayTutorial = false,
 }) async {
   final clock = FakeClock(DateTime(2026, 10, 12, 17));
   final r = TestRepos.over(openTestDb(), clock);
@@ -30,7 +31,13 @@ Future<TestRepos> openFlow(
     );
     await seed?.call(r);
   });
-  await pumpApp(tester, db: r.db, clock: clock, location: location);
+  await pumpApp(
+    tester,
+    db: r.db,
+    clock: clock,
+    location: location,
+    replayTutorial: replayTutorial,
+  );
   await settle(tester);
   return r;
 }
@@ -177,14 +184,39 @@ void main() {
     expect(exercises, greaterThan(0));
   });
 
-  testWidgets('Settings > Help > Replay tutorial: resets the hints, reopens '
-      'the flow, deletes nothing; Back returns to Settings (RUN-8)', (
-    tester,
-  ) async {
+  testWidgets('release builds: Settings has no Help card and no Replay '
+      'tutorial (FIX-47)', (tester) async {
+    useTallView(tester);
+    await openFlow(
+      tester,
+      location: Routes.settings,
+      seed: (r) => r.install.setFirstRunDone(),
+    );
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text(Strings.privacyPolicy),
+      300,
+      scrollable: list,
+    );
+    expect(find.text(Strings.privacyPolicy), findsOneWidget);
+    expect(
+      find.text(Strings.settingsHelp.toUpperCase(), skipOffstage: false),
+      findsNothing,
+    );
+    expect(
+      find.text(Strings.replayTutorial, skipOffstage: false),
+      findsNothing,
+    );
+  });
+
+  testWidgets('debug builds: Settings > Help > Replay tutorial resets the '
+      'hints, reopens the flow, deletes nothing; Back returns to Settings '
+      '(RUN-8, FIX-47)', (tester) async {
     useTallView(tester);
     final r = await openFlow(
       tester,
       location: Routes.settings,
+      replayTutorial: true,
       seed: (r) async {
         await r.install.setFirstRunDone();
         final c = await r.categories.create('Legs');

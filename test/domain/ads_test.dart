@@ -53,17 +53,19 @@ void main() {
     });
   });
 
-  group('BannerRules.visible (ADS-6, ADS-7, ADS-11, ADS-12, RM-2)', () {
+  group('BannerRules.visible (ADS-6, ADS-7, ADS-11, ADS-12, ADS-14, RM-2)', () {
     bool show({
       bool allowed = true,
       bool hasAd = true,
       bool placementShows = true,
       bool keyboardOpen = false,
+      bool menuOpen = false,
     }) => BannerRules.visible(
       allowed: allowed,
       hasAd: hasAd,
       placementShows: placementShows,
       keyboardOpen: keyboardOpen,
+      menuOpen: menuOpen,
     );
 
     test('shows once an ad has loaded', () {
@@ -75,6 +77,10 @@ void main() {
       expect(show(allowed: false), isFalse);
       expect(show(placementShows: false), isFalse);
       expect(show(keyboardOpen: true), isFalse);
+    });
+
+    test('hidden while the menu is open (ADS-14, FIX-46)', () {
+      expect(show(menuOpen: true), isFalse);
     });
   });
 
@@ -170,8 +176,8 @@ void main() {
   });
 
   group('MockAdsRules (ADS-4 realism)', () {
-    test('delays are 0.8 to 2 s, heights 50/56/90, about one in five '
-        'no-fill, at least three creatives', () {
+    test('delays are 0.8 to 2 s, always 56 dp unforced (ADS-15), about one '
+        'in five no-fill, at least three creatives', () {
       final random = Random(7);
       const n = 5000;
       var noFill = 0;
@@ -188,7 +194,8 @@ void main() {
             creatives.add(creative.index);
         }
       }
-      expect(heights, {50, 56, 90});
+      expect(heights, {MockAdsRules.defaultHeightDp});
+      expect(MockAdsRules.defaultHeightDp, 56);
       expect(creatives.length, greaterThanOrEqualTo(3));
       expect(noFill / n, closeTo(0.2, 0.03));
     });
@@ -227,6 +234,20 @@ void main() {
       }
     });
 
+    test('a forced height holds for every request (50 and 90 dp are debug '
+        'scenarios, ADS-15)', () {
+      final random = Random(5);
+      for (final h in MockAdsRules.heightsDp) {
+        final forced = MockAdsScenario(fill: MockFill.always, heightDp: h);
+        final heights = {
+          for (var i = 0; i < 20; i++)
+            (MockAdsRules.nextBanner(random, forced).result as BannerReady)
+                .heightDp,
+        };
+        expect(heights, {h});
+      }
+    });
+
     test('rewarded requests use the same delay and no-fill', () {
       final random = Random(3);
       var noFill = 0;
@@ -243,6 +264,31 @@ void main() {
         ).filled,
         isFalse,
       );
+    });
+  });
+
+  group('SampleAdLayout.iconLeft (ADS-16)', () {
+    double left(double h) =>
+        SampleAdLayout.iconLeft(slotHeight: h, badgeWidth: 52, badgeHeight: 14);
+
+    test('keeps 14 dp while the centred icon clears the badge', () {
+      expect(left(90), 14);
+      expect(left(66), 14);
+    });
+
+    test('moves the icon right of the badge on short slots', () {
+      expect(left(56), 58);
+      expect(left(50), 58);
+    });
+
+    test('the icon never sits under the badge at 50 dp or more', () {
+      for (var h = 50.0; h <= 120; h++) {
+        final x = left(h);
+        final top = (h - SampleAdLayout.iconDp) / 2;
+        final overlapsX = x < 52;
+        final overlapsY = top < 14;
+        expect(overlapsX && overlapsY, isFalse, reason: 'height $h');
+      }
     });
   });
 

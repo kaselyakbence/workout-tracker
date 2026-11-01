@@ -570,6 +570,7 @@ class LogBottomBar extends ConsumerWidget {
     return BottomActionBar(
       top: 12,
       bottom: 20,
+      bannerLine: true,
       children: [
         const _AlertHint(),
         RestTimerBar(exerciseId: exerciseId),

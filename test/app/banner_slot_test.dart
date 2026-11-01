@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/ads/banner_placement.dart';
 import 'package:workoutlog/app/ads/banner_slot.dart';
 import 'package:workoutlog/app/app_drawer.dart';
+import 'package:workoutlog/app/providers.dart';
+import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/app/theme/app_theme.dart';
 import 'package:workoutlog/core/strings.dart';
@@ -37,6 +39,7 @@ void main() {
 
   final separator = find.byKey(const ValueKey('bannerSeparator'));
   final banner = find.byKey(const ValueKey('fakeBanner'));
+  final line = find.byKey(const ValueKey('bannerLine'));
 
   Color separatorColour(WidgetTester tester) =>
       tester.widget<Container>(separator).color!;
@@ -52,14 +55,17 @@ void main() {
     return r;
   }
 
-  testWidgets('the slot: a 24 dp SAMPLE AD row, then the ad flush with the '
-      'bottom edge above the system inset (ADS-5, ADS-6)', (tester) async {
+  testWidgets('the slot: an empty 24 dp gap, then the ad flush with the '
+      'bottom edge above the system inset (ADS-5, ADS-6, FIX-41)', (
+    tester,
+  ) async {
     phone(tester);
     final handle = tester.ensureSemantics();
     final ads = filled();
     await pumpApp(tester, ads: ads);
     expect(ads.bannerRequests, 1, reason: 'requested at start (ADS-7)');
-    expect(find.text(Strings.sampleAdLabel), findsOneWidget);
+    expect(find.text('SAMPLE AD'), findsNothing, reason: 'FIX-41a');
+    expect(line, findsNothing, reason: 'no line outside the logging screens');
     final row = tester.getRect(separator);
     final ad = tester.getRect(banner);
     expect(row.height, 24);
@@ -83,7 +89,6 @@ void main() {
     );
     await pumpApp(tester, ads: ads, clock: clock);
     expect(separator, findsNothing);
-    expect(find.text(Strings.sampleAdLabel), findsNothing);
 
     await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
     await settle(tester);
@@ -166,10 +171,9 @@ void main() {
   });
 
   for (final h in MockAdsRules.heightsDp) {
-    testWidgets('Log: the Finish panel drops its bottom padding and the row '
-        'continues its surface ($h dp banner, ADS-8, board 75)', (
-      tester,
-    ) async {
+    testWidgets('Log: the Finish panel drops its bottom padding; the gap '
+        'continues its surface with a plain line ($h dp banner, ADS-8, '
+        'FIX-41a, board 75)', (tester) async {
       phone(tester);
       final r = await withExercise(tester);
       await pumpApp(
@@ -185,31 +189,96 @@ void main() {
       expect(row.top - (finish.center.dy + 27), moreOrLessEquals(0));
       final context = tester.element(separator);
       expect(separatorColour(tester), context.tokens.surfaceDeep);
+      final rule = tester.getRect(line);
+      expect(rule.height, 1);
+      expect((rule.left, rule.right), (20.0, 370.0));
+      expect(rule.center.dy, moreOrLessEquals(row.center.dy, epsilon: 0.5));
+      expect(tester.widget<Container>(line).color, context.tokens.lineStrong);
+      expect(find.text('SAMPLE AD'), findsNothing);
       expect(tester.getRect(banner).bottom, height - inset);
       expect(tester.takeException(), isNull);
 
-      // History has no panel: the row takes the page's surface.
+      // History has no panel: the gap takes the page's surface, no line.
       await tester.tap(find.text(Strings.tabHistory));
       await settle(tester);
       expect(separatorColour(tester), context.tokens.bg);
+      expect(line, findsNothing);
     });
   }
 
-  testWidgets('the menu and its scrim end above the slot; the row continues '
-      'below the open menu (ADS-10, board 85)', (tester) async {
+  testWidgets('the banner hides while the menu is open and the menu uses the '
+      'full height (ADS-14, FIX-46, board 85)', (tester) async {
     phone(tester);
-    final container = await pumpApp(tester, ads: filled());
+    final ads = filled();
+    final container = await pumpApp(tester, ads: ads);
+    expect(separator, findsOneWidget);
     await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
     await settle(tester);
-    final top = tester.getRect(separator).top;
-    expect(tester.getRect(find.byType(AppDrawer)).bottom, top);
-    for (final barrier in find.byType(ModalBarrier).evaluate()) {
-      expect(tester.getRect(find.byWidget(barrier.widget)).bottom, top);
-    }
-    expect(container.read(bannerSurfacesProvider).surface, BannerSurface.menu);
+    expect(container.read(bannerSurfacesProvider).menuOpen, isTrue);
+    expect(separator, findsNothing);
+    expect(banner, findsNothing);
+    expect(tester.getRect(find.byType(AppDrawer)).bottom, height);
+    // Settings, the menu's last row, sits above the system inset.
+    expect(
+      tester.getRect(find.text(Strings.navSettings).last).bottom,
+      lessThan(height - inset),
+    );
     await tester.tapAt(const Offset(370, 300));
     await settle(tester);
-    expect(container.read(bannerSurfacesProvider).surface, BannerSurface.page);
+    expect(container.read(bannerSurfacesProvider).menuOpen, isFalse);
+    expect(separator, findsOneWidget);
+    expect(ads.bannerRequests, 1, reason: 'the same ad comes back');
+  });
+
+  testWidgets('one height for the session: ten page changes and a resume '
+      'keep the first ad (ADS-15, ADS-17, FIX-49)', (tester) async {
+    phone(tester);
+    final r = await withExercise(tester);
+    final ads = FakeAdsGateway(
+      banners: const [
+        BannerReady(heightDp: 56, creative: AdCreative.first),
+        BannerReady(heightDp: 90, creative: AdCreative.second),
+        BannerReady(heightDp: 50, creative: AdCreative.third),
+      ],
+    );
+    final container = await pumpApp(tester, db: r.db, ads: ads);
+    expect(tester.getRect(banner).height, 56);
+    final routes = [
+      Routes.exercises,
+      Routes.cardio,
+      Routes.routines,
+      Routes.tools,
+      Routes.exercise(benchId),
+      Routes.settings,
+      Routes.toolsCalendar,
+      Routes.toolsStatistics,
+      Routes.toolsHistory,
+      Routes.home,
+    ];
+    for (final route in routes) {
+      container.read(routerProvider).go(route);
+      await settle(tester);
+      expect(tester.getRect(banner).height, 56, reason: route);
+    }
+    container.read(resumeCountProvider.notifier).bump();
+    await settle(tester);
+    expect(tester.getRect(banner).height, 56);
+    expect(ads.bannerRequests, 1);
+  });
+
+  testWidgets("an edit screen's raised panel: the gap continues it, with no "
+      'line (FIX-41a, Q64)', (tester) async {
+    phone(tester);
+    final r = await withExercise(tester);
+    await pumpApp(
+      tester,
+      db: r.db,
+      ads: filled(),
+      location: Routes.editExercise(benchId),
+    );
+    final context = tester.element(separator);
+    expect(separatorColour(tester), context.tokens.surfaceDeep);
+    expect(line, findsNothing);
   });
 
   testWidgets('a sheet ends above the slot and leaves the row as it was '

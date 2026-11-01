@@ -177,8 +177,10 @@ void main() {
     });
   }
 
-  testWidgets('the menu: ads on ends above the slot, the switch gives the '
-      'full-height menu of board 86 (LOOK-4, RM-2)', (tester) async {
+  testWidgets('the menu: full height with ads on too (the slot hides, '
+      'ADS-14), the same as board 86 after the switch (LOOK-4, RM-2)', (
+    tester,
+  ) async {
     phone(tester);
     final base = await seeded(tester, adsRemoved: true);
     await pumpApp(tester, db: base.db, clock: base.clock);
@@ -197,9 +199,8 @@ void main() {
       ),
     );
     await openDrawer(tester);
-    final slotTop = tester.getRect(separator).top;
-    expect(tester.getRect(find.byType(AppDrawer)).bottom, slotTop);
-    expect(tester.getRect(find.byType(AppDrawer)).top, noAds.top);
+    expect(separator, findsNothing);
+    expect(tester.getRect(find.byType(AppDrawer)), noAds);
 
     await flipRemoveAds(tester);
     expect(separator, findsNothing);

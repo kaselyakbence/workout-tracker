@@ -56,13 +56,15 @@ abstract final class BannerRules {
 
   /// Whether the slot is on screen: an ad has loaded (ADS-7: no ad, no
   /// blank strip), ads are allowed (ADS-1, RM-2), the placement list shows
-  /// it here (ADS-12) and the keyboard is closed (ADS-11).
+  /// it here (ADS-12), the keyboard is closed (ADS-11) and the menu is
+  /// closed (ADS-14: the menu uses the full height).
   static bool visible({
     required bool allowed,
     required bool hasAd,
     required bool placementShows,
     required bool keyboardOpen,
-  }) => allowed && hasAd && placementShows && !keyboardOpen;
+    required bool menuOpen,
+  }) => allowed && hasAd && placementShows && !keyboardOpen && !menuOpen;
 
   /// ADS-9: the + button's distance from the screen's safe bottom: 28 dp,
   /// plus the slot (separator row and ad) while it shows.
@@ -225,7 +227,15 @@ abstract final class MockAdsRules {
 
   /// About one request in five returns no ad.
   static const noFillRate = 0.2;
+
+  /// The heights a debug scenario may force (ADS-15: 50 and 90 dp are
+  /// debug cases only).
   static const heightsDp = [50, 56, 90];
+
+  /// ADS-15: every unforced banner is 56 dp, like a real adaptive banner
+  /// on the owner's phone, so the height never changes within a session
+  /// or from one launch to the next (FIX-49, W0 check 3).
+  static const defaultHeightDp = 56;
 
   // Every value is drawn on each request, so forcing one field doesn't
   // shift the sequence of the others.
@@ -252,19 +262,45 @@ abstract final class MockAdsRules {
   static MockBanner nextBanner(Random random, MockAdsScenario s) {
     final delay = _delay(random, s);
     final fills = _fills(random, s);
-    final height = heightsDp[random.nextInt(heightsDp.length)];
     final creative =
         AdCreative.values[random.nextInt(AdCreative.values.length)];
     return (
       delay: delay,
       result: fills
-          ? BannerReady(heightDp: s.heightDp ?? height, creative: creative)
+          ? BannerReady(
+              heightDp: s.heightDp ?? defaultHeightDp,
+              creative: creative,
+            )
           : const BannerNoFill(),
     );
   }
 
   static MockRewarded nextRewarded(Random random, MockAdsScenario s) =>
       (delay: _delay(random, s), filled: _fills(random, s));
+}
+
+/// The mock banner creative's layout (ADS-16): its row is centred in any
+/// slot of 50 dp or more, and the corner badge never covers the icon block.
+abstract final class SampleAdLayout {
+  static const iconDp = 38.0;
+  static const leftDp = 14.0;
+
+  /// Space kept between the badge and the icon block when the icon has to
+  /// move right.
+  static const badgeGapDp = 6.0;
+
+  /// The icon block's left edge: 14 dp as drawn (boards 75, 79) while the
+  /// centred block clears the badge vertically, else just right of it.
+  static double iconLeft({
+    required double slotHeight,
+    required double badgeWidth,
+    required double badgeHeight,
+  }) {
+    final top = (slotHeight - iconDp) / 2;
+    if (top >= badgeHeight) return leftDp;
+    final right = badgeWidth + badgeGapDp;
+    return right > leftDp ? right : leftDp;
+  }
 }
 
 /// The stored sample-ad counter (`rewardedCount` on `rewardedCountDate`,

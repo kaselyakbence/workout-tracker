@@ -6,10 +6,11 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 
 /// The mock banner's neutral placeholder creative (ADS-4; boards 75, 76,
-/// 85): an icon block, two text bars, an Install button and the "Ad"
-/// corner badge, [BannerReady.heightDp] tall. The variants differ in the
-/// block's shape and the bars' lengths. The SAMPLE AD separator above it is
-/// the slot's (ADS-6, V6), not the creative's.
+/// 79): an icon block, two text bars, an Install button and the
+/// "Sample ad" corner badge (FIX-41c), [BannerReady.heightDp] tall. The
+/// row is centred at any height and moves right of the badge when the
+/// badge would cover the icon (ADS-16, [SampleAdLayout]). The variants
+/// differ in the block's shape and the bars' lengths.
 class SampleAdBanner extends StatelessWidget {
   const SampleAdBanner({super.key, required this.ad});
 
@@ -18,6 +19,24 @@ class SampleAdBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = context.text;
+    final badgeStyle = text.hint.copyWith(
+      fontSize: 9,
+      fontWeight: FontWeight.w700,
+      color: AdColors.onDark,
+    );
+    const badgePadding = EdgeInsets.symmetric(horizontal: 5, vertical: 1);
+    final badge = TextPainter(
+      text: TextSpan(text: Strings.bannerBadge, style: badgeStyle),
+      textScaler: MediaQuery.textScalerOf(context),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final iconLeft = SampleAdLayout.iconLeft(
+      slotHeight: ad.heightDp.toDouble(),
+      badgeWidth: badge.width + badgePadding.horizontal,
+      badgeHeight: badge.height + badgePadding.vertical,
+    );
+    badge.dispose();
     final (blockRadius, title, line) = switch (ad.creative) {
       AdCreative.first => (9.0, 0.60, 0.85),
       AdCreative.second => (19.0, 0.45, 0.70),
@@ -43,14 +62,15 @@ class SampleAdBanner extends StatelessWidget {
         height: ad.heightDp.toDouble(),
         color: AdColors.background,
         child: Stack(
+          fit: StackFit.expand,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
+              padding: EdgeInsets.fromLTRB(iconLeft, 0, 12, 0),
               child: Row(
                 children: [
                   Container(
-                    width: 38,
-                    height: 38,
+                    width: SampleAdLayout.iconDp,
+                    height: SampleAdLayout.iconDp,
                     decoration: BoxDecoration(
                       color: AdColors.block,
                       borderRadius: BorderRadius.circular(blockRadius),
@@ -91,7 +111,7 @@ class SampleAdBanner extends StatelessWidget {
               left: 0,
               top: 0,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                padding: badgePadding,
                 decoration: const BoxDecoration(
                   color: AdColors.badge,
                   borderRadius: BorderRadius.only(
@@ -99,12 +119,9 @@ class SampleAdBanner extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  Strings.adBadge,
-                  style: text.hint.copyWith(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                    color: AdColors.onDark,
-                  ),
+                  Strings.bannerBadge,
+                  maxLines: 1,
+                  style: badgeStyle,
                 ),
               ),
             ),

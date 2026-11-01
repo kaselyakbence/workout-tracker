@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -25,6 +26,11 @@ import '../../shared/widgets/section_label.dart';
 import '../../shared/widgets/segmented_tabs.dart';
 import '../tools/import_export/show_import_export.dart';
 import 'support_flow.dart';
+
+/// Whether Settings shows the HELP card with Replay tutorial (FIX-47,
+/// amends RUN-8): debug builds only, so the first run can be retested.
+/// Tests override it (`pumpApp(replayTutorial: true)`).
+final replayTutorialEnabledProvider = Provider<bool>((ref) => kDebugMode);
 
 /// Settings (wireframe 13, PRODUCT_SPEC section 13). Every control writes
 /// through the settings repository and applies immediately.
@@ -241,20 +247,25 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          // Sprint 4 (wireframe 13, RUN-8): kept for testing, may go later.
-          const SectionLabel(Strings.settingsHelp),
-          AppCard(
-            radius: AppRadius.settingsCard,
-            padding: EdgeInsets.zero,
-            child: _LinkRow(
-              label: Strings.replayTutorial,
-              hint: Strings.replayTutorialNote,
-              onTap: () async {
-                await ref.read(installStateRepositoryProvider).resetTutorial();
-                if (context.mounted) await context.push(Routes.firstRun);
-              },
+          // Sprint 4 (wireframe 13, RUN-8); debug builds only since sprint 6
+          // (FIX-47): the label and the card go together.
+          if (ref.watch(replayTutorialEnabledProvider)) ...[
+            const SectionLabel(Strings.settingsHelp),
+            AppCard(
+              radius: AppRadius.settingsCard,
+              padding: EdgeInsets.zero,
+              child: _LinkRow(
+                label: Strings.replayTutorial,
+                hint: Strings.replayTutorialNote,
+                onTap: () async {
+                  await ref
+                      .read(installStateRepositoryProvider)
+                      .resetTutorial();
+                  if (context.mounted) await context.push(Routes.firstRun);
+                },
+              ),
             ),
-          ),
+          ],
           // Sprint 5 (wireframe 84, PRIV-1 to PRIV-3): after Help.
           const SectionLabel(Strings.settingsAbout),
           AppCard(

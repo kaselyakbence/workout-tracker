@@ -273,9 +273,9 @@ void main() {
       await tester.tap(find.bySemanticsLabel(Strings.settingsAutoStart));
       await tester.pumpAndSettle();
       await _shot(tester, '13c-settings-autostart-off-$th');
-      // The Help card (RUN-8) at the end of the list.
+      // The end of the list: no Help card in release builds (FIX-47).
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -800));
-      await _shot(tester, '13d-settings-help-$th');
+      await _shot(tester, '13d-settings-end-$th');
     });
 
     // V7 (81, SUP-1 to SUP-5): the SUPPORT card's states and the flow,
@@ -589,6 +589,13 @@ void main() {
         SampleProfile.routineLog,
         (db) async =>
             Routes.exerciseInRun(await _exerciseId(db, 'Bench Press')),
+      ),
+      // Sprint 6 (FIX-41a): the cardio Log keeps the plain line too.
+      (
+        '76b-cardio-log-ads',
+        SampleProfile.base,
+        (db) async =>
+            Routes.cardioActivity(await _exerciseId(db, 'Stairmaster')),
       ),
     ]) {
       testWidgets('banner $shot ($th)', skip: skip != null, (tester) async {

@@ -444,7 +444,7 @@ void main() {
         final slot = BannerPlacement.showsBanner(Uri.parse(route(ids)).path);
         final edge = slot ? inset : viewInset;
         expect(
-          find.text(Strings.sampleAdLabel),
+          find.byKey(const ValueKey('bannerSeparator')),
           banner != null && slot ? findsOneWidget : findsNothing,
         );
         if (shows != null) {
