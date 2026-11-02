@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import 'app_icon.dart';
+import 'press_scale.dart';
 
 enum AppButtonKind {
   primary,
@@ -155,20 +156,23 @@ class AppButton extends StatelessWidget {
     final button = Semantics(
       button: true,
       enabled: enabled,
-      child: Material(
-        color: fill,
-        shape: shape,
-        child: InkWell(
-          customBorder: shape,
-          onTap: onPressed,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: h,
-              minWidth: AppSize.minTouch,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-              child: Center(widthFactor: 1, child: content),
+      child: PressScale(
+        enabled: enabled,
+        child: Material(
+          color: fill,
+          shape: shape,
+          child: InkWell(
+            customBorder: shape,
+            onTap: onPressed,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: h,
+                minWidth: AppSize.minTouch,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+                child: Center(widthFactor: 1, child: content),
+              ),
             ),
           ),
         ),

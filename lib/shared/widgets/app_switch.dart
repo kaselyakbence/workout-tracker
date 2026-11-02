@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../app/motion.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
+import '../../core/motion.dart';
 
 /// The wireframe's switch (Settings, wireframe 13): a 52 × 30 track
 /// (radius 15, 3 padding, 1 px border) with a 22 dp thumb, inside a
@@ -24,6 +26,12 @@ class AppSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    // The knob slides and the colours follow (ANIM-7).
+    final duration = AppMotion.orNone(
+      AppMotion.toggle,
+      reduced: reducedMotion(context),
+    );
+    final curve = AppMotion.enter.curve;
     void toggle() => onChanged(!value);
     return Semantics(
       container: true,
@@ -38,7 +46,9 @@ class AppSwitch extends StatelessWidget {
           width: AppSize.switchTargetWidth,
           height: AppSize.minTouch,
           child: Center(
-            child: Container(
+            child: AnimatedContainer(
+              duration: duration,
+              curve: curve,
               width: AppSize.switchTrackWidth,
               height: AppSize.switchTrackHeight,
               padding: const EdgeInsets.all(AppSize.switchTrackPadding),
@@ -47,9 +57,13 @@ class AppSwitch extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadius.switchTrack),
                 border: Border.all(color: value ? t.primary : t.border2),
               ),
-              child: Align(
+              child: AnimatedAlign(
+                duration: duration,
+                curve: curve,
                 alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-                child: Container(
+                child: AnimatedContainer(
+                  duration: duration,
+                  curve: curve,
                   width: AppSize.switchThumb,
                   height: AppSize.switchThumb,
                   decoration: BoxDecoration(

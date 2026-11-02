@@ -28,6 +28,7 @@ import 'package:workoutlog/domain/finish_motion.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/presets.dart';
 import 'package:workoutlog/domain/settings/appearance.dart';
+import 'package:workoutlog/features/logging/rest_timer_controller.dart';
 import 'package:workoutlog/features/routines/exercise_picker_sheet.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
 import 'package:workoutlog/shared/widgets/date_time_button.dart';
@@ -744,6 +745,99 @@ void main() {
       await _shot(tester, '41-datetime-modal-$th');
     });
 
+    // Sprint 6 (W7): the other animations, mid-way (MotionRules, 96).
+    testWidgets('w7 motion frames ($th)', skip: skip != null, (tester) async {
+      Future<void> write() => tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await _open(
+        tester,
+        SampleProfile.log,
+        theme,
+        (db) async => Routes.exercise(await _exerciseId(db, 'Bench Press')),
+      );
+      // ANIM-6: a new set half-way in, its numbers rolling up.
+      await tester.tap(find.text(Strings.addSet));
+      await write();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 110));
+      await _frame(tester, '96-newset-110ms-$th');
+      await tester.pumpAndSettle();
+      // ANIM-9: set 2 half collapsed.
+      await tester.tap(find.bySemanticsLabel(Strings.deleteSet(2)));
+      await write();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 110));
+      await _frame(tester, '96-rowcollapse-110ms-$th');
+      await tester.pumpAndSettle();
+      // ANIM-7: the kg | lb pill cross-fading.
+      await tester.tap(find.bySemanticsLabel(Strings.useLb));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 75));
+      await _frame(tester, '96-unitswitch-75ms-$th');
+      await tester.pumpAndSettle();
+      // ANIM-7: a button pressed in.
+      final press = await tester.startGesture(
+        tester.getCenter(find.text(Strings.addSet)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await _frame(tester, '96-button-pressed-$th');
+      await press.cancel();
+      await tester.pumpAndSettle();
+      ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+      ).read(restTimerProvider.notifier).reset();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('w7 motion frames, title ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (_) async => Routes.exercises,
+        adsRemoved: true,
+      );
+      // ANIM-8: the page title cross-fading past the halfway point.
+      final g = await tester.startGesture(const Offset(330, 500));
+      await g.moveBy(const Offset(-20, 0));
+      await tester.pump();
+      await g.moveBy(const Offset(-200, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 110));
+      await _frame(tester, '96-title-110ms-$th');
+      await g.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('w7 motion frames, settings ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (_) async => Routes.settings,
+        adsRemoved: true,
+      );
+      // ANIM-7: the switch's knob and a segment's highlight half-way.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(Strings.settingsAutoStart));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 75));
+      await _frame(tester, '96-switch-75ms-$th');
+      await tester.pumpAndSettle();
+      await reveal(tester, find.text('Sun'));
+      await tester.tap(find.text('Sun'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 75));
+      await _frame(tester, '96-segment-75ms-$th');
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('log, time changed ($th)', skip: skip != null, (tester) async {
       await _open(
         tester,
@@ -1237,8 +1331,21 @@ void main() {
       testWidgets('sprint 5: $shot ($th)', skip: skip != null, (tester) async {
         await _open(tester, profile, theme, (_) async => Routes.home);
         await tester.tap(find.text(Strings.streakPill(weeks)));
-        await tester.pumpAndSettle();
-        await _shot(tester, '$shot-$th');
+        if (weeks == 12) {
+          // The perfect sheet's sparkles loop (ANIM-4) and never settle:
+          // the end of the opening is the still state (83).
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 16));
+          await tester.pump(const Duration(milliseconds: 900));
+          await _frame(tester, '$shot-$th');
+          // Storyboard 99: 1.2 and 2.4 s into the loop.
+          for (final (ms, name) in const [(1200, '1200ms'), (1200, '2400ms')]) {
+            await tester.pump(Duration(milliseconds: ms));
+            await _frame(tester, '99-streak-loop-$name-$th');
+          }
+        } else {
+          await _shot(tester, '$shot-$th');
+        }
       });
     }
 

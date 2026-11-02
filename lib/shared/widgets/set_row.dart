@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../app/motion.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
+import '../../core/motion.dart';
 import 'app_icon.dart';
 import 'icon_square_button.dart';
 
@@ -22,6 +24,7 @@ class SetRow extends StatelessWidget {
     this.onRemove,
     this.removeLabel,
     this.divider = true,
+    this.arriving,
   }) : assert(onRemove == null || removeLabel != null),
        assert(onEdit == null || editLabel != null);
 
@@ -33,6 +36,10 @@ class SetRow extends StatelessWidget {
   final VoidCallback? onRemove;
   final String? removeLabel;
   final bool divider;
+
+  /// A new row's entrance (ANIM-6): its numbers tick in, rolling up into
+  /// place over `AppMotion.numberTick` at the end of the slide.
+  final Animation<double>? arriving;
 
   static const _editBorder = 1.5;
 
@@ -70,7 +77,9 @@ class SetRow extends StatelessWidget {
                   children: [
                     SetNumberBadge(number: number, size: 26),
                     const SizedBox(width: 14),
-                    Expanded(child: Text(text, style: styles.monoSet)),
+                    Expanded(
+                      child: _ticking(Text(text, style: styles.monoSet)),
+                    ),
                   ],
                 ),
               ),
@@ -93,6 +102,30 @@ class SetRow extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _ticking(Widget numbers) {
+    final arriving = this.arriving;
+    if (arriving == null) return numbers;
+    final tick = CurvedAnimation(
+      parent: arriving,
+      curve: Interval(
+        1 -
+            AppMotion.numberTick.inMilliseconds /
+                AppMotion.newSet.inMilliseconds,
+        1,
+        curve: AppMotion.enter.curve,
+      ),
+    );
+    return ClipRect(
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 0.6),
+          end: Offset.zero,
+        ).animate(tick),
+        child: FadeTransition(opacity: tick, child: numbers),
       ),
     );
   }

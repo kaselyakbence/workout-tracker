@@ -126,18 +126,20 @@ void main() {
     expect(tester.getRect(find.byType(AppFab)), fabRect);
     expect(fabOpacity(tester), 1, reason: 'both pages have a +');
     expect(tester.getTopLeft(search).dx, lessThan(searchLeft - 100));
-    // Both titles, in the same place, fading against each other.
     double opacityOf(String title) => tester
-        .widget<Opacity>(
-          find.ancestor(of: find.text(title), matching: find.byType(Opacity)),
+        .widget<FadeTransition>(
+          find
+              .ancestor(
+                of: find.text(title),
+                matching: find.byType(FadeTransition),
+              )
+              .first,
         )
-        .opacity;
-    // The old title fades out over the first half, in place.
+        .opacity
+        .value;
+    // Before the halfway point the old title stays, in place and whole.
     expect(tester.getRect(find.text(Strings.navExercises)), titleRect);
-    expect(
-      opacityOf(Strings.navExercises),
-      moreOrLessEquals(1 / 3, epsilon: 0.05),
-    );
+    expect(opacityOf(Strings.navExercises), 1);
     expect(find.text(Strings.navCardio), findsNothing);
     // Only the page most on screen is lit, never half (FIX-37a).
     void litOnly(int page) {
@@ -153,15 +155,21 @@ void main() {
     litOnly(1);
     expect(find.bySemanticsLabel('Page 2 of 5'), findsOneWidget);
 
-    // Two thirds: the new title fades in, in the same place.
+    // Two thirds: past the halfway point the two titles truly cross-fade
+    // in the same place over 220 ms (ANIM-8).
     await g.moveBy(const Offset(-130, 0));
     await tester.pump();
-    expect(find.text(Strings.navExercises), findsNothing);
+    await tester.pump(const Duration(milliseconds: 110));
     expect(tester.getTopLeft(find.text(Strings.navCardio)), titleRect.topLeft);
     expect(
-      opacityOf(Strings.navCardio),
-      moreOrLessEquals(1 / 3, epsilon: 0.05),
+      tester.getTopLeft(find.text(Strings.navExercises)),
+      titleRect.topLeft,
     );
+    expect(opacityOf(Strings.navCardio), inExclusiveRange(0.2, 0.95));
+    expect(opacityOf(Strings.navExercises), inExclusiveRange(0.05, 0.8));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.text(Strings.navExercises), findsNothing);
+    expect(opacityOf(Strings.navCardio), 1);
     litOnly(2);
     expect(find.bySemanticsLabel('Page 3 of 5'), findsOneWidget);
     await g.up();

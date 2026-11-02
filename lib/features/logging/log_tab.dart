@@ -21,6 +21,7 @@ import '../../domain/models/models.dart';
 import '../../domain/timer_alerts.dart';
 import '../../shared/date_time_modal.dart';
 import '../../shared/entry_time_pickers.dart';
+import '../../shared/widgets/animated_rows.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/dashed_border.dart';
@@ -70,6 +71,10 @@ class _LogTabState extends ConsumerState<LogTab>
   /// `null` while adding. It lives only in this state, so leaving the
   /// screen drops the edit without asking (FIX-33e).
   String? _editingSetId;
+
+  /// Whether this visit has shown the tab with no sets, so the first set
+  /// added slides in too (ANIM-6); sets already there when it opens don't.
+  var _sawNoSets = false;
 
   String get _exerciseId => widget.exercise.id;
 
@@ -329,6 +334,7 @@ class _LogTabState extends ConsumerState<LogTab>
             force24h: MediaQuery.alwaysUse24HourFormatOf(context),
           );
     final sets = draft?.sets ?? const <WorkoutSet>[];
+    if (draftValue.hasValue && sets.isEmpty) _sawNoSets = true;
     final editing = sets.where((s) => s.id == _editingSetId).firstOrNull;
     final hasWeight = widget.exercise.type.hasWeight;
     final hint = _hint(sets.length);
@@ -510,8 +516,12 @@ class _LogTabState extends ConsumerState<LogTab>
               ],
             ),
           ),
-          for (final s in sets)
-            SetRow(
+          // New sets slide in, removed ones collapse (ANIM-6, ANIM-9).
+          AnimatedRows(
+            items: sets,
+            animateFirst: _sawNoSets,
+            keyOf: (s) => s.id,
+            builder: (context, s, arriving) => SetRow(
               number: s.position,
               text: numbers.set(s.reps, s.weightKg, unit),
               editing: s.id == editing?.id,
@@ -519,7 +529,9 @@ class _LogTabState extends ConsumerState<LogTab>
               onEdit: () => _startEdit(s),
               removeLabel: Strings.deleteSet(s.position),
               onRemove: () => _removeSet(s.id),
+              arriving: arriving,
             ),
+          ),
         ],
       ],
     );

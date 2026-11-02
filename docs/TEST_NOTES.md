@@ -348,7 +348,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: streak sheet, perfect state
 - What: in the perfect streak, the little stars just stand there. They should move: twinkle and slowly drift, only while the sheet is open.
 - How bad: cosmetic
-- Status: open
+- Status: fixed (2026-11-02, phase W7): the seven sparkles twinkle (scale 1 to 0.6, opacity 1 to 0.5) on their own 1.4 to 2.6 s periods and drift round a loop of up to 6 dp, from the end of the opening until the sheet closes; a ticker, so no frames while the sheet is covered or the app is in the background; reduced motion keeps them still (screen 99).
 - Spec impact: FIX-42, ANIM-4; storyboard 99; phase W7.
 
 ## 43. Privacy policy on GitHub Pages
@@ -396,7 +396,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: whole app
 - What: more animations for a smoother feel: theme fade, a new set sliding in, switches and buttons, a smoother title change, rows collapsing (not the streak pill bump).
 - How bad: cosmetic
-- Status: open
+- Status: fixed (2026-11-02, phase W7): a new set slides in from the right (220 ms) and its numbers tick in (150 ms); the switch knob and the segment highlight slide (150 ms); buttons press in to 0.97 (100 ms); the page title truly cross-fades (220 ms); a deleted set collapses (220 ms). The theme fade was W3 (ANIM-5). No pill bump. All from `lib/core/motion.dart`, all still with reduced motion.
 - Spec impact: FIX-48, ANIM-5 to ANIM-10; phase W7.
 
 ## 49. The mock banner grows

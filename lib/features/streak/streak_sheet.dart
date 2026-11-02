@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/motion.dart';
@@ -6,6 +8,7 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/motion.dart';
 import '../../core/strings.dart';
+import '../../domain/sparkle_motion.dart';
 import '../../domain/streaks.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
 import '../../shared/widgets/app_icon.dart';
@@ -33,20 +36,40 @@ class _StreakSheetBody extends ConsumerStatefulWidget {
   ConsumerState<_StreakSheetBody> createState() => _StreakSheetBodyState();
 }
 
-/// Plays the perfect state's animation once per opening (FIX-39c): the dots
-/// fill left to right, then the ring pulses. Reduced motion shows the end
-/// state at once.
+/// Plays the perfect state's animation once per opening (FIX-39c, ANIM-3):
+/// the dots fill left to right, then the ring pulses; then the sparkles
+/// twinkle and drift (ANIM-4) until the sheet closes. Reduced motion shows
+/// the still state at once.
 class _StreakSheetBodyState extends ConsumerState<_StreakSheetBody>
-    with SingleTickerProviderStateMixin {
-  late final _controller = AnimationController(
-    vsync: this,
-    duration: PerfectStreakMotion.total,
-  );
+    with TickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  /// The sparkles' loop: a ticker, so it only gets frames while the sheet
+  /// is on screen (it is muted under another route, and the app draws no
+  /// frames in the background); it is disposed with the sheet.
+  late final Ticker _loop;
+  final _loopTime = ValueNotifier(Duration.zero);
   var _started = false;
 
   @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: PerfectStreakMotion.total,
+    )..addStatusListener(_opened);
+    _loop = createTicker((elapsed) => _loopTime.value = elapsed);
+  }
+
+  void _opened(AnimationStatus status) {
+    if (status.isCompleted && mounted && !_loop.isActive) _loop.start();
+  }
+
+  @override
   void dispose() {
+    _loop.dispose();
     _controller.dispose();
+    _loopTime.dispose();
     super.dispose();
   }
 
@@ -62,6 +85,7 @@ class _StreakSheetBodyState extends ConsumerState<_StreakSheetBody>
         if (mounted) _controller.forward();
       });
     }
+    if (still && _loop.isActive) _loop.stop();
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) => _content(
@@ -137,7 +161,12 @@ class _StreakSheetBodyState extends ConsumerState<_StreakSheetBody>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (perfect)
-          _Sparkles(_Sparkles.aroundFlame, child: flameRow)
+          _Sparkles(
+            _Sparkles.aroundFlame,
+            first: 0,
+            time: _loopTime,
+            child: flameRow,
+          )
         else
           flameRow,
         const SizedBox(height: 14),
@@ -179,7 +208,15 @@ class _StreakSheetBodyState extends ConsumerState<_StreakSheetBody>
           ],
         ),
         const SizedBox(height: 10),
-        if (perfect) _Sparkles(_Sparkles.aroundDots, child: dots) else dots,
+        if (perfect)
+          _Sparkles(
+            _Sparkles.aroundDots,
+            first: _Sparkles.aroundFlame.length,
+            time: _loopTime,
+            child: dots,
+          )
+        else
+          dots,
         const SizedBox(height: 6),
         ExcludeSemantics(
           child: Row(
@@ -224,14 +261,24 @@ abstract final class PerfectStreakMotion {
 
 /// Small four-point sparkles around [child] (wireframe 83, FIX-39b), placed
 /// as the board places them but relative to the flame row or the dot row,
-/// so they follow the layout at other widths and text sizes.
+/// so they follow the layout at other widths and text sizes. They twinkle
+/// and drift with [time] (ANIM-4, `SparkleMotion`); only they repaint.
 class _Sparkles extends StatelessWidget {
-  const _Sparkles(this.sparkles, {required this.child});
+  const _Sparkles(
+    this.sparkles, {
+    required this.first,
+    required this.time,
+    required this.child,
+  });
 
   /// (start, top, end, size), with one of start and end null: the board's
   /// sheet coordinates less the content origin (20, 28), the ones on the
   /// right measured from the end.
   final List<(double?, double, double?, double)> sparkles;
+
+  /// The first sparkle's number in `SparkleMotion`.
+  final int first;
+  final ValueListenable<Duration> time;
   final Widget child;
 
   static const aroundFlame = [
@@ -254,13 +301,29 @@ class _Sparkles extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         child,
-        for (final (start, top, end, size) in sparkles)
+        for (final (i, (start, top, end, size)) in sparkles.indexed)
           PositionedDirectional(
             start: start,
             top: top,
             end: end,
             child: ExcludeSemantics(
-              child: AppIcon(AppIcons.sparkle, size: size, color: color),
+              child: RepaintBoundary(
+                child: ValueListenableBuilder(
+                  valueListenable: time,
+                  builder: (context, elapsed, icon) {
+                    final f = SparkleMotion.frame(first + i, elapsed);
+                    // Transform and opacity only (ANIM-10).
+                    return Transform.translate(
+                      offset: Offset(f.dx, f.dy),
+                      child: Transform.scale(
+                        scale: f.scale,
+                        child: Opacity(opacity: f.opacity, child: icon),
+                      ),
+                    );
+                  },
+                  child: AppIcon(AppIcons.sparkle, size: size, color: color),
+                ),
+              ),
             ),
           ),
       ],

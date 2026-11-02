@@ -263,7 +263,10 @@ void main() {
           if (screen == 'Streak sheet') {
             // Sprint 4 (wireframes 1, 40): the pill opens the sheet.
             await tester.tap(find.text(Strings.streakPill(12)));
-            await settle(tester);
+            // A perfect streak: its sparkles loop while the sheet is open
+            // (ANIM-4), so it never settles; pump past the opening.
+            await tester.pump();
+            await tester.pump(const Duration(seconds: 1));
             expect(find.text(Strings.weeksOf(12, 12)), findsOneWidget);
           }
           if (screen == 'New cardio activity sheet') {

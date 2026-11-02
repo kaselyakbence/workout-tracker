@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../app/motion.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
+import '../../core/motion.dart';
 
 /// One option of a [SegmentedTabs].
 typedef Segment<T> = ({T value, String label});
@@ -66,6 +68,9 @@ class SegmentedTabs<T> extends StatelessWidget {
       0.0,
       AppSpace.xxs,
     );
+    final radius = track == SegmentedTrack.tabs
+        ? AppRadius.iconButton
+        : AppRadius.segment;
     final children = <Widget>[];
     for (var i = 0; i < segments.length; i++) {
       final s = segments[i];
@@ -77,9 +82,7 @@ class SegmentedTabs<T> extends StatelessWidget {
         height: segmentHeight,
         extraHit: extraHit,
         style: labelStyle ?? (mono ? context.text.mono : context.text.chip),
-        radius: track == SegmentedTrack.tabs
-            ? AppRadius.iconButton
-            : AppRadius.segment,
+        radius: radius,
       );
       if (i > 0) children.add(const SizedBox(width: AppSpace.xxs));
       children.add(expand ? Expanded(child: button) : button);
@@ -104,10 +107,75 @@ class SegmentedTabs<T> extends StatelessWidget {
             ? null
             : Border.all(color: t.border),
       ),
-      child: Row(
-        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-        children: children,
+      child: Stack(
+        children: [
+          // The highlight under the selected segment slides (ANIM-7). The
+          // segments are equally wide, so its place follows from the
+          // index and the row's width.
+          if (segments.indexWhere((s) => s.value == selected) case final i
+              when i >= 0)
+            Positioned.fill(
+              child: _Highlight(
+                index: i,
+                count: segments.length,
+                extraHit: extraHit,
+                radius: radius,
+              ),
+            ),
+          Row(
+            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+            children: children,
+          ),
+        ],
       ),
+    );
+  }
+}
+
+/// The selected segment's `primary` fill, sliding to [index] over
+/// `AppMotion.toggle` (none with reduced motion).
+class _Highlight extends StatelessWidget {
+  const _Highlight({
+    required this.index,
+    required this.count,
+    required this.extraHit,
+    required this.radius,
+  });
+
+  final int index;
+  final int count;
+  final double extraHit;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.tokens.primary;
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = AppSpace.xxs;
+        final width = (box.maxWidth - gap * (count - 1)) / count;
+        return Stack(
+          children: [
+            AnimatedPositioned(
+              duration: AppMotion.orNone(
+                AppMotion.toggle,
+                reduced: reducedMotion(context),
+              ),
+              curve: AppMotion.enter.curve,
+              left: index * (width + gap),
+              width: width,
+              top: extraHit,
+              bottom: extraHit,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(radius),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -151,8 +219,9 @@ class _SegmentButton extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: EdgeInsets.symmetric(vertical: extraHit),
+            // The fill is the track's sliding highlight.
             child: Material(
-              color: selected ? t.primary : Colors.transparent,
+              color: Colors.transparent,
               borderRadius: radius,
               child: InkWell(
                 borderRadius: radius,
@@ -169,15 +238,22 @@ class _SegmentButton extends StatelessWidget {
                     ),
                     child: Center(
                       widthFactor: 1,
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
+                      child: AnimatedDefaultTextStyle(
+                        duration: AppMotion.orNone(
+                          AppMotion.toggle,
+                          reduced: reducedMotion(context),
+                        ),
+                        curve: AppMotion.enter.curve,
                         style: style.copyWith(
                           color: selected ? t.onPrimary : t.text,
                           fontWeight: selected
                               ? FontWeight.w700
                               : style.fontWeight,
+                        ),
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
                         ),
                       ),
                     ),

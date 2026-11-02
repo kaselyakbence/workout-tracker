@@ -48,6 +48,42 @@ abstract final class AppMotion {
   static const pulse = long;
   static const pulseScale = 1.06;
 
+  // ANIM-4, the perfect streak's loop (storyboard 99, A81 proposed numbers).
+  /// Each sparkle twinkles on its own period, from [twinkleShortest] to
+  /// [twinkleLongest].
+  static const twinkleShortest = Duration(milliseconds: 1400);
+  static const twinkleLongest = Duration(milliseconds: 2600);
+
+  /// At the bottom of a twinkle a sparkle is this small and this faint
+  /// (storyboard 99: scale 0.6, opacity 0.5).
+  static const twinkleScale = 0.6;
+  static const twinkleOpacity = 0.5;
+
+  /// Each drifts round a small loop that takes it up to [driftReach] dp
+  /// from where it rests, [driftSlowdown] times slower than its twinkle.
+  static const driftReach = 6.0;
+  static const driftSlowdown = 2;
+
+  // ANIM-6, a new set.
+  /// The row slides in from the right over [standard]; its numbers tick
+  /// in over [short], ending with the slide.
+  static const newSet = standard;
+  static const numberTick = short;
+
+  // ANIM-7, switches, segments and buttons.
+  /// The knob and the highlight slide over [short].
+  static const toggle = short;
+
+  /// Buttons press in to [pressScale] over [press].
+  static const press = Duration(milliseconds: 100);
+  static const pressScale = 0.97;
+
+  /// ANIM-8: the page title cross-fades.
+  static const titleFade = standard;
+
+  /// ANIM-9: a deleted row collapses.
+  static const rowCollapse = standard;
+
   /// [duration], or none when the phone asks for reduced motion (the
   /// system "remove animations" setting, ANIM-10).
   static Duration orNone(Duration duration, {required bool reduced}) =>

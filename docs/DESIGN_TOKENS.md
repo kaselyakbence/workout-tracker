@@ -124,7 +124,7 @@ Build these once in `shared/widgets` and reuse:
 
 **Sprint 6 (ANIM-10, screen 96):** three standard durations, **150, 220 and 300 ms** (the celebrations are longer: the finish streak 800 ms, the routine finish 1,400 ms). Ease-out for things entering, ease-in-out for loops and the streak. All timings are defined once, in a motion constants file. One shared check for reduced motion (the system "remove animations" setting): no motion, or a simple fade. **Nothing animates in the ad strip.** Loops run only while visible. Animations never block input. Use GPU-friendly properties (transform and opacity). The animations themselves are ANIM-1 to ANIM-9 (PRODUCT_SPEC section 32).
 
-*Built (W6):* the constants file is `lib/core/motion.dart` (`AppMotion`, curves as `MotionCurve`), the check is `reducedMotion(context)` in `lib/app/motion.dart`; the finish celebrations' remaining numbers are A83.
+*Built (W6):* the constants file is `lib/core/motion.dart` (`AppMotion`, curves as `MotionCurve`), the check is `reducedMotion(context)` in `lib/app/motion.dart`; the finish celebrations' remaining numbers are A83. *Built (W7):* the perfect streak loop (`lib/domain/sparkle_motion.dart`), `AnimatedRows`, `PressScale`, the sliding switch and segment highlight and the title cross-fade; the extra numbers are A84.
 
 ## Light theme task
 

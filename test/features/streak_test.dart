@@ -110,6 +110,29 @@ double flameScale(WidgetTester tester) => tester
     .transform
     .getMaxScaleOnAxis();
 
+/// Each sparkle's twinkle scale and drift (ANIM-4), in tree order: the
+/// icon sits in a scale inside a translation.
+List<(double, Offset)> sparkles(WidgetTester tester) => [
+  for (final e in find.byWidgetPredicate(isMark(AppIcons.sparkle)).evaluate())
+    () {
+      final transforms = <Matrix4>[];
+      e.visitAncestorElements((a) {
+        if (a.widget case Transform(:final transform)) {
+          transforms.add(transform);
+        }
+        return transforms.length < 2;
+      });
+      final [scale, move] = transforms;
+      return (scale.storage[0], Offset(move.storage[12], move.storage[13]));
+    }(),
+];
+
+/// Taps the scrim and lets the sheet close.
+Future<void> closeSheet(WidgetTester tester) async {
+  await tester.tapAt(const Offset(195, 120));
+  await settle(tester);
+}
+
 bool Function(Widget) isMark(AppIconData icon) =>
     (w) => w is AppIcon && w.icon == icon;
 
@@ -324,7 +347,9 @@ void main() {
       // The pulse: 560 to 860 ms, at its peak half-way.
       await tester.pump(const Duration(milliseconds: 410));
       expect(flameScale(tester), closeTo(1.06, 0.001));
-      await tester.pumpAndSettle();
+      // The sparkles loop while the sheet is open, so it never settles:
+      // pump past the pulse instead (ANIM-4).
+      await tester.pump(const Duration(milliseconds: 600));
       expect(flameScale(tester), 1);
       final t = tester.element(find.byType(FlameSquare)).tokens;
       expect(dots(tester), List.filled(12, 'filled'));
@@ -367,8 +392,34 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
       await tester.pump(const Duration(milliseconds: 300));
       expect(dots(tester).last, isNot('filled'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
       expect(dots(tester), List.filled(12, 'filled'));
+      await closeSheet(tester);
+    });
+
+    testWidgets('the sparkles twinkle and drift while the sheet is open, '
+        'and stop when it closes (ANIM-4, FIX-42)', (tester) async {
+      await open(tester, Routes.home, seedPerfect);
+      await tester.tap(find.bySemanticsLabel(Strings.streakPillSemantics(12)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      // Through the opening: every sparkle is still at rest.
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(sparkles(tester), everyElement((1.0, Offset.zero)));
+      // 1.2 s into the loop the sparkles differ in size and have moved.
+      await tester.pump(const Duration(milliseconds: 1200));
+      final moving = sparkles(tester);
+      expect({for (final (scale, _) in moving) scale}.length, 7);
+      expect(moving.where((m) => m.$2 != Offset.zero), hasLength(7));
+      for (final (scale, offset) in moving) {
+        expect(scale, inInclusiveRange(0.6, 1));
+        expect(offset.distance, lessThanOrEqualTo(6.01));
+      }
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      // Closed: nothing is left ticking, so it settles.
+      await closeSheet(tester);
+      expect(find.byWidgetPredicate(isMark(AppIcons.sparkle)), findsNothing);
+      expect(tester.binding.hasScheduledFrame, isFalse);
     });
 
     testWidgets('reduced motion shows the end state at once', (tester) async {
@@ -387,6 +438,10 @@ void main() {
         expect(dots(tester), List.filled(12, 'filled'));
         expect(flameScale(tester), 1);
       }
+      // No loop either: the sparkles stay still and nothing ticks.
+      await tester.pump(const Duration(seconds: 2));
+      expect(sparkles(tester), everyElement((1.0, Offset.zero)));
+      expect(tester.binding.hasScheduledFrame, isFalse);
       await tester.pumpAndSettle();
     });
 

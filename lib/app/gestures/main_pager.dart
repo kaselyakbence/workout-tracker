@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/motion.dart';
 import '../../core/strings.dart';
 import '../../domain/pager_rules.dart';
 import '../../features/streak/streak_pill.dart';
 import '../../shared/widgets/app_fab.dart';
 import '../app_scaffold.dart';
+import '../motion.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import 'page_type.dart';
@@ -250,11 +252,11 @@ class _MainPageSlot extends InheritedWidget {
   bool updateShouldNotify(_MainPageSlot oldWidget) => false;
 }
 
-/// The header title (NAV-22): the two pages' titles cross-fade with the
-/// swipe, one after the other (the first half fades the old title out,
-/// the second fades the new one in), so their letters never overlap. It
-/// names the page most on screen, the one the page bar lights (FIX-37b).
-/// The header itself does not move.
+/// The header title (NAV-22): it names the page most on screen, the one
+/// the page bar lights (FIX-37b), and when that changes (half-way through
+/// a swipe, or a drawer jump) the two titles truly cross-fade over
+/// `AppMotion.titleFade` (ANIM-8; it was a fade out, then in). With
+/// reduced motion it simply switches. The header itself does not move.
 class _PagerTitle extends StatelessWidget {
   const _PagerTitle({
     required this.controller,
@@ -269,22 +271,30 @@ class _PagerTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = context.text.screenTitle;
+    final duration = AppMotion.orNone(
+      AppMotion.titleFade,
+      reduced: reducedMotion(context),
+    );
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
         final p = position().clamp(0, titles.length - 1).toDouble();
         final lit = PagerRules.litPage(p, titles.length);
-        // 1 on a settled page, 0 at the halfway point where the title
-        // switches.
-        final opacity = (2 * (p - p.floor()) - 1).abs();
         return Semantics(
           header: true,
           label: titles[lit],
           excludeSemantics: true,
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Opacity(
-              opacity: opacity,
+          child: AnimatedSwitcher(
+            duration: duration,
+            switchInCurve: AppMotion.enter.curve,
+            switchOutCurve: AppMotion.enter.curve,
+            layoutBuilder: (current, previous) => Stack(
+              alignment: AlignmentDirectional.centerStart,
+              children: [...previous, ?current],
+            ),
+            child: Align(
+              key: ValueKey(lit),
+              alignment: AlignmentDirectional.centerStart,
               child: Text(
                 titles[lit],
                 maxLines: 1,
