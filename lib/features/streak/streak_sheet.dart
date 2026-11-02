@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/motion.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
+import '../../core/motion.dart';
 import '../../core/strings.dart';
 import '../../domain/streaks.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
@@ -53,7 +55,7 @@ class _StreakSheetBodyState extends ConsumerState<_StreakSheetBody>
     final sheet = ref.watch(streakSheetProvider);
     if (sheet == null) return const SizedBox.shrink();
     final perfect = sheet.perfect;
-    final still = MediaQuery.disableAnimationsOf(context);
+    final still = reducedMotion(context);
     if (perfect && !still && !_started) {
       _started = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -197,13 +199,13 @@ class _StreakSheetBodyState extends ConsumerState<_StreakSheetBody>
 /// [dotFade] starting `i` × [dotStep], then the flame block pulses (scale
 /// 1.00 to [peakScale] and back) over [pulse].
 abstract final class PerfectStreakMotion {
-  static const dotStep = 40; // ms
-  static const dotFade = 120; // ms
-  static const pulse = 300; // ms
-  static const peakScale = 1.06;
+  static final dotStep = AppMotion.dotStep.inMilliseconds;
+  static final dotFade = AppMotion.dotFade.inMilliseconds;
+  static final pulse = AppMotion.pulse.inMilliseconds;
+  static const peakScale = AppMotion.pulseScale;
 
-  static const _pulseStart = dotStep * (StreakRules.windowWeeks - 1) + dotFade;
-  static const total = Duration(milliseconds: _pulseStart + pulse);
+  static final _pulseStart = dotStep * (StreakRules.windowWeeks - 1) + dotFade;
+  static final total = Duration(milliseconds: _pulseStart + pulse);
 
   /// How far dot [i] is filled (0 to 1) at [progress] of [total].
   static double dotFill(int i, double progress) {
@@ -216,7 +218,7 @@ abstract final class PerfectStreakMotion {
     final at = (progress * total.inMilliseconds - _pulseStart) / pulse;
     if (at <= 0 || at >= 1) return 1;
     final up = at < 0.5 ? at * 2 : (1 - at) * 2;
-    return 1 + (peakScale - 1) * Curves.easeInOut.transform(up);
+    return 1 + (peakScale - 1) * AppMotion.loop.curve.transform(up);
   }
 }
 

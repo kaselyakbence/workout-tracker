@@ -314,6 +314,10 @@ abstract final class Strings {
   static String runTitleLabel(String name, int index, int total) =>
       '$name, exercise $index of $total. Open the routine.';
 
+  // Finish routine celebration (ANIM-2, storyboard 98)
+  static String routineDone(String name) => '$name done';
+  static const workoutDone = 'Workout done';
+
   // Edit exercise (26)
   static const closeWithoutSaving = 'Close without saving';
   static const renameHint =

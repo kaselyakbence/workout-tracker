@@ -364,7 +364,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: Log (finish exercise), routine run
 - What: when I finish an exercise there should be a small animation: a streak running around the edge of the screen. Finishing a routine gets a bigger version.
 - How bad: cosmetic
-- Status: open
+- Status: fixed (2026-11-02, phase W6): finishing an exercise runs one 800 ms streak clockwise around the content edge with a haptic tick; finishing the last exercise of a routine runs two thicker laps, an edge glow, a check that pops and "<routine> done", with a double haptic. Both stop above the ad strip, never block input or Back, and follow reduced motion (a 200 ms outline flash; the check and name fading in).
 - Spec impact: FIX-44, ANIM-1, ANIM-2; storyboards 97, 98; phase W6.
 
 ## 45. Remove ads above the line

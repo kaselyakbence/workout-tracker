@@ -7,6 +7,8 @@ import '../core/strings.dart';
 import '../data/providers.dart';
 import '../domain/settings/appearance.dart';
 import 'ads/banner_slot.dart';
+import 'finish_celebration.dart';
+import 'motion.dart';
 import 'router.dart';
 import 'services/draft_expiry.dart';
 import 'services/timer_alerts_watcher.dart';
@@ -32,8 +34,7 @@ class WorkoutLogApp extends ConsumerWidget {
       currentSettingsProvider.select((s) => (s.mode, s.themeId)),
     );
     final themes = _themes[themeId]!;
-    // Above MaterialApp the view's MediaQuery is already there.
-    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final reduced = reducedMotion(context);
     return DraftExpiryWatcher(
       child: TimerAlertsWatcher(
         child: MaterialApp.router(
@@ -52,12 +53,17 @@ class WorkoutLogApp extends ConsumerWidget {
             AppMotion.themeChange,
             reduced: reduced,
           ),
-          themeAnimationCurve: Curves.easeInOut,
+          themeAnimationCurve: AppMotion.loop.curve,
           routerConfig: ref.watch(routerProvider),
-          // The banner slot sits below the navigator (ADS-6, ADS-10).
+          // The banner slot sits below the navigator (ADS-6, ADS-10); the
+          // finish celebrations above it (ANIM-1, ANIM-2).
           builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
             value: systemBarsStyle(context.tokens),
-            child: BannerSlotHost(child: child ?? const SizedBox.shrink()),
+            child: BannerSlotHost(
+              child: FinishCelebrationLayer(
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
           ),
         ),
       ),

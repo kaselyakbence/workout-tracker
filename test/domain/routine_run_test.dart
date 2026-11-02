@@ -285,4 +285,21 @@ void main() {
       );
     });
   });
+
+  group('finishing the last exercise (ANIM-2)', () {
+    test('nothing left to do: the routine is finished', () {
+      // Push day: fly is skipped, rope and dips still to do.
+      expect(RunRules.finishesRun(push, 'rope', {...done, 'rope'}), isFalse);
+      expect(
+        RunRules.finishesRun(push, 'dips', {...done, 'rope', 'dips'}),
+        isTrue,
+      );
+    });
+
+    test('an exercise outside the run, or not done, never finishes it', () {
+      final all = {...done, 'rope', 'dips', 'curl'};
+      expect(RunRules.finishesRun(push, 'curl', all), isFalse);
+      expect(RunRules.finishesRun(push, 'dips', {...done, 'rope'}), isFalse);
+    });
+  });
 }

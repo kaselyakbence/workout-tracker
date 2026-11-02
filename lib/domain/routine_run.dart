@@ -101,6 +101,17 @@ abstract final class RunRules {
     return toDo.where((i) => i.position > position).firstOrNull ?? toDo.first;
   }
 
+  /// Finishing [exerciseId] finished the routine (ANIM-2): it is in the
+  /// run, done, and nothing is left to do. [done] includes it.
+  static bool finishesRun(
+    RoutineRun run,
+    String exerciseId,
+    Set<String> done,
+  ) =>
+      done.contains(exerciseId) &&
+      run.items.any((i) => i.exerciseId == exerciseId) &&
+      nextUp(run, done) == null;
+
   /// The ‹ / › strip for [exerciseId] (ROUT-15), or `null` when the
   /// exercise is not in the run. A swapped item counts as its substitute.
   static RunNeighbours? neighbours(RoutineRun run, String exerciseId) {

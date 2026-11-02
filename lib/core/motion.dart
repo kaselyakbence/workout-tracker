@@ -1,16 +1,92 @@
-/// Animation durations (ANIM-10, DESIGN_TOKENS "Motion"). Every timing is
-/// defined here once; phase W6 adds the rest of the set.
+/// Animation durations and curves (ANIM-10, DESIGN_TOKENS "Motion"). Every
+/// timing is defined here once. Pure Dart: `lib/app/motion.dart` turns the
+/// curves into Flutter curves and holds the one reduced-motion check.
 abstract final class AppMotion {
   /// The three standard durations.
   static const short = Duration(milliseconds: 150);
   static const standard = Duration(milliseconds: 220);
   static const long = Duration(milliseconds: 300);
 
+  /// Things entering ease out; loops and the streak ease in and out.
+  static const enter = MotionCurve.easeOut;
+  static const loop = MotionCurve.easeInOut;
+
   /// A theme or mode change cross-fades the colours (ANIM-5, THEME-6).
   static const themeChange = standard;
+
+  // ANIM-1, finish exercise (storyboard 97).
+  /// One lap of the streak.
+  static const finishExercise = Duration(milliseconds: 800);
+
+  /// Reduced motion: one outline flash instead.
+  static const finishFlash = Duration(milliseconds: 200);
+
+  // ANIM-2, finish routine (storyboard 98, A81 proposed numbers).
+  /// The whole celebration before the check is held: two laps, then the
+  /// check pops (storyboard frames: laps end at 1.1 s, settled at 1.4 s).
+  static const finishRoutine = Duration(milliseconds: 1400);
+
+  /// The two laps.
+  static const finishRoutineLaps = Duration(milliseconds: 1100);
+
+  /// The check pops from [checkPopScale] to 1 over [long].
+  static const checkPopScale = 1.18;
+
+  /// How long the check and the name stay before they fade out (PROPOSED:
+  /// the storyboard ends with them on screen).
+  static const finishHold = Duration(milliseconds: 1000);
+
+  /// The second tap of the routine's double haptic.
+  static const doubleHapticGap = Duration(milliseconds: 120);
+
+  // ANIM-3, perfect streak opening (wireframe 83).
+  /// The dots fill left to right, [dotStep] apart, each over [dotFade].
+  static const dotStep = Duration(milliseconds: 40);
+  static const dotFade = Duration(milliseconds: 120);
+
+  /// Then the ring pulses once, up to [pulseScale] and back, over [long].
+  static const pulse = long;
+  static const pulseScale = 1.06;
 
   /// [duration], or none when the phone asks for reduced motion (the
   /// system "remove animations" setting, ANIM-10).
   static Duration orNone(Duration duration, {required bool reduced}) =>
       reduced ? Duration.zero : duration;
+}
+
+/// A cubic Bézier easing curve from (0, 0) to (1, 1), the same maths as
+/// Flutter's `Cubic`, so the domain can ease without Flutter.
+final class MotionCurve {
+  const MotionCurve(this.a, this.b, this.c, this.d);
+
+  /// The control points (a, b) and (c, d).
+  final double a;
+  final double b;
+  final double c;
+  final double d;
+
+  /// Flutter's `Curves.easeOut` and `Curves.easeInOut`.
+  static const easeOut = MotionCurve(0, 0, 0.58, 1);
+  static const easeInOut = MotionCurve(0.42, 0, 0.58, 1);
+
+  static double _evaluate(double p1, double p2, double m) =>
+      3 * p1 * (1 - m) * (1 - m) * m + 3 * p2 * (1 - m) * m * m + m * m * m;
+
+  /// The eased value at [t] (clamped to 0..1).
+  double transform(double t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    var start = 0.0;
+    var end = 1.0;
+    while (true) {
+      final mid = (start + end) / 2;
+      final estimate = _evaluate(a, c, mid);
+      if ((t - estimate).abs() < 0.001) return _evaluate(b, d, mid);
+      if (estimate < t) {
+        start = mid;
+      } else {
+        end = mid;
+      }
+    }
+  }
 }

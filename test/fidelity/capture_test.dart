@@ -14,7 +14,9 @@ import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/finish_celebration.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
@@ -22,6 +24,7 @@ import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/domain/ads.dart';
 import 'package:workoutlog/domain/backup/import_plan.dart';
+import 'package:workoutlog/domain/finish_motion.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/presets.dart';
 import 'package:workoutlog/domain/settings/appearance.dart';
@@ -76,6 +79,11 @@ Future<void> _loadFonts() async {
 
 Future<void> _shot(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
+  await _frame(tester, name);
+}
+
+/// Captures the current frame as is, mid-animation.
+Future<void> _frame(WidgetTester tester, String name) async {
   final view = tester.binding.renderViews.first;
   final layer = view.debugLayer! as OffsetLayer;
   final size = view.size;
@@ -664,6 +672,52 @@ void main() {
           await settle(tester);
           await _shot(tester, '75c-history-ads-$th');
         }
+      });
+    }
+
+    // Storyboards 97 and 98 (ANIM-1, ANIM-2): frames at the boards'
+    // moments, over the screen each finish lands on, with the ad strip.
+    for (final (kind, profile, reduced, moments) in [
+      (FinishKind.exercise, SampleProfile.base, false, [150, 350, 600, 750]),
+      (FinishKind.exercise, SampleProfile.base, true, [100]),
+      (
+        FinishKind.routine,
+        SampleProfile.routineRun,
+        false,
+        [200, 500, 800, 1100, 1400],
+      ),
+      (FinishKind.routine, SampleProfile.routineRun, true, [110, 600]),
+    ]) {
+      final name =
+          '${kind == FinishKind.exercise ? '97-finish-exercise' : '98-finish-routine'}'
+          '${reduced ? '-reduced' : ''}';
+      testWidgets('finish $name ($th)', skip: skip != null, (tester) async {
+        if (reduced) {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(disableAnimations: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+        }
+        await _open(
+          tester,
+          profile,
+          theme,
+          (_) async =>
+              kind == FinishKind.exercise ? Routes.home : Routes.routineRun,
+          banner: _banner > 0 ? _banner : 56,
+        );
+        ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+            .read(finishCelebrationProvider.notifier)
+            .play(kind, routineName: 'Push day');
+        await tester.pump();
+        var at = 0;
+        for (final ms in moments) {
+          await tester.pump(Duration(milliseconds: ms - at));
+          at = ms;
+          await _frame(tester, '$name-${ms}ms-$th');
+        }
+        await tester.pumpAndSettle();
       });
     }
 
