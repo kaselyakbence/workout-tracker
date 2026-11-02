@@ -10,6 +10,7 @@ import '../features/cardio/edit_cardio_screen.dart';
 import '../features/exercises/edit_exercise_screen.dart';
 import '../features/exercises/exercise_detail_screen.dart';
 import '../features/exercises/exercises_screen.dart';
+import '../features/first_run/look_screen.dart';
 import '../features/first_run/start_screen.dart';
 import '../features/first_run/units_screen.dart';
 import '../features/first_run/welcome_screen.dart';
@@ -242,6 +243,11 @@ final appRoutes = <RouteBase>[
     path: Routes.firstRun,
     type: PageType.detail,
     builder: (_, _) => const WelcomeScreen(),
+  ),
+  AppRoute(
+    path: Routes.firstRunLook,
+    type: PageType.detail,
+    builder: (_, _) => const LookScreen(),
   ),
   AppRoute(
     path: Routes.firstRunUnits,

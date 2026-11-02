@@ -77,7 +77,7 @@ class _PresetPacksScreenState extends ConsumerState<PresetPacksScreen> {
     final plan = inventory == null ? null : PresetRules.plan(ticked, inventory);
     return AppScaffold(
       title: firstRun ? '' : Strings.loadPresets,
-      titleWidget: firstRun ? const FirstRunProgress(step: 3) : null,
+      titleWidget: firstRun ? const FirstRunProgress(step: 4) : null,
       leading: AppBarLeading.back,
       leadingStyle: firstRun ? IconSquareStyle.plain : IconSquareStyle.filled,
       // The header's 44 dp spacer on the right, after its 8 dp gap (62).

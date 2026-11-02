@@ -104,4 +104,12 @@ void main() {
       }
     }
   });
+
+  test('the perfect streak marks in primaryText are primary in every dark '
+      'palette (THEME-10)', () {
+    for (final id in ThemeId.values) {
+      final dark = AppTokens.of(id, dark: true);
+      expect(dark.primaryText, dark.primary, reason: id.name);
+    }
+  });
 }

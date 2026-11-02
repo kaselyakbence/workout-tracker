@@ -303,6 +303,7 @@ void main() {
     test('hides exactly the first-run flow and the sample ad', () {
       expect(BannerPlacement.hidden, {
         Routes.firstRun,
+        Routes.firstRunLook,
         Routes.firstRunUnits,
         Routes.firstRunStart,
         Routes.firstRunPresets,

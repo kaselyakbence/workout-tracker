@@ -232,7 +232,7 @@ void main() {
     final r = await open(tester, Routes.firstRunPresets);
     expect(find.text(Strings.presetsFirstRunTitle), findsOneWidget);
     expect(find.text('24 exercises'), findsOneWidget);
-    expect(find.bySemanticsLabel('Step 3 of 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 4 of 4'), findsOneWidget);
     await tester.tap(find.text('Add 34 items'));
     await settle(tester);
     expect(find.byType(PresetPreviewDialog), findsNothing);

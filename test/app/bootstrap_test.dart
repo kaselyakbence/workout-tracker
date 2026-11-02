@@ -62,6 +62,8 @@ void main() {
     expect(find.text(Strings.getStarted), findsOneWidget);
     await tester.tap(find.text(Strings.getStarted));
     await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueLabel));
+    await tester.pumpAndSettle();
     for (final label in ['lb', 'mi', Strings.sunday]) {
       expect(
         tester.getSemantics(find.text(label)),

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/app/theme/app_tokens.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/data/repositories/drift_install_state_repository.dart';
 import 'package:workoutlog/domain/first_run.dart';
 import 'package:workoutlog/domain/settings/app_settings.dart';
+import 'package:workoutlog/domain/settings/appearance.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -61,7 +63,7 @@ Future<void> back(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('Welcome (59): copy, step 1 of 3, no back button; Skip ends '
+  testWidgets('Welcome (59): copy, step 1 of 4, no back button; Skip ends '
       'the flow on Home (RUN-2, RUN-6, RUN-7)', (tester) async {
     final r = await openFlow(tester);
     expect(find.text(Strings.appName), findsOneWidget);
@@ -69,7 +71,7 @@ void main() {
     for (final fact in Strings.welcomeFacts) {
       expect(find.text(fact), findsOneWidget);
     }
-    expect(find.bySemanticsLabel(Strings.a11yStepOf(1, 3)), findsOneWidget);
+    expect(find.bySemanticsLabel(Strings.a11yStepOf(1, 4)), findsOneWidget);
     expect(find.bySemanticsLabel(Strings.a11yBack), findsNothing);
     expect(find.text(Strings.getStarted), findsOneWidget);
 
@@ -84,13 +86,88 @@ void main() {
     );
   });
 
+  AppTokens tokensOn(WidgetTester tester, String text) =>
+      Theme.of(tester.element(find.text(text))).extension<AppTokens>()!;
+
+  testWidgets('Get started, Pick your look (87): step 2 of 4, Cobalt and '
+      'System selected; a tap recolours the screen at once and writes the '
+      'setting (RUN-9 to RUN-11)', (tester) async {
+    useTallView(tester);
+    final r = await openFlow(tester);
+    expect(tokensOn(tester, Strings.getStarted), AppTokens.cobaltDark);
+    await tapText(tester, Strings.getStarted);
+    expect(find.text(Strings.lookTitle), findsOneWidget);
+    expect(find.text(Strings.lookIntro), findsOneWidget);
+    expect(find.bySemanticsLabel(Strings.a11yStepOf(2, 4)), findsOneWidget);
+    expect(find.text(Strings.modeHint), findsOneWidget);
+    for (final id in ThemeId.values) {
+      expect(find.text(Strings.themeTagline(id)), findsOneWidget);
+    }
+    expect(
+      tester.getSemantics(
+        find.bySemanticsLabel(Strings.themeCardLabel(ThemeId.cobalt)),
+      ),
+      isSemantics(isChecked: true),
+    );
+    expect(
+      tester.getSemantics(find.text(Strings.modeSystem)),
+      isSemantics(isSelected: true, isButton: true),
+    );
+
+    await tapText(tester, Strings.themeName(ThemeId.blush));
+    expect(tokensOn(tester, Strings.lookTitle), AppTokens.blushDark);
+    expect(
+      tester.getSemantics(
+        find.bySemanticsLabel(Strings.themeCardLabel(ThemeId.blush)),
+      ),
+      isSemantics(isChecked: true),
+    );
+    await tapText(tester, Strings.modeLight);
+    expect(tokensOn(tester, Strings.lookTitle), AppTokens.blushLight);
+    final s = await db(tester, r.settings.load);
+    expect((s.themeId, s.mode), (ThemeId.blush, ModeSetting.light));
+
+    // Continue goes to Units; Back comes back with the choice kept.
+    await tapText(tester, Strings.continueLabel);
+    expect(find.text(Strings.unitsTitle), findsOneWidget);
+    expect(tokensOn(tester, Strings.unitsTitle), AppTokens.blushLight);
+    await back(tester);
+    expect(
+      tester.getSemantics(find.text(Strings.modeLight)),
+      isSemantics(isSelected: true, isButton: true),
+    );
+  });
+
+  testWidgets('Skip keeps Cobalt and System (RUN-11); Skip on Pick your '
+      'look keeps what is selected, like Units (RUN-3)', (tester) async {
+    final r = await openFlow(tester);
+    await tapText(tester, Strings.skip);
+    final s = await db(tester, r.settings.load);
+    expect((s.themeId, s.mode), (ThemeId.cobalt, ModeSetting.system));
+    expect((await keys(tester, r)).containsKey('themeId'), isFalse);
+  });
+
+  testWidgets('Pick your look: Skip keeps the tapped theme and ends the '
+      'flow', (tester) async {
+    final r = await openFlow(tester);
+    await tapText(tester, Strings.getStarted);
+    await tapText(tester, Strings.themeName(ThemeId.forest));
+    await tapText(tester, Strings.skip);
+    expect(find.text(Strings.homeEmptyTitle), findsOneWidget);
+    expect((await keys(tester, r))['firstRunDone'], 'true');
+    final s = await db(tester, r.settings.load);
+    expect((s.themeId, s.mode), (ThemeId.forest, ModeSetting.system));
+    expect(tokensOn(tester, Strings.homeEmptyTitle), AppTokens.forestDark);
+  });
+
   testWidgets('Get started, Units (60): choices write the settings Settings '
       'shows; Continue, Start (61), Start empty ends on Home (RUN-3, '
       'RUN-5)', (tester) async {
     final r = await openFlow(tester);
     await tapText(tester, Strings.getStarted);
+    await tapText(tester, Strings.continueLabel);
     expect(find.text(Strings.unitsTitle), findsOneWidget);
-    expect(find.bySemanticsLabel(Strings.a11yStepOf(2, 3)), findsOneWidget);
+    expect(find.bySemanticsLabel(Strings.a11yStepOf(3, 4)), findsOneWidget);
     expect(find.text(Strings.unitsWeekStartNote), findsOneWidget);
     // Monday and Sunday only (D84).
     expect(find.text('Saturday'), findsNothing);
@@ -114,7 +191,7 @@ void main() {
 
     await tapText(tester, Strings.continueLabel);
     expect(find.text(Strings.startTitle), findsOneWidget);
-    expect(find.bySemanticsLabel(Strings.a11yStepOf(3, 3)), findsOneWidget);
+    expect(find.bySemanticsLabel(Strings.a11yStepOf(4, 4)), findsOneWidget);
     expect(find.text(Strings.skip), findsNothing);
     await tapText(tester, Strings.startEmpty);
     expect(find.text(Strings.homeEmptyTitle), findsOneWidget);
@@ -140,12 +217,15 @@ void main() {
     await openFlow(tester);
     await tapText(tester, Strings.getStarted);
     await tapText(tester, Strings.continueLabel);
+    await tapText(tester, Strings.continueLabel);
     await tapText(tester, Strings.loadPresets);
     expect(find.text(Strings.presetsFirstRunTitle), findsOneWidget);
     await back(tester);
     expect(find.text(Strings.startTitle), findsOneWidget);
     await back(tester);
     expect(find.text(Strings.unitsTitle), findsOneWidget);
+    await back(tester);
+    expect(find.text(Strings.lookTitle), findsOneWidget);
     await back(tester);
     expect(find.text(Strings.getStarted), findsOneWidget);
   });
@@ -154,6 +234,7 @@ void main() {
       '(RUN-3)', (tester) async {
     final r = await openFlow(tester);
     await tapText(tester, Strings.getStarted);
+    await tapText(tester, Strings.continueLabel);
     await tapText(tester, Strings.sunday);
     await tapText(tester, Strings.skip);
     expect(find.text(Strings.homeEmptyTitle), findsOneWidget);
@@ -166,6 +247,7 @@ void main() {
     useTallView(tester);
     final r = await openFlow(tester);
     await tapText(tester, Strings.getStarted);
+    await tapText(tester, Strings.continueLabel);
     await tapText(tester, Strings.continueLabel);
     await tapText(tester, Strings.loadPresets);
     await tester.runAsync(() async {
@@ -265,10 +347,12 @@ void main() {
 
     // Units start from the current settings on a replay.
     await tapText(tester, Strings.getStarted);
+    await tapText(tester, Strings.continueLabel);
     expect(
       tester.getSemantics(find.text('kg')),
       isSemantics(isSelected: true, isButton: true),
     );
+    await back(tester);
     await back(tester);
     // System Back on Welcome returns to Settings.
     final navigator = tester.state<NavigatorState>(

@@ -31,6 +31,7 @@ abstract final class Routes {
   /// The first-run flow (RUN-1): Welcome (59), Units (60), Start (61)
   /// and Choose presets (62, PRE-10). Each step is pushed on the last.
   static const firstRun = '/first-run';
+  static const firstRunLook = '/first-run/look';
   static const firstRunUnits = '/first-run/units';
   static const firstRunStart = '/first-run/start';
   static const firstRunPresets = '/first-run/presets';

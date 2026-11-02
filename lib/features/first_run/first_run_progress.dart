@@ -4,10 +4,10 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 
-/// The first-run header's step bar (wireframes 60 to 62): [count] 4 dp
+/// The first-run header's step bar (wireframes 59 to 62, 87; four steps since RUN-9): [count] 4 dp
 /// segments with a gap of 4 and 8 dp side padding; the first [step] lit.
 class FirstRunProgress extends StatelessWidget {
-  const FirstRunProgress({super.key, required this.step, this.count = 3});
+  const FirstRunProgress({super.key, required this.step, this.count = 4});
 
   final int step;
   final int count;

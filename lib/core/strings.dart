@@ -899,6 +899,8 @@ abstract final class Strings {
     'Your workouts stay on this phone. No account, no cloud.',
   ];
   static const getStarted = 'Get started';
+  static const lookTitle = 'Pick your look';
+  static const lookIntro = 'You can change this any time in Settings.';
   static const unitsTitle = 'Set your units';
   static const unitsIntro = 'You can change these later in Settings.';
   static const unitsWeight = 'Weight';

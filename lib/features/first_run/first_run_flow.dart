@@ -7,6 +7,7 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
+import '../../shared/widgets/segmented_tabs.dart';
 
 /// Ends the first-run flow (RUN-6, RUN-7): Skip, Start empty and the
 /// presets' Add all land here. Sets `firstRunDone` and goes Home, which
@@ -80,5 +81,60 @@ class FlowBottomButton extends StatelessWidget {
       28 + MediaQuery.viewPaddingOf(context).bottom,
     ),
     child: child,
+  );
+}
+
+/// A step's section label (60, 87): 12/700 caps `muted`, [top] above it
+/// and 10 below.
+class FlowSectionLabel extends StatelessWidget {
+  const FlowSectionLabel(this.value, {super.key, this.top = 26});
+
+  final String value;
+  final double top;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(top: top, bottom: AppSpace.sm),
+    child: Semantics(
+      header: true,
+      child: Text(value.toUpperCase(), style: context.text.sectionLabel),
+    ),
+  );
+}
+
+/// The line under a step's choice (60, 87): 13 `muted`, 8 above, 2 in.
+class FlowNote extends StatelessWidget {
+  const FlowNote(this.value, {super.key});
+
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpace.xs, left: 2),
+    child: Text(value, style: context.text.flowNote),
+  );
+}
+
+/// A step's segmented choice (60, 87): 48 high segments, 15 dp labels.
+class FlowChoice<T> extends StatelessWidget {
+  const FlowChoice({
+    super.key,
+    required this.segments,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final List<Segment<T>> segments;
+  final T selected;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SegmentedTabs<T>(
+    segments: segments,
+    selected: selected,
+    onChanged: onChanged,
+    track: SegmentedTrack.tabs,
+    segmentHeight: AppSize.flowSegment,
+    labelStyle: context.text.segmentLarge,
   );
 }

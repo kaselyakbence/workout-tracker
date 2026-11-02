@@ -8,6 +8,7 @@ abstract final class BannerPlacement {
   /// run) and the full-screen sample ad (SUP-2).
   static const hidden = {
     Routes.firstRun,
+    Routes.firstRunLook,
     Routes.firstRunUnits,
     Routes.firstRunStart,
     Routes.firstRunPresets,

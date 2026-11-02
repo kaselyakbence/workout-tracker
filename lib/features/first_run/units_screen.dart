@@ -12,11 +12,10 @@ import '../../data/providers.dart';
 import '../../domain/settings/app_settings.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/icon_square_button.dart';
-import '../../shared/widgets/segmented_tabs.dart';
 import 'first_run_flow.dart';
 import 'first_run_progress.dart';
 
-/// First run, step 2: Units (60, RUN-3, RUN-4). Each choice writes the
+/// First run, step 3: Units (60, RUN-3, RUN-4, RUN-9). Each choice writes the
 /// setting Settings shows, straight away, so Skip, Continue and Back all
 /// keep what is selected. A fresh install starts from the region's
 /// choices (written at the first launch, `InstallRules`); a replay from
@@ -30,33 +29,9 @@ class UnitsScreen extends ConsumerWidget {
     final s = ref.watch(currentSettingsProvider);
     final repo = ref.read(settingsRepositoryProvider);
 
-    Widget label(String value, {double top = 26}) => Padding(
-      padding: EdgeInsets.only(top: top, bottom: AppSpace.sm),
-      child: Semantics(
-        header: true,
-        child: Text(value.toUpperCase(), style: text.sectionLabel),
-      ),
-    );
-    Widget note(String value) => Padding(
-      padding: const EdgeInsets.only(top: AppSpace.xs, left: 2),
-      child: Text(value, style: text.flowNote),
-    );
-    Widget choice<T>(
-      List<Segment<T>> segments,
-      T selected,
-      ValueChanged<T> onChanged,
-    ) => SegmentedTabs<T>(
-      segments: segments,
-      selected: selected,
-      onChanged: onChanged,
-      track: SegmentedTrack.tabs,
-      segmentHeight: AppSize.flowSegment,
-      labelStyle: text.segmentLarge,
-    );
-
     return AppScaffold(
       title: '',
-      titleWidget: const FirstRunProgress(step: 2),
+      titleWidget: const FirstRunProgress(step: 3),
       leading: AppBarLeading.back,
       leadingStyle: IconSquareStyle.plain,
       actions: skipAction(() => finishFirstRun(context, ref)),
@@ -74,36 +49,36 @@ class UnitsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpace.sm),
           Text(Strings.unitsIntro, style: text.bodyMuted),
-          label(Strings.unitsWeight, top: 28),
-          choice<WeightUnit>(
-            [
+          const FlowSectionLabel(Strings.unitsWeight, top: 28),
+          FlowChoice<WeightUnit>(
+            segments: [
               for (final u in WeightUnit.values)
                 (value: u, label: Strings.unitLabel(u)),
             ],
-            s.weightUnit,
-            repo.setWeightUnit,
+            selected: s.weightUnit,
+            onChanged: repo.setWeightUnit,
           ),
-          note(Strings.unitsWeightNote),
-          label(Strings.unitsDistance),
-          choice<DistanceUnit>(
-            [
+          const FlowNote(Strings.unitsWeightNote),
+          const FlowSectionLabel(Strings.unitsDistance),
+          FlowChoice<DistanceUnit>(
+            segments: [
               for (final u in DistanceUnit.values)
                 (value: u, label: Strings.distanceLabel(u)),
             ],
-            s.distanceUnit,
-            repo.setDistanceUnit,
+            selected: s.distanceUnit,
+            onChanged: repo.setDistanceUnit,
           ),
-          label(Strings.unitsWeekStart),
+          const FlowSectionLabel(Strings.unitsWeekStart),
           // Monday or Sunday only (D84), although board 60 draws Saturday.
-          choice<WeekStart>(
-            const [
+          FlowChoice<WeekStart>(
+            segments: const [
               (value: WeekStart.mon, label: Strings.monday),
               (value: WeekStart.sun, label: Strings.sunday),
             ],
-            s.weekStart,
-            repo.setWeekStart,
+            selected: s.weekStart,
+            onChanged: repo.setWeekStart,
           ),
-          note(Strings.unitsWeekStartNote),
+          const FlowNote(Strings.unitsWeekStartNote),
         ],
       ),
       bottomBar: FlowBottomButton(

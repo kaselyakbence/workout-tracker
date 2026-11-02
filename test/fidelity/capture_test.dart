@@ -389,6 +389,9 @@ void main() {
       await _shot(tester, '59-welcome-$th');
       await tester.tap(find.text(Strings.getStarted));
       await tester.pumpAndSettle();
+      await _shot(tester, '87-look-$th');
+      await tester.tap(find.text(Strings.continueLabel));
+      await tester.pumpAndSettle();
       await _shot(tester, '60-units-$th');
       await tester.tap(find.text('lb'));
       await tester.tap(find.text(Strings.sunday));
@@ -397,6 +400,20 @@ void main() {
       await tester.tap(find.text(Strings.continueLabel));
       await tester.pumpAndSettle();
       await _shot(tester, '61-start-$th');
+    });
+
+    testWidgets('pick your look tapped ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.firstRun,
+        theme,
+        (_) async => Routes.firstRunLook,
+      );
+      await tester.tap(find.text(Strings.themeName(ThemeId.blush)));
+      await tester.pumpAndSettle();
+      await _shot(tester, '88-look-blush-$th');
     });
 
     testWidgets('choose presets ($th)', skip: skip != null, (tester) async {

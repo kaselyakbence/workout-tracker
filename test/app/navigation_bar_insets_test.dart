@@ -424,6 +424,12 @@ void main() {
             RunSeed.benchDone,
           ),
           (
+            'First run: Pick your look',
+            (_) => Routes.firstRunLook,
+            'Continue',
+            RunSeed.benchDone,
+          ),
+          (
             'First run: Units',
             (_) => Routes.firstRunUnits,
             'Continue',

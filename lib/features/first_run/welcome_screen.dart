@@ -80,7 +80,7 @@ class WelcomeScreen extends ConsumerWidget {
           label: Strings.getStarted,
           height: AppSize.emptyButtonHeight,
           expand: true,
-          onPressed: () => context.push(Routes.firstRunUnits),
+          onPressed: () => context.push(Routes.firstRunLook),
         ),
       ),
     );

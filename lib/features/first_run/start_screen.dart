@@ -22,7 +22,7 @@ class StartScreen extends ConsumerWidget {
     final text = context.text;
     return AppScaffold(
       title: '',
-      titleWidget: const FirstRunProgress(step: 3),
+      titleWidget: const FirstRunProgress(step: 4),
       leading: AppBarLeading.back,
       leadingStyle: IconSquareStyle.plain,
       actions: noSkipAction,

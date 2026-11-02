@@ -57,9 +57,11 @@ void main() {
     await tester.pumpWidget(await bootstrap(open));
     await tester.pumpAndSettle();
 
-    // First-run flow (sprint 4, RUN-1 to RUN-7): Welcome, Units (chosen
-    // explicitly, so the device's region doesn't matter), Start empty.
+    // First-run flow (RUN-1 to RUN-11): Welcome, Pick your look (kept),
+    // Units (chosen explicitly, so the device's region doesn't matter),
+    // Start empty.
     await tapText(tester, Strings.getStarted);
+    await tapText(tester, Strings.continueLabel);
     await tapText(tester, 'kg');
     await tapText(tester, 'km');
     await tapText(tester, Strings.monday);
