@@ -192,7 +192,10 @@ void main() {
       await _shot(tester, '86-menu-adsoff-$th');
       await tester.tap(find.text(Strings.adsOff));
       await settle(tester);
-      await tester.tapAt(const Offset(370, 400));
+      // Close the menu on the scrim, 20 dp in from the right at any width.
+      final width =
+          tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      await tester.tapAt(Offset(width - 20, 400));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(Strings.newExercise));
       await _shot(tester, '04-newexercise-$th');

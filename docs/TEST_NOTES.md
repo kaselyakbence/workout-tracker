@@ -340,7 +340,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: banner slot (every screen with the ad)
 - What: remove the extra line above the ad from most of the app. Keep it on the exercise and cardio logging screens, without the text.
 - How bad: cosmetic
-- Status: fixed (2026-11-02, phase W1): the separator text is gone everywhere; the 24 dp gap is empty except below the Log tab's panel (exercise and cardio), which keeps a plain 1 px line (Q64 proposal); the corner badge reads "Sample ad"; the + keeps its place.
+- Status: fixed (2026-11-02, phase W1): the separator text is gone everywhere; the 24 dp gap is empty except below the Log tab's panel (exercise and cardio), which keeps a plain 1 px line (Q64 proposal); the corner badge reads "Sample ad"; the + keeps its place.; retested (2026-11-02, phase W8): emulator, Home has the empty 24 dp gap, Log the 1 dp `border2` line inside the panel's 20 dp padding (board 75); captures 75, 76, 79 to 81 in all six palettes.
 - Spec impact: FIX-41 (a to d), amends ADS-6 and ADS-8; boards 75, 76, 79 to 81; phase W1.
 
 ## 42. Perfect streak sparkles should move
@@ -348,7 +348,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: streak sheet, perfect state
 - What: in the perfect streak, the little stars just stand there. They should move: twinkle and slowly drift, only while the sheet is open.
 - How bad: cosmetic
-- Status: fixed (2026-11-02, phase W7): the seven sparkles twinkle (scale 1 to 0.6, opacity 1 to 0.5) on their own 1.4 to 2.6 s periods and drift round a loop of up to 6 dp, from the end of the opening until the sheet closes; a ticker, so no frames while the sheet is covered or the app is in the background; reduced motion keeps them still (screen 99).
+- Status: fixed (2026-11-02, phase W7): the seven sparkles twinkle (scale 1 to 0.6, opacity 1 to 0.5) on their own 1.4 to 2.6 s periods and drift round a loop of up to 6 dp, from the end of the opening until the sheet closes; a ticker, so no frames while the sheet is covered or the app is in the background; reduced motion keeps them still (screen 99).; retested (2026-11-02, phase W8): emulator, the open perfect sheet's sparkle area (y 597 to 730 dp) changes between frames 0.5 s apart; capture 99 frames in all six palettes.
 - Spec impact: FIX-42, ANIM-4; storyboard 99; phase W7.
 
 ## 43. Privacy policy on GitHub Pages
@@ -356,7 +356,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: Settings > About, Play Console
 - What: move the privacy policy to GitHub Pages.
 - How bad: annoying
-- Status: fixed (2026-11-02, phase W1): `AppInfo.privacyPolicyUrl` is `https://kaselyakbence.github.io/<repo-name>/privacy`; `<repo-name>` waits for the owner's repository name (Q66). About still opens it.
+- Status: fixed (2026-11-02, phase W1): `AppInfo.privacyPolicyUrl` is `https://kaselyakbence.github.io/<repo-name>/privacy`; `<repo-name>` waits for the owner's repository name (Q66). About still opens it.; retested (2026-11-02, phase W8): About still opens `AppInfo.privacyPolicyUrl`, but the URL still holds the literal `<repo-name>` (Q66 open), so the page it links to does not exist yet. Partly fixed until the owner gives the repository name.
 - Spec impact: FIX-43, PRIV-5, PRIV-6; phase W1.
 
 ## 44. Finish animations
@@ -364,7 +364,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: Log (finish exercise), routine run
 - What: when I finish an exercise there should be a small animation: a streak running around the edge of the screen. Finishing a routine gets a bigger version.
 - How bad: cosmetic
-- Status: fixed (2026-11-02, phase W6): finishing an exercise runs one 800 ms streak clockwise around the content edge with a haptic tick; finishing the last exercise of a routine runs two thicker laps, an edge glow, a check that pops and "<routine> done", with a double haptic. Both stop above the ad strip, never block input or Back, and follow reduced motion (a 200 ms outline flash; the check and name fading in).
+- Status: fixed (2026-11-02, phase W6): finishing an exercise runs one 800 ms streak clockwise around the content edge with a haptic tick; finishing the last exercise of a routine runs two thicker laps, an edge glow, a check that pops and "<routine> done", with a double haptic. Both stop above the ad strip, never block input or Back, and follow reduced motion (a 200 ms outline flash; the check and name fading in).; retested (2026-11-02, phase W8): emulator screen recording, the streak starts at the top right corner and runs down the right edge; the debug build stalls on Home's first build, so the full run is the owner's phone check (release); captures 97 and 98 frames in all six palettes.
 - Spec impact: FIX-44, ANIM-1, ANIM-2; storyboards 97, 98; phase W6.
 
 ## 45. Remove ads above the line
@@ -372,7 +372,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: menu
 - What: the Remove ads button should sit right on top of the line above Settings (Settings, line, Remove ads, reading from the bottom up).
 - How bad: cosmetic
-- Status: fixed (2026-11-02, phase W1): menu order is the pages, Remove ads, the line, Settings (RM-6).
+- Status: fixed (2026-11-02, phase W1): menu order is the pages, Remove ads, the line, Settings (RM-6).; retested (2026-11-02, phase W8): emulator, menu reads the pages, Remove ads, the line, Settings; `sprint6_a11y_test.dart` checks the order and the row's tap action in all six palettes.
 - Spec impact: FIX-45, RM-6 (amends RM-1); boards 85, 86; phase W1.
 
 ## 46. The banner over the side menu
@@ -380,7 +380,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: menu with ads on
 - What: the ad banner should not display over the side menu.
 - How bad: annoying
-- Status: fixed (2026-11-02, phase W1): the banner hides while the menu is open (`BannerRules.visible(menuOpen:)`, ADS-14); the menu uses the full height.
+- Status: fixed (2026-11-02, phase W1): the banner hides while the menu is open (`BannerRules.visible(menuOpen:)`, ADS-14); the menu uses the full height.; retested (2026-11-02, phase W8): emulator, no banner while the menu is open and the menu uses the full height.
 - Spec impact: FIX-46, ADS-14 (amends ADS-10); boards 2, 85; phase W1.
 
 ## 47. Remove Replay tutorial
@@ -388,7 +388,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: Settings
 - What: remove Replay tutorial from Settings for now.
 - How bad: cosmetic
-- Status: fixed (2026-11-02, phase W1): the HELP card with Replay tutorial shows only in debug builds (`replayTutorialEnabledProvider`, default `kDebugMode`).
+- Status: fixed (2026-11-02, phase W1): the HELP card with Replay tutorial shows only in debug builds (`replayTutorialEnabledProvider`, default `kDebugMode`).; retested (2026-11-02, phase W8): `replayTutorialEnabledProvider` is `kDebugMode`, so the release build has no HELP card; the release APK was built (no new permission).
 - Spec impact: FIX-47 (amends RUN-8): release builds have no Help card, debug builds keep the entry; board 13; phase W1.
 
 ## 48. More animations
@@ -396,7 +396,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: whole app
 - What: more animations for a smoother feel: theme fade, a new set sliding in, switches and buttons, a smoother title change, rows collapsing (not the streak pill bump).
 - How bad: cosmetic
-- Status: fixed (2026-11-02, phase W7): a new set slides in from the right (220 ms) and its numbers tick in (150 ms); the switch knob and the segment highlight slide (150 ms); buttons press in to 0.97 (100 ms); the page title truly cross-fades (220 ms); a deleted set collapses (220 ms). The theme fade was W3 (ANIM-5). No pill bump. All from `lib/core/motion.dart`, all still with reduced motion.
+- Status: fixed (2026-11-02, phase W7): a new set slides in from the right (220 ms) and its numbers tick in (150 ms); the switch knob and the segment highlight slide (150 ms); buttons press in to 0.97 (100 ms); the page title truly cross-fades (220 ms); a deleted set collapses (220 ms). The theme fade was W3 (ANIM-5). No pill bump. All from `lib/core/motion.dart`, all still with reduced motion.; retested (2026-11-02, phase W8): captures of the W7 motion frames in all six palettes; the owner judges the feel on the phone.
 - Spec impact: FIX-48, ANIM-5 to ANIM-10; phase W7.
 
 ## 49. The mock banner grows
@@ -404,5 +404,5 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: banner slot (Home, Cardio)
 - What: a tester saw the mock banner ad grow in size, now and then, after closing and reopening the app. It could not be reproduced. The agent should check. Screenshots: about 85 dp tall on Home and about 47 dp on Cardio, a minute apart.
 - How bad: annoying
-- Status: fixed (2026-11-02, phase W1): cause: every app start (a new Flutter engine after system Back on Home or a swipe from Recents) drew a new random height from 50, 56, 90 dp (W0 check 3). The mock is now always 56 dp unless a debug scenario forces 50 or 90 (ADS-15); the creative is centred at any height (it was top-aligned) and moves right of the badge on short slots (ADS-16); tests cover ten page changes and a resume.
+- Status: fixed (2026-11-02, phase W1): cause: every app start (a new Flutter engine after system Back on Home or a swipe from Recents) drew a new random height from 50, 56, 90 dp (W0 check 3). The mock is now always 56 dp unless a debug scenario forces 50 or 90 (ADS-15); the creative is centred at any height (it was top-aligned) and moves right of the badge on short slots (ADS-16); tests cover ten page changes and a resume.; retested (2026-11-02, phase W8): emulator, five cold starts (force stop, Home and Cardio alternately) all drew a 56.0 dp banner.
 - Spec impact: FIX-49, ADS-15 to ADS-17 (amends ADS-4); phase W1. Cause found in W0 (DECISIONS, W0 check 3).
