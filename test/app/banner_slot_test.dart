@@ -193,7 +193,7 @@ void main() {
       expect(rule.height, 1);
       expect((rule.left, rule.right), (20.0, 370.0));
       expect(rule.center.dy, moreOrLessEquals(row.center.dy, epsilon: 0.5));
-      expect(tester.widget<Container>(line).color, context.tokens.lineStrong);
+      expect(tester.widget<Container>(line).color, context.tokens.border2);
       expect(find.text('SAMPLE AD'), findsNothing);
       expect(tester.getRect(banner).bottom, height - inset);
       expect(tester.takeException(), isNull);

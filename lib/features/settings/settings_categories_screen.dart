@@ -100,7 +100,7 @@ class _CategoryRow extends StatelessWidget {
       constraints: BoxConstraints(minHeight: 64 + (first ? 0 : AppSize.border)),
       padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
       decoration: BoxDecoration(
-        border: first ? null : Border(top: BorderSide(color: t.hairline)),
+        border: first ? null : Border(top: BorderSide(color: t.divider)),
       ),
       child: Row(
         children: [

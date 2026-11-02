@@ -165,7 +165,7 @@ class _HiddenItemCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: t.line),
+        border: Border.all(color: t.border),
       ),
       child: Row(
         children: [
@@ -203,10 +203,10 @@ class _RestorePill extends StatelessWidget {
       button: true,
       enabled: !restored,
       child: Material(
-        color: restored ? Colors.transparent : t.accent,
+        color: restored ? Colors.transparent : t.primary,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: BorderSide(color: restored ? t.line : t.accent),
+          side: BorderSide(color: restored ? t.border : t.primary),
         ),
         child: InkWell(
           borderRadius: radius,
@@ -224,7 +224,7 @@ class _RestorePill extends StatelessWidget {
                   restored ? Strings.restored : Strings.restore,
                   style: context.text.chip.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: restored ? t.muted : t.onAccent,
+                    color: restored ? t.muted : t.onPrimary,
                   ),
                 ),
               ),

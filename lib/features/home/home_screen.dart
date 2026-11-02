@@ -378,7 +378,7 @@ class _StatTile extends StatelessWidget {
             decoration: BoxDecoration(
               color: t.surface,
               borderRadius: BorderRadius.circular(AppRadius.statTile),
-              border: Border.all(color: t.line),
+              border: Border.all(color: t.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -427,7 +427,7 @@ class HomeEntryCard extends ConsumerWidget {
         decoration: BoxDecoration(
           color: t.surface,
           borderRadius: BorderRadius.circular(AppRadius.tile),
-          border: Border.all(color: t.line),
+          border: Border.all(color: t.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -506,7 +506,7 @@ class _FirstRun extends StatelessWidget {
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              color: t.accent,
+              color: t.primary,
               borderRadius: BorderRadius.circular(AppRadius.sheet),
             ),
             alignment: Alignment.center,
@@ -514,7 +514,7 @@ class _FirstRun extends StatelessWidget {
               AppIcons.barbell,
               size: 38,
               strokeWidth: 2.2,
-              color: t.onAccent,
+              color: t.onPrimary,
             ),
           ),
         ),
@@ -554,7 +554,7 @@ class _FirstRun extends StatelessWidget {
           decoration: BoxDecoration(
             color: t.surface,
             borderRadius: BorderRadius.circular(AppRadius.tile),
-            border: Border.all(color: t.line),
+            border: Border.all(color: t.border),
           ),
           child: Column(
             children: [
@@ -598,7 +598,7 @@ class _Step extends StatelessWidget {
         ),
         decoration: divider
             ? BoxDecoration(
-                border: Border(top: BorderSide(color: t.hairline)),
+                border: Border(top: BorderSide(color: t.divider)),
               )
             : null,
         child: Row(

@@ -103,7 +103,7 @@ class _ToolTile extends StatelessWidget {
     final text = context.text;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.toolTile),
-      side: BorderSide(color: t.line),
+      side: BorderSide(color: t.border),
     );
     return MergeSemantics(
       child: Semantics(
@@ -126,7 +126,7 @@ class _ToolTile extends StatelessWidget {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: t.accent,
+                        color: t.primary,
                         borderRadius: BorderRadius.circular(AppRadius.button),
                       ),
                       alignment: Alignment.center,
@@ -134,7 +134,7 @@ class _ToolTile extends StatelessWidget {
                         icon,
                         size: 24,
                         strokeWidth: strokeWidth,
-                        color: t.onAccent,
+                        color: t.onPrimary,
                       ),
                     ),
                     // The board has none (space-between in a 150 dp tile);

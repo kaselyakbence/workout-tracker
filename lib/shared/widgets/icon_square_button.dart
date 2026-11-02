@@ -12,7 +12,7 @@ enum IconSquareStyle {
   /// No background (trailing app-bar actions, card actions).
   plain,
 
-  /// Transparent with a 1 px `line` border (settings steppers).
+  /// Transparent with a 1 px `border` border (settings steppers).
   outlined,
 }
 
@@ -46,7 +46,7 @@ class IconSquareButton extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.iconButton),
       side: style == IconSquareStyle.outlined
-          ? BorderSide(color: t.line)
+          ? BorderSide(color: t.border)
           : BorderSide.none,
     );
     // Its own node, so a label never merges into an enclosing card.

@@ -7,13 +7,13 @@ import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 
 /// A one-time hint's frame (HINT-3, wireframes 65 to 71): the tinted
-/// `hintSurface` card with a 1 dp accent border. With [arrowRight] it is a
+/// `tint` card with a 1 dp accent border. With [arrowRight] it is a
 /// callout: a 12 dp square turned 45° sits on the top edge and points at
 /// the control above. [arrowRight] is from the card's outer right edge to
 /// the unturned square's right edge: the markup's `right` plus the 1 dp
 /// border. The arrow draws outside the card, so leave room above it.
 ///
-/// Marks use `accentText` (LIGHT-1): the lime vanishes on light surfaces.
+/// Marks use `primaryText` (LIGHT-1): the lime vanishes on light surfaces.
 class HintCard extends StatelessWidget {
   const HintCard({
     super.key,
@@ -33,11 +33,11 @@ class HintCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final side = BorderSide(color: t.accentText);
+    final side = BorderSide(color: t.primaryText);
     final card = Container(
       padding: padding + const EdgeInsets.all(AppSize.border),
       decoration: BoxDecoration(
-        color: t.hintSurface,
+        color: t.tint,
         borderRadius: BorderRadius.circular(radius),
         border: Border.fromBorderSide(side),
       ),
@@ -64,7 +64,7 @@ class HintCard extends StatelessWidget {
                 width: AppSize.hintArrow,
                 height: AppSize.hintArrow,
                 decoration: BoxDecoration(
-                  color: t.hintSurface,
+                  color: t.tint,
                   border: Border(left: side, top: side),
                 ),
               ),
@@ -77,7 +77,7 @@ class HintCard extends StatelessWidget {
 }
 
 /// A text button inside a hint (44 dp high, 14/700): "Got it" or a link
-/// such as "Open Import / Export". [color] defaults to `accentText`.
+/// such as "Open Import / Export". [color] defaults to `primaryText`.
 class HintTextButton extends StatelessWidget {
   const HintTextButton({
     super.key,
@@ -127,7 +127,7 @@ class HintTextButton extends StatelessWidget {
               child: Text(
                 label,
                 style: context.text.bannerTitle.copyWith(
-                  color: color ?? t.accentText,
+                  color: color ?? t.primaryText,
                 ),
               ),
             ),

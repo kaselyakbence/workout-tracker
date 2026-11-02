@@ -139,7 +139,7 @@ class _StreakSheetBodyState extends ConsumerState<_StreakSheetBody>
         else
           flameRow,
         const SizedBox(height: 14),
-        Container(height: AppSize.border, color: t.line),
+        Container(height: AppSize.border, color: t.border),
         const SizedBox(height: 12),
         Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -158,18 +158,18 @@ class _StreakSheetBodyState extends ConsumerState<_StreakSheetBody>
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (perfect) ...[
-                  // Marks on the sheet: accentText (FIX-39d).
+                  // Marks on the sheet: primaryText (FIX-39d).
                   AppIcon(
                     AppIcons.star,
                     size: AppSize.perfectStar,
-                    color: t.accentText,
+                    color: t.primaryText,
                   ),
                   const SizedBox(width: AppSpace.xs),
                 ],
                 Text(
                   Strings.weeksOf(sheet.trained, StreakRules.windowWeeks),
                   style: perfect
-                      ? text.monoSmall.copyWith(color: t.accentText)
+                      ? text.monoSmall.copyWith(color: t.primaryText)
                       : text.monoSmall,
                 ),
               ],
@@ -246,8 +246,8 @@ class _Sparkles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Marks on the sheet: accentText (FIX-39d).
-    final color = context.tokens.accentText;
+    // Marks on the sheet: primaryText (FIX-39d).
+    final color = context.tokens.primaryText;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -267,7 +267,7 @@ class _Sparkles extends StatelessWidget {
 }
 
 /// 12 static 22 dp dots spread across the width, oldest first (STREAK-12,
-/// STREAK-13): accent for a trained week, `line` for a missed one, and an
+/// STREAK-13): accent for a trained week, `border` for a missed one, and an
 /// accent ring for this week until it has a finished workout.
 class _WeekDots extends StatelessWidget {
   const _WeekDots({
@@ -297,16 +297,16 @@ class _WeekDots extends StatelessWidget {
             height: AppSize.streakDot,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              // Dots are marks: accentText keeps them visible in light
+              // Dots are marks: primaryText keeps them visible in light
               // mode (D26).
               color: weeks[i]
-                  ? Color.lerp(t.line, t.accentText, fill(i))
+                  ? Color.lerp(t.border, t.primaryText, fill(i))
                   : i == ring
                   ? null
-                  : t.line,
+                  : t.border,
               border: i == ring
                   ? Border.all(
-                      color: t.accentText,
+                      color: t.primaryText,
                       width: AppSize.streakDotRing,
                     )
                   : null,

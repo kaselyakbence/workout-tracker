@@ -75,12 +75,12 @@ List<String> dots(WidgetTester tester) {
   return [
     for (final c in tester.widgetList<Container>(circles))
       switch (c.decoration! as BoxDecoration) {
-        BoxDecoration(color: final c?, border: null) when c == t.accentText =>
+        BoxDecoration(color: final c?, border: null) when c == t.primaryText =>
           'filled',
-        BoxDecoration(color: final c?, border: null) when c == t.line =>
+        BoxDecoration(color: final c?, border: null) when c == t.border =>
           'missed',
         BoxDecoration(color: null, border: Border(top: final b))
-            when b.color == t.accentText =>
+            when b.color == t.primaryText =>
           'ring',
         _ => 'other',
       },
@@ -331,7 +331,7 @@ void main() {
       expect(find.text('12 of 12'), findsOneWidget);
       expect(
         tester.widget<Text>(find.text('12 of 12')).style!.color,
-        t.accentText,
+        t.primaryText,
       );
       expect(find.byWidgetPredicate(isMark(AppIcons.star)), findsOneWidget);
       expect(
@@ -351,7 +351,7 @@ void main() {
               .boxShadow!;
       expect(
         [for (final s in shadows) (s.color, s.spreadRadius)],
-        [(t.accentText, 6.0), (t.surface, 4.0)],
+        [(t.primaryText, 6.0), (t.surface, 4.0)],
       );
       expect(
         find.bySemanticsLabel(Strings.perfectStreakDotsSemantics),

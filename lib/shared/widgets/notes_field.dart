@@ -4,7 +4,7 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 
-/// The 48 dp notes field (wireframes 12, 29): `surface`, `line` outline,
+/// The 48 dp notes field (wireframes 12, 29): `surface`, `border` outline,
 /// radius 14, 15 px text, "Add a note (optional)". Also the Log's note
 /// sheet (LOG-1 (sprint 5)): [sunken] on the sheet, [minLines] taller.
 class NotesField extends StatelessWidget {
@@ -30,7 +30,7 @@ class NotesField extends StatelessWidget {
     final t = context.tokens;
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.input),
-      borderSide: BorderSide(color: t.line),
+      borderSide: BorderSide(color: t.border),
     );
     return Semantics(
       label: Strings.notes,

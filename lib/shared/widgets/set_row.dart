@@ -9,8 +9,8 @@ import 'icon_square_button.dart';
 /// optionally a pencil to edit it and an X to remove it (44 dp targets),
 /// 44 dp high with a hairline over its bottom edge (wireframes 7, 57).
 /// While [editing], the row is outlined instead (FIX-33b): 1.5 dp
-/// `accentText`, radius 12, `surface` fill, 8 dp left padding and an
-/// `accentText` pencil.
+/// `primaryText`, radius 12, `surface` fill, 8 dp left padding and an
+/// `primaryText` pencil.
 class SetRow extends StatelessWidget {
   const SetRow({
     super.key,
@@ -46,7 +46,7 @@ class SetRow extends StatelessWidget {
       decoration: editing
           ? BoxDecoration(
               color: t.surface,
-              border: Border.all(color: t.accentText, width: _editBorder),
+              border: Border.all(color: t.primaryText, width: _editBorder),
               borderRadius: BorderRadius.circular(AppRadius.editingSet),
             )
           : null,
@@ -54,7 +54,7 @@ class SetRow extends StatelessWidget {
       // the markup's inset shadow inside a 44 dp border-box row (57).
       foregroundDecoration: !editing && divider
           ? BoxDecoration(
-              border: Border(bottom: BorderSide(color: t.hairline)),
+              border: Border(bottom: BorderSide(color: t.divider)),
             )
           : null,
       // One node per row: number and set text read together; the edit and
@@ -79,7 +79,7 @@ class SetRow extends StatelessWidget {
               IconSquareButton(
                 icon: AppIcons.pencil,
                 iconSize: 16,
-                color: editing ? t.accentText : t.muted,
+                color: editing ? t.primaryText : t.muted,
                 semanticLabel: editLabel!,
                 onPressed: onEdit,
               ),
@@ -122,7 +122,7 @@ class StackedSetRow extends StatelessWidget {
         // CSS content-box: the min-height excludes the 1 dp top border.
         constraints: BoxConstraints(minHeight: minHeight + AppSize.border),
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: t.hairline)),
+          border: Border(top: BorderSide(color: t.divider)),
         ),
         child: Row(
           children: [
@@ -136,7 +136,7 @@ class StackedSetRow extends StatelessWidget {
   }
 }
 
-/// The round set number (24 dp, `raised`, 12/w700); 28 dp with 13/w700
+/// The round set number (24 dp, `track`, 12/w700); 28 dp with 13/w700
 /// for the first-run steps.
 class SetNumberBadge extends StatelessWidget {
   const SetNumberBadge({super.key, required this.number, this.size = 24});
@@ -152,7 +152,7 @@ class SetNumberBadge extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: context.tokens.raised,
+        color: context.tokens.track,
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,

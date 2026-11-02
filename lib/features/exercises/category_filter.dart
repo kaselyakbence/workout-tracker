@@ -10,7 +10,7 @@ import '../../shared/widgets/app_bottom_sheet.dart';
 import '../../shared/widgets/app_icon.dart';
 
 /// The category filter pill at the end of the Exercises search row
-/// (wireframe 3, CAT-2, FIX-36b): a filter mark, "All" with a `lineStrong`
+/// (wireframe 3, CAT-2, FIX-36b): a filter mark, "All" with a `border2`
 /// outline, or the chosen category's name, bold on an accent fill, and a
 /// chevron. A long name is cut inside the pill (FIX-36c).
 class CategoryFilterPill extends StatelessWidget {
@@ -29,7 +29,7 @@ class CategoryFilterPill extends StatelessWidget {
     final t = context.tokens;
     final on = selectedName != null;
     final label = selectedName ?? Strings.categoryFilterAll;
-    final fg = on ? t.onAccent : t.text;
+    final fg = on ? t.onPrimary : t.text;
     final radius = BorderRadius.circular(AppRadius.chip);
     return Semantics(
       button: true,
@@ -37,10 +37,10 @@ class CategoryFilterPill extends StatelessWidget {
       excludeSemantics: true,
       onTap: onPressed,
       child: Material(
-        color: on ? t.accent : Colors.transparent,
+        color: on ? t.primary : Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: BorderSide(color: on ? t.accent : t.lineStrong),
+          side: BorderSide(color: on ? t.primary : t.border2),
         ),
         child: InkWell(
           onTap: onPressed,
@@ -148,7 +148,7 @@ class _FilterRow extends ConsumerWidget {
           ),
           padding: const EdgeInsets.only(right: AppSpace.xxs),
           decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
+            border: Border(bottom: BorderSide(color: t.divider)),
           ),
           child: Row(
             children: [
@@ -159,7 +159,7 @@ class _FilterRow extends ConsumerWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: selected ? t.accentText : t.lineStrong,
+                    color: selected ? t.primaryText : t.border2,
                     width: 2,
                   ),
                 ),
@@ -168,7 +168,7 @@ class _FilterRow extends ConsumerWidget {
                         width: 12,
                         height: 12,
                         decoration: BoxDecoration(
-                          color: t.accentText,
+                          color: t.primaryText,
                           shape: BoxShape.circle,
                         ),
                       )

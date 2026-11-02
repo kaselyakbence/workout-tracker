@@ -224,7 +224,7 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
           borderRadius: const BorderRadius.vertical(
             top: Radius.circular(AppRadius.sheet),
           ),
-          border: Border(top: BorderSide(color: t.line)),
+          border: Border(top: BorderSide(color: t.border)),
         ),
         padding: EdgeInsets.fromLTRB(
           AppSpace.screen,
@@ -244,7 +244,7 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: t.lineStrong,
+                        color: t.border2,
                         borderRadius: BorderRadius.circular(AppRadius.handle),
                       ),
                     ),
@@ -345,7 +345,7 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
     );
   }
 
-  /// A chip of the multi-select picker (wireframes 55, 56: `lineStrong`
+  /// A chip of the multi-select picker (wireframes 55, 56: `border2`
   /// outline, w500; selected = accent fill, w700).
   Widget _chip(String label, PickerFilter filter, {AppIconData? icon}) =>
       PillChip(
@@ -428,7 +428,7 @@ class _PickRow extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 60),
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.xxs),
             decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: t.hairline)),
+              border: Border(bottom: BorderSide(color: t.divider)),
             ),
             child: Row(
               children: [
@@ -460,10 +460,7 @@ class _PickRow extends StatelessWidget {
     height: 24,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      border: Border.all(
-        color: selected ? t.accentText : t.lineStrong,
-        width: 2,
-      ),
+      border: Border.all(color: selected ? t.primaryText : t.border2, width: 2),
     ),
     alignment: Alignment.center,
     child: selected
@@ -472,7 +469,7 @@ class _PickRow extends StatelessWidget {
             height: 12,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: t.accentText,
+              color: t.primaryText,
             ),
           )
         : null,

@@ -335,9 +335,9 @@ class _PageBar extends StatelessWidget {
                       child: Container(
                         height: AppSize.pageBarSegment,
                         decoration: BoxDecoration(
-                          // A thin mark: accentText, so it stays visible on
+                          // A thin mark: primaryText, so it stays visible on
                           // the light background (D26).
-                          color: i == current ? t.accentText : t.line,
+                          color: i == current ? t.primaryText : t.border,
                           borderRadius: BorderRadius.circular(
                             AppRadius.pageBarSegment,
                           ),

@@ -189,7 +189,7 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
                 decoration: BoxDecoration(
                   color: t.surfaceDeep,
                   borderRadius: BorderRadius.circular(AppRadius.input),
-                  border: Border.all(color: t.line),
+                  border: Border.all(color: t.border),
                 ),
                 child: Row(
                   children: [
@@ -275,7 +275,7 @@ class _RestTimeCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: BorderRadius.circular(AppRadius.input),
-        border: Border.all(color: t.line),
+        border: Border.all(color: t.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

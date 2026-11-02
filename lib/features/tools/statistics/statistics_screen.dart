@@ -366,7 +366,7 @@ class _TotalTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: t.surface,
           borderRadius: BorderRadius.circular(AppRadius.statTile),
-          border: Border.all(color: t.line),
+          border: Border.all(color: t.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -375,7 +375,7 @@ class _TotalTile extends StatelessWidget {
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: text.statLarge.copyWith(color: t.accentText),
+              style: text.statLarge.copyWith(color: t.primaryText),
             ),
             const SizedBox(height: 3),
             Text(label, style: text.hint),
@@ -434,7 +434,7 @@ class _ChartCard extends ConsumerWidget {
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: BorderRadius.circular(AppRadius.settingsCard),
-        border: Border.all(color: t.line),
+        border: Border.all(color: t.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -502,7 +502,7 @@ class _MostTrainedCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: BorderRadius.circular(AppRadius.settingsCard),
-        border: Border.all(color: t.line),
+        border: Border.all(color: t.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -521,7 +521,7 @@ class _MostTrainedCard extends StatelessWidget {
           if (rows.isEmpty)
             Container(
               decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: t.hairline)),
+                border: Border(top: BorderSide(color: t.divider)),
               ),
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(Strings.nothingInPeriod, style: text.secondary),
@@ -554,7 +554,7 @@ class _RankSwitch extends StatelessWidget {
             decoration: BoxDecoration(
               color: t.bg,
               borderRadius: BorderRadius.circular(AppRadius.iconButton),
-              border: Border.all(color: t.line),
+              border: Border.all(color: t.border),
             ),
           ),
         ),
@@ -623,7 +623,7 @@ class _RankOption extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: selected ? t.accent : Colors.transparent,
+                  color: selected ? t.primary : Colors.transparent,
                   borderRadius: BorderRadius.circular(AppRadius.rankOption),
                 ),
                 child: Text(
@@ -631,7 +631,7 @@ class _RankOption extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.text.badge.copyWith(
-                    color: selected ? t.onAccent : t.text,
+                    color: selected ? t.onPrimary : t.text,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
@@ -671,7 +671,7 @@ class _RankRowView extends ConsumerWidget {
           minHeight: AppSize.minTouch + AppSize.border,
         ),
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: t.hairline)),
+          border: Border(top: BorderSide(color: t.divider)),
         ),
         child: Row(
           children: [
@@ -695,7 +695,7 @@ class _RankRowView extends ConsumerWidget {
                   Container(
                     height: 6,
                     decoration: BoxDecoration(
-                      color: t.raised,
+                      color: t.track,
                       borderRadius: BorderRadius.circular(
                         AppRadius.progressBar,
                       ),
@@ -705,7 +705,7 @@ class _RankRowView extends ConsumerWidget {
                       widthFactor: (row.count / top).clamp(0.0, 1.0),
                       child: Container(
                         decoration: BoxDecoration(
-                          color: t.accentText,
+                          color: t.primaryText,
                           borderRadius: BorderRadius.circular(
                             AppRadius.progressBar,
                           ),

@@ -125,7 +125,7 @@ class _DateTimeModalState extends ConsumerState<DateTimeModal> {
                 child: TextButton(
                   onPressed: () => setState(() => _value = widget.resetTo),
                   style: TextButton.styleFrom(
-                    foregroundColor: t.accentText,
+                    foregroundColor: t.primaryText,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.iconButton),
                     ),
@@ -134,7 +134,7 @@ class _DateTimeModalState extends ConsumerState<DateTimeModal> {
                     widget.hasStart ? Strings.resetToStart : Strings.resetToNow,
                     style: text.buttonSmall.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: t.accentText,
+                      color: t.primaryText,
                     ),
                   ),
                 ),
@@ -167,7 +167,7 @@ class _DateTimeModalState extends ConsumerState<DateTimeModal> {
   }
 }
 
-/// A date or time field of the modal: 56 high, `bg` fill, `lineStrong`
+/// A date or time field of the modal: 56 high, `bg` fill, `border2`
 /// outline, radius 14, a 20 dp muted icon and mono 15 text.
 class _PickerField extends StatelessWidget {
   const _PickerField({
@@ -187,7 +187,7 @@ class _PickerField extends StatelessWidget {
     final t = context.tokens;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.input),
-      side: BorderSide(color: t.lineStrong),
+      side: BorderSide(color: t.border2),
     );
     return Semantics(
       container: true,

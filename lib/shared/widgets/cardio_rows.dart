@@ -50,7 +50,7 @@ class CardioSessionRows extends ConsumerWidget {
                   minHeight: minHeight + AppSize.border,
                 ),
                 decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: t.hairline)),
+                  border: Border(top: BorderSide(color: t.divider)),
                 ),
                 child: Row(
                   children: [

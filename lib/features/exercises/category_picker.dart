@@ -157,7 +157,7 @@ class _RenameButton extends StatelessWidget {
                   label,
                   style: context.text.secondary.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: context.tokens.accentText,
+                    color: context.tokens.primaryText,
                   ),
                 ),
               ),
@@ -189,7 +189,7 @@ class _RenameChip extends StatelessWidget {
       child: DashedBorder(
         radius: AppRadius.chip,
         strokeWidth: 1,
-        color: t.accentText,
+        color: t.primaryText,
         child: Material(
           color: Colors.transparent,
           borderRadius: radius,
@@ -226,7 +226,7 @@ class _RenameChip extends StatelessWidget {
                       AppIcons.pencil,
                       size: 14,
                       strokeWidth: 2,
-                      color: t.accentText,
+                      color: t.primaryText,
                     ),
                   ],
                 ),

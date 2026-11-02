@@ -13,13 +13,13 @@ enum AppButtonKind {
   /// destructive dialog (wireframe 25 "Delete").
   dangerConfirm,
 
-  /// Accent outline and accent text ("Finish exercise"); `line` outline and
+  /// Accent outline and accent text ("Finish exercise"); `border` outline and
   /// `mutedDim` text when disabled.
   accentOutline,
 }
 
 /// Wireframe buttons: primary (accent fill, 16/w700), secondary
-/// (`lineStrong` outline, 16/w600) and danger (red-tinted outline).
+/// (`border2` outline, 16/w600) and danger (red-tinted outline).
 /// [compact] is the 52-high, 15/w600 variant (Hide, dialog buttons);
 /// [small] the 44-high, 14/w600 one ("Use default rest time").
 class AppButton extends StatelessWidget {
@@ -96,8 +96,8 @@ class AppButton extends StatelessWidget {
       TextStyle style,
     ) = switch (kind) {
       AppButtonKind.primary => (
-        enabled ? t.accent : t.raised,
-        enabled ? t.onAccent : t.mutedDim,
+        enabled ? t.primary : t.track,
+        enabled ? t.onPrimary : t.mutedDim,
         null,
         compact
             ? text.buttonCompact.copyWith(fontWeight: FontWeight.w700)
@@ -106,7 +106,7 @@ class AppButton extends StatelessWidget {
       AppButtonKind.secondary => (
         Colors.transparent,
         enabled ? t.text : t.mutedDim,
-        t.lineStrong,
+        t.border2,
         small
             ? text.buttonSmall
             : compact
@@ -115,9 +115,9 @@ class AppButton extends StatelessWidget {
       ),
       AppButtonKind.accentOutline => (
         Colors.transparent,
-        enabled ? t.accentText : t.mutedDim,
-        // Lime in dark; `accentText` in light, where lime vanishes (D26).
-        enabled ? t.accentText : t.line,
+        enabled ? t.primaryText : t.mutedDim,
+        // Lime in dark; `primaryText` in light, where lime vanishes (D26).
+        enabled ? t.primaryText : t.border,
         text.button,
       ),
       AppButtonKind.danger || AppButtonKind.dangerConfirm => (

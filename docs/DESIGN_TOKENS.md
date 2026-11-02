@@ -4,7 +4,7 @@ Extracted from the wireframes. Implement these as a `ThemeExtension` (a `AppToke
 
 The wireframes show only the **dark** theme everywhere, and a **light** preview on the Settings screen. The light values marked *(derived)* were not drawn; derive them with the same contrast discipline and check contrast ratios (text 4.5:1, large text 3:1).
 
-**Sprint 6 (phase W0):** the lime token set is **replaced** by six palettes: three themes (Cobalt, the default, Blush and Forest), each in light and dark (THEME-1 to THEME-12, PRODUCT_SPEC section 30). The source is `docs/sprint6/PALETTES.md` and `docs/sprint6/palettes.json`; they win over any hex in a board (THEME-4). The sprint 1 to 5 table is kept below as history, because the code still uses its token names until phase W2 maps them to the roles.
+**Sprint 6 (phase W0):** the lime token set is **replaced** by six palettes: three themes (Cobalt, the default, Blush and Forest), each in light and dark (THEME-1 to THEME-12, PRODUCT_SPEC section 30). The source is `docs/sprint6/PALETTES.md` and `docs/sprint6/palettes.json`; they win over any hex in a board (THEME-4). The sprint 1 to 5 table is kept below as history. **Phase W2** renamed the code's tokens to the roles (`AppTokens`, values unchanged): `line` → `border`, `lineStrong` → `border2`, `hairline` → `divider`, `raised` → `track`, `hintSurface` → `tint`, `accent` → `primary`, `onAccent` → `onPrimary`, `accentText` → `primaryText`; `surfaceDeep`, `barControl`, `lineDashed`, `mutedDim`, `dangerText`, `dangerLine` and `scrim` stay as extras outside the roles (Q63).
 
 ## Colour (sprint 6: palettes and roles)
 

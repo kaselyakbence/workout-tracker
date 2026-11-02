@@ -229,7 +229,11 @@ class _ImportExportDialogState extends ConsumerState<ImportExportDialog> {
         onPressed: _busy ? null : _export,
       ),
       const SizedBox(height: 22),
-      Divider(height: AppSize.border, thickness: AppSize.border, color: t.line),
+      Divider(
+        height: AppSize.border,
+        thickness: AppSize.border,
+        color: t.border,
+      ),
       const SizedBox(height: AppSpace.xl),
       Text(Strings.importLabel, style: text.sectionLabel),
       const SizedBox(height: 6),
@@ -342,7 +346,7 @@ class _LastExportedRow extends ConsumerWidget {
         decoration: BoxDecoration(
           color: t.bg,
           borderRadius: BorderRadius.circular(AppRadius.input),
-          border: Border.all(color: t.line),
+          border: Border.all(color: t.border),
         ),
         child: Row(
           children: [

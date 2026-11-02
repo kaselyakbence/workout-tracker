@@ -42,9 +42,9 @@ class DraftBannerCard extends StatelessWidget {
         child: DashedBorder(
           radius: AppRadius.card,
           strokeWidth: _stroke,
-          // `accentText`: the lime as drawn in dark mode; the darker accent
+          // `primaryText`: the lime as drawn in dark mode; the darker accent
           // in light mode, where lime dashes vanish on white.
-          color: t.accentText,
+          color: t.primaryText,
           child: Material(
             color: t.surface,
             borderRadius: radius,
@@ -63,7 +63,7 @@ class DraftBannerCard extends StatelessWidget {
                       width: AppSize.iconBox,
                       height: AppSize.iconBox,
                       decoration: BoxDecoration(
-                        color: t.raised,
+                        color: t.track,
                         borderRadius: BorderRadius.circular(
                           AppRadius.iconButton,
                         ),

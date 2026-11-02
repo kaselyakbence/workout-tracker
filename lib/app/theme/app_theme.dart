@@ -14,22 +14,22 @@ ThemeData buildAppTheme(Brightness brightness) {
 
   final scheme = ColorScheme(
     brightness: brightness,
-    primary: t.accent,
-    onPrimary: t.onAccent,
-    secondary: t.accent,
-    onSecondary: t.onAccent,
+    primary: t.primary,
+    onPrimary: t.onPrimary,
+    secondary: t.primary,
+    onSecondary: t.onPrimary,
     error: t.dangerText,
     onError: t.bg,
     surface: t.surface,
     onSurface: t.text,
     onSurfaceVariant: t.muted,
-    outline: t.lineStrong,
-    outlineVariant: t.line,
+    outline: t.border2,
+    outlineVariant: t.border,
     surfaceContainerLowest: t.bg,
     surfaceContainerLow: t.surfaceDeep,
     surfaceContainer: t.surface,
     surfaceContainerHigh: t.surface,
-    surfaceContainerHighest: t.raised,
+    surfaceContainerHighest: t.track,
     surfaceTint: Colors.transparent,
     scrim: t.scrim,
   );
@@ -41,7 +41,7 @@ ThemeData buildAppTheme(Brightness brightness) {
 
   final inputBorder = OutlineInputBorder(
     borderRadius: BorderRadius.circular(AppRadius.input),
-    borderSide: BorderSide(color: t.lineStrong),
+    borderSide: BorderSide(color: t.border2),
   );
 
   return ThemeData(
@@ -51,8 +51,8 @@ ThemeData buildAppTheme(Brightness brightness) {
     fontFamily: AppFonts.ui,
     scaffoldBackgroundColor: t.bg,
     canvasColor: t.bg,
-    dividerColor: t.line,
-    dividerTheme: DividerThemeData(color: t.line, thickness: 1, space: 1),
+    dividerColor: t.border,
+    dividerTheme: DividerThemeData(color: t.border, thickness: 1, space: 1),
     splashFactory: InkRipple.splashFactory,
     highlightColor: t.text.withValues(alpha: 0.04),
     splashColor: t.text.withValues(alpha: 0.08),
@@ -74,9 +74,9 @@ ThemeData buildAppTheme(Brightness brightness) {
     iconTheme: IconThemeData(color: t.text, size: AppSize.icon),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: t.accent,
-        foregroundColor: t.onAccent,
-        disabledBackgroundColor: t.raised,
+        backgroundColor: t.primary,
+        foregroundColor: t.onPrimary,
+        disabledBackgroundColor: t.track,
         disabledForegroundColor: t.mutedDim,
         minimumSize: buttonSize,
         shape: buttonShape,
@@ -89,7 +89,7 @@ ThemeData buildAppTheme(Brightness brightness) {
         foregroundColor: t.text,
         minimumSize: buttonSize,
         shape: buttonShape,
-        side: BorderSide(color: t.lineStrong),
+        side: BorderSide(color: t.border2),
         textStyle: text.buttonSecondary,
       ),
     ),
@@ -112,7 +112,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       border: inputBorder,
       enabledBorder: inputBorder,
       focusedBorder: inputBorder.copyWith(
-        borderSide: BorderSide(color: t.accentText, width: 1.5),
+        borderSide: BorderSide(color: t.primaryText, width: 1.5),
       ),
       errorBorder: inputBorder.copyWith(
         borderSide: BorderSide(color: t.dangerText),
@@ -123,8 +123,8 @@ ThemeData buildAppTheme(Brightness brightness) {
     ),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: t.text,
-      selectionColor: t.accent.withValues(alpha: 0.35),
-      selectionHandleColor: t.accent,
+      selectionColor: t.primary.withValues(alpha: 0.35),
+      selectionHandleColor: t.primary,
     ),
     drawerTheme: DrawerThemeData(
       backgroundColor: t.surfaceDeep,
@@ -148,25 +148,25 @@ ThemeData buildAppTheme(Brightness brightness) {
       insetPadding: const EdgeInsets.symmetric(horizontal: AppSpace.xl),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.dialog),
-        side: BorderSide(color: t.line),
+        side: BorderSide(color: t.border),
       ),
       titleTextStyle: text.dialogTitle,
       contentTextStyle: text.body.copyWith(color: t.muted),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: t.raised,
+      backgroundColor: t.track,
       contentTextStyle: text.body,
-      actionTextColor: t.accentText,
+      actionTextColor: t.primaryText,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.input),
-        side: BorderSide(color: t.line),
+        side: BorderSide(color: t.border),
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: t.accent,
-      foregroundColor: t.onAccent,
+      backgroundColor: t.primary,
+      foregroundColor: t.onPrimary,
       elevation: 0,
       focusElevation: 0,
       hoverElevation: 0,
@@ -179,12 +179,12 @@ ThemeData buildAppTheme(Brightness brightness) {
         borderRadius: BorderRadius.circular(AppRadius.fab),
       ),
     ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: t.accent),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: t.primary),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
-        color: t.raised,
+        color: t.track,
         borderRadius: BorderRadius.circular(AppRadius.soonTag),
-        border: Border.all(color: t.line),
+        border: Border.all(color: t.border),
       ),
       textStyle: text.caption.copyWith(color: t.text),
     ),
@@ -195,76 +195,77 @@ ThemeData buildAppTheme(Brightness brightness) {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.dialog),
-        side: BorderSide(color: t.line),
+        side: BorderSide(color: t.border),
       ),
       headerBackgroundColor: t.surface,
       headerForegroundColor: t.text,
       headerHeadlineStyle: text.detailTitle,
       headerHelpStyle: text.fieldLabel,
-      dividerColor: t.line,
+      dividerColor: t.border,
       weekdayStyle: text.caption,
       dayStyle: text.body,
       dayForegroundColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.disabled)
             ? t.mutedDim
             : s.contains(WidgetState.selected)
-            ? t.onAccent
+            ? t.onPrimary
             : t.text,
       ),
       dayBackgroundColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? t.accent : null,
+        (s) => s.contains(WidgetState.selected) ? t.primary : null,
       ),
       todayForegroundColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? t.onAccent : t.accentText,
+        (s) => s.contains(WidgetState.selected) ? t.onPrimary : t.primaryText,
       ),
       todayBackgroundColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? t.accent : null,
+        (s) => s.contains(WidgetState.selected) ? t.primary : null,
       ),
-      todayBorder: BorderSide(color: t.accentText),
+      todayBorder: BorderSide(color: t.primaryText),
       yearForegroundColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? t.onAccent : t.text,
+        (s) => s.contains(WidgetState.selected) ? t.onPrimary : t.text,
       ),
       yearBackgroundColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? t.accent : null,
+        (s) => s.contains(WidgetState.selected) ? t.primary : null,
       ),
       cancelButtonStyle: TextButton.styleFrom(foregroundColor: t.text),
-      confirmButtonStyle: TextButton.styleFrom(foregroundColor: t.accentText),
+      confirmButtonStyle: TextButton.styleFrom(foregroundColor: t.primaryText),
     ),
     timePickerTheme: TimePickerThemeData(
       backgroundColor: t.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.dialog),
-        side: BorderSide(color: t.line),
+        side: BorderSide(color: t.border),
       ),
-      dialBackgroundColor: t.raised,
-      dialHandColor: t.accent,
+      dialBackgroundColor: t.track,
+      dialHandColor: t.primary,
       dialTextColor: WidgetStateColor.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? t.onAccent : t.text,
+        (s) => s.contains(WidgetState.selected) ? t.onPrimary : t.text,
       ),
       hourMinuteColor: WidgetStateColor.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? t.accent : t.raised,
+        (s) => s.contains(WidgetState.selected) ? t.primary : t.track,
       ),
       hourMinuteTextColor: WidgetStateColor.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? t.onAccent : t.text,
+        (s) => s.contains(WidgetState.selected) ? t.onPrimary : t.text,
       ),
       hourMinuteShape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.iconButton),
       ),
       dayPeriodColor: WidgetStateColor.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? t.accent : Colors.transparent,
+        (s) =>
+            s.contains(WidgetState.selected) ? t.primary : Colors.transparent,
       ),
       dayPeriodTextColor: WidgetStateColor.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? t.onAccent : t.text,
+        (s) => s.contains(WidgetState.selected) ? t.onPrimary : t.text,
       ),
-      dayPeriodBorderSide: BorderSide(color: t.lineStrong),
+      dayPeriodBorderSide: BorderSide(color: t.border2),
       entryModeIconColor: t.muted,
       helpTextStyle: text.fieldLabel,
       cancelButtonStyle: TextButton.styleFrom(foregroundColor: t.text),
-      confirmButtonStyle: TextButton.styleFrom(foregroundColor: t.accentText),
+      confirmButtonStyle: TextButton.styleFrom(foregroundColor: t.primaryText),
     ),
     scrollbarTheme: ScrollbarThemeData(
-      thumbColor: WidgetStatePropertyAll(t.lineStrong),
+      thumbColor: WidgetStatePropertyAll(t.border2),
     ),
   );
 }

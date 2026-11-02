@@ -35,7 +35,7 @@ class WelcomeScreen extends ConsumerWidget {
               width: AppSize.welcomeLogo,
               height: AppSize.welcomeLogo,
               decoration: BoxDecoration(
-                color: t.accent,
+                color: t.primary,
                 borderRadius: BorderRadius.circular(AppRadius.welcomeLogo),
               ),
               alignment: Alignment.center,
@@ -43,7 +43,7 @@ class WelcomeScreen extends ConsumerWidget {
                 AppIcons.barbell,
                 size: AppSize.welcomeLogoIcon,
                 strokeWidth: 2.2,
-                color: t.onAccent,
+                color: t.onPrimary,
               ),
             ),
           ),
@@ -63,8 +63,8 @@ class WelcomeScreen extends ConsumerWidget {
                   width: AppSize.welcomeDot,
                   height: AppSize.welcomeDot,
                   decoration: BoxDecoration(
-                    // A mark, so accentText (D26).
-                    color: t.accentText,
+                    // A mark, so primaryText (D26).
+                    color: t.primaryText,
                     shape: BoxShape.circle,
                   ),
                 ),

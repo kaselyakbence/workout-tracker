@@ -30,7 +30,7 @@ class RoutineLine extends StatelessWidget {
               AppIcons.play,
               size: _card ? 11 : 12,
               // Same lime in dark; the darker accent text colour in light.
-              color: context.tokens.accentText,
+              color: context.tokens.primaryText,
             ),
           ),
           SizedBox(width: gap),

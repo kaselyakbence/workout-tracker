@@ -184,7 +184,7 @@ class _CustomFieldBodyState extends State<_CustomFieldBody> {
         if (initial != null && initial.id != null) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(0, AppSpace.xl, 0, 14),
-            child: Divider(height: 1, color: context.tokens.line),
+            child: Divider(height: 1, color: context.tokens.border),
           ),
           AppButton.secondary(
             label: initial.on ? Strings.hideField : Strings.showField,

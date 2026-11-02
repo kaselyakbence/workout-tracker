@@ -4,8 +4,8 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 
 /// The counts box of a preview dialog (wireframes 24, 64): `bg` fill,
-/// 1 px `line` border, radius 16, padding 4 16; rows of at least 44 dp
-/// with a muted 14 label and a mono 15 value, a `hairline` between rows.
+/// 1 px `border` border, radius 16, padding 4 16; rows of at least 44 dp
+/// with a muted 14 label and a mono 15 value, a `divider` between rows.
 class CountTable extends StatelessWidget {
   const CountTable({super.key, required this.rows});
 
@@ -23,7 +23,7 @@ class CountTable extends StatelessWidget {
       decoration: BoxDecoration(
         color: t.bg,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: t.line),
+        border: Border.all(color: t.border),
       ),
       child: Column(
         children: [
@@ -35,7 +35,7 @@ class CountTable extends StatelessWidget {
                 ),
                 decoration: i > 0
                     ? BoxDecoration(
-                        border: Border(top: BorderSide(color: t.hairline)),
+                        border: Border(top: BorderSide(color: t.divider)),
                       )
                     : null,
                 child: Row(

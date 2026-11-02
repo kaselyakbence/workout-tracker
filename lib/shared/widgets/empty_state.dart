@@ -57,7 +57,7 @@ class EmptyState extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: t.surface,
                     borderRadius: BorderRadius.circular(AppRadius.emptyIcon),
-                    border: Border.all(color: t.line),
+                    border: Border.all(color: t.border),
                   ),
                   alignment: Alignment.center,
                   child: AppIcon(

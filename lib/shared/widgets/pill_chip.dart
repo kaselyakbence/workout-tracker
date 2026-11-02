@@ -6,21 +6,21 @@ import 'app_icon.dart';
 import 'dashed_border.dart';
 
 enum PillChipVariant {
-  /// Filter chips (Exercises): `line` outline; selected = accent fill.
+  /// Filter chips (Exercises): `border` outline; selected = accent fill.
   filter,
 
-  /// Picker chips in sheets/forms: `lineStrong` outline; selected = accent
+  /// Picker chips in sheets/forms: `border2` outline; selected = accent
   /// outline and accent text.
   picker,
 
   /// Dashed "+ New" chip.
   dashed,
 
-  /// Graph metric chips (wireframe 9): `lineStrong` outline, regular
+  /// Graph metric chips (wireframe 9): `border2` outline, regular
   /// weight; selected = accent fill.
   metric,
 
-  /// Weight graph chips (wireframe 12): `lineStrong` outline, w500;
+  /// Weight graph chips (wireframe 12): `border2` outline, w500;
   /// selected = accent fill with an accent outline (same size).
   toggle,
 }
@@ -60,53 +60,53 @@ class PillChip extends StatelessWidget {
       selected,
     )) {
       (PillChipVariant.filter, true) => (
-        t.accent,
-        t.onAccent,
+        t.primary,
+        t.onPrimary,
         null,
         FontWeight.w700,
       ),
       (PillChipVariant.filter, false) => (
         Colors.transparent,
         t.text,
-        t.line,
+        t.border,
         FontWeight.w500,
       ),
-      // An accent outline: lime in dark, `accentText` in light (D26).
+      // An accent outline: lime in dark, `primaryText` in light (D26).
       (PillChipVariant.picker, true) => (
         Colors.transparent,
-        t.accentText,
-        t.accentText,
+        t.primaryText,
+        t.primaryText,
         FontWeight.w700,
       ),
       // Sprint 3 markup (wireframes 4, 26): unselected w500.
       (PillChipVariant.picker, false) => (
         Colors.transparent,
         t.text,
-        t.lineStrong,
+        t.border2,
         FontWeight.w500,
       ),
       (PillChipVariant.metric, true) => (
-        t.accent,
-        t.onAccent,
+        t.primary,
+        t.onPrimary,
         null,
         FontWeight.w700,
       ),
       (PillChipVariant.metric, false) => (
         Colors.transparent,
         t.text,
-        t.lineStrong,
+        t.border2,
         FontWeight.w400,
       ),
       (PillChipVariant.toggle, true) => (
-        t.accent,
-        t.onAccent,
-        t.accent,
+        t.primary,
+        t.onPrimary,
+        t.primary,
         FontWeight.w700,
       ),
       (PillChipVariant.toggle, false) => (
         Colors.transparent,
         t.text,
-        t.lineStrong,
+        t.border2,
         FontWeight.w500,
       ),
       (PillChipVariant.dashed, _) => (

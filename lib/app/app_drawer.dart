@@ -78,7 +78,7 @@ class AppDrawer extends StatelessWidget {
           const SizedBox(height: AppSpace.xs),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-            child: Divider(color: t.line, height: 1),
+            child: Divider(color: t.border, height: 1),
           ),
           item(Routes.settings, AppIcons.settings, Strings.navSettings),
         ],
@@ -88,7 +88,7 @@ class AppDrawer extends StatelessWidget {
     return Drawer(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(right: BorderSide(color: t.line)),
+          border: Border(right: BorderSide(color: t.border)),
         ),
         child: SafeArea(
           // Remove ads and Settings sit at the bottom; when the rows don't
@@ -122,7 +122,7 @@ class _DrawerHeader extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: t.accent,
+              color: t.primary,
               borderRadius: BorderRadius.circular(AppRadius.logo),
             ),
             alignment: Alignment.center,
@@ -130,7 +130,7 @@ class _DrawerHeader extends StatelessWidget {
               AppIcons.barbell,
               size: 26,
               strokeWidth: 2.2,
-              color: t.onAccent,
+              color: t.onPrimary,
             ),
           ),
           const SizedBox(width: AppSpace.md),
@@ -171,7 +171,7 @@ class _DrawerItem extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? t.raised : Colors.transparent,
+        color: selected ? t.track : Colors.transparent,
         borderRadius: radius,
         child: InkWell(
           borderRadius: radius,
@@ -276,8 +276,8 @@ class _RemoveAdsRow extends ConsumerWidget {
   }
 }
 
-/// The menu's 44 x 26 switch (board 85): off is a `lineStrong` track with a
-/// `text` knob at the left, on an `accent` track with an `onAccent` knob at
+/// The menu's 44 x 26 switch (board 85): off is a `border2` track with a
+/// `text` knob at the left, on an `primary` track with an `onPrimary` knob at
 /// the right. Drawn only; the row is the control.
 class _MenuSwitchTrack extends StatelessWidget {
   const _MenuSwitchTrack({required this.on});
@@ -292,7 +292,7 @@ class _MenuSwitchTrack extends StatelessWidget {
       height: AppSize.menuSwitchHeight,
       padding: const EdgeInsets.all(AppSize.menuSwitchInset),
       decoration: BoxDecoration(
-        color: on ? t.accent : t.lineStrong,
+        color: on ? t.primary : t.border2,
         borderRadius: BorderRadius.circular(AppRadius.menuSwitch),
       ),
       alignment: on ? Alignment.centerRight : Alignment.centerLeft,
@@ -300,7 +300,7 @@ class _MenuSwitchTrack extends StatelessWidget {
         width: AppSize.menuSwitchKnob,
         height: AppSize.menuSwitchKnob,
         decoration: BoxDecoration(
-          color: on ? t.onAccent : t.text,
+          color: on ? t.onPrimary : t.text,
           shape: BoxShape.circle,
         ),
       ),

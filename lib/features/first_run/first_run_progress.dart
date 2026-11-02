@@ -27,8 +27,8 @@ class FirstRunProgress extends StatelessWidget {
                 child: Container(
                   height: AppSize.pageBarSegment,
                   decoration: BoxDecoration(
-                    // A thin mark like the page bar: accentText (D26).
-                    color: i < step ? t.accentText : t.line,
+                    // A thin mark like the page bar: primaryText (D26).
+                    color: i < step ? t.primaryText : t.border,
                     borderRadius: BorderRadius.circular(
                       AppRadius.pageBarSegment,
                     ),

@@ -67,7 +67,7 @@ class _SampleRewardedAdState extends State<SampleRewardedAdScreen> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: t.line),
+              border: Border.all(color: t.border),
             ),
             child: Text('$left', style: context.text.monoValue),
           ),

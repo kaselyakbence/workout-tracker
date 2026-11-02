@@ -121,12 +121,12 @@ class AppText extends ThemeExtension<AppText> {
       hint: ui(12, regular, t.muted),
       caption: ui(11, regular, t.muted),
       chip: ui(14, FontWeight.w500, t.text),
-      button: ui(16, bold, t.onAccent),
+      button: ui(16, bold, t.onPrimary),
       buttonSecondary: ui(16, semi, t.text),
       buttonCompact: ui(15, semi, t.text),
       buttonSmall: ui(14, semi, t.text),
       stepperValue: mono(44, t.text),
-      statValue: mono(20, t.accentText),
+      statValue: mono(20, t.primaryText),
       timer: mono(30, t.text),
       mono: mono(14, t.text),
       drawerSection: ui(11, bold, t.muted, ls: 0.08),
@@ -207,7 +207,7 @@ class AppText extends ThemeExtension<AppText> {
   /// Chip and segmented labels (14/w500; selected w700).
   final TextStyle chip;
 
-  /// Primary button label (16/w700, onAccent).
+  /// Primary button label (16/w700, onPrimary).
   final TextStyle button;
 
   /// Secondary button label (16/w600).

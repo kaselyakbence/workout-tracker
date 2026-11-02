@@ -27,7 +27,7 @@ class StatTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: t.surface,
           borderRadius: BorderRadius.circular(AppRadius.statTile),
-          border: Border.all(color: t.line),
+          border: Border.all(color: t.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

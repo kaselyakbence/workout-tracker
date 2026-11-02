@@ -5,8 +5,8 @@ import '../../app/theme/app_tokens.dart';
 import 'app_icon.dart';
 
 /// The Log screen's date/time button (wireframes 7 and 42, LOG-1'): 54 x 54,
-/// `lineStrong` outline, radius 16, the calendar-clock icon (22, stroke 1.9)
-/// and a 9 dp accent dot (`accentText`) at the top right when the session's
+/// `border2` outline, radius 16, the calendar-clock icon (22, stroke 1.9)
+/// and a 9 dp accent dot (`primaryText`) at the top right when the session's
 /// time was changed (LOG-12).
 class DateTimeButton extends StatelessWidget {
   const DateTimeButton({
@@ -31,7 +31,7 @@ class DateTimeButton extends StatelessWidget {
     final t = context.tokens;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.button),
-      side: BorderSide(color: t.lineStrong),
+      side: BorderSide(color: t.border2),
     );
     return Semantics(
       container: true,
@@ -62,9 +62,9 @@ class DateTimeButton extends StatelessWidget {
                       width: 9,
                       height: 9,
                       decoration: BoxDecoration(
-                        // `accentText`: the lime is too faint on light
+                        // `primaryText`: the lime is too faint on light
                         // backgrounds for a state marker (same as dark).
-                        color: t.accentText,
+                        color: t.primaryText,
                         shape: BoxShape.circle,
                       ),
                     ),

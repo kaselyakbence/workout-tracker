@@ -138,7 +138,7 @@ class _PresetPacksScreenState extends ConsumerState<PresetPacksScreen> {
 }
 
 /// One pack (62, 63): a `surface` card, radius 18, padding 16, with a
-/// 1.5 dp `accentText` outline when ticked (else 1 dp `line`), the
+/// 1.5 dp `primaryText` outline when ticked (else 1 dp `border`), the
 /// checkbox, the name and its count, a description and, while Routines
 /// needs it, the "Needed by Routines" tag (PRE-2).
 class _PackRow extends StatelessWidget {
@@ -168,8 +168,8 @@ class _PackRow extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.tile),
       side: ticked
-          ? BorderSide(color: t.accentText, width: AppSize.accentOutline)
-          : BorderSide(color: t.line),
+          ? BorderSide(color: t.primaryText, width: AppSize.accentOutline)
+          : BorderSide(color: t.border),
     );
     return MergeSemantics(
       child: Semantics(
@@ -230,7 +230,7 @@ class _PackRow extends StatelessWidget {
                               borderRadius: BorderRadius.circular(
                                 AppRadius.presetTag,
                               ),
-                              border: Border.all(color: t.lineStrong),
+                              border: Border.all(color: t.border2),
                             ),
                             child: Text(
                               Strings.neededByRoutines,

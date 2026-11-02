@@ -5,8 +5,8 @@ import '../../app/theme/app_tokens.dart';
 
 /// The wireframe's switch (Settings, wireframe 13): a 52 × 30 track
 /// (radius 15, 3 padding, 1 px border) with a 22 dp thumb, inside a
-/// 56 × 44 touch target. On: `accent` track and border, `onAccent` thumb
-/// at the right. Off: `raised` track, `lineStrong` border, `muted` thumb
+/// 56 × 44 touch target. On: `primary` track and border, `onPrimary` thumb
+/// at the right. Off: `track` track, `border2` border, `muted` thumb
 /// at the left. Tokens only; Material's Switch is not used, so its look
 /// never leaks in.
 class AppSwitch extends StatelessWidget {
@@ -43,9 +43,9 @@ class AppSwitch extends StatelessWidget {
               height: AppSize.switchTrackHeight,
               padding: const EdgeInsets.all(AppSize.switchTrackPadding),
               decoration: BoxDecoration(
-                color: value ? t.accent : t.raised,
+                color: value ? t.primary : t.track,
                 borderRadius: BorderRadius.circular(AppRadius.switchTrack),
-                border: Border.all(color: value ? t.accent : t.lineStrong),
+                border: Border.all(color: value ? t.primary : t.border2),
               ),
               child: Align(
                 alignment: value ? Alignment.centerRight : Alignment.centerLeft,
@@ -53,7 +53,7 @@ class AppSwitch extends StatelessWidget {
                   width: AppSize.switchThumb,
                   height: AppSize.switchThumb,
                   decoration: BoxDecoration(
-                    color: value ? t.onAccent : t.muted,
+                    color: value ? t.onPrimary : t.muted,
                     shape: BoxShape.circle,
                   ),
                 ),

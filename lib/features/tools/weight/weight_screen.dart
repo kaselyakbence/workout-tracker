@@ -238,7 +238,7 @@ class _HistoryCard extends ConsumerWidget {
     final date = dates.entryDate(at.localDate);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.tile),
-      side: BorderSide(color: t.line),
+      side: BorderSide(color: t.border),
     );
     return MergeSemantics(
       child: Semantics(
@@ -277,7 +277,7 @@ class _HistoryCard extends ConsumerWidget {
                         minHeight: 40 + AppSize.border,
                       ),
                       decoration: BoxDecoration(
-                        border: Border(top: BorderSide(color: t.hairline)),
+                        border: Border(top: BorderSide(color: t.divider)),
                       ),
                       child: Row(
                         children: [

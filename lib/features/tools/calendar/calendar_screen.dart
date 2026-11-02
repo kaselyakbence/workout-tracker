@@ -364,10 +364,10 @@ class _DayCell extends StatelessWidget {
     final width = today || selected ? 1.5 : AppSize.border;
     final border = Border.all(
       color: today
-          ? t.accentText
+          ? t.primaryText
           : selected
           ? t.muted
-          : t.line,
+          : t.border,
       width: width,
     );
     final style = text.chip.copyWith(
@@ -415,7 +415,7 @@ class _DayCell extends StatelessWidget {
   }
 }
 
-/// The dumbbell marker (16 dp, stroke 2.6, accent; `accentText` keeps it
+/// The dumbbell marker (16 dp, stroke 2.6, accent; `primaryText` keeps it
 /// visible in light mode, D26).
 class _Marker extends StatelessWidget {
   const _Marker();
@@ -425,7 +425,7 @@ class _Marker extends StatelessWidget {
     AppIcons.barbell,
     size: 16,
     strokeWidth: 2.6,
-    color: context.tokens.accentText,
+    color: context.tokens.primaryText,
   );
 }
 
@@ -470,7 +470,7 @@ class _DayCard extends ConsumerWidget {
     final has = summary.exerciseCount > 0;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.tile),
-      side: BorderSide(color: t.line),
+      side: BorderSide(color: t.border),
     );
     final content = Padding(
       padding: const EdgeInsets.all(AppSpace.lg + AppSize.border),
@@ -530,7 +530,7 @@ class _DayCard extends ConsumerWidget {
   }
 }
 
-/// The empty variant's card (wireframe 22): dashed `lineStrong` outline.
+/// The empty variant's card (wireframe 22): dashed `border2` outline.
 class _EmptyCard extends StatelessWidget {
   const _EmptyCard();
 
@@ -539,7 +539,7 @@ class _EmptyCard extends StatelessWidget {
     final text = context.text;
     return DashedBorder(
       radius: AppRadius.tile,
-      color: context.tokens.lineStrong,
+      color: context.tokens.border2,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           vertical: AppSpace.xl + 1.5,

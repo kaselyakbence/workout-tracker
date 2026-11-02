@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 
-/// The standard card: `surface` fill, 1 px `line` border, rounded corners
+/// The standard card: `surface` fill, 1 px `border` border, rounded corners
 /// (16 for list rows, 18 for settings cards and tiles).
 class AppCard extends StatelessWidget {
   const AppCard({
@@ -23,7 +23,7 @@ class AppCard extends StatelessWidget {
   final double minHeight;
   final VoidCallback? onTap;
 
-  /// Defaults to `line`; the accent outline is 1.5 wide (wireframes 31,
+  /// Defaults to `border`; the accent outline is 1.5 wide (wireframes 31,
   /// 34, 36).
   final Color? borderColor;
   final double borderWidth;
@@ -33,7 +33,7 @@ class AppCard extends StatelessWidget {
     final t = context.tokens;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
-      side: BorderSide(color: borderColor ?? t.line, width: borderWidth),
+      side: BorderSide(color: borderColor ?? t.border, width: borderWidth),
     );
     final content = ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeight),

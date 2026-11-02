@@ -105,7 +105,7 @@ class _RoutineCard extends ConsumerWidget {
     void play() => unawaited(startRoutine(context, ref, routine));
     return AppCard(
       radius: AppRadius.tile,
-      borderColor: run == null ? null : t.accentText,
+      borderColor: run == null ? null : t.primaryText,
       borderWidth: run == null ? AppSize.border : AppSize.accentOutline,
       onTap: () => context.push(
         run == null ? Routes.routine(routine.id) : Routes.routineRun,
@@ -126,7 +126,7 @@ class _RoutineCard extends ConsumerWidget {
                           progress.total,
                         ),
                   style: text.secondary.copyWith(
-                    color: progress == null ? t.muted : t.accentText,
+                    color: progress == null ? t.muted : t.primaryText,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -181,7 +181,7 @@ class PlayButton extends StatelessWidget {
       onTap: onPressed,
       excludeSemantics: true,
       child: Material(
-        color: t.accent,
+        color: t.primary,
         borderRadius: shape,
         child: InkWell(
           borderRadius: shape,
@@ -189,7 +189,7 @@ class PlayButton extends StatelessWidget {
           child: SizedBox.square(
             dimension: size,
             child: Center(
-              child: AppIcon(AppIcons.play, size: iconSize, color: t.onAccent),
+              child: AppIcon(AppIcons.play, size: iconSize, color: t.onPrimary),
             ),
           ),
         ),

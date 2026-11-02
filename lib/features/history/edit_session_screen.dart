@@ -389,7 +389,7 @@ class _SetEditRow extends StatelessWidget {
     final e = errors;
     return Container(
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: t.hairline)),
+        border: Border(top: BorderSide(color: t.divider)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

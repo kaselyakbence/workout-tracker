@@ -5,7 +5,7 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 
 /// Labelled text field from the wireframes: 12/w600 label, 52-high input
-/// (radius 14, `lineStrong` border), optional 12 hint below. An [error]
+/// (radius 14, `border2` border), optional 12 hint below. An [error]
 /// replaces the hint and turns the border red.
 ///
 /// [sunken] uses the `bg` fill (inside sheets); otherwise `surface`.
@@ -88,7 +88,7 @@ class AppTextField extends StatelessWidget {
   }
 }
 
-/// The Exercises search box: 48 high, `surface`, `line` border, search
+/// The Exercises search box: 48 high, `surface`, `border` border, search
 /// icon. [leading] is the icon widget (kept generic for reuse).
 class SearchField extends StatelessWidget {
   const SearchField({
@@ -120,7 +120,7 @@ class SearchField extends StatelessWidget {
       decoration: BoxDecoration(
         color: sunken ? t.bg : t.surface,
         borderRadius: BorderRadius.circular(AppRadius.input),
-        border: Border.all(color: t.line),
+        border: Border.all(color: t.border),
       ),
       child: Row(
         children: [

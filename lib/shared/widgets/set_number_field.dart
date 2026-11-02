@@ -5,7 +5,7 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 
 /// A compact numeric field for a set (wireframe 25): 46 high, radius 12,
-/// `lineStrong` outline on `surface`, centred mono 17. [hasError] turns the
+/// `border2` outline on `surface`, centred mono 17. [hasError] turns the
 /// outline red; the message is shown by the caller.
 class SetNumberField extends StatelessWidget {
   const SetNumberField({
@@ -58,9 +58,9 @@ class SetNumberField extends StatelessWidget {
             horizontal: AppSpace.xxs,
             vertical: vertical,
           ),
-          border: border(hasError ? t.dangerText : t.lineStrong),
-          enabledBorder: border(hasError ? t.dangerText : t.lineStrong),
-          focusedBorder: border(hasError ? t.dangerText : t.accentText, 1.5),
+          border: border(hasError ? t.dangerText : t.border2),
+          enabledBorder: border(hasError ? t.dangerText : t.border2),
+          focusedBorder: border(hasError ? t.dangerText : t.primaryText, 1.5),
         ),
       ),
     );

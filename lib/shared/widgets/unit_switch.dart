@@ -71,13 +71,13 @@ class _UnitOption extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: selected ? t.accent : Colors.transparent,
+                color: selected ? t.primary : Colors.transparent,
                 borderRadius: BorderRadius.circular(AppRadius.iconButton),
               ),
               child: Text(
                 Strings.unitLabel(unit),
                 style: context.text.badge.copyWith(
-                  color: selected ? t.onAccent : t.text,
+                  color: selected ? t.onPrimary : t.text,
                 ),
               ),
             ),

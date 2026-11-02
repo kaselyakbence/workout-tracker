@@ -63,8 +63,8 @@ class StartScreen extends ConsumerWidget {
 }
 
 /// A Start card (61): `surface`, radius 20, padding 20; the highlighted
-/// one has a 1.5 dp `accentText` outline and an accent icon square, the
-/// other a 1 dp `line` outline and a `bg` square with a `line` border.
+/// one has a 1.5 dp `primaryText` outline and an accent icon square, the
+/// other a 1 dp `border` outline and a `bg` square with a `border` border.
 class _ChoiceCard extends StatelessWidget {
   const _ChoiceCard({
     required this.icon,
@@ -99,7 +99,7 @@ class _ChoiceCard extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: radius,
                 border: Border.all(
-                  color: highlighted ? t.accentText : t.line,
+                  color: highlighted ? t.primaryText : t.border,
                   width: highlighted ? AppSize.accentOutline : AppSize.border,
                 ),
               ),
@@ -110,15 +110,15 @@ class _ChoiceCard extends StatelessWidget {
                     height: AppSize.choiceIcon,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: highlighted ? t.accent : t.bg,
+                      color: highlighted ? t.primary : t.bg,
                       borderRadius: BorderRadius.circular(AppRadius.choiceIcon),
-                      border: highlighted ? null : Border.all(color: t.line),
+                      border: highlighted ? null : Border.all(color: t.border),
                     ),
                     child: AppIcon(
                       icon,
                       size: 26,
                       strokeWidth: 2,
-                      color: highlighted ? t.onAccent : t.muted,
+                      color: highlighted ? t.onPrimary : t.muted,
                     ),
                   ),
                   const SizedBox(width: AppSpace.lg),

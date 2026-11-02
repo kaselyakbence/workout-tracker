@@ -329,7 +329,7 @@ class _DurationCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: BorderRadius.circular(AppRadius.tile),
-        border: Border.all(color: t.line),
+        border: Border.all(color: t.border),
       ),
       child: Row(
         children: [
@@ -412,7 +412,7 @@ class _OutlinedStep extends StatelessWidget {
     final t = context.tokens;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.iconButton),
-      side: BorderSide(color: t.lineStrong),
+      side: BorderSide(color: t.border2),
     );
     return Semantics(
       container: true,

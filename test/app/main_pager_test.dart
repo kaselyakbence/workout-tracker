@@ -54,7 +54,7 @@ void main() {
       for (var s = 0; s < 5; s++) {
         expect(
           segmentColor(tester, s),
-          s == i ? tokens.accentText : tokens.line,
+          s == i ? tokens.primaryText : tokens.border,
           reason: '$route segment $s',
         );
       }
@@ -144,7 +144,7 @@ void main() {
       for (var i = 0; i < 5; i++) {
         expect(
           segmentColor(tester, i),
-          i == page ? AppTokens.dark.accentText : AppTokens.dark.line,
+          i == page ? AppTokens.dark.primaryText : AppTokens.dark.border,
           reason: 'segment $i',
         );
       }
@@ -168,7 +168,7 @@ void main() {
     await settle(tester);
     expect(find.text(Strings.navCardio), findsOneWidget);
     expect(find.text(Strings.navExercises), findsNothing);
-    expect(segmentColor(tester, 2), AppTokens.dark.accentText);
+    expect(segmentColor(tester, 2), AppTokens.dark.primaryText);
   });
 
   testWidgets('one segment is lit at every swipe offset, both ways, and it '
@@ -181,14 +181,14 @@ void main() {
       final page = controller.page!;
       final lit = [
         for (var i = 0; i < 5; i++)
-          if (segmentColor(tester, i) == AppTokens.dark.accentText) i,
+          if (segmentColor(tester, i) == AppTokens.dark.primaryText) i,
       ];
       final others = [
         for (var i = 0; i < 5; i++)
           if (!lit.contains(i)) segmentColor(tester, i),
       ];
       expect(lit, [page.floor() + (page % 1 >= 0.5 ? 1 : 0)], reason: where);
-      expect(others, everyElement(AppTokens.dark.line), reason: where);
+      expect(others, everyElement(AppTokens.dark.border), reason: where);
       expect(
         find.bySemanticsLabel('Page ${lit.single + 1} of 5'),
         findsOneWidget,

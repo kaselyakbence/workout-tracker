@@ -26,7 +26,7 @@ class AppFab extends StatelessWidget {
         icon,
         size: 26,
         strokeWidth: 2.4,
-        color: context.tokens.onAccent,
+        color: context.tokens.onPrimary,
       ),
     );
   }

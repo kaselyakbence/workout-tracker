@@ -154,7 +154,7 @@ class LolliChart extends StatelessWidget {
         decoration: BoxDecoration(
           color: t.surface,
           borderRadius: BorderRadius.circular(AppRadius.settingsCard),
-          border: Border.all(color: t.line),
+          border: Border.all(color: t.border),
         ),
         child: SizedBox(
           height: geometry.height,
@@ -356,7 +356,7 @@ class _GridPainter extends CustomPainter {
         const Offset(0.75, 0),
         Offset(0.75, geometry.plotHeight),
         Paint()
-          ..color = tokens.lineStrong
+          ..color = tokens.border2
           ..strokeWidth = 1.5,
       );
     }
@@ -369,7 +369,7 @@ class _GridPainter extends CustomPainter {
     double plotHeight,
   ) {
     final dashed = Paint()
-      ..color = t.line
+      ..color = t.border
       ..strokeWidth = 1;
     for (final f in const [0.0, 0.25, 0.5, 0.75]) {
       final y = plotHeight * f + 0.5;
@@ -385,7 +385,7 @@ class _GridPainter extends CustomPainter {
       Offset(0, plotHeight - 0.5),
       Offset(width, plotHeight - 0.5),
       Paint()
-        ..color = t.lineStrong
+        ..color = t.border2
         ..strokeWidth = 1,
     );
   }
@@ -423,9 +423,9 @@ class _LolliPainter extends CustomPainter {
     final plot = geometry.plotHeight;
     final dot = geometry.dot;
     _GridPainter.paintGrid(canvas, size.width, tokens, plot);
-    // `accentText`: the lime in dark mode as drawn; in light mode the lime
+    // `primaryText`: the lime in dark mode as drawn; in light mode the lime
     // is ~1.2:1 on white, below the 3:1 chart marks need (DECISIONS.md).
-    final mark = tokens.accentText;
+    final mark = tokens.primaryText;
     final dotPaint = Paint()..color = mark;
     final stemPaint = Paint()..color = mark.withValues(alpha: mark.a * 0.55);
     for (var i = 0; i < fractions.length; i++) {

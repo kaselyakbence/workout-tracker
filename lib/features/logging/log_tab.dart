@@ -459,7 +459,7 @@ class _LogTabState extends ConsumerState<LogTab>
           const SizedBox(height: 6),
           DashedBorder(
             radius: AppRadius.card,
-            color: t.lineStrong,
+            color: t.border2,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
               child: Column(

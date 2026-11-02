@@ -5,7 +5,7 @@ import '../../app/theme/app_tokens.dart';
 import 'app_icon.dart';
 
 /// A stepper card (wireframes 7, 12): label, large mono value that can be
-/// tapped to type, and minus/plus buttons (48 high, `lineStrong` outline).
+/// tapped to type, and minus/plus buttons (48 high, `border2` outline).
 class StepperCard extends StatelessWidget {
   const StepperCard({
     super.key,
@@ -119,7 +119,7 @@ class StepperCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: BorderRadius.circular(AppRadius.tile),
-        border: Border.all(color: t.line),
+        border: Border.all(color: t.border),
       ),
       child: Stack(
         children: [
@@ -152,7 +152,7 @@ class _StepButton extends StatelessWidget {
     final t = context.tokens;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.iconButton),
-      side: BorderSide(color: t.lineStrong),
+      side: BorderSide(color: t.border2),
     );
     return Semantics(
       button: true,

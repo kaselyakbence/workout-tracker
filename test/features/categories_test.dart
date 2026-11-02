@@ -158,10 +158,10 @@ void main() {
         find.descendant(of: pill, matching: find.byType(Material)).first,
       );
       final tokens = tester.element(pill).tokens;
-      expect(fill().color, isNot(tokens.accent));
+      expect(fill().color, isNot(tokens.primary));
 
       await pickCategory(tester, 'Back');
-      expect(fill().color, tokens.accent);
+      expect(fill().color, tokens.primary);
       expect(
         find.descendant(of: pill, matching: find.text('Back')),
         findsOneWidget,

@@ -49,7 +49,7 @@ class SettingsScreen extends ConsumerWidget {
     final text = context.text;
     final support = ref.watch(supportRowProvider);
 
-    Widget divider() => Divider(color: t.line, height: 1);
+    Widget divider() => Divider(color: t.border, height: 1);
 
     // Outside the swipe loop since sprint 4: opened from the menu, closed
     // with the back arrow (NAV-19, NAV-26; Q35).
@@ -357,7 +357,7 @@ class _ControlCard extends StatelessWidget {
           for (final m in more) ...[
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
-              child: Divider(color: t.line, height: 1),
+              child: Divider(color: t.border, height: 1),
             ),
             ...section(m.title, m.hint, m.child),
           ],

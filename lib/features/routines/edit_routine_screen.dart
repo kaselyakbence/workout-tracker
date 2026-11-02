@@ -321,7 +321,7 @@ class _ItemCard extends StatelessWidget {
         color: t.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: BorderSide(color: t.line),
+          side: BorderSide(color: t.border),
         ),
         child: Container(
           constraints: const BoxConstraints(

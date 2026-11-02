@@ -206,7 +206,7 @@ class HiddenTag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.soonTag),
-        border: Border.all(color: context.tokens.line),
+        border: Border.all(color: context.tokens.border),
       ),
       child: Text(Strings.hiddenTag, style: context.text.caption),
     );

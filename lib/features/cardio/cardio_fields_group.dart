@@ -120,8 +120,8 @@ class CardioFieldsGroup extends StatelessWidget {
   }
 }
 
-/// Duration, always logged (wireframes 30, 47): `raised` fill,
-/// `lineStrong` outline, a 14 dp check and muted 14 text.
+/// Duration, always logged (wireframes 30, 47): `track` fill,
+/// `border2` outline, a 14 dp check and muted 14 text.
 class _DurationChip extends StatelessWidget {
   const _DurationChip();
 
@@ -136,9 +136,9 @@ class _DurationChip extends StatelessWidget {
         // The decorated Container insets its border itself (border-box).
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: t.raised,
+          color: t.track,
           borderRadius: BorderRadius.circular(AppRadius.chip),
-          border: Border.all(color: t.lineStrong),
+          border: Border.all(color: t.border2),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -161,7 +161,7 @@ class _DurationChip extends StatelessWidget {
 
 /// A custom field chip (wireframe 30): the name toggles the field; the
 /// pencil (36 × 44) opens the Custom field sheet. On: accent outline and
-/// 700 accent text; off: `lineStrong` and 500.
+/// 700 accent text; off: `border2` and 500.
 class _CustomChip extends StatelessWidget {
   const _CustomChip({
     required this.field,
@@ -177,13 +177,13 @@ class _CustomChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final on = field.on;
-    final color = on ? t.accentText : t.text;
+    final color = on ? t.primaryText : t.text;
     final radius = BorderRadius.circular(AppRadius.chip);
     return Material(
       color: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
-        side: BorderSide(color: on ? t.accentText : t.lineStrong),
+        side: BorderSide(color: on ? t.primaryText : t.border2),
       ),
       clipBehavior: Clip.antiAlias,
       // 44 dp with the outline painted over the content's edge (CLN-2), so

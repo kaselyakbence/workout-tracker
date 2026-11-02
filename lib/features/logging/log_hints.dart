@@ -25,7 +25,7 @@ class FirstSetHintCard extends StatelessWidget {
             child: AppIcon(
               AppIcons.info,
               size: 20,
-              color: context.tokens.accentText,
+              color: context.tokens.primaryText,
             ),
           ),
           const SizedBox(width: AppSpace.md),

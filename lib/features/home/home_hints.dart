@@ -24,7 +24,7 @@ class SwipeHintCard extends StatelessWidget {
             AppIcons.swipe,
             size: 44,
             height: 28,
-            color: context.tokens.accentText,
+            color: context.tokens.primaryText,
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -70,7 +70,7 @@ class BackupHintCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              AppIcon(AppIcons.download, size: 20, color: t.accentText),
+              AppIcon(AppIcons.download, size: 20, color: t.primaryText),
               const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(

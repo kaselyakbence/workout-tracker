@@ -1,67 +1,99 @@
 import 'package:flutter/material.dart';
 
-/// Colour tokens from DESIGN_TOKENS.md, one instance per theme mode.
+/// Colour tokens, one instance per palette (THEME-3).
 ///
-/// Feature code reads these through `context.tokens` and never hard-codes
-/// colours. (React analogy: a typed theme object provided via context.)
+/// The first twelve fields are the palette roles of DESIGN_TOKENS.md
+/// (`docs/sprint6/PALETTES.md`): feature code reads them through
+/// `context.tokens` and never hard-codes colours. The rest are colours the
+/// palettes have no role for (Q63): `dangerText`, `dangerLine` and `scrim`
+/// stay per mode; `surfaceDeep`, `barControl`, `lineDashed` and `mutedDim`
+/// keep today's values until W3 maps them to `surface`, `border2` and
+/// `muted`. (React analogy: a typed theme object provided via context.)
 @immutable
 class AppTokens extends ThemeExtension<AppTokens> {
   const AppTokens({
     required this.bg,
     required this.surface,
-    required this.surfaceDeep,
-    required this.raised,
-    required this.barControl,
-    required this.line,
-    required this.hairline,
-    required this.lineStrong,
-    required this.lineDashed,
+    required this.border,
+    required this.border2,
+    required this.divider,
+    required this.track,
     required this.text,
     required this.muted,
+    required this.tint,
+    required this.primary,
+    required this.onPrimary,
+    required this.primaryText,
+    required this.surfaceDeep,
+    required this.barControl,
+    required this.lineDashed,
     required this.mutedDim,
-    required this.accent,
-    required this.onAccent,
-    required this.accentText,
-    required this.hintSurface,
     required this.dangerText,
     required this.dangerLine,
     required this.scrim,
   });
 
+  /// Page background.
   final Color bg;
+
+  /// Cards, sheets, the menu.
   final Color surface;
-  final Color surfaceDeep;
-  final Color raised;
 
-  /// Fill of round controls on `surfaceDeep` bars (timer play button).
-  /// Dark: `raised` as drawn. Light: `raised` equals `surfaceDeep`, so it
-  /// uses `surface` to stay visible (derived).
-  final Color barControl;
-  final Color line;
+  /// Lines at three strengths: card outlines ([border]), stronger outlines
+  /// and inactive marks ([border2]), and the divider between set rows
+  /// ([divider]), softer than [border].
+  final Color border;
+  final Color border2;
+  final Color divider;
 
-  /// Divider between set rows (wireframe `#1F2328`), softer than [line].
-  final Color hairline;
-  final Color lineStrong;
-  final Color lineDashed;
+  /// Inactive tracks and raised controls: segmented tracks, badges, set
+  /// number discs.
+  final Color track;
   final Color text;
   final Color muted;
+
+  /// Fill of the one-time hint cards and callouts (HINT-3).
+  final Color tint;
+
+  /// Fills, marks and lines in the theme colour: primary actions,
+  /// selections, charts, outlines on a transparent background.
+  final Color primary;
+
+  /// Text and icons on a [primary] fill.
+  final Color onPrimary;
+
+  /// [primary] as small text or a link (stat values, highlighted numbers);
+  /// a deeper shade where [primary] lacks 4.5:1 as text (THEME-12).
+  final Color primaryText;
+
+  /// A step below [surface] (raised bottom panels, Q63).
+  final Color surfaceDeep;
+
+  /// Fill of round controls on `surfaceDeep` bars (timer play button).
+  /// Dark: [track] as drawn. Light: [track] equals `surfaceDeep`, so it
+  /// uses `surface` to stay visible (derived).
+  final Color barControl;
+  final Color lineDashed;
   final Color mutedDim;
-
-  /// Fill and outline colour for primary actions, selections and charts.
-  final Color accent;
-  final Color onAccent;
-
-  /// Accent used as a *text* colour (stat values, highlighted numbers).
-  /// Same as [accent] in dark mode; a darker shade in light mode, where the
-  /// lime fails contrast as text (see DECISIONS.md).
-  final Color accentText;
-
-  /// Fill of the one-time hint cards and callouts (HINT-3, `#14180B`).
-  /// Light: a pale lime tint under an `accentText` border (derived, LIGHT-1).
-  final Color hintSurface;
   final Color dangerText;
   final Color dangerLine;
   final Color scrim;
+
+  /// The twelve palette roles by their DESIGN_TOKENS names, in that order.
+  Map<String, Color> get roles => {
+    'bg': bg,
+    'surface': surface,
+    'border': border,
+    'border2': border2,
+    'divider': divider,
+    'track': track,
+    'text': text,
+    'muted': muted,
+    'tint': tint,
+    'primary': primary,
+    'onPrimary': onPrimary,
+    'primaryText': primaryText,
+  };
 
   bool get isDark => bg.computeLuminance() < 0.5;
 
@@ -70,23 +102,25 @@ class AppTokens extends ThemeExtension<AppTokens> {
   Color scrimAt(double darkOpacity) =>
       isDark ? Color.fromRGBO(0, 0, 0, darkOpacity) : scrim;
 
+  /// The pre-sprint 6 look (the lime set), mapped to the roles. W3 replaces
+  /// it with the six palettes.
   static const dark = AppTokens(
     bg: Color(0xFF0E0F11),
     surface: Color(0xFF17191C),
-    surfaceDeep: Color(0xFF14161A),
-    raised: Color(0xFF222629),
-    barControl: Color(0xFF222629),
-    line: Color(0xFF2A2F36),
-    hairline: Color(0xFF1F2328),
-    lineStrong: Color(0xFF3A4048),
-    lineDashed: Color(0xFF5A626C),
+    border: Color(0xFF2A2F36),
+    border2: Color(0xFF3A4048),
+    divider: Color(0xFF1F2328),
+    track: Color(0xFF222629),
     text: Color(0xFFECEDEF),
     muted: Color(0xFF9BA1AA),
+    tint: Color(0xFF14180B),
+    primary: Color(0xFFC8F25C),
+    onPrimary: Color(0xFF0E0F11),
+    primaryText: Color(0xFFC8F25C),
+    surfaceDeep: Color(0xFF14161A),
+    barControl: Color(0xFF222629),
+    lineDashed: Color(0xFF5A626C),
     mutedDim: Color(0xFF7B828C),
-    accent: Color(0xFFC8F25C),
-    onAccent: Color(0xFF0E0F11),
-    accentText: Color(0xFFC8F25C),
-    hintSurface: Color(0xFF14180B),
     dangerText: Color(0xFFFF9A8F),
     dangerLine: Color(0xFF5A3B3B),
     scrim: Color(0xA8000000), // ~0.66
@@ -95,20 +129,20 @@ class AppTokens extends ThemeExtension<AppTokens> {
   static const light = AppTokens(
     bg: Color(0xFFF4F5F2),
     surface: Color(0xFFFFFFFF),
-    surfaceDeep: Color(0xFFECEEE9),
-    raised: Color(0xFFECEEE9),
-    barControl: Color(0xFFFFFFFF),
-    line: Color(0xFFD9DCD6),
-    hairline: Color(0xFFE4E6E1),
-    lineStrong: Color(0xFFC4C8C1),
-    lineDashed: Color(0xFF9AA09A),
+    border: Color(0xFFD9DCD6),
+    border2: Color(0xFFC4C8C1),
+    divider: Color(0xFFE4E6E1),
+    track: Color(0xFFECEEE9),
     text: Color(0xFF16181A),
     muted: Color(0xFF5C636B),
+    tint: Color(0xFFF1F6E2),
+    primary: Color(0xFFC8F25C),
+    onPrimary: Color(0xFF0E0F11),
+    primaryText: Color(0xFF4D6B00),
+    surfaceDeep: Color(0xFFECEEE9),
+    barControl: Color(0xFFFFFFFF),
+    lineDashed: Color(0xFF9AA09A),
     mutedDim: Color(0xFF7A8089),
-    accent: Color(0xFFC8F25C),
-    onAccent: Color(0xFF0E0F11),
-    accentText: Color(0xFF4D6B00),
-    hintSurface: Color(0xFFF1F6E2),
     dangerText: Color(0xFFB3261E),
     dangerLine: Color(0xFFE2B5B0),
     scrim: Color(0x66000000), // 0.40
@@ -118,20 +152,20 @@ class AppTokens extends ThemeExtension<AppTokens> {
   AppTokens copyWith({
     Color? bg,
     Color? surface,
-    Color? surfaceDeep,
-    Color? raised,
-    Color? barControl,
-    Color? line,
-    Color? hairline,
-    Color? lineStrong,
-    Color? lineDashed,
+    Color? border,
+    Color? border2,
+    Color? divider,
+    Color? track,
     Color? text,
     Color? muted,
+    Color? tint,
+    Color? primary,
+    Color? onPrimary,
+    Color? primaryText,
+    Color? surfaceDeep,
+    Color? barControl,
+    Color? lineDashed,
     Color? mutedDim,
-    Color? accent,
-    Color? onAccent,
-    Color? accentText,
-    Color? hintSurface,
     Color? dangerText,
     Color? dangerLine,
     Color? scrim,
@@ -139,20 +173,20 @@ class AppTokens extends ThemeExtension<AppTokens> {
     return AppTokens(
       bg: bg ?? this.bg,
       surface: surface ?? this.surface,
-      surfaceDeep: surfaceDeep ?? this.surfaceDeep,
-      raised: raised ?? this.raised,
-      barControl: barControl ?? this.barControl,
-      line: line ?? this.line,
-      hairline: hairline ?? this.hairline,
-      lineStrong: lineStrong ?? this.lineStrong,
-      lineDashed: lineDashed ?? this.lineDashed,
+      border: border ?? this.border,
+      border2: border2 ?? this.border2,
+      divider: divider ?? this.divider,
+      track: track ?? this.track,
       text: text ?? this.text,
       muted: muted ?? this.muted,
+      tint: tint ?? this.tint,
+      primary: primary ?? this.primary,
+      onPrimary: onPrimary ?? this.onPrimary,
+      primaryText: primaryText ?? this.primaryText,
+      surfaceDeep: surfaceDeep ?? this.surfaceDeep,
+      barControl: barControl ?? this.barControl,
+      lineDashed: lineDashed ?? this.lineDashed,
       mutedDim: mutedDim ?? this.mutedDim,
-      accent: accent ?? this.accent,
-      onAccent: onAccent ?? this.onAccent,
-      accentText: accentText ?? this.accentText,
-      hintSurface: hintSurface ?? this.hintSurface,
       dangerText: dangerText ?? this.dangerText,
       dangerLine: dangerLine ?? this.dangerLine,
       scrim: scrim ?? this.scrim,
@@ -166,20 +200,20 @@ class AppTokens extends ThemeExtension<AppTokens> {
     return AppTokens(
       bg: l(bg, other.bg),
       surface: l(surface, other.surface),
-      surfaceDeep: l(surfaceDeep, other.surfaceDeep),
-      raised: l(raised, other.raised),
-      barControl: l(barControl, other.barControl),
-      line: l(line, other.line),
-      hairline: l(hairline, other.hairline),
-      lineStrong: l(lineStrong, other.lineStrong),
-      lineDashed: l(lineDashed, other.lineDashed),
+      border: l(border, other.border),
+      border2: l(border2, other.border2),
+      divider: l(divider, other.divider),
+      track: l(track, other.track),
       text: l(text, other.text),
       muted: l(muted, other.muted),
+      tint: l(tint, other.tint),
+      primary: l(primary, other.primary),
+      onPrimary: l(onPrimary, other.onPrimary),
+      primaryText: l(primaryText, other.primaryText),
+      surfaceDeep: l(surfaceDeep, other.surfaceDeep),
+      barControl: l(barControl, other.barControl),
+      lineDashed: l(lineDashed, other.lineDashed),
       mutedDim: l(mutedDim, other.mutedDim),
-      accent: l(accent, other.accent),
-      onAccent: l(onAccent, other.onAccent),
-      accentText: l(accentText, other.accentText),
-      hintSurface: l(hintSurface, other.hintSurface),
       dangerText: l(dangerText, other.dangerText),
       dangerLine: l(dangerLine, other.dangerLine),
       scrim: l(scrim, other.scrim),

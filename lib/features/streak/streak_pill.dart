@@ -81,7 +81,7 @@ class StreakPill extends ConsumerWidget {
                   color: t.surface,
                   shape: RoundedRectangleBorder(
                     borderRadius: radius,
-                    side: BorderSide(color: t.line),
+                    side: BorderSide(color: t.border),
                   ),
                   child: InkWell(
                     onTap: open,
@@ -97,13 +97,13 @@ class StreakPill extends ConsumerWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // A mark on the surface: accentText, so it stays
+                            // A mark on the surface: primaryText, so it stays
                             // visible in light mode (D26).
                             // The centred flame, like the sheet's (FIX-38c).
                             AppIcon(
                               AppIcons.flameCentred,
                               size: AppSize.chipIcon,
-                              color: t.accentText,
+                              color: t.primaryText,
                             ),
                             const SizedBox(width: 7),
                             Flexible(

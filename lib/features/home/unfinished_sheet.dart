@@ -98,7 +98,7 @@ class _UnfinishedBody extends ConsumerWidget {
           decoration: BoxDecoration(
             color: t.bg,
             borderRadius: BorderRadius.circular(AppRadius.input),
-            border: Border.all(color: t.line),
+            border: Border.all(color: t.border),
           ),
           child: Text(
             Strings.draftNote(days, dates.weekdayDayMonth(goesOn)),

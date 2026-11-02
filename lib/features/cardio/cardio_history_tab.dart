@@ -81,7 +81,7 @@ class CardioHistoryCard extends ConsumerWidget {
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: BorderRadius.circular(AppRadius.tile),
-        border: Border.all(color: t.line),
+        border: Border.all(color: t.border),
       ),
       child: Stack(
         children: [

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 
-/// Opens a wireframe-style bottom sheet: `surface`, 1 px `line` top
+/// Opens a wireframe-style bottom sheet: `surface`, 1 px `border` top
 /// border, radius 24 top, 40×4 drag handle, title (22/w700) and [child].
 /// Without a [title] the content follows the handle (the streak sheet,
 /// wireframe 40); [semanticLabel] then names the sheet.
@@ -91,7 +91,7 @@ class AppBottomSheet extends StatelessWidget {
           borderRadius: const BorderRadius.vertical(
             top: Radius.circular(AppRadius.sheet),
           ),
-          border: Border(top: BorderSide(color: t.line)),
+          border: Border(top: BorderSide(color: t.border)),
         ),
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
@@ -109,7 +109,7 @@ class AppBottomSheet extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: t.lineStrong,
+                    color: t.border2,
                     borderRadius: BorderRadius.circular(AppRadius.handle),
                   ),
                 ),

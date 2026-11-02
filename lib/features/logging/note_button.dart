@@ -8,7 +8,7 @@ import '../../shared/widgets/icon_square_button.dart';
 /// The note button at the end of the Log's THIS SESSION row (wireframe 7,
 /// LOG-1 (sprint 5)): 44 dp, a 20 dp speech-bubble icon (stroke 2), and a
 /// small accent dot when the session has a note (not wireframed: 8 dp,
-/// `accentText`, at the icon's top right, like the date button's dot).
+/// `primaryText`, at the icon's top right, like the date button's dot).
 class NoteButton extends StatelessWidget {
   const NoteButton({super.key, required this.hasNote, required this.onPressed});
 
@@ -35,8 +35,8 @@ class NoteButton extends StatelessWidget {
                 width: 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  // `accentText`: a state marker (D26).
-                  color: context.tokens.accentText,
+                  // `primaryText`: a state marker (D26).
+                  color: context.tokens.primaryText,
                   shape: BoxShape.circle,
                 ),
               ),

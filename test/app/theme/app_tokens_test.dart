@@ -28,7 +28,7 @@ void main() {
         );
         expect(theme.extension<AppText>(), isNotNull);
         expect(theme.scaffoldBackgroundColor, tokens.bg);
-        expect(theme.colorScheme.primary, tokens.accent);
+        expect(theme.colorScheme.primary, tokens.primary);
       });
     }
 
@@ -41,9 +41,9 @@ void main() {
       expect(AppTokens.dark.lerp(AppTokens.light, 1).bg, AppTokens.light.bg);
     });
 
-    test('stat values use accentText, not the raw accent', () {
+    test('stat values use primaryText, not the raw primary', () {
       final light = AppText.from(AppTokens.light);
-      expect(light.statValue.color, AppTokens.light.accentText);
+      expect(light.statValue.color, AppTokens.light.primaryText);
     });
   });
 
@@ -57,12 +57,12 @@ void main() {
         'bg': t.bg,
         'surface': t.surface,
         'surfaceDeep': t.surfaceDeep,
-        'raised': t.raised,
+        'track': t.track,
       };
       final foregrounds = {
         'text': t.text,
         'muted': t.muted,
-        'accentText': t.accentText,
+        'primaryText': t.primaryText,
         'dangerText': t.dangerText,
       };
       for (final fg in foregrounds.entries) {
@@ -72,8 +72,8 @@ void main() {
           });
         }
       }
-      test('$name onAccent on accent >= 4.5', () {
-        expect(contrast(t.onAccent, t.accent), greaterThanOrEqualTo(4.5));
+      test('$name onPrimary on primary >= 4.5', () {
+        expect(contrast(t.onPrimary, t.primary), greaterThanOrEqualTo(4.5));
       });
     }
   });

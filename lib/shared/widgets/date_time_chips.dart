@@ -66,7 +66,7 @@ class DateChip extends StatelessWidget {
     final t = context.tokens;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.iconButton),
-      side: BorderSide(color: t.line),
+      side: BorderSide(color: t.border),
     );
     return Semantics(
       button: true,

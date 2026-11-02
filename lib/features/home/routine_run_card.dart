@@ -30,8 +30,8 @@ class RoutineRunCard extends ConsumerWidget {
           button: true,
           child: AppCard(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
-            // `accentText`: the lime when dark, the darker accent when light.
-            borderColor: t.accentText,
+            // `primaryText`: the lime when dark, the darker accent when light.
+            borderColor: t.primaryText,
             borderWidth: AppSize.accentOutline,
             onTap: () => context.push(Routes.routineRun),
             child: Row(
@@ -40,14 +40,14 @@ class RoutineRunCard extends ConsumerWidget {
                   width: AppSize.iconBox,
                   height: AppSize.iconBox,
                   decoration: BoxDecoration(
-                    color: t.accent,
+                    color: t.primary,
                     borderRadius: BorderRadius.circular(AppRadius.iconButton),
                   ),
                   alignment: Alignment.center,
                   child: AppIcon(
                     AppIcons.play,
                     size: AppSize.iconSmall,
-                    color: t.onAccent,
+                    color: t.onPrimary,
                   ),
                 ),
                 const SizedBox(width: AppSpace.md),

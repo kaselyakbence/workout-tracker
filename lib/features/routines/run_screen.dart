@@ -176,9 +176,9 @@ class _RunBody extends ConsumerWidget {
                               AppRadius.progressBar,
                             ),
                             color: switch (RunRules.state(run.items[i], done)) {
-                              RunItemState.done => t.accent,
+                              RunItemState.done => t.primary,
                               RunItemState.skipped => t.lineDashed,
-                              RunItemState.toDo => t.line,
+                              RunItemState.toDo => t.border,
                             },
                           ),
                         ),
@@ -321,7 +321,7 @@ class _ItemCard extends ConsumerWidget {
     return AppCard(
       minHeight: AppSize.routineRowMinHeight,
       padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-      borderColor: isNext ? t.accentText : null,
+      borderColor: isNext ? t.primaryText : null,
       borderWidth: isNext ? AppSize.accentOutline : AppSize.border,
       onTap: onOpen,
       child: Row(
@@ -335,7 +335,7 @@ class _ItemCard extends ConsumerWidget {
                 if (isNext) ...[
                   Text(
                     Strings.nextUp.toUpperCase(),
-                    style: text.drawerSection.copyWith(color: t.accentText),
+                    style: text.drawerSection.copyWith(color: t.primaryText),
                   ),
                   const SizedBox(height: 2),
                 ],
@@ -394,7 +394,7 @@ class _ItemCard extends ConsumerWidget {
   }
 }
 
-/// 28 dp status dot: accent with a check (Done), a `lineStrong` ring (To
+/// 28 dp status dot: accent with a check (Done), a `border2` ring (To
 /// do), a `lineDashed` ring with a dash (Skipped).
 class _StatusDot extends StatelessWidget {
   const _StatusDot({required this.state});
@@ -410,9 +410,9 @@ class _StatusDot extends StatelessWidget {
         child: Container(
           width: AppSize.statusDot,
           height: AppSize.statusDot,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: t.accent),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: t.primary),
           alignment: Alignment.center,
-          child: AppIcon(AppIcons.check, size: 14, color: t.onAccent),
+          child: AppIcon(AppIcons.check, size: 14, color: t.onPrimary),
         ),
       ),
       RunItemState.toDo => Container(
@@ -420,7 +420,7 @@ class _StatusDot extends StatelessWidget {
         height: AppSize.statusDot,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: t.lineStrong, width: AppSize.accentOutline),
+          border: Border.all(color: t.border2, width: AppSize.accentOutline),
         ),
       ),
       RunItemState.skipped => Container(
@@ -496,7 +496,7 @@ class _UndoPill extends StatelessWidget {
         color: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: BorderSide(color: t.lineStrong),
+          side: BorderSide(color: t.border2),
         ),
         child: InkWell(
           borderRadius: radius,

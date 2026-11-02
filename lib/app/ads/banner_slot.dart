@@ -79,7 +79,7 @@ final bannerControllerProvider =
 
 /// The surface right above the slot, which its 24 dp gap continues
 /// (ADS-6, FIX-41): an empty gap over a page or a raised panel (boards 79
-/// to 81), a plain `lineStrong` line over the two logging panels (boards
+/// to 81), a plain `border2` line over the two logging panels (boards
 /// 75, 76; Q64: the Log tab of an exercise or cardio page).
 enum BannerSurface { page, raised, logging }
 
@@ -406,7 +406,7 @@ class BannerSlotView extends ConsumerWidget {
                     ? Container(
                         key: const ValueKey('bannerLine'),
                         height: 1,
-                        color: t.lineStrong,
+                        color: t.border2,
                       )
                     : null,
               ),

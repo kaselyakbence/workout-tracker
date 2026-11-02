@@ -8,18 +8,18 @@ typedef Segment<T> = ({T value, String label});
 
 /// Where a [SegmentedTabs] sits, which decides its track style.
 enum SegmentedTrack {
-  /// On a screen or card: `raised` track, no border.
+  /// On a screen or card: `track` track, no border.
   raised,
 
-  /// Inside a sheet: `bg` track with a 1 px `line` border.
+  /// Inside a sheet: `bg` track with a 1 px `border` border.
   sunken,
 
   /// Screen tabs (Log | History | Graph): `surface` track with a 1 px
-  /// `line` border, radius 16, segments radius 12.
+  /// `border` border, radius 16, segments radius 12.
   tabs,
 
   /// On a screen, styled like an input field (Edit exercise's Weight unit,
-  /// wireframe 26): `surface` track with a 1 px `line` border, radius 14.
+  /// wireframe 26): `surface` track with a 1 px `border` border, radius 14.
   field,
 }
 
@@ -91,7 +91,7 @@ class SegmentedTabs<T> extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: switch (track) {
-          SegmentedTrack.raised => t.raised,
+          SegmentedTrack.raised => t.track,
           SegmentedTrack.sunken => t.bg,
           SegmentedTrack.tabs || SegmentedTrack.field => t.surface,
         },
@@ -102,7 +102,7 @@ class SegmentedTabs<T> extends StatelessWidget {
         ),
         border: track == SegmentedTrack.raised
             ? null
-            : Border.all(color: t.line),
+            : Border.all(color: t.border),
       ),
       child: Row(
         mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
@@ -152,7 +152,7 @@ class _SegmentButton extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.symmetric(vertical: extraHit),
             child: Material(
-              color: selected ? t.accent : Colors.transparent,
+              color: selected ? t.primary : Colors.transparent,
               borderRadius: radius,
               child: InkWell(
                 borderRadius: radius,
@@ -174,7 +174,7 @@ class _SegmentButton extends StatelessWidget {
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         style: style.copyWith(
-                          color: selected ? t.onAccent : t.text,
+                          color: selected ? t.onPrimary : t.text,
                           fontWeight: selected
                               ? FontWeight.w700
                               : style.fontWeight,
