@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/app_drawer.dart';
 import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/core/app_info.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/domain/settings/appearance.dart';
 
@@ -51,6 +52,15 @@ void main() {
   final states = <(String, String, Step)>[
     ('Settings: Appearance card', Routes.settings, (t) async {}),
     ('Pick your look', Routes.firstRunLook, (t) async {}),
+    // Review round: the About rows (PRIV-1, board 84) at the end of Settings.
+    (
+      'Settings: About rows',
+      Routes.settings,
+      (t) async {
+        await reveal(t, find.text(Strings.appName));
+        expect(find.text(Strings.privacyPolicy).hitTestable(), findsOneWidget);
+      },
+    ),
     (
       'Menu with Remove ads above the line',
       Routes.home,
@@ -141,6 +151,36 @@ void main() {
         handle.dispose();
       });
     }
+
+    testWidgets('About rows: Privacy policy is one button with its hint and a '
+        'tap action; the version is read with the app name', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, Routes.settings);
+      await reveal(tester, find.text(Strings.appName));
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel(RegExp('^${Strings.privacyPolicy}')),
+        ),
+        isSemantics(
+          label: '${Strings.privacyPolicy}\n${Strings.opensInBrowser}',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel(RegExp('^${Strings.appName}')),
+        ),
+        isSemantics(
+          label:
+              '${Strings.appName}\n'
+              '${Strings.versionLine(AppInfo.version, AppInfo.build)}',
+        ),
+      );
+      handle.dispose();
+    });
 
     testWidgets('Remove ads row: a labelled switch with a tap action, read '
         'before Settings', (tester) async {
