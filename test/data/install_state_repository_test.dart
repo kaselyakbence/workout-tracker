@@ -11,6 +11,7 @@ import 'package:workoutlog/data/repositories/drift_settings_repository.dart';
 import 'package:workoutlog/domain/first_run.dart';
 import 'package:workoutlog/domain/hints.dart';
 import 'package:workoutlog/domain/settings/app_settings.dart';
+import 'package:workoutlog/domain/settings/appearance.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/test_db.dart';
@@ -42,6 +43,51 @@ void main() {
     );
     expect(await keys(r.db), containsPair('firstRunDone', 'false'));
     expect(await keys(r.db), containsPair('firstLaunchAt', '$now'));
+  });
+
+  group('the Mode migration (THEME-2, sprint 6)', () {
+    Future<TestRepos> upgradeWith(String? legacy) async {
+      final r = TestRepos();
+      if (legacy != null) {
+        await r.db
+            .into(r.db.settings)
+            .insert(SettingsCompanion.insert(key: 'theme', value: legacy));
+      }
+      await r.install.prepare(freshDatabase: false, nowMillis: now, region: us);
+      return r;
+    }
+
+    for (final (legacy, mode) in [
+      ('dark', ModeSetting.dark),
+      ('light', ModeSetting.light),
+      ('system', ModeSetting.system),
+      (null, ModeSetting.system),
+    ]) {
+      test('an upgrade with theme=$legacy comes up as Cobalt, $mode', () async {
+        final r = await upgradeWith(legacy);
+        final s = await r.settings.load();
+        expect((s.themeId, s.mode), (ThemeId.cobalt, mode));
+        expect(await keys(r.db), containsPair('modeSetting', mode.name));
+        // The old key stays readable for one version (DATA_MODEL).
+        if (legacy != null) {
+          expect(await keys(r.db), containsPair('theme', legacy));
+        }
+      });
+    }
+
+    test('a fresh install is Cobalt and System', () async {
+      final r = TestRepos();
+      await r.install.prepare(freshDatabase: true, nowMillis: now, region: us);
+      final s = await r.settings.load();
+      expect((s.themeId, s.mode), (ThemeId.cobalt, ModeSetting.system));
+    });
+
+    test('runs once: a later Mode choice is never overwritten', () async {
+      final r = await upgradeWith('dark');
+      await r.settings.setMode(ModeSetting.light);
+      await r.install.prepare(freshDatabase: false, nowMillis: now, region: us);
+      expect((await r.settings.load()).mode, ModeSetting.light);
+    });
   });
 
   test(

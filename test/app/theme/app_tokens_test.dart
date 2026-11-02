@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/theme/app_text.dart';
 import 'package:workoutlog/app/theme/app_theme.dart';
 import 'package:workoutlog/app/theme/app_tokens.dart';
+import 'package:workoutlog/domain/settings/appearance.dart';
 
 /// WCAG contrast ratio between two opaque colours.
 double contrast(Color a, Color b) {
@@ -47,34 +48,60 @@ void main() {
     });
   });
 
-  // DESIGN_TOKENS: text 4.5:1. Checked on every background text sits on.
-  group('contrast', () {
-    for (final (name, t) in [
-      ('dark', AppTokens.dark),
-      ('light', AppTokens.light),
-    ]) {
-      final backgrounds = {
-        'bg': t.bg,
-        'surface': t.surface,
-        'surfaceDeep': t.surfaceDeep,
-        'track': t.track,
-      };
-      final foregrounds = {
-        'text': t.text,
-        'muted': t.muted,
-        'primaryText': t.primaryText,
-        'dangerText': t.dangerText,
-      };
-      for (final fg in foregrounds.entries) {
-        for (final bg in backgrounds.entries) {
-          test('$name ${fg.key} on ${bg.key} >= 4.5', () {
-            expect(contrast(fg.value, bg.value), greaterThanOrEqualTo(4.5));
+  // THEME-5: every pair, all six palettes. Fails the build below target.
+  group('contrast (THEME-5)', () {
+    for (final id in ThemeId.values) {
+      for (final dark in [false, true]) {
+        final t = AppTokens.of(id, dark: dark);
+        final name = '${id.name} ${dark ? 'dark' : 'light'}';
+        final pairs = <(String, Color, Color, double)>[
+          ('text on bg', t.text, t.bg, 4.5),
+          ('text on surface', t.text, t.surface, 4.5),
+          ('muted on bg', t.muted, t.bg, 4.5),
+          ('muted on surface', t.muted, t.surface, 4.5),
+          ('primary on bg', t.primary, t.bg, 3),
+          ('primary on surface', t.primary, t.surface, 3),
+          ('onPrimary on primary', t.onPrimary, t.primary, 4.5),
+          ('primaryText on bg', t.primaryText, t.bg, 4.5),
+          ('primaryText on tint', t.primaryText, t.tint, 4.5),
+          // The per-mode extras (Q63) on what they sit on.
+          ('dangerText on bg', t.dangerText, t.bg, 4.5),
+          ('dangerText on surface', t.dangerText, t.surface, 4.5),
+        ];
+        for (final (pair, fg, bg, target) in pairs) {
+          test('$name $pair >= $target', () {
+            expect(contrast(fg, bg), greaterThanOrEqualTo(target));
           });
         }
       }
-      test('$name onPrimary on primary >= 4.5', () {
-        expect(contrast(t.onPrimary, t.primary), greaterThanOrEqualTo(4.5));
-      });
+    }
+  });
+
+  test('of() picks the palette of the theme and mode', () {
+    expect(AppTokens.of(ThemeId.blush, dark: true), same(AppTokens.blushDark));
+    expect(
+      AppTokens.of(ThemeId.forest, dark: false),
+      same(AppTokens.forestLight),
+    );
+    expect(AppTokens.dark, same(AppTokens.cobaltDark));
+    expect(AppTokens.light, same(AppTokens.cobaltLight));
+  });
+
+  test('buildAppTheme uses the given theme', () {
+    final theme = buildAppTheme(Brightness.light, theme: ThemeId.blush);
+    expect(theme.extension<AppTokens>(), same(AppTokens.blushLight));
+    expect(theme.colorScheme.primary, AppTokens.blushLight.primary);
+  });
+
+  test('the lime look is gone (THEME-1)', () {
+    const lime = Color(0xFFC8F25C);
+    for (final id in ThemeId.values) {
+      for (final dark in [false, true]) {
+        expect(
+          AppTokens.of(id, dark: dark).roles.values,
+          isNot(contains(lime)),
+        );
+      }
     }
   });
 }

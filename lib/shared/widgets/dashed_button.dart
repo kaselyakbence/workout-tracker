@@ -5,7 +5,7 @@ import '../../app/theme/app_tokens.dart';
 import 'dashed_border.dart';
 
 /// A full-width dashed "add" button (wireframe 25 "+ Add set"): 52 high,
-/// radius 14, 1.5 `lineDashed` dashes, 15/w600 label.
+/// radius 14, 1.5 `border2` dashes, 15/w600 label.
 class DashedButton extends StatelessWidget {
   const DashedButton({super.key, required this.label, required this.onPressed});
 

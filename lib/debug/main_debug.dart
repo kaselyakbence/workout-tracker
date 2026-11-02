@@ -17,7 +17,7 @@ import '../app/theme/app_tokens.dart';
 import '../data/database/app_database.dart';
 import '../data/providers.dart';
 import '../data/repositories/drift_settings_repository.dart';
-import '../domain/settings/theme_preference.dart';
+import '../domain/settings/appearance.dart';
 import 'debug_clock.dart';
 import 'sample_data.dart';
 
@@ -47,6 +47,10 @@ Future<void> main() async {
   final themeName =
       launch.queryParameters['theme'] ??
       const String.fromEnvironment('THEME', defaultValue: 'dark');
+  // The theme (THEME-1): `palette=cobalt|blush|forest`; the Mode is `theme`.
+  final paletteName =
+      launch.queryParameters['palette'] ??
+      const String.fromEnvironment('PALETTE', defaultValue: 'cobalt');
 
   // Keep the main isolate free while seeding: a blank frame now, SQL on a
   // background isolate (a fresh temp file per launch). Seeding on the main
@@ -62,12 +66,14 @@ Future<void> main() async {
   // Other query parameters (e.g. `run=1`) are kept for the app's route.
   final rest = {...launch.queryParameters}
     ..remove('profile')
-    ..remove('theme');
+    ..remove('theme')
+    ..remove('palette');
   final path = await _resolveNamed(db, launch.path);
   final start = rest.isEmpty || path.isEmpty
       ? path
       : Uri(path: path, queryParameters: rest).toString();
-  await settingsRepo.setTheme(ThemePreference.values.byName(themeName));
+  await settingsRepo.setMode(ModeSetting.values.byName(themeName));
+  await settingsRepo.setThemeId(ThemeId.values.byName(paletteName));
 
   runApp(
     ProviderScope(

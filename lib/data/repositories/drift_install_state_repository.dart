@@ -65,8 +65,9 @@ final class DriftInstallStateRepository implements InstallStateRepository {
     if (r.writeFirstLaunchAt) {
       await _put(firstLaunchAtKey, '${r.state.firstLaunchAt}');
     }
+    final settings = DriftSettingsRepository(_db);
+    await settings.migrateLegacyMode();
     if (r.applyRegionDefaults) {
-      final settings = DriftSettingsRepository(_db);
       await settings.setWeightUnit(region.weightUnit);
       await settings.setDistanceUnit(region.distanceUnit);
       await settings.setWeekStart(region.weekStart);

@@ -188,7 +188,7 @@ void main() {
       // The Finish button (54 dp) ends where the separator row starts.
       expect(row.top - (finish.center.dy + 27), moreOrLessEquals(0));
       final context = tester.element(separator);
-      expect(separatorColour(tester), context.tokens.surfaceDeep);
+      expect(separatorColour(tester), context.tokens.surface);
       final rule = tester.getRect(line);
       expect(rule.height, 1);
       expect((rule.left, rule.right), (20.0, 370.0));
@@ -277,7 +277,7 @@ void main() {
       location: Routes.editExercise(benchId),
     );
     final context = tester.element(separator);
-    expect(separatorColour(tester), context.tokens.surfaceDeep);
+    expect(separatorColour(tester), context.tokens.surface);
     expect(line, findsNothing);
   });
 

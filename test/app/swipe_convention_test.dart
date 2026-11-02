@@ -395,6 +395,7 @@ void main() {
 
     testWidgets('a dialog on Settings', (tester) async {
       final env = await openAt(tester, (_) => Routes.settings);
+      await reveal(tester, find.text(Strings.importExport));
       await tester.tap(find.text(Strings.importExport));
       await settle(tester);
       expect(find.byType(ImportExportDialog), findsOneWidget);

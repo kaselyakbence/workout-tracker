@@ -18,7 +18,7 @@ class DashedBorder extends StatelessWidget {
   final Widget child;
   final double radius;
 
-  /// Defaults to the `lineDashed` token.
+  /// Defaults to the `border2` token.
   final Color? color;
   final double strokeWidth;
   final double dash;
@@ -28,7 +28,7 @@ class DashedBorder extends StatelessWidget {
   Widget build(BuildContext context) {
     return CustomPaint(
       foregroundPainter: _DashedRRectPainter(
-        color: color ?? context.tokens.lineDashed,
+        color: color ?? context.tokens.border2,
         radius: radius,
         strokeWidth: strokeWidth,
         dash: dash,

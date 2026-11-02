@@ -17,7 +17,7 @@ import '../domain/first_run.dart';
 import '../domain/hints.dart';
 import '../domain/models/models.dart';
 import '../domain/settings/app_settings.dart';
-import '../domain/settings/theme_preference.dart';
+import '../domain/settings/appearance.dart';
 import 'debug_clock.dart';
 import 'perf_seed.dart';
 
@@ -143,7 +143,7 @@ final class BerlinZone implements TimeZoneRules {
 Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
   if (!kDebugMode) throw StateError('Sample data is debug-only.');
   final settings = DriftSettingsRepository(db);
-  await settings.setTheme(ThemePreference.dark);
+  await settings.setMode(ModeSetting.dark);
   await settings.setWeightUnit(WeightUnit.lb);
   await settings.setRestSeconds(105);
   await settings.setDraftRetentionDays(3);

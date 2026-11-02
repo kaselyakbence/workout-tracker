@@ -4,7 +4,7 @@ import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/domain/models/models.dart';
-import 'package:workoutlog/domain/settings/theme_preference.dart';
+import 'package:workoutlog/domain/settings/appearance.dart';
 
 import '../helpers/a11y.dart';
 import '../helpers/categories.dart';
@@ -181,7 +181,7 @@ void main() {
       ),
   ];
 
-  for (final theme in [ThemePreference.dark, ThemePreference.light]) {
+  for (final theme in [ModeSetting.dark, ModeSetting.light]) {
     for (final (name, route, step) in states) {
       testWidgets('$name meets tap-target, label and contrast guidelines '
           '(${theme.name})', (tester) async {
@@ -191,7 +191,7 @@ void main() {
         final r = TestRepos.over(openTestDb(), clock);
         final ids = (await tester.runAsync(() async {
           final ids = await seed(r);
-          await r.settings.setTheme(theme);
+          await r.settings.setMode(theme);
           return ids;
         }))!;
         await pumpApp(tester, db: r.db, clock: clock, location: route(ids));

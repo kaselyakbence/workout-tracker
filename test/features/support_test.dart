@@ -50,17 +50,17 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('the SUPPORT card is first, with the row and its subtitle; '
-      'hidden while Remove ads is on (SUP-1, RM-2)', (tester) async {
+  testWidgets('the SUPPORT card follows Appearance (Q65 a), with the row '
+      'and its subtitle; hidden while Remove ads is on (SUP-1, RM-2)', (
+    tester,
+  ) async {
     final database = openTestDb();
     await pumpApp(tester, location: Routes.settings, db: database);
     expect(find.text(Strings.settingsSupport.toUpperCase()), findsOneWidget);
     expect(find.text(Strings.supportHint), findsOneWidget);
     final support = tester.getTopLeft(find.text(Strings.supportDeveloper));
-    final appearance = tester.getTopLeft(
-      find.text(Strings.settingsAppearance.toUpperCase()),
-    );
-    expect(support.dy, lessThan(appearance.dy));
+    final mode = tester.getTopLeft(find.text(Strings.settingsMode));
+    expect(support.dy, greaterThan(mode.dy));
 
     await db(
       tester,

@@ -177,7 +177,7 @@ class _RunBody extends ConsumerWidget {
                             ),
                             color: switch (RunRules.state(run.items[i], done)) {
                               RunItemState.done => t.primary,
-                              RunItemState.skipped => t.lineDashed,
+                              RunItemState.skipped => t.border2,
                               RunItemState.toDo => t.border,
                             },
                           ),
@@ -395,7 +395,7 @@ class _ItemCard extends ConsumerWidget {
 }
 
 /// 28 dp status dot: accent with a check (Done), a `border2` ring (To
-/// do), a `lineDashed` ring with a dash (Skipped).
+/// do), a `border2` ring with a dash (Skipped).
 class _StatusDot extends StatelessWidget {
   const _StatusDot({required this.state});
 
@@ -428,7 +428,7 @@ class _StatusDot extends StatelessWidget {
         height: AppSize.statusDot,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: t.lineDashed, width: AppSize.accentOutline),
+          border: Border.all(color: t.border2, width: AppSize.accentOutline),
         ),
         alignment: Alignment.center,
         child: AppIcon(

@@ -382,7 +382,7 @@ class BannerSlotView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
-    final background = surface == BannerSurface.page ? t.bg : t.surfaceDeep;
+    final background = surface == BannerSurface.page ? t.bg : t.surface;
     return Semantics(
       container: true,
       label: Strings.sampleAdSlot,

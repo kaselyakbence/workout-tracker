@@ -32,7 +32,7 @@ class StepperCard extends StatelessWidget {
   final String increaseLabel;
   final String valueSemanticLabel;
 
-  /// Shows the value in `lineDashed` (wireframe 18: a fresh 0).
+  /// Shows the value in `border2` (wireframe 18: a fresh 0).
   final bool dimmed;
   final double valueSize;
 
@@ -87,7 +87,7 @@ class StepperCard extends StatelessWidget {
                   maxLines: 1,
                   style: text.stepperValue.copyWith(
                     fontSize: valueSize,
-                    color: dimmed ? t.lineDashed : t.text,
+                    color: dimmed ? t.border2 : t.text,
                   ),
                 ),
               ),
@@ -173,7 +173,7 @@ class _StepButton extends StatelessWidget {
                 icon,
                 size: 20,
                 strokeWidth: 2.2,
-                color: onPressed == null ? t.mutedDim : t.text,
+                color: onPressed == null ? t.muted : t.text,
               ),
             ),
           ),

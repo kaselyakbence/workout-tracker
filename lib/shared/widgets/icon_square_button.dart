@@ -70,7 +70,7 @@ class IconSquareButton extends StatelessWidget {
                 icon,
                 size: iconSize,
                 strokeWidth: strokeWidth,
-                color: enabled ? (color ?? t.text) : t.mutedDim,
+                color: enabled ? (color ?? t.text) : t.muted,
               ),
             ),
           ),

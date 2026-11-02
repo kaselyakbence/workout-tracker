@@ -67,8 +67,8 @@ Future<Widget> bootstrap(
   }
 }
 
-/// Shown when the database can't be opened. Dark tokens (settings are in
-/// the database, so the theme choice is unknown here).
+/// Shown when the database can't be opened. Cobalt dark (settings are in
+/// the database, so the theme and Mode are unknown here; Q65 d).
 class StartupErrorApp extends StatefulWidget {
   const StartupErrorApp({super.key, required this.onRetry});
 

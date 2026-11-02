@@ -5,6 +5,7 @@ import '../domain/hints.dart';
 import '../domain/metrics.dart';
 import '../domain/models/models.dart';
 import '../domain/presets.dart';
+import '../domain/settings/appearance.dart';
 import '../domain/validation/names.dart';
 import '../domain/validation/number_input.dart';
 import 'relative_time.dart';
@@ -103,11 +104,27 @@ abstract final class Strings {
   // Settings (13)
   static const settingsAppearance = 'Appearance';
   static const settingsTheme = 'Theme';
-  static const settingsThemeHintDefault = 'Dark is the default.';
-  static const settingsThemeHintSystem = 'Follows your phone setting.';
-  static const themeDark = 'Dark';
-  static const themeLight = 'Light';
-  static const themeSystem = 'System';
+
+  /// The Mode (THEME-2, THEME-7; board 87's wording).
+  static const settingsMode = 'Mode';
+  static const modeHint = "System follows your phone's light or dark setting.";
+  static const modeDark = 'Dark';
+  static const modeLight = 'Light';
+  static const modeSystem = 'System';
+
+  /// The theme cards (THEME-1, board 87).
+  static String themeName(ThemeId id) => switch (id) {
+    ThemeId.cobalt => 'Cobalt',
+    ThemeId.blush => 'Blush',
+    ThemeId.forest => 'Forest',
+  };
+  static String themeTagline(ThemeId id) => switch (id) {
+    ThemeId.cobalt => 'Clear and cool',
+    ThemeId.blush => 'Soft and warm',
+    ThemeId.forest => 'Calm and natural',
+  };
+  static String themeCardLabel(ThemeId id) => '${themeName(id)} theme';
+  static const themeDefaultTag = 'Default';
   static const settingsUnits = 'Units';
   static const settingsWeight = 'Weight';
   static const settingsWeightHint =

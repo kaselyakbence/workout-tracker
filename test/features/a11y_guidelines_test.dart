@@ -6,7 +6,7 @@ import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/hints.dart';
 import 'package:workoutlog/domain/models/models.dart';
-import 'package:workoutlog/domain/settings/theme_preference.dart';
+import 'package:workoutlog/domain/settings/appearance.dart';
 
 import '../domain/backup_test.dart' show fixture;
 import '../helpers/a11y.dart';
@@ -106,7 +106,7 @@ void main() {
     };
   }
 
-  for (final theme in [ThemePreference.dark, ThemePreference.light]) {
+  for (final theme in [ModeSetting.dark, ModeSetting.light]) {
     for (final (name, route, tab)
         in <(String, String Function(Map<String, String>), String?)>[
           ('Exercises', (ids) => Routes.exercises, null),
@@ -228,7 +228,7 @@ void main() {
         final r = TestRepos.over(openTestDb(), clock);
         final ids = (await tester.runAsync(() async {
           final ids = await seed(r);
-          await r.settings.setTheme(theme);
+          await r.settings.setMode(theme);
           return ids;
         }))!;
         await pumpApp(tester, db: r.db, clock: clock, location: route(ids));
@@ -250,7 +250,7 @@ void main() {
     }
   }
 
-  for (final theme in [ThemePreference.dark, ThemePreference.light]) {
+  for (final theme in [ModeSetting.dark, ModeSetting.light]) {
     for (final (name, route, tab) in <(String, String, String?)>[
       ('History (all) empty', Routes.toolsHistory, null),
       ('Calendar empty', Routes.toolsCalendar, null),
@@ -265,7 +265,7 @@ void main() {
         useTallView(tester);
         final clock = FakeClock(DateTime(2026, 10, 12, 17));
         final r = TestRepos.over(openTestDb(), clock);
-        await tester.runAsync(() => r.settings.setTheme(theme));
+        await tester.runAsync(() => r.settings.setMode(theme));
         await pumpApp(tester, db: r.db, clock: clock, location: route);
         await settle(tester);
         if (tab != null) {
@@ -295,7 +295,7 @@ void main() {
         final r = TestRepos.over(openTestDb(), clock);
         final ids = (await tester.runAsync(() async {
           final ids = await seed(r);
-          await r.settings.setTheme(theme);
+          await r.settings.setMode(theme);
           // Last week trained (a 1-week streak); first launch 30 days ago.
           final d = await r.entries.addDraftSet(
             exerciseId: ids['squat']!,
@@ -335,7 +335,7 @@ void main() {
       useTallView(tester);
       final clock = FakeClock(DateTime(2026, 10, 12, 17));
       final r = TestRepos.over(openTestDb(), clock);
-      await tester.runAsync(() => r.settings.setTheme(theme));
+      await tester.runAsync(() => r.settings.setMode(theme));
       await pumpApp(tester, db: r.db, clock: clock, location: Routes.home);
       await settle(tester);
       expect(find.text(Strings.homeEmptyTitle), findsOneWidget);
@@ -347,7 +347,7 @@ void main() {
     });
   }
 
-  for (final theme in [ThemePreference.dark, ThemePreference.light]) {
+  for (final theme in [ModeSetting.dark, ModeSetting.light]) {
     testWidgets('New cardio activity and Custom field sheets meet tap-target, '
         'label and contrast guidelines (${theme.name})', (tester) async {
       final handle = tester.ensureSemantics();
@@ -356,7 +356,7 @@ void main() {
       final r = TestRepos.over(openTestDb(), clock);
       await tester.runAsync(() async {
         await seed(r);
-        await r.settings.setTheme(theme);
+        await r.settings.setMode(theme);
       });
       await pumpApp(tester, db: r.db, clock: clock, location: Routes.cardio);
       await settle(tester);
@@ -378,14 +378,14 @@ void main() {
     });
   }
 
-  for (final theme in [ThemePreference.dark, ThemePreference.light]) {
+  for (final theme in [ModeSetting.dark, ModeSetting.light]) {
     testWidgets('Import preview meets tap-target, label and contrast '
         'guidelines (${theme.name})', (tester) async {
       final handle = tester.ensureSemantics();
       useTallView(tester);
       final clock = FakeClock(DateTime(2026, 10, 12, 17));
       final r = TestRepos.over(openTestDb(), clock);
-      await tester.runAsync(() => r.settings.setTheme(theme));
+      await tester.runAsync(() => r.settings.setMode(theme));
       await pumpApp(
         tester,
         db: r.db,

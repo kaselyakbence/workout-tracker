@@ -51,7 +51,7 @@ class DateTimeButton extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                CalendarClockIcon(maskColor: t.surfaceDeep, color: t.text),
+                CalendarClockIcon(maskColor: t.surface, color: t.text),
                 if (changed)
                   Positioned(
                     // Markup: right 9, top 9 inside the 1 dp border.

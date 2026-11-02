@@ -8,7 +8,7 @@ import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/app/theme/app_tokens.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/data/providers.dart';
-import 'package:workoutlog/domain/settings/theme_preference.dart';
+import 'package:workoutlog/domain/settings/appearance.dart';
 
 import '../helpers/pump_app.dart';
 
@@ -87,18 +87,18 @@ void main() {
     expect(titleText(Strings.navExercises), findsOneWidget);
   });
 
-  testWidgets('theme control switches the whole app to light', (tester) async {
+  testWidgets('mode control switches the whole app to light', (tester) async {
     final container = await pumpApp(tester);
     await openDrawer(tester);
     await tester.tap(inDrawer(Strings.navSettings));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(Strings.themeLight));
+    await tester.tap(find.text(Strings.modeLight));
     await tester.pumpAndSettle();
 
     expect(
-      (await container.read(settingsRepositoryProvider).load()).theme,
-      ThemePreference.light,
+      (await container.read(settingsRepositoryProvider).load()).mode,
+      ModeSetting.light,
     );
     final context = tester.element(find.byType(Scaffold).first);
     expect(Theme.of(context).brightness, Brightness.light);

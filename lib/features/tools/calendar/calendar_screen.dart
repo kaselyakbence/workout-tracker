@@ -371,7 +371,7 @@ class _DayCell extends StatelessWidget {
       width: width,
     );
     final style = text.chip.copyWith(
-      color: day.inMonth ? t.text : t.mutedDim,
+      color: day.inMonth ? t.text : t.muted,
       fontWeight: today ? FontWeight.w700 : FontWeight.w500,
     );
     // CSS `space-between` in a 56 dp border-box: whatever height the

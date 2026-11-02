@@ -9,7 +9,7 @@ import 'hints.dart';
 import 'models/models.dart';
 import 'presets.dart';
 import 'settings/app_settings.dart';
-import 'settings/theme_preference.dart';
+import 'settings/appearance.dart';
 import 'statistics.dart';
 import 'streaks.dart';
 
@@ -292,7 +292,8 @@ abstract interface class SettingsRepository {
 
   Future<AppSettings> load();
 
-  Future<void> setTheme(ThemePreference value);
+  Future<void> setMode(ModeSetting value);
+  Future<void> setThemeId(ThemeId value);
   Future<void> setWeightUnit(WeightUnit value);
 
   /// Clamped to 0:15..10:00 and snapped to 15 s (SET-3).

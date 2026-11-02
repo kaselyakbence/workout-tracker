@@ -46,6 +46,7 @@ import 'package:workoutlog/shared/widgets/routine_line.dart';
 import 'package:workoutlog/shared/widgets/set_row.dart';
 import 'package:workoutlog/shared/widgets/stat_tile.dart';
 import 'package:workoutlog/shared/widgets/stepper_card.dart';
+import 'package:workoutlog/shared/widgets/theme_choice.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -103,6 +104,10 @@ Future<String> _exercise(AppDatabase db, String name) async =>
 /// their bodies start 10 dp lower than in sprint 3.
 const _bar = AppSize.pageBarHeight;
 
+/// Settings' three theme cards (87 + 86 + 86) and the 10 dp after each,
+/// above the Mode card (sprint 6, THEME-7).
+const _themes = 87.0 + 86 + 86 + 3 * 10;
+
 /// Expects [finder]'s top (and optionally height) within [tol] dp.
 void _at(
   WidgetTester tester,
@@ -146,47 +151,59 @@ void main() {
       tester,
       SampleProfile.base,
       (_) async => Routes.settings,
-      heightDp: 1200,
+      heightDp: 1500,
       adsRemoved: true,
     );
     final cards = find.byType(AppCard);
     _at(tester, find.text('APPEARANCE'), top: 74);
-    _at(tester, cards.at(0), top: 98.4, height: 139.6);
-    _at(tester, find.text('UNITS'), top: 258);
+    // Sprint 6 (THEME-7, board 87's cards): Cobalt selected (1.5 outline,
+    // 87), Blush and Forest (86), 10 apart, then the Mode card 10 below.
+    final themeCards = find.byType(ThemeCard);
+    _at(tester, themeCards.at(0), top: 98.4, height: 87);
+    _at(tester, themeCards.at(1), top: 195.4, height: 86);
+    _at(tester, themeCards.at(2), top: 291.4, height: 86);
+    _at(tester, cards.at(0), top: 98.4 + _themes, height: 139.6);
+    _at(tester, find.text('UNITS'), top: 258 + _themes);
     // Sprint 2 (wireframe 13): Training gains the switch row. Sprint 3
     // (T8, CARDIO-14): the "Distance and speed" row is back in Units:
     // divider 1 + 2 × 16, title 21.9, hint 2 + 17.8 + 12, switch 52 =
     // 138.6 more, so everything below moves down by that.
-    _at(tester, cards.at(1), top: 282.4, height: 158 + 138.6);
-    _at(tester, find.text('TRAINING'), top: 460.4 + 138.6);
-    _at(tester, cards.at(2), top: 484.8 + 138.6, height: 269);
+    _at(tester, cards.at(1), top: 282.4 + _themes, height: 158 + 138.6);
+    _at(tester, find.text('TRAINING'), top: 460.4 + 138.6 + _themes);
+    _at(tester, cards.at(2), top: 484.8 + 138.6 + _themes, height: 269);
     final switchRow = find.ancestor(
       of: find.text(Strings.settingsAutoStart),
       matching: find.byType(ConstrainedBox),
     );
-    _at(tester, switchRow.first, top: 554.8 + 138.6, height: 64);
+    _at(tester, switchRow.first, top: 554.8 + 138.6 + _themes, height: 64);
     expect(tester.getSize(find.byType(AppSwitch)), const Size(56, 44));
-    _at(tester, find.text('DATA'), top: 773.8 + 138.6);
+    _at(tester, find.text('DATA'), top: 773.8 + 138.6 + _themes);
     // Sprint 3 (CAT-5): the Categories row joins the DATA card (60 + 1);
     // sprint 4 (PRE-11) adds Load presets: 4 rows of 60, 3 dividers.
-    _at(tester, cards.at(3), top: 798.2 + 138.6, height: 245);
+    _at(tester, cards.at(3), top: 798.2 + 138.6 + _themes, height: 245);
   });
 
-  // Sprint 5 (81, SUP-1): the SUPPORT card first (label 6 below the 4 dp
-  // list padding), a 60 dp row with its 1 px border, then APPEARANCE 20
-  // below it.
+  // Sprint 5 (81, SUP-1): the SUPPORT card, a 60 dp row with its 1 px
+  // border. Sprint 6 (Q65 a): below the Appearance cards, 20 under the
+  // Mode card, UNITS 20 below it.
   testWidgets('Settings with the SUPPORT card (81)', (tester) async {
-    await _open(tester, SampleProfile.base, (_) async => Routes.settings);
+    await _open(
+      tester,
+      SampleProfile.base,
+      (_) async => Routes.settings,
+      heightDp: 1200,
+    );
     final cards = find.byType(AppCard);
-    _at(tester, find.text('SUPPORT'), top: 74);
-    _at(tester, cards.at(0), top: 98.4, height: 62);
+    _at(tester, find.text('APPEARANCE'), top: 74);
+    _at(tester, cards.at(0), top: 98.4 + _themes, height: 139.6);
+    _at(tester, find.text('SUPPORT'), top: 258 + _themes);
+    _at(tester, cards.at(1), top: 282.4 + _themes, height: 62);
     expect(
       tester.getTopLeft(find.text(Strings.supportDeveloper)).dy -
-          tester.getTopLeft(cards.at(0)).dy,
+          tester.getTopLeft(cards.at(1)).dy,
       closeTo(1 + (60 - 21.9 - 2 - 17.8) / 2, 1.5),
     );
-    _at(tester, find.text('APPEARANCE'), top: 180.4);
-    _at(tester, cards.at(1), top: 204.8, height: 139.6);
+    _at(tester, find.text('UNITS'), top: 364.4 + _themes);
   });
 
   // Sprint 2 (S8): routines, from the RoutineRun/Detail/Edit markup.

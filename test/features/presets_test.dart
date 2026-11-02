@@ -47,6 +47,7 @@ void main() {
   ) async {
     useTallView(tester);
     await open(tester, Routes.settings);
+    await reveal(tester, find.text(Strings.loadPresets));
     // Last in the Data card: Import / Export, Categories, Hidden items.
     expect(
       tester.getTopLeft(find.text(Strings.loadPresets)).dy,
@@ -63,6 +64,7 @@ void main() {
   ) async {
     useTallView(tester);
     final r = await open(tester, Routes.settings, seedSettingsProfile);
+    await reveal(tester, find.text(Strings.loadPresets));
     await tester.tap(find.text(Strings.loadPresets));
     await settle(tester);
     expect(find.text('22 new'), findsOneWidget);

@@ -14,7 +14,7 @@ enum AppButtonKind {
   dangerConfirm,
 
   /// Accent outline and accent text ("Finish exercise"); `border` outline and
-  /// `mutedDim` text when disabled.
+  /// `muted` text when disabled.
   accentOutline,
 }
 
@@ -97,7 +97,7 @@ class AppButton extends StatelessWidget {
     ) = switch (kind) {
       AppButtonKind.primary => (
         enabled ? t.primary : t.track,
-        enabled ? t.onPrimary : t.mutedDim,
+        enabled ? t.onPrimary : t.muted,
         null,
         compact
             ? text.buttonCompact.copyWith(fontWeight: FontWeight.w700)
@@ -105,7 +105,7 @@ class AppButton extends StatelessWidget {
       ),
       AppButtonKind.secondary => (
         Colors.transparent,
-        enabled ? t.text : t.mutedDim,
+        enabled ? t.text : t.muted,
         t.border2,
         small
             ? text.buttonSmall
@@ -115,14 +115,14 @@ class AppButton extends StatelessWidget {
       ),
       AppButtonKind.accentOutline => (
         Colors.transparent,
-        enabled ? t.primaryText : t.mutedDim,
+        enabled ? t.primaryText : t.muted,
         // Lime in dark; `primaryText` in light, where lime vanishes (D26).
         enabled ? t.primaryText : t.border,
         text.button,
       ),
       AppButtonKind.danger || AppButtonKind.dangerConfirm => (
         Colors.transparent,
-        enabled ? t.dangerText : t.mutedDim,
+        enabled ? t.dangerText : t.muted,
         t.dangerLine,
         (compact ? text.buttonCompact : text.buttonSecondary).copyWith(
           fontWeight: kind == AppButtonKind.dangerConfirm

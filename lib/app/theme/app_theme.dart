@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/settings/appearance.dart';
 import 'app_text.dart';
 import 'app_tokens.dart';
 
-/// Builds the Material [ThemeData] for one mode from the tokens.
+/// Builds the Material [ThemeData] for one palette: [theme] (THEME-1) in
+/// one mode.
 ///
 /// Every Material component the app uses is themed here so no default
 /// Material 3 look leaks through; shared widgets in `shared/widgets` then
 /// add the wireframe-specific shapes.
-ThemeData buildAppTheme(Brightness brightness) {
-  final t = brightness == Brightness.dark ? AppTokens.dark : AppTokens.light;
+ThemeData buildAppTheme(
+  Brightness brightness, {
+  ThemeId theme = ThemeId.defaultValue,
+}) {
+  final t = AppTokens.of(theme, dark: brightness == Brightness.dark);
   final text = AppText.from(t);
 
   final scheme = ColorScheme(
@@ -26,7 +31,7 @@ ThemeData buildAppTheme(Brightness brightness) {
     outline: t.border2,
     outlineVariant: t.border,
     surfaceContainerLowest: t.bg,
-    surfaceContainerLow: t.surfaceDeep,
+    surfaceContainerLow: t.surface,
     surfaceContainer: t.surface,
     surfaceContainerHigh: t.surface,
     surfaceContainerHighest: t.track,
@@ -77,7 +82,7 @@ ThemeData buildAppTheme(Brightness brightness) {
         backgroundColor: t.primary,
         foregroundColor: t.onPrimary,
         disabledBackgroundColor: t.track,
-        disabledForegroundColor: t.mutedDim,
+        disabledForegroundColor: t.muted,
         minimumSize: buttonSize,
         shape: buttonShape,
         textStyle: text.button,
@@ -103,7 +108,6 @@ ThemeData buildAppTheme(Brightness brightness) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: t.surface,
-      // `muted`, not `mutedDim`: placeholders must reach 4.5:1 (light).
       hintStyle: text.input.copyWith(color: t.muted),
       errorStyle: text.hint.copyWith(color: t.dangerText),
       // Text sits 15 dp in (14 + the 1 dp border, which takes space in the
@@ -127,7 +131,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       selectionHandleColor: t.primary,
     ),
     drawerTheme: DrawerThemeData(
-      backgroundColor: t.surfaceDeep,
+      backgroundColor: t.surface,
       scrimColor: t.scrimAt(AppScrim.drawer),
       width: AppSize.drawerWidth,
       elevation: 0,
@@ -206,7 +210,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       dayStyle: text.body,
       dayForegroundColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.disabled)
-            ? t.mutedDim
+            ? t.muted
             : s.contains(WidgetState.selected)
             ? t.onPrimary
             : t.text,

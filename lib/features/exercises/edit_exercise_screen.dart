@@ -187,7 +187,7 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
-                  color: t.surfaceDeep,
+                  color: t.surface,
                   borderRadius: BorderRadius.circular(AppRadius.input),
                   border: Border.all(color: t.border),
                 ),

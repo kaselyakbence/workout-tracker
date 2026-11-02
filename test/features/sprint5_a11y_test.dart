@@ -4,7 +4,7 @@ import 'package:workoutlog/app/app_drawer.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
-import 'package:workoutlog/domain/settings/theme_preference.dart';
+import 'package:workoutlog/domain/settings/appearance.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 
 import '../helpers/a11y.dart';
@@ -100,7 +100,7 @@ void main() {
     ),
   ];
 
-  for (final theme in [ThemePreference.dark, ThemePreference.light]) {
+  for (final theme in [ModeSetting.dark, ModeSetting.light]) {
     for (final (name, route, step) in states) {
       testWidgets('$name meets the a11y guidelines (${theme.name})', (
         tester,
@@ -110,7 +110,7 @@ void main() {
         final r = TestRepos.over(openTestDb(), clock);
         await tester.runAsync(() async {
           await seed(r);
-          await r.settings.setTheme(theme);
+          await r.settings.setMode(theme);
         });
         await pumpApp(tester, db: r.db, clock: clock, location: route());
         await settle(tester);

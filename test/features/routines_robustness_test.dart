@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/domain/models/models.dart';
-import 'package:workoutlog/domain/settings/theme_preference.dart';
+import 'package:workoutlog/domain/settings/appearance.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -45,7 +45,7 @@ void main() {
     return {'routine': routine.id, 'first': ids[0], 'last': ids[5]};
   }
 
-  for (final theme in const [ThemePreference.dark, ThemePreference.light]) {
+  for (final theme in const [ModeSetting.dark, ModeSetting.light]) {
     for (final width in const [360.0, 412.0]) {
       for (final scale in const [1.0, 1.3]) {
         for (final screen in const [
@@ -77,7 +77,7 @@ void main() {
               final clock = FakeClock(DateTime(2026, 10, 12, 17));
               final r = TestRepos.over(openTestDb(), clock);
               final ids = (await tester.runAsync(() async {
-                await r.settings.setTheme(theme);
+                await r.settings.setMode(theme);
                 await r.settings.setAutoStartRestTimer(false);
                 final ids = await seed(r, fresh: screen.contains('Discard'));
                 if (screen == 'Calendar line') {

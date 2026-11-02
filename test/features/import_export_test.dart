@@ -77,6 +77,7 @@ void main() {
       useTallView(tester);
       await pumpApp(tester, location: Routes.settings);
       await settle(tester);
+      await reveal(tester, find.text(Strings.importExport));
       await tester.tap(find.text(Strings.importExport));
       await tester.pumpAndSettle();
       expect(find.text(Strings.exportBackup), findsOneWidget);

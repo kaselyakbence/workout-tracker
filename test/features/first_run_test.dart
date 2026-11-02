@@ -125,6 +125,7 @@ void main() {
     await settle(tester);
     await tapText(tester, Strings.navSettings);
     for (final label in [Strings.unitPounds, Strings.unitMi, Strings.weekSun]) {
+      await reveal(tester, find.text(label));
       expect(
         tester.getSemantics(find.text(label)),
         isSemantics(isSelected: true, isButton: true),

@@ -5,7 +5,7 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 
 /// Bottom bar for screen-level actions (Edit exercise, Edit session, Log):
-/// `surfaceDeep`, 1 px `border` top border, radius 22 top, padding
+/// `surface`, 1 px `border` top border, radius 22 top, padding
 /// 14 20 22 20 (plus the system inset, so the bar reaches the screen edge).
 /// Pass it as `AppScaffold.bottomBar`.
 ///
@@ -72,7 +72,7 @@ class _BottomActionBarState extends State<BottomActionBar> {
     final banner = BannerSlotScope.shownOf(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: t.surfaceDeep,
+        color: t.surface,
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AppRadius.bottomBar),
         ),

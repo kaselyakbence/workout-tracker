@@ -43,6 +43,7 @@ class AppText extends ThemeExtension<AppText> {
     required this.timer,
     required this.mono,
     required this.drawerSection,
+    required this.themeTag,
     required this.bodyStrong,
     required this.paragraph,
     required this.footnote,
@@ -130,6 +131,7 @@ class AppText extends ThemeExtension<AppText> {
       timer: mono(30, t.text),
       mono: mono(14, t.text),
       drawerSection: ui(11, bold, t.muted, ls: 0.08),
+      themeTag: ui(10, semi, t.muted, ls: 0.06),
       bodyStrong: ui(15, semi, t.text),
       paragraph: ui(14, regular, t.muted, height: 1.5),
       footnote: ui(13, regular, t.muted, height: 1.5),
@@ -227,6 +229,9 @@ class AppText extends ThemeExtension<AppText> {
 
   /// Drawer group label (11/w700, 0.08em, muted): "LATER".
   final TextStyle drawerSection;
+
+  /// The DEFAULT tag on a theme card (board 87, 10/w600, 0.06em).
+  final TextStyle themeTag;
 
   /// Body emphasis (15/w600): "No sets yet", "New category".
   final TextStyle bodyStrong;
@@ -344,6 +349,7 @@ class AppText extends ThemeExtension<AppText> {
       timer: l(timer, other.timer),
       mono: l(mono, other.mono),
       drawerSection: l(drawerSection, other.drawerSection),
+      themeTag: l(themeTag, other.themeTag),
       bodyStrong: l(bodyStrong, other.bodyStrong),
       paragraph: l(paragraph, other.paragraph),
       footnote: l(footnote, other.footnote),

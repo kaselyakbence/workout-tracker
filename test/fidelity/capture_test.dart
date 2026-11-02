@@ -24,7 +24,7 @@ import 'package:workoutlog/domain/ads.dart';
 import 'package:workoutlog/domain/backup/import_plan.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/presets.dart';
-import 'package:workoutlog/domain/settings/theme_preference.dart';
+import 'package:workoutlog/domain/settings/appearance.dart';
 import 'package:workoutlog/features/routines/exercise_picker_sheet.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
 import 'package:workoutlog/shared/widgets/date_time_button.dart';
@@ -49,6 +49,11 @@ final _textScale = _env('CAPTURE_TEXT_SCALE', 1);
 final _inset = _env('CAPTURE_INSET', 0);
 // CAPTURE_BANNER=50|56|90 puts the sample banner on every screen (V6).
 final _banner = _env('CAPTURE_BANNER', 0).toInt();
+// CAPTURE_PALETTE=cobalt|blush|forest picks the theme (W3, THEME-1); the
+// loop below gives its dark and light. Use one CAPTURE_DIR per palette.
+final _palette = ThemeId.values.byName(
+  Platform.environment['CAPTURE_PALETTE'] ?? ThemeId.defaultValue.name,
+);
 
 Future<void> _loadFonts() async {
   Future<void> family(String name, List<String> files) async {
@@ -85,7 +90,7 @@ Future<void> _shot(WidgetTester tester, String name) async {
 Future<AppDatabase> _open(
   WidgetTester tester,
   SampleProfile profile,
-  ThemePreference theme,
+  ModeSetting theme,
   Future<String> Function(AppDatabase db) location, {
   bool legalNotice = false,
   int? banner,
@@ -107,7 +112,8 @@ Future<AppDatabase> _open(
   final route = (await tester.runAsync(() async {
     await seedSampleProfile(db, profile);
     final r = TestRepos.over(db, FakeClock(sampleNow));
-    await r.settings.setTheme(theme);
+    await r.settings.setMode(theme);
+    await r.settings.setThemeId(_palette);
     if (adsRemoved) await r.install.setAdsRemoved(true);
     return location(db);
   }))!;
@@ -151,8 +157,8 @@ void main() {
   setUpAll(_loadFonts);
   final skip = _outDir == null ? 'Set CAPTURE_DIR to capture screens' : null;
 
-  for (final theme in ThemePreference.values.where(
-    (t) => t != ThemePreference.system,
+  for (final theme in ModeSetting.values.where(
+    (t) => t != ModeSetting.system,
   )) {
     final th = theme.name;
 

@@ -39,7 +39,7 @@ class StatTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: dim
-                  ? text.statLarge.copyWith(color: t.mutedDim)
+                  ? text.statLarge.copyWith(color: t.muted)
                   : text.statLarge,
             ),
           ],

@@ -8,7 +8,7 @@ import 'package:workoutlog/data/repositories/drift_settings_repository.dart';
 import 'package:workoutlog/domain/errors.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/settings/app_settings.dart';
-import 'package:workoutlog/domain/settings/theme_preference.dart';
+import 'package:workoutlog/domain/settings/appearance.dart';
 
 import '../helpers/test_db.dart';
 
@@ -113,10 +113,11 @@ void main() {
   });
 
   group('settings (section 13)', () {
-    test('defaults: dark, kg, 1:45, 3 days, Monday', () async {
+    test('defaults: System, Cobalt, kg, 1:45, 3 days, Monday', () async {
       final s = await r.settings.load();
       expect(s, AppSettings.defaults);
-      expect(s.theme, ThemePreference.dark);
+      expect(s.mode, ModeSetting.system);
+      expect(s.themeId, ThemeId.cobalt);
       expect(s.weightUnit, WeightUnit.kg);
       expect(s.restSeconds, 105);
       expect(s.draftRetentionDays, 3);
@@ -124,7 +125,8 @@ void main() {
     });
 
     test('each setting persists', () async {
-      await r.settings.setTheme(ThemePreference.light);
+      await r.settings.setMode(ModeSetting.light);
+      await r.settings.setThemeId(ThemeId.forest);
       await r.settings.setWeightUnit(WeightUnit.lb);
       await r.settings.setRestSeconds(90);
       await r.settings.setDraftRetentionDays(7);
@@ -132,7 +134,8 @@ void main() {
       expect(
         await r.settings.load(),
         const AppSettings(
-          theme: ThemePreference.light,
+          mode: ModeSetting.light,
+          themeId: ThemeId.forest,
           weightUnit: WeightUnit.lb,
           restSeconds: 90,
           draftRetentionDays: 7,

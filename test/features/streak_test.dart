@@ -420,6 +420,7 @@ void main() {
         await finished(r, e, at(2026, 10, 4, 8), [s(5, 100)]);
         await finished(r, e, at(2026, 10, 10, 8), [s(5, 100)]);
       });
+      await reveal(tester, find.text('Sun'));
       expect(find.text('Mon'), findsOneWidget);
       expect(find.text('Sat'), findsNothing);
       await tester.ensureVisible(find.text('Sun'));

@@ -1,6 +1,6 @@
 import '../../core/units.dart';
 import '../draft_policy.dart';
-import 'theme_preference.dart';
+import 'appearance.dart';
 
 /// First day of the calendar week (SET-5, STREAK-14): Monday or Sunday
 /// (Q31: Saturday was cut; a stored `sat` reads as the default).
@@ -45,7 +45,8 @@ abstract final class RestTimerLimits {
 /// All user settings with their defaults (PRODUCT_SPEC section 13).
 final class AppSettings {
   const AppSettings({
-    this.theme = ThemePreference.defaultValue,
+    this.mode = ModeSetting.defaultValue,
+    this.themeId = ThemeId.defaultValue,
     this.weightUnit = WeightUnit.defaultValue,
     this.restSeconds = RestTimerLimits.defaultSeconds,
     this.draftRetentionDays = DraftPolicy.defaultRetentionDays,
@@ -54,7 +55,12 @@ final class AppSettings {
     this.distanceUnit = DistanceUnit.defaultValue,
   });
 
-  final ThemePreference theme;
+  /// Light, Dark or System (THEME-2), key `modeSetting`.
+  final ModeSetting mode;
+
+  /// Cobalt, Blush or Forest (THEME-1), key `themeId`. Per install: the
+  /// backup never writes it (THEME-8).
+  final ThemeId themeId;
   final WeightUnit weightUnit;
   final int restSeconds;
   final int draftRetentionDays;
@@ -69,7 +75,8 @@ final class AppSettings {
   static const defaults = AppSettings();
 
   AppSettings copyWith({
-    ThemePreference? theme,
+    ModeSetting? mode,
+    ThemeId? themeId,
     WeightUnit? weightUnit,
     int? restSeconds,
     int? draftRetentionDays,
@@ -77,7 +84,8 @@ final class AppSettings {
     bool? autoStartRestTimer,
     DistanceUnit? distanceUnit,
   }) => AppSettings(
-    theme: theme ?? this.theme,
+    mode: mode ?? this.mode,
+    themeId: themeId ?? this.themeId,
     weightUnit: weightUnit ?? this.weightUnit,
     restSeconds: restSeconds ?? this.restSeconds,
     draftRetentionDays: draftRetentionDays ?? this.draftRetentionDays,
@@ -89,7 +97,8 @@ final class AppSettings {
   @override
   bool operator ==(Object other) =>
       other is AppSettings &&
-      other.theme == theme &&
+      other.mode == mode &&
+      other.themeId == themeId &&
       other.weightUnit == weightUnit &&
       other.restSeconds == restSeconds &&
       other.draftRetentionDays == draftRetentionDays &&
@@ -99,7 +108,8 @@ final class AppSettings {
 
   @override
   int get hashCode => Object.hash(
-    theme,
+    mode,
+    themeId,
     weightUnit,
     restSeconds,
     draftRetentionDays,

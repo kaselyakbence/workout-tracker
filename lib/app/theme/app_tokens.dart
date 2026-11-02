@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 
-/// Colour tokens, one instance per palette (THEME-3).
+import '../../domain/settings/appearance.dart';
+
+/// Colour tokens, one instance per palette (THEME-3, THEME-4).
 ///
 /// The first twelve fields are the palette roles of DESIGN_TOKENS.md
-/// (`docs/sprint6/PALETTES.md`): feature code reads them through
-/// `context.tokens` and never hard-codes colours. The rest are colours the
-/// palettes have no role for (Q63): `dangerText`, `dangerLine` and `scrim`
-/// stay per mode; `surfaceDeep`, `barControl`, `lineDashed` and `mutedDim`
-/// keep today's values until W3 maps them to `surface`, `border2` and
-/// `muted`. (React analogy: a typed theme object provided via context.)
+/// (`docs/sprint6/palettes.json`, six palettes): feature code reads them
+/// through `context.tokens` and never hard-codes colours. `dangerText`,
+/// `dangerLine` and `scrim` are the colours the palettes have no role for
+/// (Q63): one value per mode, the same in every theme. (React analogy: a
+/// typed theme object provided via context.)
 @immutable
 class AppTokens extends ThemeExtension<AppTokens> {
   const AppTokens({
@@ -24,10 +25,6 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.primary,
     required this.onPrimary,
     required this.primaryText,
-    required this.surfaceDeep,
-    required this.barControl,
-    required this.lineDashed,
-    required this.mutedDim,
     required this.dangerText,
     required this.dangerLine,
     required this.scrim,
@@ -36,20 +33,22 @@ class AppTokens extends ThemeExtension<AppTokens> {
   /// Page background.
   final Color bg;
 
-  /// Cards, sheets, the menu.
+  /// Cards, sheets, the menu, raised bottom panels.
   final Color surface;
 
-  /// Lines at three strengths: card outlines ([border]), stronger outlines
-  /// and inactive marks ([border2]), and the divider between set rows
-  /// ([divider]), softer than [border].
+  /// Lines at three strengths: card outlines ([border]), stronger outlines,
+  /// dashed "add" outlines and inactive marks ([border2]), and the divider
+  /// between set rows ([divider]), softer than [border].
   final Color border;
   final Color border2;
   final Color divider;
 
   /// Inactive tracks and raised controls: segmented tracks, badges, set
-  /// number discs.
+  /// number discs, the round controls on a bottom panel.
   final Color track;
   final Color text;
+
+  /// Secondary text, and disabled text and icons.
   final Color muted;
 
   /// Fill of the one-time hint cards and callouts (HINT-3).
@@ -65,16 +64,6 @@ class AppTokens extends ThemeExtension<AppTokens> {
   /// [primary] as small text or a link (stat values, highlighted numbers);
   /// a deeper shade where [primary] lacks 4.5:1 as text (THEME-12).
   final Color primaryText;
-
-  /// A step below [surface] (raised bottom panels, Q63).
-  final Color surfaceDeep;
-
-  /// Fill of round controls on `surfaceDeep` bars (timer play button).
-  /// Dark: [track] as drawn. Light: [track] equals `surfaceDeep`, so it
-  /// uses `surface` to stay visible (derived).
-  final Color barControl;
-  final Color lineDashed;
-  final Color mutedDim;
   final Color dangerText;
   final Color dangerLine;
   final Color scrim;
@@ -102,50 +91,132 @@ class AppTokens extends ThemeExtension<AppTokens> {
   Color scrimAt(double darkOpacity) =>
       isDark ? Color.fromRGBO(0, 0, 0, darkOpacity) : scrim;
 
-  /// The pre-sprint 6 look (the lime set), mapped to the roles. W3 replaces
-  /// it with the six palettes.
-  static const dark = AppTokens(
-    bg: Color(0xFF0E0F11),
-    surface: Color(0xFF17191C),
-    border: Color(0xFF2A2F36),
-    border2: Color(0xFF3A4048),
-    divider: Color(0xFF1F2328),
-    track: Color(0xFF222629),
-    text: Color(0xFFECEDEF),
-    muted: Color(0xFF9BA1AA),
-    tint: Color(0xFF14180B),
-    primary: Color(0xFFC8F25C),
-    onPrimary: Color(0xFF0E0F11),
-    primaryText: Color(0xFFC8F25C),
-    surfaceDeep: Color(0xFF14161A),
-    barControl: Color(0xFF222629),
-    lineDashed: Color(0xFF5A626C),
-    mutedDim: Color(0xFF7B828C),
-    dangerText: Color(0xFFFF9A8F),
-    dangerLine: Color(0xFF5A3B3B),
-    scrim: Color(0xA8000000), // ~0.66
+  /// The palette of [theme] in dark or light mode (THEME-1, THEME-6).
+  static AppTokens of(ThemeId theme, {required bool dark}) => switch (theme) {
+    ThemeId.cobalt => dark ? cobaltDark : cobaltLight,
+    ThemeId.blush => dark ? blushDark : blushLight,
+    ThemeId.forest => dark ? forestDark : forestLight,
+  };
+
+  /// The default theme's palettes (Cobalt, THEME-1): the error screen, the
+  /// debug launcher and tests that need one fixed palette.
+  static const dark = cobaltDark;
+  static const light = cobaltLight;
+
+  // Per mode, outside the palettes (Q63).
+  static const _darkDangerText = Color(0xFFFF9A8F);
+  static const _darkDangerLine = Color(0xFF5A3B3B);
+  static const _darkScrim = Color(0xA8000000); // ~0.66
+  static const _lightDangerText = Color(0xFFB3261E);
+  static const _lightDangerLine = Color(0xFFE2B5B0);
+  static const _lightScrim = Color(0x66000000); // 0.40
+
+  static const cobaltLight = AppTokens(
+    bg: Color(0xFFE9EDF2),
+    surface: Color(0xFFF7F9FB),
+    border: Color(0xFFCFD6DF),
+    border2: Color(0xFFB9C2CE),
+    divider: Color(0xFFDAE0E8),
+    track: Color(0xFFD3DAE3),
+    text: Color(0xFF12161C),
+    muted: Color(0xFF5C6676),
+    tint: Color(0xFFDCE6FA),
+    primary: Color(0xFF2457E6),
+    onPrimary: Color(0xFFFFFFFF),
+    primaryText: Color(0xFF2457E6),
+    dangerText: _lightDangerText,
+    dangerLine: _lightDangerLine,
+    scrim: _lightScrim,
   );
 
-  static const light = AppTokens(
-    bg: Color(0xFFF4F5F2),
-    surface: Color(0xFFFFFFFF),
-    border: Color(0xFFD9DCD6),
-    border2: Color(0xFFC4C8C1),
-    divider: Color(0xFFE4E6E1),
-    track: Color(0xFFECEEE9),
-    text: Color(0xFF16181A),
-    muted: Color(0xFF5C636B),
-    tint: Color(0xFFF1F6E2),
-    primary: Color(0xFFC8F25C),
-    onPrimary: Color(0xFF0E0F11),
-    primaryText: Color(0xFF4D6B00),
-    surfaceDeep: Color(0xFFECEEE9),
-    barControl: Color(0xFFFFFFFF),
-    lineDashed: Color(0xFF9AA09A),
-    mutedDim: Color(0xFF7A8089),
-    dangerText: Color(0xFFB3261E),
-    dangerLine: Color(0xFFE2B5B0),
-    scrim: Color(0x66000000), // 0.40
+  static const cobaltDark = AppTokens(
+    bg: Color(0xFF0F1319),
+    surface: Color(0xFF171C25),
+    border: Color(0xFF263040),
+    border2: Color(0xFF36435A),
+    divider: Color(0xFF1D2530),
+    track: Color(0xFF222B38),
+    text: Color(0xFFE8EDF5),
+    muted: Color(0xFF8F9BB0),
+    tint: Color(0xFF121D3A),
+    primary: Color(0xFF6C8CFF),
+    onPrimary: Color(0xFF0F1319),
+    primaryText: Color(0xFF6C8CFF),
+    dangerText: _darkDangerText,
+    dangerLine: _darkDangerLine,
+    scrim: _darkScrim,
+  );
+
+  static const blushLight = AppTokens(
+    bg: Color(0xFFF3EBDD),
+    surface: Color(0xFFFBF7EE),
+    border: Color(0xFFDDCFB6),
+    border2: Color(0xFFCDBDA1),
+    divider: Color(0xFFE6DAC5),
+    track: Color(0xFFE4D7BF),
+    text: Color(0xFF2A2320),
+    muted: Color(0xFF74695E),
+    tint: Color(0xFFF9E2EA),
+    primary: Color(0xFFD6336C),
+    onPrimary: Color(0xFFFFFFFF),
+    primaryText: Color(0xFFC3275E),
+    dangerText: _lightDangerText,
+    dangerLine: _lightDangerLine,
+    scrim: _lightScrim,
+  );
+
+  static const blushDark = AppTokens(
+    bg: Color(0xFF201E1F),
+    surface: Color(0xFF2A2728),
+    border: Color(0xFF403C3D),
+    border2: Color(0xFF514C4E),
+    divider: Color(0xFF332F30),
+    track: Color(0xFF383435),
+    text: Color(0xFFF3EEEA),
+    muted: Color(0xFFAEA6A4),
+    tint: Color(0xFF2E2127),
+    primary: Color(0xFFE87FA5),
+    onPrimary: Color(0xFF201E1F),
+    primaryText: Color(0xFFE87FA5),
+    dangerText: _darkDangerText,
+    dangerLine: _darkDangerLine,
+    scrim: _darkScrim,
+  );
+
+  static const forestLight = AppTokens(
+    bg: Color(0xFFE7EAE6),
+    surface: Color(0xFFF5F7F4),
+    border: Color(0xFFCBD1C9),
+    border2: Color(0xFFB6BDB3),
+    divider: Color(0xFFD8DDD5),
+    track: Color(0xFFD1D7CE),
+    text: Color(0xFF141914),
+    muted: Color(0xFF5F6A5E),
+    tint: Color(0xFFD8EBDF),
+    primary: Color(0xFF1B6B47),
+    onPrimary: Color(0xFFFFFFFF),
+    primaryText: Color(0xFF1B6B47),
+    dangerText: _lightDangerText,
+    dangerLine: _lightDangerLine,
+    scrim: _lightScrim,
+  );
+
+  static const forestDark = AppTokens(
+    bg: Color(0xFF121512),
+    surface: Color(0xFF1B1F1B),
+    border: Color(0xFF2D342D),
+    border2: Color(0xFF3D463D),
+    divider: Color(0xFF222822),
+    track: Color(0xFF272E27),
+    text: Color(0xFFE9EDE7),
+    muted: Color(0xFF98A397),
+    tint: Color(0xFF19261F),
+    primary: Color(0xFF6CAC8C),
+    onPrimary: Color(0xFF0F1511),
+    primaryText: Color(0xFF6CAC8C),
+    dangerText: _darkDangerText,
+    dangerLine: _darkDangerLine,
+    scrim: _darkScrim,
   );
 
   @override
@@ -162,10 +233,6 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? primary,
     Color? onPrimary,
     Color? primaryText,
-    Color? surfaceDeep,
-    Color? barControl,
-    Color? lineDashed,
-    Color? mutedDim,
     Color? dangerText,
     Color? dangerLine,
     Color? scrim,
@@ -183,10 +250,6 @@ class AppTokens extends ThemeExtension<AppTokens> {
       primary: primary ?? this.primary,
       onPrimary: onPrimary ?? this.onPrimary,
       primaryText: primaryText ?? this.primaryText,
-      surfaceDeep: surfaceDeep ?? this.surfaceDeep,
-      barControl: barControl ?? this.barControl,
-      lineDashed: lineDashed ?? this.lineDashed,
-      mutedDim: mutedDim ?? this.mutedDim,
       dangerText: dangerText ?? this.dangerText,
       dangerLine: dangerLine ?? this.dangerLine,
       scrim: scrim ?? this.scrim,
@@ -210,10 +273,6 @@ class AppTokens extends ThemeExtension<AppTokens> {
       primary: l(primary, other.primary),
       onPrimary: l(onPrimary, other.onPrimary),
       primaryText: l(primaryText, other.primaryText),
-      surfaceDeep: l(surfaceDeep, other.surfaceDeep),
-      barControl: l(barControl, other.barControl),
-      lineDashed: l(lineDashed, other.lineDashed),
-      mutedDim: l(mutedDim, other.mutedDim),
       dangerText: l(dangerText, other.dangerText),
       dangerLine: l(dangerLine, other.dangerLine),
       scrim: l(scrim, other.scrim),
@@ -277,6 +336,11 @@ abstract final class AppRadius {
 
   /// The picker's square checkbox (wireframes 55, 56).
   static const double checkbox = 7;
+
+  /// A theme card's swatch and its bars (board 87).
+  static const double themeSwatch = 14;
+  static const double themeSwatchBar = 4;
+  static const double themeSwatchBarThin = 3;
   static const double switchTrack = 15;
   static const double menuSwitch = 13;
 
@@ -397,6 +461,13 @@ abstract final class AppSize {
   static const double pickerMultiSheetHeight = 740;
   static const double checkbox = 24;
   static const double checkboxTick = 14;
+
+  /// The theme cards (board 87): the swatch, its two bars and the radio.
+  static const double themeSwatchWidth = 68;
+  static const double themeSwatchHeight = 56;
+  static const double themeSwatchBar = 7;
+  static const double themeSwatchBarThin = 5;
+  static const double themeRadio = 24;
 }
 
 /// Scrim opacities from the wireframes (DESIGN_TOKENS: 0.62..0.70 dark).
@@ -407,6 +478,12 @@ abstract final class AppScrim {
 
   /// Light mode uses one lighter scrim (DESIGN_TOKENS, derived).
   static const double light = 0.40;
+}
+
+/// The frame of a theme card's swatch (board 87): a neutral grey that reads
+/// on every palette, since the swatch shows a light and a dark half.
+abstract final class ThemeSwatchColors {
+  static const Color outline = Color(0x59808080); // rgba(128,128,128,0.35)
 }
 
 /// The sample ad's placeholder creative (ADS-4, boards 75, 76, 85). It

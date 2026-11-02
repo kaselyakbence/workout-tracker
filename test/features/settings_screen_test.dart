@@ -6,7 +6,7 @@ import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/data/providers.dart';
 import 'package:workoutlog/domain/settings/app_settings.dart';
-import 'package:workoutlog/domain/settings/theme_preference.dart';
+import 'package:workoutlog/domain/settings/appearance.dart';
 
 import '../helpers/fake_link_opener.dart';
 import '../helpers/pump_app.dart';
@@ -79,8 +79,19 @@ void main() {
   });
 
   testWidgets('shows the defaults (section 13)', (tester) async {
+    useTallView(tester);
     await pumpApp(tester, location: Routes.settings);
-    expect(find.text(Strings.settingsThemeHintDefault), findsOneWidget);
+    expect(find.text(Strings.modeHint), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text(Strings.modeSystem)),
+      isSemantics(isSelected: true),
+    );
+    expect(
+      tester.getSemantics(
+        find.bySemanticsLabel(Strings.themeCardLabel(ThemeId.cobalt)),
+      ),
+      isSemantics(isChecked: true, isInMutuallyExclusiveGroup: true),
+    );
     expect(find.text('01:45'), findsOneWidget);
     expect(find.text('3 days'), findsOneWidget);
     expect(
@@ -95,9 +106,16 @@ void main() {
     final repo = container.read(settingsRepositoryProvider);
     Future<AppSettings> saved() => db(tester, repo.load);
     Future<void> tap(Finder f) async {
+      await reveal(tester, f);
       await tester.tap(f);
       await settle(tester);
     }
+
+    await tap(find.text(Strings.themeName(ThemeId.blush)));
+    expect((await saved()).themeId, ThemeId.blush);
+
+    await tap(find.text(Strings.modeLight));
+    expect((await saved()).mode, ModeSetting.light);
 
     await tap(find.text(Strings.unitPounds));
     expect((await saved()).weightUnit, WeightUnit.lb);
@@ -112,13 +130,10 @@ void main() {
 
     await tap(find.text(Strings.weekSun));
     expect((await saved()).weekStart, WeekStart.sun);
-
-    await tap(find.text(Strings.themeSystem));
-    expect((await saved()).theme, ThemePreference.system);
-    expect(find.text(Strings.settingsThemeHintSystem), findsOneWidget);
   });
 
   testWidgets('steppers stop at their limits (SET-3, SET-4)', (tester) async {
+    useTallView(tester);
     final container = await pumpApp(tester, location: Routes.settings);
     final repo = container.read(settingsRepositoryProvider);
     await db(tester, () async {
@@ -146,6 +161,7 @@ void main() {
   testWidgets('Hidden items row opens the screen', (tester) async {
     useTallView(tester);
     await pumpApp(tester, location: Routes.settings);
+    await reveal(tester, find.text(Strings.titleHiddenItems));
     await tester.tap(find.text(Strings.titleHiddenItems));
     await settle(tester);
     expect(find.text(Strings.hiddenIntro), findsOneWidget);

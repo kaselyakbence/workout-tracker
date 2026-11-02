@@ -6,7 +6,7 @@ import '../draft_policy.dart';
 import '../errors.dart';
 import '../models/models.dart';
 import '../settings/app_settings.dart';
-import '../settings/theme_preference.dart';
+import '../settings/appearance.dart';
 import '../validation/cardio_rules.dart';
 import '../validation/names.dart';
 import '../validation/number_input.dart';
@@ -164,7 +164,9 @@ abstract final class BackupCodec {
       'app': {'name': appName, 'version': appVersion},
       if (s != null)
         'settings': {
-          'theme': s.theme.name,
+          // The Mode under the old name (Q62): informational, never read
+          // back; the theme id stays out of the file (THEME-8).
+          'theme': s.mode.name,
           'weightUnit': s.weightUnit.name,
           'distanceUnit': s.distanceUnit.name,
           'restSeconds': s.restSeconds,
@@ -947,11 +949,7 @@ class _Validator {
     T pick<T extends Enum>(List<T> values, Object? name, T fallback) =>
         values.where((v) => v.name == name).firstOrNull ?? fallback;
     return AppSettings(
-      theme: pick(
-        ThemePreference.values,
-        s['theme'],
-        ThemePreference.defaultValue,
-      ),
+      mode: pick(ModeSetting.values, s['theme'], ModeSetting.defaultValue),
       weightUnit: pick(
         WeightUnit.values,
         s['weightUnit'],

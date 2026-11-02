@@ -16,7 +16,7 @@ import '../../data/providers.dart';
 import '../../domain/ads.dart';
 import '../../domain/draft_policy.dart';
 import '../../domain/settings/app_settings.dart';
-import '../../domain/settings/theme_preference.dart';
+import '../../domain/settings/appearance.dart';
 import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_icon.dart';
@@ -24,6 +24,7 @@ import '../../shared/widgets/app_switch.dart';
 import '../../shared/widgets/inline_stepper.dart';
 import '../../shared/widgets/section_label.dart';
 import '../../shared/widgets/segmented_tabs.dart';
+import '../../shared/widgets/theme_choice.dart';
 import '../tools/import_export/show_import_export.dart';
 import 'support_flow.dart';
 
@@ -64,9 +65,35 @@ class SettingsScreen extends ConsumerWidget {
           AppSpace.xxl,
         ),
         children: [
-          // Sprint 5 (wireframe 81, SUP-1): at the top while ads are allowed.
+          // Sprint 6 (THEME-7, not wireframed): at the very top, above
+          // SUPPORT (Q65 a). The theme cards of board 87, then the Mode.
+          const SectionLabel(Strings.settingsAppearance, top: 6),
+          Semantics(
+            container: true,
+            label: Strings.settingsTheme,
+            child: ThemeChoiceList(
+              selected: s.themeId,
+              onChanged: repo.setThemeId,
+            ),
+          ),
+          const SizedBox(height: AppSpace.sm),
+          _ControlCard(
+            title: Strings.settingsMode,
+            hint: Strings.modeHint,
+            child: SegmentedTabs<ModeSetting>(
+              segments: const [
+                (value: ModeSetting.light, label: Strings.modeLight),
+                (value: ModeSetting.dark, label: Strings.modeDark),
+                (value: ModeSetting.system, label: Strings.modeSystem),
+              ],
+              selected: s.mode,
+              onChanged: repo.setMode,
+            ),
+          ),
+          // Sprint 5 (wireframe 81, SUP-1): below Appearance while ads are
+          // allowed.
           if (support != SupportRow.hidden) ...[
-            const SectionLabel(Strings.settingsSupport, top: 6),
+            const SectionLabel(Strings.settingsSupport),
             AppCard(
               radius: AppRadius.settingsCard,
               padding: EdgeInsets.zero,
@@ -81,25 +108,6 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ],
-          SectionLabel(
-            Strings.settingsAppearance,
-            top: support == SupportRow.hidden ? 6 : 20,
-          ),
-          _ControlCard(
-            title: Strings.settingsTheme,
-            hint: s.theme == ThemePreference.system
-                ? Strings.settingsThemeHintSystem
-                : Strings.settingsThemeHintDefault,
-            child: SegmentedTabs<ThemePreference>(
-              segments: const [
-                (value: ThemePreference.dark, label: Strings.themeDark),
-                (value: ThemePreference.light, label: Strings.themeLight),
-                (value: ThemePreference.system, label: Strings.themeSystem),
-              ],
-              selected: s.theme,
-              onChanged: repo.setTheme,
-            ),
-          ),
           const SectionLabel(Strings.settingsUnits),
           _ControlCard(
             title: Strings.settingsWeight,
@@ -462,7 +470,7 @@ class _LinkRow extends StatelessWidget {
     final enabled = onTap != null;
     final title = enabled
         ? context.text.rowTitle
-        : context.text.rowTitle.copyWith(color: t.mutedDim);
+        : context.text.rowTitle.copyWith(color: t.muted);
     return Semantics(
       button: true,
       enabled: enabled,
@@ -489,7 +497,7 @@ class _LinkRow extends StatelessWidget {
                 AppIcon(
                   AppIcons.chevronRight,
                   size: 20,
-                  color: enabled ? t.text : t.mutedDim,
+                  color: enabled ? t.text : t.muted,
                 ),
               ],
             ),

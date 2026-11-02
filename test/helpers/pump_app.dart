@@ -39,7 +39,12 @@ Future<ProviderContainer> pumpApp(
   bool legalNotice = false,
   bool replayTutorial = false,
   FakeAdsGateway? ads,
+  Brightness phone = Brightness.dark,
 }) async {
+  // The Mode defaults to System (THEME-2): a dark phone keeps the look
+  // tests were written against; pass `phone:` to see System resolve.
+  tester.platformDispatcher.platformBrightnessTestValue = phone;
+  addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
   // Phone-sized viewport (the wireframe's 390 x 844) unless the test set
   // its own size; the framework default is 800 x 600.
   if (tester.view.physicalSize == const Size(2400, 1800)) {
@@ -111,3 +116,24 @@ Future<T> _inline<T>(T Function() work) async => work();
 Finder pageList() => find
     .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
     .first;
+
+/// Scrolls the screen's list down until [f] is on screen; Settings is taller
+/// than the viewport since its Appearance cards (THEME-7). Does nothing when
+/// [f] is already visible. Downwards only: reveal rows in list order.
+Future<void> reveal(WidgetTester tester, Finder f) async {
+  if (f.hitTestable().evaluate().isNotEmpty) return;
+  if (f.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      f,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+  }
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+}

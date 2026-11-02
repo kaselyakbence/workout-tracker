@@ -355,7 +355,7 @@ class _DurationCard extends StatelessWidget {
                         maxLines: 1,
                         style: text.stepperValue.copyWith(
                           fontSize: _valueSize,
-                          color: seconds == 0 ? t.lineDashed : t.text,
+                          color: seconds == 0 ? t.border2 : t.text,
                         ),
                       ),
                     ),

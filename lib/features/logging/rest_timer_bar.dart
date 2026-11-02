@@ -117,7 +117,7 @@ class _RestTimerBarState extends ConsumerState<RestTimerBar> {
           onTap: toggle,
           excludeSemantics: true,
           child: Material(
-            color: t.barControl,
+            color: t.track,
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),

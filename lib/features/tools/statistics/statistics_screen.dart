@@ -241,7 +241,7 @@ class _StatisticsBody extends ConsumerWidget {
 }
 
 /// Earlier button, period label, later button (44 dp targets, 20 dp
-/// chevrons at stroke 2.2; a disabled one is drawn in `lineDashed`).
+/// chevrons at stroke 2.2; a disabled one is drawn in `border2`).
 class _PeriodRow extends StatelessWidget {
   const _PeriodRow({
     required this.label,
@@ -308,7 +308,7 @@ class _PeriodButton extends StatelessWidget {
               icon,
               size: 20,
               strokeWidth: 2.2,
-              color: onTap == null ? t.lineDashed : t.text,
+              color: onTap == null ? t.border2 : t.text,
             ),
           ),
         ),

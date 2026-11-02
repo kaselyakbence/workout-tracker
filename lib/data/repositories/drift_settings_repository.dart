@@ -2,7 +2,7 @@ import '../../core/units.dart';
 import '../../domain/draft_policy.dart';
 import '../../domain/repositories.dart';
 import '../../domain/settings/app_settings.dart';
-import '../../domain/settings/theme_preference.dart';
+import '../../domain/settings/appearance.dart';
 import '../database/app_database.dart';
 
 /// Typed access to the key/value `settings` table (DATA_MODEL). A missing
@@ -12,7 +12,11 @@ final class DriftSettingsRepository implements SettingsRepository {
 
   final AppDatabase _db;
 
-  static const _theme = 'theme';
+  /// The Mode (THEME-2). The old key `theme` is read once, by
+  /// [migrateLegacyMode], and kept for one version (DATA_MODEL, sprint 6).
+  static const modeKey = 'modeSetting';
+  static const legacyThemeKey = 'theme';
+  static const _themeId = 'themeId';
   static const _weightUnit = 'weightUnit';
   static const _restSeconds = 'restSeconds';
   static const _draftRetentionDays = 'draftRetentionDays';
@@ -32,7 +36,8 @@ final class DriftSettingsRepository implements SettingsRepository {
     final rest = int.tryParse(m[_restSeconds] ?? '');
     final retention = int.tryParse(m[_draftRetentionDays] ?? '');
     return AppSettings(
-      theme: _enum(ThemePreference.values, m[_theme], d.theme),
+      mode: _enum(ModeSetting.values, m[modeKey], d.mode),
+      themeId: _enum(ThemeId.values, m[_themeId], d.themeId),
       weightUnit: _enum(WeightUnit.values, m[_weightUnit], d.weightUnit),
       restSeconds: rest == null
           ? d.restSeconds
@@ -69,7 +74,21 @@ final class DriftSettingsRepository implements SettingsRepository {
       .insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: value));
 
   @override
-  Future<void> setTheme(ThemePreference value) => _put(_theme, value.name);
+  Future<void> setMode(ModeSetting value) => _put(modeKey, value.name);
+
+  @override
+  Future<void> setThemeId(ThemeId value) => _put(_themeId, value.name);
+
+  /// Writes `modeSetting` from the old `theme` key when it is missing
+  /// (THEME-2): runs at every start, does something once per install.
+  Future<void> migrateLegacyMode() async {
+    final rows = await (_db.select(
+      _db.settings,
+    )..where((r) => r.key.isIn([modeKey, legacyThemeKey]))).get();
+    final m = {for (final r in rows) r.key: r.value};
+    if (m.containsKey(modeKey)) return;
+    await setMode(AppearanceRules.migrateMode(m[legacyThemeKey]));
+  }
 
   @override
   Future<void> setWeightUnit(WeightUnit value) => _put(_weightUnit, value.name);

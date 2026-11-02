@@ -518,6 +518,7 @@ void main() {
         location: Routes.settings,
       );
       await settle(tester);
+      await reveal(tester, find.text(Strings.titleCategories));
       await tester.tap(find.text(Strings.titleCategories));
       await settle(tester);
       expect(find.text(Strings.categoriesIntro), findsOneWidget);
