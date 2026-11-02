@@ -274,4 +274,18 @@ void main() {
       date: today.addDays(1),
     ));
   });
+
+  test('the icon notice: unseen by default, then seen for good, untouched '
+      'by Replay tutorial (ICON-6)', () async {
+    final r = TestRepos();
+    addTearDown(r.db.close);
+    expect(await r.install.iconNoticeSeen(), isFalse);
+    await r.install.setIconNoticeSeen();
+    await r.install.resetTutorial();
+    expect(await r.install.iconNoticeSeen(), isTrue);
+    expect(
+      (await keys(r.db))[DriftInstallStateRepository.iconNoticeSeenKey],
+      'true',
+    );
+  });
 }

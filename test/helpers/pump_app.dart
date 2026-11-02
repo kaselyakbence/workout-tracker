@@ -6,6 +6,7 @@ import 'package:workoutlog/app/app.dart';
 import 'package:workoutlog/app/providers.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/services/alert_sound.dart';
+import 'package:workoutlog/app/services/app_icon_switcher.dart';
 import 'package:workoutlog/app/services/backup_files.dart';
 import 'package:workoutlog/app/services/link_opener.dart';
 import 'package:workoutlog/app/services/timer_notifications.dart';
@@ -16,6 +17,7 @@ import 'package:workoutlog/features/settings/settings_screen.dart';
 
 import 'fake_ads_gateway.dart';
 import 'fake_alert_sound.dart';
+import 'fake_app_icon_switcher.dart';
 import 'fake_backup_files.dart';
 import 'fake_clock.dart';
 import 'fake_link_opener.dart';
@@ -39,6 +41,7 @@ Future<ProviderContainer> pumpApp(
   bool legalNotice = false,
   bool replayTutorial = false,
   FakeAdsGateway? ads,
+  FakeAppIconSwitcher? icons,
   Brightness phone = Brightness.dark,
 }) async {
   // The Mode defaults to System (THEME-2): a dark phone keeps the look
@@ -72,6 +75,7 @@ Future<ProviderContainer> pumpApp(
       // Release builds have no Replay tutorial (FIX-47); tests run in debug.
       replayTutorialEnabledProvider.overrideWithValue(replayTutorial),
       adsGatewayProvider.overrideWithValue(ads ?? FakeAdsGateway()),
+      appIconSwitcherProvider.overrideWithValue(icons ?? FakeAppIconSwitcher()),
       if (location != null) initialLocationProvider.overrideWithValue(location),
     ],
   );

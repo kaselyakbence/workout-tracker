@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/app_info.dart';
 import 'package:workoutlog/core/strings.dart';
@@ -8,6 +12,7 @@ import 'package:workoutlog/data/providers.dart';
 import 'package:workoutlog/domain/settings/app_settings.dart';
 import 'package:workoutlog/domain/settings/appearance.dart';
 
+import '../helpers/fake_app_icon_switcher.dart';
 import '../helpers/fake_link_opener.dart';
 import '../helpers/pump_app.dart';
 
@@ -98,6 +103,72 @@ void main() {
       tester.getSemantics(find.text(Strings.unitKilograms)),
       isSemantics(isSelected: true),
     );
+  });
+
+  group('the app icon follows the theme (ICON-5, ICON-6)', () {
+    late ProviderContainer container;
+
+    Future<FakeAppIconSwitcher> openSettings(WidgetTester tester) async {
+      useTallView(tester);
+      final icons = FakeAppIconSwitcher(ThemeId.cobalt);
+      container = await pumpApp(tester, icons: icons);
+      unawaited(container.read(routerProvider).push(Routes.settings));
+      await settle(tester);
+      return icons;
+    }
+
+    Future<void> tap(WidgetTester tester, Finder f) async {
+      await reveal(tester, f);
+      await tester.tap(f);
+      await settle(tester);
+    }
+
+    Future<void> leave(WidgetTester tester) async {
+      await tester.tap(find.bySemanticsLabel(Strings.a11yBack));
+      await settle(tester);
+    }
+
+    testWidgets('theme taps never switch it; leaving Settings shows the '
+        'notice once, then switches to the last theme tapped', (tester) async {
+      final icons = await openSettings(tester);
+      await tap(tester, find.text(Strings.themeName(ThemeId.blush)));
+      await tap(tester, find.text(Strings.themeName(ThemeId.forest)));
+      expect(icons.selected, isEmpty);
+
+      await leave(tester);
+      expect(find.text(Strings.iconNoticeBody), findsOneWidget);
+      expect(find.text(Strings.navSettings), findsWidgets);
+      expect(icons.selected, isEmpty);
+      await tester.tap(find.text(Strings.ok));
+      await settle(tester);
+      expect(icons.selected, [ThemeId.forest]);
+      expect(find.text(Strings.iconNoticeBody), findsNothing);
+      expect(find.text(Strings.homeEmptyTitle), findsOneWidget);
+
+      // The second switch has no notice; system Back leaves the same way.
+      final install = container.read(installStateRepositoryProvider);
+      expect(await db(tester, install.iconNoticeSeen), isTrue);
+      unawaited(container.read(routerProvider).push(Routes.settings));
+      await settle(tester);
+      await tap(tester, find.text(Strings.themeName(ThemeId.cobalt)));
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.text(Strings.iconNoticeBody), findsNothing);
+      expect(icons.selected, [ThemeId.forest, ThemeId.cobalt]);
+      expect(find.text(Strings.homeEmptyTitle), findsOneWidget);
+    });
+
+    testWidgets('a Mode change, or the same theme, leaves the icon alone '
+        '(ICON-1)', (tester) async {
+      final icons = await openSettings(tester);
+      await tap(tester, find.text(Strings.modeLight));
+      await tap(tester, find.text(Strings.themeName(ThemeId.blush)));
+      await tap(tester, find.text(Strings.themeName(ThemeId.cobalt)));
+      await leave(tester);
+      expect(find.text(Strings.iconNoticeBody), findsNothing);
+      expect(icons.selected, isEmpty);
+      expect(find.text(Strings.homeEmptyTitle), findsOneWidget);
+    });
   });
 
   testWidgets('every control persists and applies immediately', (tester) async {

@@ -1,19 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app's barbell mark (AppIcons.barbell), centred in the adaptive
-     icon's 66 dp safe zone. Draft for the owner's approval (Q1). -->
+<!-- Cobalt launcher glyph (ICON-2, board 95): the barbell placeholder until
+     the owner's icon (ICON-3, A82), in the dark onPrimary #0F1319. Generated
+     with the background #6C8CFF; keep in step with values/ic_launcher_background.xml. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <group
-        android:translateX="30"
-        android:translateY="30"
-        android:scaleX="2"
-        android:scaleY="2">
+        android:translateX="34.8"
+        android:translateY="34.8"
+        android:scaleX="1.6"
+        android:scaleY="1.6">
         <path
             android:pathData="M3,9v6M7,6v12M17,6v12M21,9v6M7,12h10"
-            android:strokeColor="#0E0F11"
+            android:strokeColor="#0F1319"
             android:strokeWidth="2.2"
             android:strokeLineCap="round" />
     </group>

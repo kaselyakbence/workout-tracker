@@ -348,6 +348,12 @@ abstract interface class InstallStateRepository {
   /// RM-2: the menu's Remove ads switch. Per install, never exported.
   Future<void> setAdsRemoved(bool value);
 
+  /// ICON-6: whether the icon notice was shown (per install).
+  Future<bool> iconNoticeSeen();
+
+  /// ICON-6: the notice has been shown; it never shows again.
+  Future<void> setIconNoticeSeen();
+
   /// SUP-4: the sample-ad counter, live (`null` until the first one).
   Stream<RewardedCount?> watchRewardedCount();
 

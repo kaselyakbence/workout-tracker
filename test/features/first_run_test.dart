@@ -10,6 +10,7 @@ import 'package:workoutlog/domain/first_run.dart';
 import 'package:workoutlog/domain/settings/app_settings.dart';
 import 'package:workoutlog/domain/settings/appearance.dart';
 
+import '../helpers/fake_app_icon_switcher.dart';
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
@@ -22,6 +23,7 @@ Future<TestRepos> openFlow(
   String location = Routes.firstRun,
   Future<void> Function(TestRepos r)? seed,
   bool replayTutorial = false,
+  FakeAppIconSwitcher? icons,
 }) async {
   final clock = FakeClock(DateTime(2026, 10, 12, 17));
   final r = TestRepos.over(openTestDb(), clock);
@@ -39,6 +41,7 @@ Future<TestRepos> openFlow(
     clock: clock,
     location: location,
     replayTutorial: replayTutorial,
+    icons: icons,
   );
   await settle(tester);
   return r;
@@ -136,6 +139,31 @@ void main() {
       tester.getSemantics(find.text(Strings.modeLight)),
       isSemantics(isSelected: true, isButton: true),
     );
+  });
+
+  testWidgets('the icon switches once, at the end of the flow, to the '
+      'theme picked; never during the taps, with no notice (RUN-12)', (
+    tester,
+  ) async {
+    final icons = FakeAppIconSwitcher(ThemeId.cobalt);
+    await openFlow(tester, icons: icons);
+    await tapText(tester, Strings.getStarted);
+    await tapText(tester, Strings.themeName(ThemeId.blush));
+    await tapText(tester, Strings.themeName(ThemeId.forest));
+    await tapText(tester, Strings.modeLight);
+    await tapText(tester, Strings.continueLabel);
+    expect(icons.selected, isEmpty);
+    await tapText(tester, Strings.skip);
+    expect(find.text(Strings.homeEmptyTitle), findsOneWidget);
+    expect(find.text(Strings.iconNoticeBody), findsNothing);
+    expect(icons.selected, [ThemeId.forest]);
+  });
+
+  testWidgets('Skip on Welcome keeps the Cobalt icon (RUN-12)', (tester) async {
+    final icons = FakeAppIconSwitcher(ThemeId.cobalt);
+    await openFlow(tester, icons: icons);
+    await tapText(tester, Strings.skip);
+    expect(icons.selected, isEmpty);
   });
 
   testWidgets('Skip keeps Cobalt and System (RUN-11); Skip on Pick your '

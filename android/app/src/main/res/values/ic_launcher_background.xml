@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The accent token (DESIGN_TOKENS `accent`). -->
-    <color name="ic_launcher_background">#C8F25C</color>
-    <!-- The dark `bg` token: the splash is dark (dark-first, D3). -->
-    <color name="splash_background">#0E0F11</color>
+    <!-- The launcher tiles (ICON-2, board 95): each theme's dark-mode
+         `primary` (palettes.json). Cobalt is the default and the splash. -->
+    <color name="ic_launcher_background">#6C8CFF</color>
+    <color name="ic_launcher_background_blush">#E87FA5</color>
+    <color name="ic_launcher_background_forest">#6CAC8C</color>
+    <!-- Cobalt's dark `bg`: the splash is dark in both modes (Q65 c). -->
+    <color name="splash_background">#0F1319</color>
 </resources>

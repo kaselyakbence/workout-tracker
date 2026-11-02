@@ -32,6 +32,10 @@ final class DriftInstallStateRepository implements InstallStateRepository {
   static const rewardedCountKey = 'rewardedCount';
   static const rewardedCountDateKey = 'rewardedCountDate';
 
+  /// The icon notice has been shown (ICON-6, sprint 6). Replay tutorial
+  /// leaves it alone.
+  static const iconNoticeSeenKey = 'iconNoticeSeen';
+
   Future<String?> _get(String key) async => (await (_db.select(
     _db.settings,
   )..where((s) => s.key.equals(key))).getSingleOrNull())?.value;
@@ -130,6 +134,13 @@ final class DriftInstallStateRepository implements InstallStateRepository {
 
   @override
   Future<void> setAdsRemoved(bool value) => _put(adsRemovedKey, '$value');
+
+  @override
+  Future<bool> iconNoticeSeen() async =>
+      await _get(iconNoticeSeenKey) == 'true';
+
+  @override
+  Future<void> setIconNoticeSeen() => _put(iconNoticeSeenKey, 'true');
 
   Future<RewardedCount?> _rewardedCount() async {
     final count = int.tryParse(await _get(rewardedCountKey) ?? '');

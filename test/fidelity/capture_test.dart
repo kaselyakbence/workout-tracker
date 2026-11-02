@@ -32,6 +32,7 @@ import 'package:workoutlog/shared/widgets/pill_chip.dart';
 
 import '../helpers/categories.dart';
 import '../helpers/fake_ads_gateway.dart';
+import '../helpers/fake_app_icon_switcher.dart';
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
@@ -96,6 +97,7 @@ Future<AppDatabase> _open(
   int? banner,
   bool adsRemoved = false,
   List<RewardedOutcome> rewarded = const [RewardEarned()],
+  FakeAppIconSwitcher? icons,
 }) async {
   final bannerDp = banner ?? (_banner > 0 ? _banner : null);
   tester.view.physicalSize = Size(_width * _scale, 844 * _scale);
@@ -123,6 +125,7 @@ Future<AppDatabase> _open(
     clock: FakeClock(sampleNow),
     location: route,
     legalNotice: legalNotice,
+    icons: icons,
     ads: FakeAdsGateway(
       banners: [
         if (bannerDp == null)
@@ -296,6 +299,22 @@ void main() {
         await _shot(tester, '$shot-$th');
       });
     }
+
+    // Not wireframed (ICON-6): leaving Settings after a theme change.
+    testWidgets('icon notice ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (_) async => Routes.settings,
+        icons: FakeAppIconSwitcher(
+          ThemeId.values.firstWhere((t) => t != _palette),
+        ),
+      );
+      await tester.tap(find.bySemanticsLabel(Strings.a11yBack));
+      await settle(tester);
+      await _shot(tester, '95b-icon-notice-$th');
+    });
 
     testWidgets('support flow ($th)', skip: skip != null, (tester) async {
       await _open(

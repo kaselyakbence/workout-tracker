@@ -105,6 +105,12 @@ abstract final class Strings {
   static const settingsAppearance = 'Appearance';
   static const settingsTheme = 'Theme';
 
+  // The icon notice (ICON-6, PROPOSED copy; the title is not specified).
+  static const iconNoticeTitle = 'App icon';
+  static const iconNoticeBody =
+      'Your home screen icon will change to match. The app may close and '
+      'the icon can take a moment to update.';
+
   /// The Mode (THEME-2, THEME-7; board 87's wording).
   static const settingsMode = 'Mode';
   static const modeHint = "System follows your phone's light or dark setting.";

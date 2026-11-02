@@ -8,13 +8,17 @@ import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
 import '../../shared/widgets/segmented_tabs.dart';
+import '../settings/theme_icon_flow.dart';
 
 /// Ends the first-run flow (RUN-6, RUN-7): Skip, Start empty and the
-/// presets' Add all land here. Sets `firstRunDone` and goes Home, which
-/// replaces the flow's pages.
+/// presets' Add all land here. Sets `firstRunDone`, goes Home, which
+/// replaces the flow's pages, and then switches the icon to the theme
+/// picked (RUN-12, once, after everything is stored: ICON-5).
 Future<void> finishFirstRun(BuildContext context, WidgetRef ref) async {
+  final container = ProviderScope.containerOf(context, listen: false);
   await ref.read(installStateRepositoryProvider).setFirstRunDone();
   if (context.mounted) context.go(Routes.home);
+  await confirmThemeIcon(container);
 }
 
 /// The header's right side on Welcome and Units (59, 60): an 8 dp gap and

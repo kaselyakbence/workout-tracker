@@ -27,6 +27,7 @@ import '../../shared/widgets/segmented_tabs.dart';
 import '../../shared/widgets/theme_choice.dart';
 import '../tools/import_export/show_import_export.dart';
 import 'support_flow.dart';
+import 'theme_icon_flow.dart';
 
 /// Whether Settings shows the HELP card with Replay tutorial (FIX-47,
 /// amends RUN-8): debug builds only, so the first run can be retested.
@@ -54,247 +55,192 @@ class SettingsScreen extends ConsumerWidget {
 
     // Outside the swipe loop since sprint 4: opened from the menu, closed
     // with the back arrow (NAV-19, NAV-26; Q35).
-    return AppScaffold(
-      title: Strings.navSettings,
-      leading: AppBarLeading.back,
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpace.screen,
-          AppSpace.xxs,
-          AppSpace.screen,
-          AppSpace.xxl,
-        ),
-        children: [
-          // Sprint 6 (THEME-7, not wireframed): at the very top, above
-          // SUPPORT (Q65 a). The theme cards of board 87, then the Mode.
-          const SectionLabel(Strings.settingsAppearance, top: 6),
-          Semantics(
-            container: true,
-            label: Strings.settingsTheme,
-            child: ThemeChoiceList(
-              selected: s.themeId,
-              onChanged: repo.setThemeId,
-            ),
+    // Leaving Settings confirms the theme and switches the icon (ICON-5).
+    return ThemeIconGuard(
+      child: AppScaffold(
+        title: Strings.navSettings,
+        leading: AppBarLeading.back,
+        onLeadingPressed: () => ThemeIconGuard.close(context),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.screen,
+            AppSpace.xxs,
+            AppSpace.screen,
+            AppSpace.xxl,
           ),
-          const SizedBox(height: AppSpace.sm),
-          _ControlCard(
-            title: Strings.settingsMode,
-            hint: Strings.modeHint,
-            child: SegmentedTabs<ModeSetting>(
-              segments: const [
-                (value: ModeSetting.light, label: Strings.modeLight),
-                (value: ModeSetting.dark, label: Strings.modeDark),
-                (value: ModeSetting.system, label: Strings.modeSystem),
-              ],
-              selected: s.mode,
-              onChanged: repo.setMode,
-            ),
-          ),
-          // Sprint 5 (wireframe 81, SUP-1): below Appearance while ads are
-          // allowed.
-          if (support != SupportRow.hidden) ...[
-            const SectionLabel(Strings.settingsSupport),
-            AppCard(
-              radius: AppRadius.settingsCard,
-              padding: EdgeInsets.zero,
-              child: _LinkRow(
-                label: Strings.supportDeveloper,
-                hint: support == SupportRow.capped
-                    ? Strings.supportCapped(SupportRules.dailyCap)
-                    : Strings.supportHint,
-                onTap: support == SupportRow.capped
-                    ? null
-                    : () => ref.read(supportFlowProvider.notifier).run(context),
+          children: [
+            // Sprint 6 (THEME-7, not wireframed): at the very top, above
+            // SUPPORT (Q65 a). The theme cards of board 87, then the Mode.
+            const SectionLabel(Strings.settingsAppearance, top: 6),
+            Semantics(
+              container: true,
+              label: Strings.settingsTheme,
+              child: ThemeChoiceList(
+                selected: s.themeId,
+                onChanged: repo.setThemeId,
               ),
             ),
-          ],
-          const SectionLabel(Strings.settingsUnits),
-          _ControlCard(
-            title: Strings.settingsWeight,
-            hint: Strings.settingsWeightHint,
-            // Wireframe 13: the distance unit for cardio (CARDIO-14).
-            more: [
-              if (showDistanceSetting)
-                (
-                  title: Strings.settingsDistance,
-                  hint: Strings.settingsDistanceHint,
-                  child: SegmentedTabs<DistanceUnit>(
-                    segments: const [
-                      (value: DistanceUnit.km, label: Strings.unitKm),
-                      (value: DistanceUnit.mi, label: Strings.unitMi),
-                    ],
-                    selected: s.distanceUnit,
-                    onChanged: repo.setDistanceUnit,
-                  ),
+            const SizedBox(height: AppSpace.sm),
+            _ControlCard(
+              title: Strings.settingsMode,
+              hint: Strings.modeHint,
+              child: SegmentedTabs<ModeSetting>(
+                segments: const [
+                  (value: ModeSetting.light, label: Strings.modeLight),
+                  (value: ModeSetting.dark, label: Strings.modeDark),
+                  (value: ModeSetting.system, label: Strings.modeSystem),
+                ],
+                selected: s.mode,
+                onChanged: repo.setMode,
+              ),
+            ),
+            // Sprint 5 (wireframe 81, SUP-1): below Appearance while ads are
+            // allowed.
+            if (support != SupportRow.hidden) ...[
+              const SectionLabel(Strings.settingsSupport),
+              AppCard(
+                radius: AppRadius.settingsCard,
+                padding: EdgeInsets.zero,
+                child: _LinkRow(
+                  label: Strings.supportDeveloper,
+                  hint: support == SupportRow.capped
+                      ? Strings.supportCapped(SupportRules.dailyCap)
+                      : Strings.supportHint,
+                  onTap: support == SupportRow.capped
+                      ? null
+                      : () =>
+                            ref.read(supportFlowProvider.notifier).run(context),
                 ),
+              ),
             ],
-            child: SegmentedTabs<WeightUnit>(
-              segments: const [
-                (value: WeightUnit.kg, label: Strings.unitKilograms),
-                (value: WeightUnit.lb, label: Strings.unitPounds),
+            const SectionLabel(Strings.settingsUnits),
+            _ControlCard(
+              title: Strings.settingsWeight,
+              hint: Strings.settingsWeightHint,
+              // Wireframe 13: the distance unit for cardio (CARDIO-14).
+              more: [
+                if (showDistanceSetting)
+                  (
+                    title: Strings.settingsDistance,
+                    hint: Strings.settingsDistanceHint,
+                    child: SegmentedTabs<DistanceUnit>(
+                      segments: const [
+                        (value: DistanceUnit.km, label: Strings.unitKm),
+                        (value: DistanceUnit.mi, label: Strings.unitMi),
+                      ],
+                      selected: s.distanceUnit,
+                      onChanged: repo.setDistanceUnit,
+                    ),
+                  ),
               ],
-              selected: s.weightUnit,
-              onChanged: repo.setWeightUnit,
+              child: SegmentedTabs<WeightUnit>(
+                segments: const [
+                  (value: WeightUnit.kg, label: Strings.unitKilograms),
+                  (value: WeightUnit.lb, label: Strings.unitPounds),
+                ],
+                selected: s.weightUnit,
+                onChanged: repo.setWeightUnit,
+              ),
             ),
-          ),
-          const SectionLabel(Strings.settingsTraining),
-          AppCard(
-            radius: AppRadius.settingsCard,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpace.lg,
-              vertical: AppSpace.xxs,
-            ),
-            child: Column(
-              children: [
-                _SettingRow(
-                  title: Strings.settingsRestTimer,
-                  hint: Strings.settingsRestTimerHint,
-                  trailing: InlineStepper(
-                    value: formatMinutesSeconds(s.restSeconds),
-                    valueWidth: 64,
-                    valueStyle: text.monoValue,
-                    decreaseLabel: Strings.settingsRestDecrease,
-                    increaseLabel: Strings.settingsRestIncrease,
-                    onDecrease: _onStep(
-                      RestTimerLimits.step(s.restSeconds, -1),
-                      repo.setRestSeconds,
-                    ),
-                    onIncrease: _onStep(
-                      RestTimerLimits.step(s.restSeconds, 1),
-                      repo.setRestSeconds,
-                    ),
-                  ),
-                ),
-                divider(),
-                _SettingRow(
-                  title: Strings.settingsAutoStart,
-                  hint: Strings.settingsAutoStartHint,
-                  gap: AppSpace.md,
-                  trailing: AppSwitch(
-                    value: s.autoStartRestTimer,
-                    onChanged: repo.setAutoStartRestTimer,
-                    semanticLabel: Strings.settingsAutoStart,
-                  ),
-                ),
-                divider(),
-                _SettingRow(
-                  title: Strings.settingsUnfinished,
-                  hint: Strings.settingsUnfinishedHint,
-                  trailing: InlineStepper(
-                    value: Strings.days(s.draftRetentionDays),
-                    valueWidth: 72,
-                    valueStyle: text.monoSet,
-                    decreaseLabel: Strings.settingsFewerDays,
-                    increaseLabel: Strings.settingsMoreDays,
-                    onDecrease: _onStep(
-                      DraftPolicy.stepRetentionDays(s.draftRetentionDays, -1),
-                      repo.setDraftRetentionDays,
-                    ),
-                    onIncrease: _onStep(
-                      DraftPolicy.stepRetentionDays(s.draftRetentionDays, 1),
-                      repo.setDraftRetentionDays,
+            const SectionLabel(Strings.settingsTraining),
+            AppCard(
+              radius: AppRadius.settingsCard,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.lg,
+                vertical: AppSpace.xxs,
+              ),
+              child: Column(
+                children: [
+                  _SettingRow(
+                    title: Strings.settingsRestTimer,
+                    hint: Strings.settingsRestTimerHint,
+                    trailing: InlineStepper(
+                      value: formatMinutesSeconds(s.restSeconds),
+                      valueWidth: 64,
+                      valueStyle: text.monoValue,
+                      decreaseLabel: Strings.settingsRestDecrease,
+                      increaseLabel: Strings.settingsRestIncrease,
+                      onDecrease: _onStep(
+                        RestTimerLimits.step(s.restSeconds, -1),
+                        repo.setRestSeconds,
+                      ),
+                      onIncrease: _onStep(
+                        RestTimerLimits.step(s.restSeconds, 1),
+                        repo.setRestSeconds,
+                      ),
                     ),
                   ),
-                ),
-                divider(),
-                _SettingRow(
-                  title: Strings.settingsWeekStart,
-                  hint: Strings.settingsWeekStartHint,
-                  trailing: SegmentedTabs<WeekStart>(
-                    segments: const [
-                      (value: WeekStart.mon, label: Strings.weekMon),
-                      (value: WeekStart.sun, label: Strings.weekSun),
-                    ],
-                    selected: s.weekStart,
-                    onChanged: repo.setWeekStart,
-                    segmentWidth: 64,
-                    segmentHeight: 40,
+                  divider(),
+                  _SettingRow(
+                    title: Strings.settingsAutoStart,
+                    hint: Strings.settingsAutoStartHint,
+                    gap: AppSpace.md,
+                    trailing: AppSwitch(
+                      value: s.autoStartRestTimer,
+                      onChanged: repo.setAutoStartRestTimer,
+                      semanticLabel: Strings.settingsAutoStart,
+                    ),
                   ),
-                ),
-              ],
+                  divider(),
+                  _SettingRow(
+                    title: Strings.settingsUnfinished,
+                    hint: Strings.settingsUnfinishedHint,
+                    trailing: InlineStepper(
+                      value: Strings.days(s.draftRetentionDays),
+                      valueWidth: 72,
+                      valueStyle: text.monoSet,
+                      decreaseLabel: Strings.settingsFewerDays,
+                      increaseLabel: Strings.settingsMoreDays,
+                      onDecrease: _onStep(
+                        DraftPolicy.stepRetentionDays(s.draftRetentionDays, -1),
+                        repo.setDraftRetentionDays,
+                      ),
+                      onIncrease: _onStep(
+                        DraftPolicy.stepRetentionDays(s.draftRetentionDays, 1),
+                        repo.setDraftRetentionDays,
+                      ),
+                    ),
+                  ),
+                  divider(),
+                  _SettingRow(
+                    title: Strings.settingsWeekStart,
+                    hint: Strings.settingsWeekStartHint,
+                    trailing: SegmentedTabs<WeekStart>(
+                      segments: const [
+                        (value: WeekStart.mon, label: Strings.weekMon),
+                        (value: WeekStart.sun, label: Strings.weekSun),
+                      ],
+                      selected: s.weekStart,
+                      onChanged: repo.setWeekStart,
+                      segmentWidth: 64,
+                      segmentHeight: 40,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SectionLabel(Strings.settingsData),
-          AppCard(
-            radius: AppRadius.settingsCard,
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                _LinkRow(
-                  label: Strings.importExport,
-                  onTap: () => showImportExport(context),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-                  child: divider(),
-                ),
-                // Sprint 3 (wireframe 13, CAT-5): between Import / Export
-                // and Hidden items, as drawn.
-                _LinkRow(
-                  label: Strings.titleCategories,
-                  onTap: () => context.push(Routes.settingsCategories),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-                  child: divider(),
-                ),
-                _LinkRow(
-                  label: Strings.titleHiddenItems,
-                  onTap: () => context.push(Routes.settingsHidden),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-                  child: divider(),
-                ),
-                // Sprint 4 (wireframe 13, PRE-11): last in the card, as
-                // drawn (CLN-4, Q29 open).
-                _LinkRow(
-                  label: Strings.loadPresets,
-                  onTap: () => context.push(Routes.loadPresets),
-                ),
-              ],
-            ),
-          ),
-          // Sprint 4 (wireframe 13, RUN-8); debug builds only since sprint 6
-          // (FIX-47): the label and the card go together.
-          if (ref.watch(replayTutorialEnabledProvider)) ...[
-            const SectionLabel(Strings.settingsHelp),
+            const SectionLabel(Strings.settingsData),
             AppCard(
               radius: AppRadius.settingsCard,
               padding: EdgeInsets.zero,
-              child: _LinkRow(
-                label: Strings.replayTutorial,
-                hint: Strings.replayTutorialNote,
-                onTap: () async {
-                  await ref
-                      .read(installStateRepositoryProvider)
-                      .resetTutorial();
-                  if (context.mounted) await context.push(Routes.firstRun);
-                },
-              ),
-            ),
-          ],
-          // Sprint 5 (wireframe 84, PRIV-1 to PRIV-3): after Help.
-          const SectionLabel(Strings.settingsAbout),
-          AppCard(
-            radius: AppRadius.settingsCard,
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                _LinkRow(
-                  label: Strings.privacyPolicy,
-                  hint: Strings.opensInBrowser,
-                  onTap: () => _openPrivacyPolicy(context, ref),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-                  child: divider(),
-                ),
-                _InfoRow(
-                  label: Strings.appName,
-                  hint: Strings.versionLine(AppInfo.version, AppInfo.build),
-                ),
-                if (ref.watch(legalNoticeEnabledProvider)) ...[
+              child: Column(
+                children: [
+                  _LinkRow(
+                    label: Strings.importExport,
+                    onTap: () => showImportExport(context),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.lg,
+                    ),
+                    child: divider(),
+                  ),
+                  // Sprint 3 (wireframe 13, CAT-5): between Import / Export
+                  // and Hidden items, as drawn.
+                  _LinkRow(
+                    label: Strings.titleCategories,
+                    onTap: () => context.push(Routes.settingsCategories),
+                  ),
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpace.lg,
@@ -302,14 +248,82 @@ class SettingsScreen extends ConsumerWidget {
                     child: divider(),
                   ),
                   _LinkRow(
-                    label: Strings.legalNotice,
-                    onTap: () => context.push(Routes.settingsLegal),
+                    label: Strings.titleHiddenItems,
+                    onTap: () => context.push(Routes.settingsHidden),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.lg,
+                    ),
+                    child: divider(),
+                  ),
+                  // Sprint 4 (wireframe 13, PRE-11): last in the card, as
+                  // drawn (CLN-4, Q29 open).
+                  _LinkRow(
+                    label: Strings.loadPresets,
+                    onTap: () => context.push(Routes.loadPresets),
                   ),
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+            // Sprint 4 (wireframe 13, RUN-8); debug builds only since sprint 6
+            // (FIX-47): the label and the card go together.
+            if (ref.watch(replayTutorialEnabledProvider)) ...[
+              const SectionLabel(Strings.settingsHelp),
+              AppCard(
+                radius: AppRadius.settingsCard,
+                padding: EdgeInsets.zero,
+                child: _LinkRow(
+                  label: Strings.replayTutorial,
+                  hint: Strings.replayTutorialNote,
+                  onTap: () async {
+                    await ref
+                        .read(installStateRepositoryProvider)
+                        .resetTutorial();
+                    if (context.mounted) await context.push(Routes.firstRun);
+                  },
+                ),
+              ),
+            ],
+            // Sprint 5 (wireframe 84, PRIV-1 to PRIV-3): after Help.
+            const SectionLabel(Strings.settingsAbout),
+            AppCard(
+              radius: AppRadius.settingsCard,
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  _LinkRow(
+                    label: Strings.privacyPolicy,
+                    hint: Strings.opensInBrowser,
+                    onTap: () => _openPrivacyPolicy(context, ref),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.lg,
+                    ),
+                    child: divider(),
+                  ),
+                  _InfoRow(
+                    label: Strings.appName,
+                    hint: Strings.versionLine(AppInfo.version, AppInfo.build),
+                  ),
+                  if (ref.watch(legalNoticeEnabledProvider)) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.lg,
+                      ),
+                      child: divider(),
+                    ),
+                    _LinkRow(
+                      label: Strings.legalNotice,
+                      onTap: () => context.push(Routes.settingsLegal),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
