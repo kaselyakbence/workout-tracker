@@ -303,10 +303,13 @@ def test_notes(text: str) -> dict[int, tuple[str, str]]:
 
 
 def cmd_notes(_: argparse.Namespace) -> int:
-    last = last_tag()
-    if last is None:
+    # The baseline is the last upload before this one: skip a tag on HEAD itself
+    # (notes may run after `tag`).
+    head = git("rev-parse", "HEAD")
+    earlier = [t for t in play_tags() if git("rev-list", "-n", "1", t[1]) != head]
+    if not earlier:
         sys.exit("no play/<code> tag: tag the last uploaded build first (`tag --at`)")
-    base = last[1]
+    base = earlier[-1][1]
     print(f"## Since {base} ({git('tag', '-l', '--format=%(contents:subject)', base)})\n")
 
     print("### Commits")
