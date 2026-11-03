@@ -649,7 +649,7 @@ Mock ads are the first stage of the ads feature. Everything about layout, placem
 - **PRIV-3. Legal notice.** A third row "Legal notice" exists behind a build flag that is **off**. The owner decides after checking whether an Impressum is required. When on, it opens a bundled text page.
 - **PRIV-4.** The policy page must name the developer exactly as the Play listing will. That is the owner's task, not the app's.
 - **FIX-43** *(sprint 6, N43, D117)*. The privacy policy is hosted on GitHub Pages (PRIV-5, PRIV-6).
-- **PRIV-5. URL** *(sprint 6)*. The policy URL constant becomes `https://kaselyakbence.github.io/<repo-name>/privacy`, with `<repo-name>` a placeholder until the owner creates the repository. The earlier `kaselyakbence.com/workout-tracker/privacy` is dropped.
+- **PRIV-5. URL** *(sprint 6)*. The policy URL constant is `https://kaselyakbence.github.io/workout-tracker-privacy/privacy` (repository `workout-tracker-privacy`, Q66). The earlier `kaselyakbence.com/workout-tracker/privacy` is dropped.
 - **PRIV-6. Hosting** *(sprint 6)*. A public GitHub repository holds only the policy page, published with GitHub Pages. The text is `PRIVACY_POLICY.md`. The About card (PRIV-1) and, later, Play Console use the same URL. The page must stay public and must name the developer as the Play listing does. Changing the URL later needs a new build.
 
 ### Release prerequisites

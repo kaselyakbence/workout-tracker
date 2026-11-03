@@ -356,7 +356,7 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - Where: Settings > About, Play Console
 - What: move the privacy policy to GitHub Pages.
 - How bad: annoying
-- Status: fixed (2026-11-02, phase W1): `AppInfo.privacyPolicyUrl` is `https://kaselyakbence.github.io/<repo-name>/privacy`; `<repo-name>` waits for the owner's repository name (Q66). About still opens it.; retested (2026-11-02, phase W8): About still opens `AppInfo.privacyPolicyUrl`, but the URL still holds the literal `<repo-name>` (Q66 open), so the page it links to does not exist yet. Partly fixed until the owner gives the repository name.
+- Status: fixed (2026-11-02, phase W1): `AppInfo.privacyPolicyUrl` is `https://kaselyakbence.github.io/<repo-name>/privacy`; `<repo-name>` waits for the owner's repository name (Q66). About still opens it.; retested (2026-11-02, phase W8): About still opens `AppInfo.privacyPolicyUrl`, but the URL still holds the literal `<repo-name>` (Q66 open), so the page it links to does not exist yet. Partly fixed until the owner gives the repository name.; fixed (2026-11-03): the policy is live at `https://kaselyakbence.github.io/workout-tracker-privacy/privacy` (repository `workout-tracker-privacy`) and `AppInfo.privacyPolicyUrl` points there from 0.6.0 (2); to be checked from About on the phone.
 - Spec impact: FIX-43, PRIV-5, PRIV-6; phase W1.
 
 ## 44. Finish animations
