@@ -1,0 +1,54 @@
+# Play store listing (en-US)
+
+Graphics in `listing/` (regenerate with `python docs/store/store_assets.py docs/store/listing` from capture_test.dart output; paths inside the script).
+
+## Short description (max 80)
+
+```
+Log sets, track your progress and keep every workout on your phone. No account.
+```
+
+## Full description (max 4000)
+
+```
+Workout Tracker is a simple, fast and privacy oriented gym log. Pick an exercise, set the reps and weight, tap Add set. That's it.
+
+Everything stays on your phone. There is no account, no sign-up and no cloud. Your workouts are yours.
+
+LOG QUICKLY
+• Big steppers for reps and weight, one tap to add a set
+• Sets are saved as you go, so nothing is lost if you leave mid-exercise
+• Built-in rest timer with an alert when rest is over
+• Add a note to any session
+• Weights in kg or lb, set per exercise
+
+SEE YOUR PROGRESS
+• History of every session for each exercise
+• Graphs of max weight, volume and max reps over any date range
+• A calendar of the days you trained
+• Statistics for the last 4 weeks, 3 months, 12 months or all time: workouts, sets, reps, weight lifted and your most trained exercises
+• A weekly streak to keep you going
+
+ROUTINES
+• Build routines such as Push day, Pull day or Leg day
+• Run one and see what is done, skipped and next up
+• Swap or skip an exercise for today without changing the routine
+
+CARDIO
+• Log treadmill, outdoor runs, bike, rowing, elliptical, stairs or your own activity
+• Choose the fields each activity tracks, such as distance, speed, incline, level, calories or floors, or add your own
+• Graphs for every field
+
+BODY WEIGHT
+• Track body weight and body fat with history and a graph
+
+MAKE IT YOURS
+• Your own exercises and categories
+• Ready-made preset packs to get started in seconds
+• Three themes (Cobalt, Blush and Forest), each in light and dark, or follow your phone's setting
+• The app icon matches your theme
+
+YOUR DATA, YOUR FILE
+• Export a backup file at any time and import it on a new phone
+• No account, no analytics, no tracking, no internet permission
+```

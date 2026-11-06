@@ -6,6 +6,7 @@ Run from anywhere; paths are resolved from the repo root.
   python .claude/skills/release/scripts/release.py bump [--name 0.7.0] [--code N]
   python .claude/skills/release/scripts/release.py verify [path/to/app-release.apk]
   python .claude/skills/release/scripts/release.py notes
+  python .claude/skills/release/scripts/release.py store
   python .claude/skills/release/scripts/release.py tag [--at <commit>] [--code N] [--name X.Y.Z]
 
 Uploaded builds are marked with annotated tags `play/<versionCode>`; the
@@ -325,6 +326,151 @@ def cmd_notes(_: argparse.Namespace) -> int:
     return 0
 
 
+# --- store ----------------------------------------------------------------
+
+LISTING = "docs/store/LISTING.md"
+LISTING_DIR = ROOT / "docs" / "store" / "listing"
+STORE_ICON = ROOT / "docs" / "store" / "icon-cobalt-light-512.png"
+POLICY = "docs/PRIVACY_POLICY.md"
+POLICY_RAW = "https://raw.githubusercontent.com/kaselyakbence/workout-tracker-privacy/main/privacy.md"
+
+# Changes since the last upload that may make the hosted policy untrue: data,
+# permissions, network, dependencies, ads, backups, links.
+POLICY_TRIGGERS = (
+    "android/app/src/main/AndroidManifest.xml",
+    "android/app/build.gradle",
+    "pubspec.yaml",
+    "lib/app/ads/",
+    "lib/domain/ads.dart",
+    "lib/domain/backup/",
+    "lib/data/",
+    "lib/features/tools/import_export/",
+    "lib/app/services/",
+    "lib/core/app_info.dart",
+)
+
+
+def baseline() -> str:
+    """The last upload before HEAD (a tag on HEAD itself is this release)."""
+    head = git("rev-parse", "HEAD")
+    earlier = [t for t in play_tags() if git("rev-list", "-n", "1", t[1]) != head]
+    if not earlier:
+        sys.exit("no play/<code> tag: tag the last uploaded build first (`tag --at`)")
+    return earlier[-1][1]
+
+
+def png_size(path: Path) -> tuple[int, int]:
+    head = path.read_bytes()[:24]
+    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+
+def listing_fields(text: str) -> dict[str, str]:
+    """{heading: the code block under it} from LISTING.md."""
+    return {
+        h.strip(): body
+        for h, body in re.findall(r"^## ([^\n(]+).*?\n```\n(.*?)\n```", text, re.S | re.M)
+    }
+
+
+def policy_page(text: str) -> str:
+    """The page text of PRIVACY_POLICY.md: between the first two `---` lines."""
+    parts = re.split(r"^---\s*$", text.replace("\r\n", "\n"), flags=re.M)
+    return parts[1] if len(parts) > 2 else ""
+
+
+def normalised(text: str) -> list[str]:
+    text = re.sub(r"\A---\n.*?\n---\n", "", text.replace("\r\n", "\n"), flags=re.S)  # front matter
+    return [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+
+
+def cmd_store(_: argparse.Namespace) -> int:
+    import urllib.request
+
+    base = baseline()
+    alerts: list[str] = []
+
+    print("## Listing limits")
+    fields = listing_fields(read(ROOT / LISTING))
+    for name, limit in (("Short description", 80), ("Full description", 4000)):
+        body = fields.get(name)
+        if body is None:
+            alerts.append(f"{LISTING}: no '{name}' block")
+            continue
+        print(f"- {name}: {len(body)} / {limit}")
+        if len(body) > limit:
+            alerts.append(f"{name} is {len(body)} characters (Play's limit {limit})")
+
+    print("\n## Graphics")
+    expected = [(STORE_ICON, (512, 512))]
+    expected.append((LISTING_DIR / "feature_graphic_1024x500.png", (1024, 500)))
+    shots = sorted(p for p in LISTING_DIR.glob("0*.png"))
+    expected += [(p, (1080, 1920)) for p in shots]
+    for path, size in expected:
+        if not path.exists():
+            alerts.append(f"missing {path.relative_to(ROOT)}")
+            continue
+        got = png_size(path)
+        mb = path.stat().st_size / 1e6
+        ok = got == size and mb <= 8
+        print(f"- {path.relative_to(ROOT).as_posix()}: {got[0]}x{got[1]}, {mb:.1f} MB{'' if ok else '  PROBLEM'}")
+        if not ok:
+            alerts.append(f"{path.name} is {got[0]}x{got[1]}, {mb:.1f} MB (want {size[0]}x{size[1]}, at most 8 MB)")
+    if not 2 <= len(shots) <= 8:
+        alerts.append(f"{len(shots)} phone screenshots (Play wants 2 to 8)")
+
+    print("\n## Privacy policy")
+    local_text = read(ROOT / POLICY)
+    local = normalised(policy_page(local_text))
+    try:
+        with urllib.request.urlopen(POLICY_RAW, timeout=15) as r:
+            hosted = normalised(r.read().decode("utf-8"))
+    except Exception as e:  # noqa: BLE001 - any failure is only a warning
+        hosted = None
+        print(f"- hosted page: could not fetch ({e}); check it by hand")
+    if hosted is not None:
+        if hosted == local:
+            print("- hosted page: same as the page text in " + POLICY)
+        else:
+            diff = next(
+                (i for i, (a, b) in enumerate(zip(local, hosted)) if a != b),
+                min(len(local), len(hosted)),
+            )
+            here = local[diff] if diff < len(local) else "(end)"
+            there = hosted[diff] if diff < len(hosted) else "(end)"
+            print(f"- hosted page DIFFERS from {POLICY}, first at:\n    local:  {here}\n    hosted: {there}")
+            alerts.append("the hosted privacy policy differs from docs/PRIVACY_POLICY.md: republish privacy.md")
+    before = git("show", f"{base}:{POLICY}", check=False)
+    if before and policy_page(before) != policy_page(local_text):
+        date = re.search(r"\*\*Last updated:\*\* (.+)", policy_page(local_text))
+        old = re.search(r"\*\*Last updated:\*\* (.+)", policy_page(before))
+        print(f"- page text changed since {base}; Last updated: {date and date.group(1)}")
+        if date and old and date.group(1) == old.group(1):
+            alerts.append("the policy text changed but its 'Last updated' date did not")
+
+    print(f"\n## Since {base}: review input")
+    changed = git("diff", "--name-only", f"{base}..HEAD").splitlines()
+    triggers = [f for f in changed if f.startswith(POLICY_TRIGGERS)]
+    print("### Files that can affect the privacy policy")
+    print("\n".join(f"- {f}" for f in triggers) or "- none")
+    deps = [
+        line for line in git("diff", f"{base}..HEAD", "--", "pubspec.yaml").splitlines()
+        if re.match(r"^[+-] {2}\w", line)
+    ]
+    if deps:
+        print("### pubspec.yaml dependency lines changed")
+        print("\n".join(f"    {d}" for d in deps))
+    print("### Feature and fix commits (the full description may need a line)")
+    subjects = git("log", "--reverse", "--format=%s", f"{base}..HEAD").splitlines()
+    print("\n".join(f"- {s}" for s in subjects if re.match(r"^(feat|fix|phase)", s)) or "- none")
+    for f in (LISTING, POLICY, "docs/store/store_assets.py"):
+        if f in changed:
+            print(f"- {f} changed since {base}: repaste or republish it")
+
+    print("\n## Alerts")
+    print("\n".join(f"- ALERT: {a}" for a in alerts) or "- none")
+    return 0
+
+
 # --- tag ------------------------------------------------------------------
 
 
@@ -358,6 +504,7 @@ def main() -> int:
     v.add_argument("apk", nargs="?")
     v.set_defaults(fn=cmd_verify)
     sub.add_parser("notes").set_defaults(fn=cmd_notes)
+    sub.add_parser("store").set_defaults(fn=cmd_store)
     t = sub.add_parser("tag")
     t.add_argument("--at")
     t.add_argument("--code", type=int)

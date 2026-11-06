@@ -20,6 +20,7 @@ import 'package:workoutlog/app/finish_celebration.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
+import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/domain/ads.dart';
@@ -59,6 +60,19 @@ final _banner = _env('CAPTURE_BANNER', 0).toInt();
 final _palette = ThemeId.values.byName(
   Platform.environment['CAPTURE_PALETTE'] ?? ThemeId.defaultValue.name,
 );
+// CAPTURE_UNITS=metric shows kg and km with whole-kg sample weights (the
+// store screenshots); the default is the wireframes' lb.
+final _metric = Platform.environment['CAPTURE_UNITS'] == 'metric';
+
+/// Switches a seeded profile to kg and km, rounding its weights to whole kg.
+Future<void> _toMetric(AppDatabase db, TestRepos r) async {
+  await r.settings.setWeightUnit(WeightUnit.kg);
+  await r.settings.setDistanceUnit(DistanceUnit.km);
+  await db.customStatement('UPDATE exercises SET weight_unit = NULL');
+  await db.customStatement(
+    'UPDATE sets SET weight_kg = round(weight_kg) WHERE weight_kg IS NOT NULL',
+  );
+}
 
 Future<void> _loadFonts() async {
   Future<void> family(String name, List<String> files) async {
@@ -125,6 +139,7 @@ Future<AppDatabase> _open(
     final r = TestRepos.over(db, FakeClock(sampleNow));
     await r.settings.setMode(theme);
     await r.settings.setThemeId(_palette);
+    if (_metric) await _toMetric(db, r);
     if (adsRemoved) await r.install.setAdsRemoved(true);
     return location(db);
   }))!;
