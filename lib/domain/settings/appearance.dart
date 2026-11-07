@@ -10,12 +10,13 @@ enum ModeSetting {
   static const defaultValue = ModeSetting.system;
 }
 
-/// The three themes (THEME-1), each with a light and a dark palette.
-/// Stored per install as `themeId` (THEME-8).
+/// The four themes (THEME-1, THEME-14), each with a light and a dark
+/// palette, in picker order. Stored per install as `themeId` (THEME-8).
 enum ThemeId {
   cobalt,
   blush,
-  forest;
+  forest,
+  neon;
 
   static const defaultValue = ThemeId.cobalt;
 }

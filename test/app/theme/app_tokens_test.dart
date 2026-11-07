@@ -48,7 +48,7 @@ void main() {
     });
   });
 
-  // THEME-5: every pair, all six palettes. Fails the build below target.
+  // THEME-5, THEME-15: every pair, all eight palettes. Fails the build below target.
   group('contrast (THEME-5)', () {
     for (final id in ThemeId.values) {
       for (final dark in [false, true]) {
@@ -59,8 +59,11 @@ void main() {
           ('text on surface', t.text, t.surface, 4.5),
           ('muted on bg', t.muted, t.bg, 4.5),
           ('muted on surface', t.muted, t.surface, 4.5),
-          ('primary on bg', t.primary, t.bg, 3),
-          ('primary on surface', t.primary, t.surface, 3),
+          // Marks and lines (THEME-15): primary, or primaryText where
+          // primary is a fill only.
+          ('mark on bg', t.mark, t.bg, 3),
+          ('mark on surface', t.mark, t.surface, 3),
+          ('mark on tint', t.mark, t.tint, 3),
           ('onPrimary on primary', t.onPrimary, t.primary, 4.5),
           ('primaryText on bg', t.primaryText, t.bg, 4.5),
           ('primaryText on tint', t.primaryText, t.tint, 4.5),
@@ -93,16 +96,38 @@ void main() {
     expect(theme.colorScheme.primary, AppTokens.blushLight.primary);
   });
 
-  test('the lime look is gone (THEME-1)', () {
+  test('lime is Neon only, and Neon dark is the original look (THEME-14)', () {
     const lime = Color(0xFFC8F25C);
     for (final id in ThemeId.values) {
       for (final dark in [false, true]) {
-        expect(
-          AppTokens.of(id, dark: dark).roles.values,
-          isNot(contains(lime)),
-        );
+        final t = AppTokens.of(id, dark: dark);
+        expect(t.primary == lime, id == ThemeId.neon, reason: id.name);
       }
     }
+    expect(AppTokens.neonDark.bg, const Color(0xFF0E0F11));
+  });
+
+  test('marks use primary wherever it has 3:1, else primaryText '
+      '(THEME-15, LIGHT-4)', () {
+    for (final id in ThemeId.values) {
+      for (final dark in [false, true]) {
+        final t = AppTokens.of(id, dark: dark);
+        final neonLight = id == ThemeId.neon && !dark;
+        expect(
+          t.mark,
+          neonLight ? t.primaryText : t.primary,
+          reason: '${id.name} ${dark ? 'dark' : 'light'}',
+        );
+        if (!neonLight) {
+          expect(contrast(t.primary, t.bg), greaterThanOrEqualTo(3));
+        }
+      }
+    }
+    expect(AppTokens.neonLight.mark, const Color(0xFF59780A));
+    expect(
+      contrast(AppTokens.neonLight.primary, AppTokens.neonLight.bg),
+      lessThan(3),
+    );
   });
 
   test('the perfect streak marks in primaryText are primary in every dark '

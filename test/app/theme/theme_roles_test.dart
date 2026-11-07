@@ -8,9 +8,9 @@ import 'package:workoutlog/domain/settings/appearance.dart';
 
 /// THEME-3: colours come from the palette roles only.
 void main() {
-  // THEME-4: the six palettes equal palettes.json, role by role.
+  // THEME-4, THEME-16: the eight palettes equal palettes.json, role by role.
   final json =
-      jsonDecode(File('docs/sprint6/palettes.json').readAsStringSync())
+      jsonDecode(File('docs/sprint7/palettes.json').readAsStringSync())
           as Map<String, dynamic>;
   final themes = json['themes'] as Map<String, dynamic>;
   for (final id in ThemeId.values) {
@@ -35,7 +35,7 @@ void main() {
     }
   }
 
-  test('the json has exactly the three themes', () {
+  test('the json has exactly the four themes', () {
     expect(themes.keys, ThemeId.values.map((t) => t.name));
   });
 

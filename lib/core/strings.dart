@@ -126,11 +126,13 @@ abstract final class Strings {
     ThemeId.cobalt => 'Cobalt',
     ThemeId.blush => 'Blush',
     ThemeId.forest => 'Forest',
+    ThemeId.neon => 'Neon',
   };
   static String themeTagline(ThemeId id) => switch (id) {
     ThemeId.cobalt => 'Clear and cool',
     ThemeId.blush => 'Soft and warm',
     ThemeId.forest => 'Calm and natural',
+    ThemeId.neon => 'Bright and bold',
   };
   static String themeCardLabel(ThemeId id) => '${themeName(id)} theme';
   static const themeDefaultTag = 'Default';

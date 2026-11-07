@@ -19,7 +19,9 @@ import 'first_run_progress.dart';
 /// Units, each tap writes the setting Settings shows straight away, so the
 /// whole screen recolours at once and Skip, Continue and Back keep what is
 /// selected. A fresh install starts from Cobalt and System; a replay from
-/// the current settings.
+/// the current settings. Four cards since sprint 7 (THEME-14): the board
+/// tightens the spacing so they fit (4 above the title, 8 gaps, 18 above
+/// the labels, the button 24 from the bottom).
 class LookScreen extends ConsumerWidget {
   const LookScreen({super.key});
 
@@ -38,7 +40,7 @@ class LookScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpace.screen,
-          AppSpace.md,
+          AppSpace.xxs,
           AppSpace.screen,
           AppSpace.xl,
         ),
@@ -47,9 +49,13 @@ class LookScreen extends ConsumerWidget {
             header: true,
             child: Text(Strings.lookTitle, style: text.flowTitle),
           ),
-          const SizedBox(height: AppSpace.sm),
+          const SizedBox(height: AppSpace.xs),
           Text(Strings.lookIntro, style: text.bodyMuted),
-          const FlowSectionLabel(Strings.settingsTheme, top: 22),
+          const FlowSectionLabel(
+            Strings.settingsTheme,
+            top: 18,
+            bottom: AppSpace.xs,
+          ),
           Semantics(
             container: true,
             label: Strings.settingsTheme,
@@ -58,7 +64,11 @@ class LookScreen extends ConsumerWidget {
               onChanged: repo.setThemeId,
             ),
           ),
-          const FlowSectionLabel(Strings.settingsMode, top: 22),
+          const FlowSectionLabel(
+            Strings.settingsMode,
+            top: 18,
+            bottom: AppSpace.xs,
+          ),
           FlowChoice<ModeSetting>(
             segments: const [
               (value: ModeSetting.light, label: Strings.modeLight),
@@ -72,6 +82,7 @@ class LookScreen extends ConsumerWidget {
         ],
       ),
       bottomBar: FlowBottomButton(
+        bottom: AppSpace.xxl,
         child: AppButton.primary(
           label: Strings.continueLabel,
           height: AppSize.emptyButtonHeight,

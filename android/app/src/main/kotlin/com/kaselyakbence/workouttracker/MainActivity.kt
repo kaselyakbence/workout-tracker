@@ -60,7 +60,9 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         /// AppIconRules.aliasFor in lib/domain/app_icon.dart; keep both equal.
-        val ALIASES = listOf("LauncherCobalt", "LauncherBlush", "LauncherForest")
+        val ALIASES = listOf(
+            "LauncherCobalt", "LauncherBlush", "LauncherForest", "LauncherNeon",
+        )
         const val DEFAULT_ALIAS = "LauncherCobalt"
     }
 }

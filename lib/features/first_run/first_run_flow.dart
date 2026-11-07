@@ -69,12 +69,14 @@ class _SkipButton extends StatelessWidget {
   }
 }
 
-/// The flow's bottom button (59, 60, 62, 63): 56 high, 20 from the sides and 28
+/// The flow's bottom button (59, 60, 62, 63): 56 high, 20 from the sides and
+/// [bottom] (28; 24 on the four-card Look step, board 87 since sprint 7)
 /// above the bottom, plus the system inset (LAYOUT-2).
 class FlowBottomButton extends StatelessWidget {
-  const FlowBottomButton({super.key, required this.child});
+  const FlowBottomButton({super.key, required this.child, this.bottom = 28});
 
   final Widget child;
+  final double bottom;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -82,23 +84,29 @@ class FlowBottomButton extends StatelessWidget {
       AppSpace.screen,
       AppSpace.md,
       AppSpace.screen,
-      28 + MediaQuery.viewPaddingOf(context).bottom,
+      bottom + MediaQuery.viewPaddingOf(context).bottom,
     ),
     child: child,
   );
 }
 
 /// A step's section label (60, 87): 12/700 caps `muted`, [top] above it
-/// and 10 below.
+/// and [bottom] (10) below.
 class FlowSectionLabel extends StatelessWidget {
-  const FlowSectionLabel(this.value, {super.key, this.top = 26});
+  const FlowSectionLabel(
+    this.value, {
+    super.key,
+    this.top = 26,
+    this.bottom = AppSpace.sm,
+  });
 
   final String value;
   final double top;
+  final double bottom;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(top: top, bottom: AppSpace.sm),
+    padding: EdgeInsets.only(top: top, bottom: bottom),
     child: Semantics(
       header: true,
       child: Text(value.toUpperCase(), style: context.text.sectionLabel),

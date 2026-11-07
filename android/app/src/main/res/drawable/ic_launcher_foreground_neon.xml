@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Neon launcher glyph (ICON-10, board 95): the original icon, the barbell
+     placeholder in the dark onPrimary #0E0F11 on lime #C8F25C (a white
+     glyph would not read); keep in step with values/ic_launcher_background.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="34.8"
+        android:translateY="34.8"
+        android:scaleX="1.6"
+        android:scaleY="1.6">
+        <path
+            android:pathData="M3,9v6M7,6v12M17,6v12M21,9v6M7,12h10"
+            android:strokeColor="#0E0F11"
+            android:strokeWidth="2.2"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

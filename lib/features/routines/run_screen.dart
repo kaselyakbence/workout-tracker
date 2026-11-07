@@ -176,7 +176,7 @@ class _RunBody extends ConsumerWidget {
                               AppRadius.progressBar,
                             ),
                             color: switch (RunRules.state(run.items[i], done)) {
-                              RunItemState.done => t.primary,
+                              RunItemState.done => t.mark,
                               RunItemState.skipped => t.border2,
                               RunItemState.toDo => t.border,
                             },

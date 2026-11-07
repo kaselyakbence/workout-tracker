@@ -128,7 +128,7 @@ ThemeData buildAppTheme(
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: t.text,
       selectionColor: t.primary.withValues(alpha: 0.35),
-      selectionHandleColor: t.primary,
+      selectionHandleColor: t.mark,
     ),
     drawerTheme: DrawerThemeData(
       backgroundColor: t.surface,
@@ -183,7 +183,7 @@ ThemeData buildAppTheme(
         borderRadius: BorderRadius.circular(AppRadius.fab),
       ),
     ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: t.primary),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: t.mark),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
         color: t.track,

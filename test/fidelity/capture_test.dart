@@ -55,7 +55,7 @@ final _textScale = _env('CAPTURE_TEXT_SCALE', 1);
 final _inset = _env('CAPTURE_INSET', 0);
 // CAPTURE_BANNER=50|56|90 puts the sample banner on every screen (V6).
 final _banner = _env('CAPTURE_BANNER', 0).toInt();
-// CAPTURE_PALETTE=cobalt|blush|forest picks the theme (W3, THEME-1); the
+// CAPTURE_PALETTE=cobalt|blush|forest|neon picks the theme (W3, THEME-1); the
 // loop below gives its dark and light. Use one CAPTURE_DIR per palette.
 final _palette = ThemeId.values.byName(
   Platform.environment['CAPTURE_PALETTE'] ?? ThemeId.defaultValue.name,
@@ -334,6 +334,15 @@ void main() {
       await tester.tap(find.text(Strings.themeName(ThemeId.forest)).last);
       await settle(tester);
       await _shot(tester, '100c-settings-appearance-forest-$th');
+      // X2 (board 101, THEME-14): Neon selected, the ring in primaryText.
+      await tester.tap(
+        find.bySemanticsLabel(Strings.themeCardLabel(ThemeId.neon)),
+      );
+      await settle(tester);
+      await _shot(tester, '101-settings-appearance-neon-system-$th');
+      await tester.tap(find.text(Strings.modeLight));
+      await settle(tester);
+      await _shot(tester, '101-settings-appearance-neon-light-$th');
     });
 
     // V7 (81, SUP-1 to SUP-5): the SUPPORT card's states and the flow,
@@ -482,6 +491,10 @@ void main() {
       await tester.tap(find.text(Strings.themeName(ThemeId.blush)));
       await tester.pumpAndSettle();
       await _shot(tester, '88-look-blush-$th');
+      // X2 (THEME-14): the fourth card, Neon, selected.
+      await tester.tap(find.text(Strings.themeName(ThemeId.neon)));
+      await tester.pumpAndSettle();
+      await _shot(tester, '88b-look-neon-$th');
     });
 
     testWidgets('choose presets ($th)', skip: skip != null, (tester) async {

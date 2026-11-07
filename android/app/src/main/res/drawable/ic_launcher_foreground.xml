@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cobalt launcher glyph (ICON-2, board 95): the barbell placeholder until
-     the owner's icon (ICON-3, A82), in the dark onPrimary #0F1319. Generated
-     with the background #6C8CFF; keep in step with values/ic_launcher_background.xml. -->
+<!-- Cobalt launcher glyph (ICON-9, board 95): the barbell placeholder until
+     the owner's icon (ICON-3, A82), white on the light-mode primary #2457E6;
+     keep in step with values/ic_launcher_background.xml. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -14,7 +14,7 @@
         android:scaleY="1.6">
         <path
             android:pathData="M3,9v6M7,6v12M17,6v12M21,9v6M7,12h10"
-            android:strokeColor="#0F1319"
+            android:strokeColor="#FFFFFF"
             android:strokeWidth="2.2"
             android:strokeLineCap="round" />
     </group>

@@ -6,7 +6,12 @@ void main() {
   group('AppIconRules.aliasFor (ICON-1, ICON-4)', () {
     test('one alias per theme, all different', () {
       final aliases = ThemeId.values.map(AppIconRules.aliasFor).toSet();
-      expect(aliases, {'LauncherCobalt', 'LauncherBlush', 'LauncherForest'});
+      expect(aliases, {
+        'LauncherCobalt',
+        'LauncherBlush',
+        'LauncherForest',
+        'LauncherNeon',
+      });
     });
 
     test('themeOfAlias reverses it and rejects anything else', () {

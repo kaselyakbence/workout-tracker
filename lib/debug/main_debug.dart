@@ -47,7 +47,7 @@ Future<void> main() async {
   final themeName =
       launch.queryParameters['theme'] ??
       const String.fromEnvironment('THEME', defaultValue: 'dark');
-  // The theme (THEME-1): `palette=cobalt|blush|forest`; the Mode is `theme`.
+  // The theme (THEME-1): `palette=cobalt|blush|forest|neon`; the Mode is `theme`.
   final paletteName =
       launch.queryParameters['palette'] ??
       const String.fromEnvironment('PALETTE', defaultValue: 'cobalt');

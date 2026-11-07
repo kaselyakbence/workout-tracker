@@ -170,7 +170,7 @@ class _FinishOverlay extends StatelessWidget {
         children: [
           Positioned.fill(
             child: CustomPaint(
-              painter: FinishPainter(frame: frame, color: t.primary),
+              painter: FinishPainter(frame: frame, color: t.mark),
             ),
           ),
           if (name != null && frame.checkOpacity > 0)

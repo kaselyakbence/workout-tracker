@@ -6,7 +6,7 @@ import '../../core/strings.dart';
 import '../../domain/settings/appearance.dart';
 import 'app_icon.dart';
 
-/// The three theme cards (THEME-1, THEME-7, board 87), 10 apart. Shared by
+/// The four theme cards (THEME-1, THEME-7, THEME-14, board 87), 10 apart. Shared by
 /// Settings and the first-run "Pick your look" step (RUN-9).
 class ThemeChoiceList extends StatelessWidget {
   const ThemeChoiceList({
@@ -24,7 +24,7 @@ class ThemeChoiceList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final id in ThemeId.values) ...[
-          if (id != ThemeId.values.first) const SizedBox(height: AppSpace.sm),
+          if (id != ThemeId.values.first) const SizedBox(height: AppSpace.xs),
           ThemeCard(
             theme: id,
             selected: id == selected,
@@ -71,11 +71,11 @@ class ThemeCard extends StatelessWidget {
           onTap: onTap,
           borderRadius: radius,
           child: Container(
-            padding: const EdgeInsets.all(_gap),
+            padding: const EdgeInsets.symmetric(horizontal: _gap, vertical: 11),
             decoration: BoxDecoration(
               borderRadius: radius,
               border: Border.all(
-                color: selected ? t.primary : t.border,
+                color: selected ? t.mark : t.border,
                 width: selected ? AppSize.accentOutline : AppSize.border,
               ),
             ),
@@ -134,7 +134,7 @@ class _DefaultTag extends StatelessWidget {
   }
 }
 
-/// 68 × 56, radius 14, a neutral 1 px frame: the theme's light palette on
+/// 68 × 50, radius 12, a neutral 1 px frame: the theme's light palette on
 /// the left, its dark palette on the right, each with two `primary` bars.
 class _Swatch extends StatelessWidget {
   const _Swatch({required this.theme});
@@ -147,20 +147,20 @@ class _Swatch extends StatelessWidget {
       child: ColoredBox(
         color: p.bg,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
+          padding: const EdgeInsets.symmetric(horizontal: 9),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _bar(
-                p.primary,
+                p.primaryText,
                 0.7,
                 AppSize.themeSwatchBar,
                 AppRadius.themeSwatchBar,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               _bar(
-                p.primary.withValues(alpha: 0.35),
+                p.primaryText.withValues(alpha: 0.35),
                 0.9,
                 AppSize.themeSwatchBarThin,
                 AppRadius.themeSwatchBarThin,
@@ -375,14 +375,14 @@ class _TileSwatch extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _Swatch._bar(
-                p.primary,
+                p.primaryText,
                 0.7,
                 AppSize.themeTileBar,
                 AppRadius.themeTileBar,
               ),
               const SizedBox(height: 5),
               _Swatch._bar(
-                p.primary.withValues(alpha: 0.35),
+                p.primaryText.withValues(alpha: 0.35),
                 0.9,
                 AppSize.themeTileBarThin,
                 AppRadius.themeTileBarThin,

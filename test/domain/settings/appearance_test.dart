@@ -48,7 +48,12 @@ void main() {
   test('defaults: Cobalt and System (THEME-1, THEME-2)', () {
     expect(ThemeId.defaultValue, ThemeId.cobalt);
     expect(ModeSetting.defaultValue, ModeSetting.system);
-    expect(ThemeId.values.map((t) => t.name), ['cobalt', 'blush', 'forest']);
+    expect(ThemeId.values.map((t) => t.name), [
+      'cobalt',
+      'blush',
+      'forest',
+      'neon',
+    ]);
   });
 
   group('motion (ANIM-5, ANIM-10)', () {

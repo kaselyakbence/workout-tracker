@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/settings/appearance.dart';
+import '../../domain/settings/contrast.dart';
 
 /// Colour tokens, one instance per palette (THEME-3, THEME-4).
 ///
 /// The first twelve fields are the palette roles of DESIGN_TOKENS.md
-/// (`docs/sprint6/palettes.json`, six palettes): feature code reads them
+/// (`docs/sprint7/palettes.json`, eight palettes): feature code reads them
 /// through `context.tokens` and never hard-codes colours. `dangerText`,
 /// `dangerLine` and `scrim` are the colours the palettes have no role for
 /// (Q63): one value per mode, the same in every theme. (React analogy: a
@@ -64,6 +65,16 @@ class AppTokens extends ThemeExtension<AppTokens> {
   /// [primary] as small text or a link (stat values, highlighted numbers);
   /// a deeper shade where [primary] lacks 4.5:1 as text (THEME-12).
   final Color primaryText;
+
+  /// The theme colour for marks, lines and outlines on [bg] or [surface]
+  /// (the page bar, outline dots, rings, selected outlines, chart marks):
+  /// [primary] where it has 3:1 on [bg], else [primaryText] (THEME-15;
+  /// only Neon light, where lime is a fill only). Not a palette role:
+  /// derived from two of them.
+  Color get mark =>
+      ContrastRules.markUsesPrimary(primary.toARGB32(), bg.toARGB32())
+      ? primary
+      : primaryText;
   final Color dangerText;
   final Color dangerLine;
   final Color scrim;
@@ -96,6 +107,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     ThemeId.cobalt => dark ? cobaltDark : cobaltLight,
     ThemeId.blush => dark ? blushDark : blushLight,
     ThemeId.forest => dark ? forestDark : forestLight,
+    ThemeId.neon => dark ? neonDark : neonLight,
   };
 
   /// The default theme's palettes (Cobalt, THEME-1): the error screen, the
@@ -219,6 +231,43 @@ class AppTokens extends ThemeExtension<AppTokens> {
     scrim: _darkScrim,
   );
 
+  static const neonLight = AppTokens(
+    bg: Color(0xFFF4F5F2),
+    surface: Color(0xFFFFFFFF),
+    border: Color(0xFFD9DCD6),
+    border2: Color(0xFFC3C8C0),
+    divider: Color(0xFFE5E8E2),
+    track: Color(0xFFE3E6DF),
+    text: Color(0xFF16181A),
+    muted: Color(0xFF5C636B),
+    tint: Color(0xFFEEF7D2),
+    primary: Color(0xFFC8F25C),
+    onPrimary: Color(0xFF0E0F11),
+    primaryText: Color(0xFF59780A),
+    dangerText: _lightDangerText,
+    dangerLine: _lightDangerLine,
+    scrim: _lightScrim,
+  );
+
+  /// The original look (THEME-14): lime on near-black.
+  static const neonDark = AppTokens(
+    bg: Color(0xFF0E0F11),
+    surface: Color(0xFF17191C),
+    border: Color(0xFF2A2F36),
+    border2: Color(0xFF3A4048),
+    divider: Color(0xFF1F2328),
+    track: Color(0xFF222629),
+    text: Color(0xFFECEDEF),
+    muted: Color(0xFF9BA1AA),
+    tint: Color(0xFF14180B),
+    primary: Color(0xFFC8F25C),
+    onPrimary: Color(0xFF0E0F11),
+    primaryText: Color(0xFFC8F25C),
+    dangerText: _darkDangerText,
+    dangerLine: _darkDangerLine,
+    scrim: _darkScrim,
+  );
+
   @override
   AppTokens copyWith({
     Color? bg,
@@ -337,10 +386,10 @@ abstract final class AppRadius {
   /// The picker's square checkbox (wireframes 55, 56).
   static const double checkbox = 7;
 
-  /// A theme card's swatch and its bars (board 87).
-  static const double themeSwatch = 14;
-  static const double themeSwatchBar = 4;
-  static const double themeSwatchBarThin = 3;
+  /// A theme card's swatch and its bars (board 87, four cards).
+  static const double themeSwatch = 12;
+  static const double themeSwatchBar = 3;
+  static const double themeSwatchBarThin = 2;
 
   /// The compact picker's tile, its swatch and bars (THEME-13, board 100).
   static const double themeTile = 14;
@@ -470,9 +519,9 @@ abstract final class AppSize {
 
   /// The theme cards (board 87): the swatch, its two bars and the radio.
   static const double themeSwatchWidth = 68;
-  static const double themeSwatchHeight = 56;
-  static const double themeSwatchBar = 7;
-  static const double themeSwatchBarThin = 5;
+  static const double themeSwatchHeight = 50;
+  static const double themeSwatchBar = 6;
+  static const double themeSwatchBarThin = 4;
   static const double themeRadio = 24;
 
   /// The compact picker (THEME-13, board 100): the swatch, its bars, the

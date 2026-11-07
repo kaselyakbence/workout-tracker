@@ -20,6 +20,7 @@ abstract final class AppIconRules {
     ThemeId.cobalt => 'LauncherCobalt',
     ThemeId.blush => 'LauncherBlush',
     ThemeId.forest => 'LauncherForest',
+    ThemeId.neon => 'LauncherNeon',
   };
 
   /// The theme whose alias is [alias]; `null` for anything else.
