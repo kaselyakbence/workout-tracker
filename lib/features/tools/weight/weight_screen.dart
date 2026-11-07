@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/ads/banner_slot.dart';
 import '../../../app/app_scaffold.dart';
 import '../../../app/gestures/swipe_detectors.dart';
 import '../../../app/providers.dart';
@@ -100,7 +101,11 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
                 AppSpace.screen,
                 AppSpace.xs,
                 AppSpace.screen,
-                AppSpace.xxl + MediaQuery.viewPaddingOf(context).bottom,
+                // Board 103 (ADS-19): Save entry sits right above the
+                // slot's 24 dp gap and line while the banner shows.
+                BannerSlotScope.gapOf(context)
+                    ? 0
+                    : AppSpace.xxl + MediaQuery.viewPaddingOf(context).bottom,
               ),
               child: AppButton.primary(
                 label: Strings.saveEntry,

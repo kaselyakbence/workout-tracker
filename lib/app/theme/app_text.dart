@@ -73,6 +73,7 @@ class AppText extends ThemeExtension<AppText> {
     required this.choiceBody,
     required this.hintLead,
     required this.segmentLarge,
+    required this.themeTileName,
   });
 
   factory AppText.from(AppTokens t) {
@@ -161,6 +162,7 @@ class AppText extends ThemeExtension<AppText> {
       choiceBody: ui(14, regular, t.muted, height: 1.45),
       hintLead: ui(14, regular, t.text, height: 1.5),
       segmentLarge: ui(15, semi, t.text),
+      themeTileName: ui(12, FontWeight.w500, t.text),
     );
   }
 
@@ -314,6 +316,10 @@ class AppText extends ThemeExtension<AppText> {
   final TextStyle choiceBody;
   final TextStyle segmentLarge;
 
+  /// A theme tile's name in the compact picker (THEME-13, 12/500; the
+  /// selected one is [badge], 12/700).
+  final TextStyle themeTileName;
+
   /// The first-set hint's text (H1, 14, line-height 1.5).
   final TextStyle hintLead;
 
@@ -379,6 +385,7 @@ class AppText extends ThemeExtension<AppText> {
       choiceBody: l(choiceBody, other.choiceBody),
       hintLead: l(hintLead, other.hintLead),
       segmentLarge: l(segmentLarge, other.segmentLarge),
+      themeTileName: l(themeTileName, other.themeTileName),
     );
   }
 }

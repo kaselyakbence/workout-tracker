@@ -110,9 +110,7 @@ void main() {
         ),
       );
       await settle(tester);
-      final gap = tester.getTopLeft(
-        find.byKey(const ValueKey('bannerSeparator')),
-      );
+      final gap = tester.getTopLeft(find.byKey(const ValueKey('bannerSlot')));
       play(c, FinishKind.exercise);
       await tester.pump(const Duration(milliseconds: 100));
       expect(tester.getBottomLeft(painter()).dy, gap.dy);

@@ -9,23 +9,20 @@ import '../../app/theme/app_tokens.dart';
 /// 14 20 22 20 (plus the system inset, so the bar reaches the screen edge).
 /// Pass it as `AppScaffold.bottomBar`.
 ///
-/// While the banner shows, the bar drops its bottom padding: the slot's
-/// separator row below continues the bar's surface and keeps the 24 dp
-/// gap to the ad (ADS-8, FIX-41; boards 75, 81).
+/// While the banner shows on a bottom-action screen, the bar drops its
+/// bottom padding: the slot's 24 dp gap below continues the bar's surface,
+/// with a plain line, down to the ad (ADS-19; boards 75, 102). The route
+/// must be flagged in `BannerPlacement.bottomAction`; unflagged, the bar
+/// keeps its padding.
 class BottomActionBar extends StatefulWidget {
   const BottomActionBar({
     super.key,
     required this.children,
     this.top = 14,
     this.bottom = 22,
-    this.bannerLine = false,
   });
 
   final List<Widget> children;
-
-  /// The Log tab's panel (exercise and cardio): the gap below it keeps a
-  /// plain line (FIX-41a); every other panel gets the empty gap.
-  final bool bannerLine;
 
   /// Vertical padding: 14/22 on edit screens, 12/20 on the Log screen.
   final double top;
@@ -49,14 +46,14 @@ class _BottomActionBarState extends State<BottomActionBar> {
     _surfaces = surfaces;
     _route = route;
     if (route != null) {
-      surfaces?.setRaised(route, raised: true, logging: widget.bannerLine);
+      surfaces?.setRaised(route, raised: true);
     }
   }
 
   void _release() {
     final route = _route;
     if (route != null) {
-      _surfaces?.setRaised(route, raised: false, logging: widget.bannerLine);
+      _surfaces?.setRaised(route, raised: false);
     }
   }
 
@@ -69,7 +66,7 @@ class _BottomActionBarState extends State<BottomActionBar> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final banner = BannerSlotScope.shownOf(context);
+    final gap = BannerSlotScope.gapOf(context);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: t.surface,
@@ -84,7 +81,7 @@ class _BottomActionBarState extends State<BottomActionBar> {
           AppSpace.screen,
           widget.top + AppSize.border, // below the top border
           AppSpace.screen,
-          banner ? 0 : widget.bottom + MediaQuery.viewPaddingOf(context).bottom,
+          gap ? 0 : widget.bottom + MediaQuery.viewPaddingOf(context).bottom,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

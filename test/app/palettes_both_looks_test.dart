@@ -19,7 +19,7 @@ import 'app_shell_test.dart' show openDrawer;
 /// the palette changes no layout: every probe sits where it sits in Cobalt
 /// dark, with ads off and with ads on.
 void main() {
-  final separator = find.byKey(const ValueKey('bannerSeparator'));
+  final separator = find.byKey(const ValueKey('bannerSlot'));
   late String benchId;
 
   Future<TestRepos> seeded(

@@ -69,30 +69,14 @@ class SettingsScreen extends ConsumerWidget {
             AppSpace.xxl,
           ),
           children: [
-            // Sprint 6 (THEME-7, not wireframed): at the very top, above
-            // SUPPORT (Q65 a). The theme cards of board 87, then the Mode.
+            // At the very top, above SUPPORT (Q65 a). Sprint 7 (THEME-13,
+            // FIX-55, boards 100, 101): one compact card, Theme then Mode.
             const SectionLabel(Strings.settingsAppearance, top: 6),
-            Semantics(
-              container: true,
-              label: Strings.settingsTheme,
-              child: ThemeChoiceList(
-                selected: s.themeId,
-                onChanged: repo.setThemeId,
-              ),
-            ),
-            const SizedBox(height: AppSpace.sm),
-            _ControlCard(
-              title: Strings.settingsMode,
-              hint: Strings.modeHint,
-              child: SegmentedTabs<ModeSetting>(
-                segments: const [
-                  (value: ModeSetting.light, label: Strings.modeLight),
-                  (value: ModeSetting.dark, label: Strings.modeDark),
-                  (value: ModeSetting.system, label: Strings.modeSystem),
-                ],
-                selected: s.mode,
-                onChanged: repo.setMode,
-              ),
+            _AppearanceCard(
+              theme: s.themeId,
+              mode: s.mode,
+              onTheme: repo.setThemeId,
+              onMode: repo.setMode,
             ),
             // Sprint 5 (wireframe 81, SUP-1): below Appearance while ads are
             // allowed.
@@ -341,6 +325,78 @@ class SettingsScreen extends ConsumerWidget {
   /// A stepper callback for [next], or `null` (disabled) at a limit.
   static VoidCallback? _onStep(int? next, Future<void> Function(int) save) =>
       next == null ? null : () => save(next);
+}
+
+/// Settings > Appearance (THEME-13, boards 100, 101): one card, padding
+/// 14. The Theme row (title, the selected theme's name at the right) with
+/// the tiles 10 below; a `divider` with 14 above and 12 below; the Mode row
+/// ("Follows your phone" at the right with System) with the Light, Dark,
+/// System switch 10 below. No mood lines.
+class _AppearanceCard extends StatelessWidget {
+  const _AppearanceCard({
+    required this.theme,
+    required this.mode,
+    required this.onTheme,
+    required this.onMode,
+  });
+
+  final ThemeId theme;
+  final ModeSetting mode;
+  final ValueChanged<ThemeId> onTheme;
+  final ValueChanged<ModeSetting> onMode;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = context.text;
+    final t = context.tokens;
+    Widget row(String title, Widget? trailing) => Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Expanded(child: Text(title, style: text.rowTitle)),
+        ?trailing,
+      ],
+    );
+    return AppCard(
+      radius: AppRadius.settingsCard,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          row(
+            Strings.settingsTheme,
+            Text(Strings.themeName(theme), style: text.secondary),
+          ),
+          const SizedBox(height: AppSpace.sm),
+          Semantics(
+            container: true,
+            label: Strings.settingsTheme,
+            child: ThemeTileRow(selected: theme, onChanged: onTheme),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 14, bottom: AppSpace.md),
+            child: Divider(color: t.divider, height: 1),
+          ),
+          row(
+            Strings.settingsMode,
+            mode == ModeSetting.system
+                ? Text(Strings.modeFollowsPhone, style: text.hint)
+                : null,
+          ),
+          const SizedBox(height: AppSpace.sm),
+          SegmentedTabs<ModeSetting>(
+            segments: const [
+              (value: ModeSetting.light, label: Strings.modeLight),
+              (value: ModeSetting.dark, label: Strings.modeDark),
+              (value: ModeSetting.system, label: Strings.modeSystem),
+            ],
+            selected: mode,
+            onChanged: onMode,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// A settings card with a title, a muted hint and a control below; [more]

@@ -230,3 +230,182 @@ class _Radio extends StatelessWidget {
     );
   }
 }
+
+/// The compact picker's row (THEME-13, boards 100, 101): one tile per
+/// theme, sharing the width, 8 apart. Settings only; the first-run step
+/// keeps [ThemeChoiceList] (RUN-10).
+class ThemeTileRow extends StatelessWidget {
+  const ThemeTileRow({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final ThemeId selected;
+  final ValueChanged<ThemeId> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    // CSS stretches the row's items to the tallest (the selected tile's
+    // 2 dp ring), so every tile is as tall as that one.
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final id in ThemeId.values) ...[
+            if (id != ThemeId.values.first) const SizedBox(width: AppSpace.xs),
+            Expanded(
+              child: ThemeTile(
+                theme: id,
+                selected: id == selected,
+                onTap: () => onChanged(id),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One tile (board 100): radius 14, padding 6 6 8 6, a 1 dp `border`
+/// outline (selected: a 2 dp `primaryText` ring and an 18 dp `primary`
+/// check badge 4 dp inside the top right corner), the 44 dp swatch (radius
+/// 9, the light half then the dark half) and the name 6 below at 12 sp.
+class ThemeTile extends StatelessWidget {
+  const ThemeTile({
+    super.key,
+    required this.theme,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ThemeId theme;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = context.text;
+    final radius = BorderRadius.circular(AppRadius.themeTile);
+    return Semantics(
+      label: Strings.themeCardLabel(theme),
+      checked: selected,
+      inMutuallyExclusiveGroup: true,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(
+                color: selected ? t.primaryText : t.border,
+                width: selected ? AppSize.themeTileRing : AppSize.border,
+              ),
+            ),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _TileSwatch(theme: theme),
+                      const SizedBox(height: 6),
+                      Text(
+                        Strings.themeName(theme),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: selected ? text.badge : text.themeTileName,
+                      ),
+                    ],
+                  ),
+                ),
+                if (selected)
+                  Positioned(
+                    top: AppSpace.xxs,
+                    right: AppSpace.xxs,
+                    child: Container(
+                      width: AppSize.themeTileBadge,
+                      height: AppSize.themeTileBadge,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: t.primary,
+                      ),
+                      child: AppIcon(
+                        AppIcons.tick,
+                        size: AppSize.themeTileTick,
+                        strokeWidth: 3.4,
+                        color: t.onPrimary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 44 dp tall, radius 9, the neutral 1 px frame: the light palette's
+/// `bg` and `primary` bars on the left, the dark one's on the right.
+class _TileSwatch extends StatelessWidget {
+  const _TileSwatch({required this.theme});
+
+  final ThemeId theme;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget half(AppTokens p) => Expanded(
+      child: ColoredBox(
+        color: p.bg,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 9),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Swatch._bar(
+                p.primary,
+                0.7,
+                AppSize.themeTileBar,
+                AppRadius.themeTileBar,
+              ),
+              const SizedBox(height: 5),
+              _Swatch._bar(
+                p.primary.withValues(alpha: 0.35),
+                0.9,
+                AppSize.themeTileBarThin,
+                AppRadius.themeTileBarThin,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Container(
+      height: AppSize.themeTileSwatchHeight,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.themeTileSwatch),
+        border: Border.all(color: ThemeSwatchColors.outline),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          half(AppTokens.of(theme, dark: false)),
+          half(AppTokens.of(theme, dark: true)),
+        ],
+      ),
+    );
+  }
+}

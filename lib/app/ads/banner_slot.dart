@@ -77,21 +77,18 @@ class BannerController extends Notifier<BannerSlotState> {
 final bannerControllerProvider =
     NotifierProvider<BannerController, BannerSlotState>(BannerController.new);
 
-/// The surface right above the slot, which its 24 dp gap continues
-/// (ADS-6, FIX-41): an empty gap over a page or a raised panel (boards 79
-/// to 81), a plain `border2` line over the two logging panels (boards
-/// 75, 76; Q64: the Log tab of an exercise or cardio page).
-enum BannerSurface { page, raised, logging }
+/// The surface right above the slot, which the 24 dp gap of a bottom-action
+/// screen continues (ADS-19): the page, or a raised panel (boards 75, 102).
+enum BannerSurface { page, raised }
 
 /// Tracks which surface is above the slot: the top page route (popups such
 /// as sheets and dialogs don't change it, their scrim ends above the slot),
-/// whether that route shows a raised bottom panel ([BottomActionBar]) and
-/// whether that panel is a logging one, and whether its menu is open (the
-/// slot hides then, ADS-14). Registered as the router's observer.
+/// whether that route shows a raised bottom panel ([BottomActionBar]), and
+/// whether its menu is open (the slot hides then, ADS-14). Registered as the
+/// router's observer.
 class BannerSurfaces extends NavigatorObserver with ChangeNotifier {
   final _routes = <Route<dynamic>>[];
   final _raised = <Route<dynamic>, int>{};
-  final _logging = <Route<dynamic>, int>{};
   Route<dynamic>? _menuRoute;
   (BannerSurface, bool) _notified = (BannerSurface.page, false);
   bool _scheduled = false;
@@ -107,7 +104,6 @@ class BannerSurfaces extends NavigatorObserver with ChangeNotifier {
   BannerSurface get surface {
     final top = _topPage;
     if (top == null) return BannerSurface.page;
-    if ((_logging[top] ?? 0) > 0) return BannerSurface.logging;
     return (_raised[top] ?? 0) > 0 ? BannerSurface.raised : BannerSurface.page;
   }
 
@@ -117,15 +113,9 @@ class BannerSurfaces extends NavigatorObserver with ChangeNotifier {
     return top != null && identical(top, _menuRoute);
   }
 
-  /// A raised bottom panel appeared on (or left) [route]; [logging] marks
-  /// the Log tab's panel, which keeps the plain line (FIX-41a).
-  void setRaised(
-    Route<dynamic> route, {
-    required bool raised,
-    bool logging = false,
-  }) {
+  /// A raised bottom panel appeared on (or left) [route].
+  void setRaised(Route<dynamic> route, {required bool raised}) {
     _count(_raised, route, raised);
-    if (logging) _count(_logging, route, raised);
     _changed();
   }
 
@@ -180,7 +170,6 @@ class BannerSurfaces extends NavigatorObserver with ChangeNotifier {
   void _forget(Route<dynamic> route) {
     _routes.remove(route);
     _raised.remove(route);
-    _logging.remove(route);
     if (identical(route, _menuRoute)) _menuRoute = null;
     _changed();
   }
@@ -215,22 +204,30 @@ final bannerSurfacesProvider = Provider<BannerSurfaces>((ref) {
 });
 
 /// What screens inside the navigator know about the slot: whether it shows
-/// (a raised panel then drops its bottom padding, ADS-8) and where to
-/// report a raised panel or an open menu.
+/// (a sheet then keeps 24 dp below its content), whether it has the 24 dp
+/// gap of a bottom-action screen (a bottom panel then drops its bottom
+/// padding, ADS-19) and where to report a raised panel or an open menu.
 class BannerSlotScope extends InheritedWidget {
   const BannerSlotScope({
     super.key,
     required this.shown,
+    this.gap = false,
     required this.surfaces,
     required super.child,
   });
 
   final bool shown;
+  final bool gap;
   final BannerSurfaces surfaces;
 
   /// Whether the slot shows (a dependency: rebuilds when it changes).
   static bool shownOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<BannerSlotScope>()?.shown ??
+      false;
+
+  /// Whether the slot shows with the gap and line above the ad (ADS-19).
+  static bool gapOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<BannerSlotScope>()?.gap ??
       false;
 
   /// The surface tracker, without a dependency (it never changes).
@@ -239,7 +236,7 @@ class BannerSlotScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(BannerSlotScope old) =>
-      shown != old.shown || surfaces != old.surfaces;
+      shown != old.shown || gap != old.gap || surfaces != old.surfaces;
 }
 
 /// Wraps the app's navigator (`MaterialApp.router(builder:)`) in a column
@@ -280,22 +277,24 @@ class _BannerSlotHostState extends ConsumerState<BannerSlotHost> {
     if (identical(router, _router)) return;
     _router?.routerDelegate.removeListener(_onRoute);
     _router = router..routerDelegate.addListener(_onRoute);
-    _path = _currentPath(router);
+    _path = _currentRoute(router);
   }
 
-  /// The top route's path. A pushed route (the sample ad, a first-run
-  /// step) leaves the configuration's `uri` on the route it was pushed
-  /// from; its own location is in its [ImperativeRouteMatch].
-  static String _currentPath(GoRouter router) {
+  /// The top route's template (`/exercises/:id`; the path itself for a
+  /// route without parameters), as the placement list names it. A pushed
+  /// route (the sample ad, a first-run step) leaves the configuration on
+  /// the route it was pushed from; its own match is its
+  /// [ImperativeRouteMatch].
+  static String _currentRoute(GoRouter router) {
     final config = router.routerDelegate.currentConfiguration;
     return switch (config.lastOrNull) {
-      final ImperativeRouteMatch top => top.matches.uri.path,
-      _ => config.uri.path,
+      final ImperativeRouteMatch top => top.matches.fullPath,
+      _ => config.fullPath,
     };
   }
 
   void _onRoute() {
-    final path = _currentPath(_router!);
+    final path = _currentRoute(_router!);
     if (path != _path) {
       _path = path;
       _rebuild();
@@ -339,6 +338,7 @@ class _BannerSlotHostState extends ConsumerState<BannerSlotHost> {
       keyboardOpen: media.viewInsets.bottom > 0,
       menuOpen: _surfaces.menuOpen,
     );
+    final gap = shown && BannerPlacement.hasBottomAction(_path);
     // The navigator keeps its place in the tree whether or not the slot
     // shows, so no route loses its state when the banner arrives.
     return Column(
@@ -348,6 +348,7 @@ class _BannerSlotHostState extends ConsumerState<BannerSlotHost> {
             data: shown ? media.removePadding(removeBottom: true) : media,
             child: BannerSlotScope(
               shown: shown,
+              gap: gap,
               surfaces: _surfaces,
               child: widget.child,
             ),
@@ -356,6 +357,7 @@ class _BannerSlotHostState extends ConsumerState<BannerSlotHost> {
         if (shown && ad != null)
           BannerSlotView(
             ad: ad,
+            gap: gap,
             surface: _surfaces.surface,
             bottomInset: media.padding.bottom,
           ),
@@ -364,18 +366,23 @@ class _BannerSlotHostState extends ConsumerState<BannerSlotHost> {
   }
 }
 
-/// The slot (ADS-5, ADS-6, FIX-41): the 24 dp gap in the colour of the
-/// surface above (a plain line in it only below the logging panels), the
-/// ad flush below it, then the system navigation inset.
+/// The slot (ADS-5, ADS-19): the ad right under the content; on a screen
+/// with a bottom action, a 24 dp gap above it in the colour of the surface
+/// above with a plain 1 dp `border2` line (FIX-51); then the system
+/// navigation inset.
 class BannerSlotView extends ConsumerWidget {
   const BannerSlotView({
     super.key,
     required this.ad,
+    required this.gap,
     required this.surface,
     required this.bottomInset,
   });
 
   final BannerReady ad;
+
+  /// The bottom-action gap and line (ADS-19).
+  final bool gap;
   final BannerSurface surface;
   final double bottomInset;
 
@@ -384,6 +391,7 @@ class BannerSlotView extends ConsumerWidget {
     final t = context.tokens;
     final background = surface == BannerSurface.page ? t.bg : t.surface;
     return Semantics(
+      key: const ValueKey('bannerSlot'),
       container: true,
       label: Strings.sampleAdSlot,
       // Outside the navigator there is no Material for text defaults.
@@ -393,24 +401,23 @@ class BannerSlotView extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ExcludeSemantics(
-              child: Container(
-                key: const ValueKey('bannerSeparator'),
-                height: BannerRules.separatorHeightDp.toDouble(),
-                color: background,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpace.screen,
+            if (gap)
+              ExcludeSemantics(
+                child: Container(
+                  key: const ValueKey('bannerSeparator'),
+                  height: BannerRules.gapDp(bottomAction: true).toDouble(),
+                  color: background,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.screen,
+                  ),
+                  alignment: Alignment.center,
+                  child: Container(
+                    key: const ValueKey('bannerLine'),
+                    height: 1,
+                    color: t.border2,
+                  ),
                 ),
-                alignment: Alignment.center,
-                child: surface == BannerSurface.logging
-                    ? Container(
-                        key: const ValueKey('bannerLine'),
-                        height: 1,
-                        color: t.border2,
-                      )
-                    : null,
               ),
-            ),
             SizedBox(
               height: ad.heightDp.toDouble(),
               child: ref.read(adsGatewayProvider).bannerView(ad),

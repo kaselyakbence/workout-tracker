@@ -239,11 +239,12 @@ class _LogTabState extends ConsumerState<LogTab>
         );
       });
     }
-    // TIMER-1': only when "Start timer after each set" is on (SET-9).
+    // TIMER-1': only when "Start timer after each set" is on (SET-9), and
+    // never over a running or paused timer (TIMER-1 (sprint 7)).
     if (ref.read(currentSettingsProvider).autoStartRestTimer) {
       ref
           .read(restTimerProvider.notifier)
-          .restart(
+          .afterSet(
             restSeconds: ref.read(exerciseRestSecondsProvider(_exerciseId)),
             exerciseId: _exerciseId,
           );
@@ -582,7 +583,6 @@ class LogBottomBar extends ConsumerWidget {
     return BottomActionBar(
       top: 12,
       bottom: 20,
-      bannerLine: true,
       children: [
         const _AlertHint(),
         RestTimerBar(exerciseId: exerciseId),

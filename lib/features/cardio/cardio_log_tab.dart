@@ -536,7 +536,6 @@ class CardioBottomBar extends ConsumerWidget {
         return BottomActionBar(
           top: 12,
           bottom: 20,
-          bannerLine: true,
           children: [
             Row(
               children: [

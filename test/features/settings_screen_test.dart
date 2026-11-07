@@ -11,6 +11,7 @@ import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/data/providers.dart';
 import 'package:workoutlog/domain/settings/app_settings.dart';
 import 'package:workoutlog/domain/settings/appearance.dart';
+import 'package:workoutlog/shared/widgets/theme_choice.dart';
 
 import '../helpers/fake_app_icon_switcher.dart';
 import '../helpers/fake_link_opener.dart';
@@ -35,7 +36,10 @@ void main() {
       expect(find.text(Strings.settingsAbout.toUpperCase()), findsOneWidget);
       expect(find.text(Strings.privacyPolicy), findsOneWidget);
       expect(find.text(Strings.opensInBrowser), findsOneWidget);
-      expect(find.text('Version 0.6.0 (2)'), findsOneWidget);
+      expect(
+        find.text('Version ${AppInfo.version} (${AppInfo.build})'),
+        findsOneWidget,
+      );
       expect(find.text(Strings.appName), findsOneWidget);
       // PRIV-3: the Legal notice row ships off.
       expect(find.text(Strings.legalNotice), findsNothing);
@@ -83,10 +87,41 @@ void main() {
     });
   });
 
+  testWidgets('the compact Appearance card: the Theme row names the '
+      'selection, "Follows your phone" only with System (THEME-13)', (
+    tester,
+  ) async {
+    useTallView(tester);
+    await pumpApp(tester, location: Routes.settings);
+    await tester.tap(
+      find.bySemanticsLabel(Strings.themeCardLabel(ThemeId.forest)),
+    );
+    await settle(tester);
+    expect(find.text(Strings.themeName(ThemeId.forest)), findsNWidgets(2));
+    expect(find.text(Strings.themeName(ThemeId.cobalt)), findsOneWidget);
+    expect(
+      tester.getSemantics(
+        find.bySemanticsLabel(Strings.themeCardLabel(ThemeId.forest)),
+      ),
+      isSemantics(isChecked: true, isInMutuallyExclusiveGroup: true),
+    );
+    await tester.tap(find.text(Strings.modeDark));
+    await settle(tester);
+    expect(find.text(Strings.modeFollowsPhone), findsNothing);
+    await tester.tap(find.text(Strings.modeSystem));
+    await settle(tester);
+    expect(find.text(Strings.modeFollowsPhone), findsOneWidget);
+  });
+
   testWidgets('shows the defaults (section 13)', (tester) async {
     useTallView(tester);
     await pumpApp(tester, location: Routes.settings);
-    expect(find.text(Strings.modeHint), findsOneWidget);
+    // THEME-13 (boards 100, 101): the compact card, no mood lines.
+    expect(find.text(Strings.modeFollowsPhone), findsOneWidget);
+    expect(find.text(Strings.modeHint), findsNothing);
+    expect(find.text(Strings.themeTagline(ThemeId.cobalt)), findsNothing);
+    expect(find.byType(ThemeTile), findsNWidgets(ThemeId.values.length));
+    expect(find.text(Strings.themeName(ThemeId.cobalt)), findsNWidgets(2));
     expect(
       tester.getSemantics(find.text(Strings.modeSystem)),
       isSemantics(isSelected: true),
@@ -131,8 +166,14 @@ void main() {
     testWidgets('theme taps never switch it; leaving Settings shows the '
         'notice once, then switches to the last theme tapped', (tester) async {
       final icons = await openSettings(tester);
-      await tap(tester, find.text(Strings.themeName(ThemeId.blush)));
-      await tap(tester, find.text(Strings.themeName(ThemeId.forest)));
+      await tap(
+        tester,
+        find.bySemanticsLabel(Strings.themeCardLabel(ThemeId.blush)),
+      );
+      await tap(
+        tester,
+        find.bySemanticsLabel(Strings.themeCardLabel(ThemeId.forest)),
+      );
       expect(icons.selected, isEmpty);
 
       await leave(tester);
@@ -150,7 +191,10 @@ void main() {
       expect(await db(tester, install.iconNoticeSeen), isTrue);
       unawaited(container.read(routerProvider).push(Routes.settings));
       await settle(tester);
-      await tap(tester, find.text(Strings.themeName(ThemeId.cobalt)));
+      await tap(
+        tester,
+        find.bySemanticsLabel(Strings.themeCardLabel(ThemeId.cobalt)),
+      );
       await tester.binding.handlePopRoute();
       await settle(tester);
       expect(find.text(Strings.iconNoticeBody), findsNothing);
@@ -162,8 +206,14 @@ void main() {
         '(ICON-1)', (tester) async {
       final icons = await openSettings(tester);
       await tap(tester, find.text(Strings.modeLight));
-      await tap(tester, find.text(Strings.themeName(ThemeId.blush)));
-      await tap(tester, find.text(Strings.themeName(ThemeId.cobalt)));
+      await tap(
+        tester,
+        find.bySemanticsLabel(Strings.themeCardLabel(ThemeId.blush)),
+      );
+      await tap(
+        tester,
+        find.bySemanticsLabel(Strings.themeCardLabel(ThemeId.cobalt)),
+      );
       await leave(tester);
       expect(find.text(Strings.iconNoticeBody), findsNothing);
       expect(icons.selected, isEmpty);
@@ -182,7 +232,7 @@ void main() {
       await settle(tester);
     }
 
-    await tap(find.text(Strings.themeName(ThemeId.blush)));
+    await tap(find.bySemanticsLabel(Strings.themeCardLabel(ThemeId.blush)));
     expect((await saved()).themeId, ThemeId.blush);
 
     await tap(find.text(Strings.modeLight));

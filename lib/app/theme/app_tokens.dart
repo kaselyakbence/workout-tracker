@@ -341,6 +341,12 @@ abstract final class AppRadius {
   static const double themeSwatch = 14;
   static const double themeSwatchBar = 4;
   static const double themeSwatchBarThin = 3;
+
+  /// The compact picker's tile, its swatch and bars (THEME-13, board 100).
+  static const double themeTile = 14;
+  static const double themeTileSwatch = 9;
+  static const double themeTileBar = 3;
+  static const double themeTileBarThin = 2;
   static const double switchTrack = 15;
   static const double menuSwitch = 13;
 
@@ -468,6 +474,15 @@ abstract final class AppSize {
   static const double themeSwatchBar = 7;
   static const double themeSwatchBarThin = 5;
   static const double themeRadio = 24;
+
+  /// The compact picker (THEME-13, board 100): the swatch, its bars, the
+  /// selected tile's ring and its check badge.
+  static const double themeTileSwatchHeight = 44;
+  static const double themeTileBar = 6;
+  static const double themeTileBarThin = 4;
+  static const double themeTileRing = 2;
+  static const double themeTileBadge = 18;
+  static const double themeTileTick = 11;
 }
 
 /// Scrim opacities from the wireframes (DESIGN_TOKENS: 0.62..0.70 dark).

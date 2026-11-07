@@ -19,6 +19,7 @@ import 'package:workoutlog/data/repositories/drift_install_state_repository.dart
 import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/domain/backup/backup_codec.dart';
 import 'package:workoutlog/domain/backup/import_plan.dart';
+import 'package:workoutlog/domain/settings/appearance.dart';
 import 'package:workoutlog/features/exercises/category_filter.dart';
 import 'package:workoutlog/features/exercises/weight_unit_picker.dart';
 import 'package:workoutlog/features/history/exercise_history_tab.dart';
@@ -104,9 +105,16 @@ Future<String> _exercise(AppDatabase db, String name) async =>
 /// their bodies start 10 dp lower than in sprint 3.
 const _bar = AppSize.pageBarHeight;
 
-/// Settings' three theme cards (87 + 86 + 86) and the 10 dp after each,
-/// above the Mode card (sprint 6, THEME-7).
-const _themes = 87.0 + 86 + 86 + 3 * 10;
+/// Settings' compact Appearance card (sprint 7, THEME-13, board 100):
+/// border 1 + padding 14, Theme row 21.9, 10, tiles 84.4 (2 + 6 + 44 + 6 +
+/// 16.4 + 8 + 2), divider 14 + 1 + 12, Mode row 21.9, 10, switch 52 (the
+/// shared `SegmentedTabs`, as in the Units card; the markup's is 54),
+/// padding 14 + border 1.
+const _appearance = 15 + 21.9 + 10 + 84.4 + 27 + 21.9 + 10 + 52 + 15;
+
+/// How much further down everything below it sits than below the sprint 2
+/// Mode card (139.6) the offsets were measured from.
+const _themes = _appearance - 139.6;
 
 /// Expects [finder]'s top (and optionally height) within [tol] dp.
 void _at(
@@ -156,13 +164,14 @@ void main() {
     );
     final cards = find.byType(AppCard);
     _at(tester, find.text('APPEARANCE'), top: 74);
-    // Sprint 6 (THEME-7, board 87's cards): Cobalt selected (1.5 outline,
-    // 87), Blush and Forest (86), 10 apart, then the Mode card 10 below.
-    final themeCards = find.byType(ThemeCard);
-    _at(tester, themeCards.at(0), top: 98.4, height: 87);
-    _at(tester, themeCards.at(1), top: 195.4, height: 86);
-    _at(tester, themeCards.at(2), top: 291.4, height: 86);
-    _at(tester, cards.at(0), top: 98.4 + _themes, height: 139.6);
+    // Sprint 7 (THEME-13, board 100): one compact card; the tiles 26.4
+    // below its top (1 + 14 + 21.9 - 0.5 rounding + 10), 84.4 tall, the
+    // selected tile's 2 dp ring setting the height of all of them.
+    _at(tester, cards.at(0), top: 98.4, height: _appearance);
+    final tiles = find.byType(ThemeTile);
+    for (var i = 0; i < ThemeId.values.length; i++) {
+      _at(tester, tiles.at(i), top: 98.4 + 1 + 14 + 21.9 + 10, height: 84.4);
+    }
     _at(tester, find.text('UNITS'), top: 258 + _themes);
     // Sprint 2 (wireframe 13): Training gains the switch row. Sprint 3
     // (T8, CARDIO-14): the "Distance and speed" row is back in Units:
@@ -195,7 +204,7 @@ void main() {
     );
     final cards = find.byType(AppCard);
     _at(tester, find.text('APPEARANCE'), top: 74);
-    _at(tester, cards.at(0), top: 98.4 + _themes, height: 139.6);
+    _at(tester, cards.at(0), top: 98.4, height: _appearance);
     _at(tester, find.text('SUPPORT'), top: 258 + _themes);
     _at(tester, cards.at(1), top: 282.4 + _themes, height: 62);
     expect(

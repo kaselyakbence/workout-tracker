@@ -414,7 +414,7 @@ Sprint 7: items 50 to 57 come from the owner's closed test and use of the app (a
 - Where: banner slot, Remove ads (menu)
 - What: make ads display by default. The ads were off (Remove ads on) at launch. Flip it around.
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-11-07, phase X1): the switch already defaulted to "ads on" (a missing `adsRemoved` key reads as off, and only the menu switch writes it, X0 check 1), so no reset; what testers saw was the release mock refusing about one request in five, which then waited 30 s and a screen change. The mock now always fills unless a debug scenario asks otherwise (`fill=random`/`never`), a banner arrives in 0.4 to 1 s, and a test pins the first request as the first run ends (ADS-18).
 - Spec impact: FIX-50, ADS-18 (amends ADS-4, ADS-7, RM-2); phase X1.
 
 ## 51. The stripe above the ad
@@ -422,7 +422,7 @@ Sprint 7: items 50 to 57 come from the owner's closed test and use of the app (a
 - Where: banner slot (every screen with the ad)
 - What: remove the stripe above the ad in general. Keep a separator line only on screens with an action button at the bottom: the exercise and cardio pages, the running routine page and the weight entry page, plus the other bottom-action screens agreed (Add to routine, new and edit forms, the unfinished exercise screen, Import / Export).
 - How bad: cosmetic
-- Status: open
+- Status: fixed (2026-11-07, phase X1): the ad sits right under the content with no gap and no line; the + is 28 dp above it (84 dp from the bottom with a 56 dp banner). A "has bottom action" flag per route in the placement list (`BannerPlacement.bottomAction`) decides the 24 dp gap with a plain line: the exercise and cardio pages, the routine in progress, the weight page, Edit exercise and Edit cardio activity, New and Edit routine, Edit session and Edit measurement; their panel (and Save entry) drops its bottom padding. Bottom sheets keep at least 24 dp of bottom padding (ADS-19, Q77).
 - Spec impact: FIX-51, ADS-19 (amends FIX-41, ADS-6, ADS-8, ADS-9); boards 75, 76, 79 to 81, 102, 103; phase X1.
 
 ## 52. A new set restarts the rest timer
@@ -430,7 +430,7 @@ Sprint 7: items 50 to 57 come from the owner's closed test and use of the app (a
 - Where: Log tab, rest timer
 - What: when a rest timer is already running and I add a new set in the same exercise, it must not reset the clock and start again.
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-11-07, phase X1): Add set now starts the rest timer only when it is idle or at zero; a running timer, or a paused one with time left, is left alone (`RestTimerState.afterSet`). Reset, play and Finish exercise are unchanged. Unit and widget tests cover running, paused, zero and idle (TIMER-1 (sprint 7)).
 - Spec impact: FIX-52, TIMER-1 (sprint 7) (a new rule reusing the ID TIMER-1, Q68); phase X1.
 
 ## 53. Going back to a finished exercise in a routine
@@ -454,7 +454,7 @@ Sprint 7: items 50 to 57 come from the owner's closed test and use of the app (a
 - Where: Settings, Appearance
 - What: the theme and mode picker in Settings takes too much space. Use the compact picker.
 - How bad: cosmetic
-- Status: open
+- Status: fixed (2026-11-07, phase X1): Settings > Appearance is one compact card (board 100): the Theme row with the selected name at the right, one tile per theme (swatch, name, ring and check on the selected one), a divider, then the Mode row with "Follows your phone" when System is on, and the Light, Dark, System switch. About 257 dp tall instead of about 400. Three tiles until Neon arrives in X2 (THEME-13).
 - Spec impact: FIX-55, THEME-13 (amends THEME-7); boards 100, 101; phase X1.
 
 ## 56. Neon as a fourth theme
@@ -470,5 +470,5 @@ Sprint 7: items 50 to 57 come from the owner's closed test and use of the app (a
 - Where: presets (Bodyweight pack)
 - What: check that Plank is gone from the Bodyweight preset pack.
 - How bad: cosmetic
-- Status: open (X0 check 7: Plank is already gone; the pack has 7 Reps only exercises. X1 confirms and marks it.)
+- Status: fixed (2026-11-07, phase X1): confirmed that Plank is not in the Bodyweight pack: 7 exercises, all Reps only (Push-Up, Pull-Up, Chin-Up, Dip, Bodyweight Squat, Lunge, Sit-Up). A test now pins it (PRE-17). Installs that loaded the pack earlier keep what they have (PRE-16).
 - Spec impact: FIX-57, PRE-17; phase X1.

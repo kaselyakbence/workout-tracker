@@ -185,15 +185,15 @@ void main() {
   }
 
   // Sprint 5 (ADS-6, ADS-9): with the banner, everything ends above the
-  // slot instead (the tall 90 dp banner over 3-button navigation).
+  // slot instead (the tall 90 dp banner over 3-button navigation). Sprint 7
+  // (ADS-19): the navigator ends right on the ad; a bottom-action screen's
+  // 24 dp gap sits inside that edge too.
   for (final (viewInset, int? banner) in const [
     (48.0, null),
     (0.0, null),
     (48.0, 90),
   ]) {
-    final inset =
-        viewInset +
-        (banner == null ? 0 : BannerRules.separatorHeightDp + banner);
+    final inset = viewInset + (banner ?? 0);
     final nav =
         (viewInset > 0 ? '3-button navigation' : 'no inset') +
         (banner == null ? '' : ', $banner dp banner');
@@ -450,7 +450,7 @@ void main() {
         final slot = BannerPlacement.showsBanner(Uri.parse(route(ids)).path);
         final edge = slot ? inset : viewInset;
         expect(
-          find.byKey(const ValueKey('bannerSeparator')),
+          find.byKey(const ValueKey('bannerSlot')),
           banner != null && slot ? findsOneWidget : findsNothing,
         );
         if (shows != null) {

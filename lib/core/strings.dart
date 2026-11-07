@@ -114,6 +114,9 @@ abstract final class Strings {
   /// The Mode (THEME-2, THEME-7; board 87's wording).
   static const settingsMode = 'Mode';
   static const modeHint = "System follows your phone's light or dark setting.";
+
+  /// The Mode row's note with System selected (THEME-13, board 100).
+  static const modeFollowsPhone = 'Follows your phone';
   static const modeDark = 'Dark';
   static const modeLight = 'Light';
   static const modeSystem = 'System';

@@ -29,8 +29,14 @@ abstract final class AdsRules {
 /// The banner slot (ADS-6 to ADS-12). Where it may show is the placement
 /// list (`BannerPlacement`, app layer, because it names routes).
 abstract final class BannerRules {
-  /// The separator row above the ad: the 24 dp minimum distance (ADS-8).
+  /// The gap above the ad on screens with a bottom action (ADS-8, ADS-19):
+  /// 24 dp with a plain line. Every other screen has no gap (FIX-51).
   static const separatorHeightDp = 24;
+
+  /// ADS-19: the gap row between the content and the ad: 24 dp below a
+  /// bottom action, nothing elsewhere (the ad sits right under the content).
+  static int gapDp({required bool bottomAction}) =>
+      bottomAction ? separatorHeightDp : 0;
 
   /// ADS-7: request a banner while ads are allowed, none is loaded or on
   /// its way, the screen may show one (not during the first-run flow), and
@@ -66,10 +72,11 @@ abstract final class BannerRules {
     required bool menuOpen,
   }) => allowed && hasAd && placementShows && !keyboardOpen && !menuOpen;
 
-  /// ADS-9: the + button's distance from the screen's safe bottom: 28 dp,
-  /// plus the slot (separator row and ad) while it shows.
+  /// ADS-9, ADS-19: the + button's distance from the screen's safe bottom:
+  /// 28 dp, plus the ad while it shows (no gap on the + screens): 84 dp
+  /// for a 56 dp banner.
   static int fabBottomOffsetDp({required int? bannerHeightDp}) =>
-      28 + (bannerHeightDp == null ? 0 : separatorHeightDp + bannerHeightDp);
+      28 + (bannerHeightDp ?? 0);
 }
 
 /// The build setting `ADS_MODE` (ADS-2).
@@ -158,7 +165,9 @@ final class RewardedNoFill extends RewardedOutcome {
   const RewardedNoFill();
 }
 
-/// Whether the mock fills a request (debug control, ADS-4).
+/// Whether the mock fills a request (debug control, ADS-4). Unforced, it
+/// always fills (ADS-18: tester builds always show the ad); `random` (about
+/// one in five no-fill) and `never` are debug scenarios only.
 enum MockFill { random, always, never }
 
 /// Debug-only forcing of the mock (ADS-4, `ADS_SCENARIO`), e.g.
@@ -166,7 +175,7 @@ enum MockFill { random, always, never }
 final class MockAdsScenario {
   const MockAdsScenario({
     this.delay,
-    this.fill = MockFill.random,
+    this.fill = MockFill.always,
     this.heightDp,
   });
 
@@ -180,7 +189,7 @@ final class MockAdsScenario {
   /// in a debug define is not silently ignored.
   static MockAdsScenario parse(String raw) {
     Duration? delay;
-    var fill = MockFill.random;
+    var fill = MockFill.always;
     int? height;
     for (final part in raw.split(',')) {
       final p = part.trim();
@@ -222,10 +231,16 @@ typedef MockRewarded = ({Duration delay, bool filled});
 
 /// The mock's numbers (ADS-4; proposed, A76).
 abstract final class MockAdsRules {
-  static const minDelay = Duration(milliseconds: 800);
-  static const maxDelay = Duration(milliseconds: 2000);
+  /// A banner arrives within about a second (ADS-18).
+  static const minDelay = Duration(milliseconds: 400);
+  static const maxDelay = Duration(milliseconds: 1000);
 
-  /// About one request in five returns no ad.
+  /// The full-screen sample ad takes longer to load (SUP-2).
+  static const minRewardedDelay = Duration(milliseconds: 800);
+  static const maxRewardedDelay = Duration(milliseconds: 2000);
+
+  /// With the debug scenario `fill=random`, about one request in five
+  /// returns no ad.
   static const noFillRate = 0.2;
 
   /// The heights a debug scenario may force (ADS-15: 50 and 90 dp are
@@ -239,14 +254,15 @@ abstract final class MockAdsRules {
 
   // Every value is drawn on each request, so forcing one field doesn't
   // shift the sequence of the others.
-  static Duration _delay(Random random, MockAdsScenario s) {
+  static Duration _delay(
+    Random random,
+    MockAdsScenario s, {
+    Duration min = minDelay,
+    Duration max = maxDelay,
+  }) {
     final drawn =
-        minDelay +
-        Duration(
-          milliseconds: random.nextInt(
-            (maxDelay - minDelay).inMilliseconds + 1,
-          ),
-        );
+        min +
+        Duration(milliseconds: random.nextInt((max - min).inMilliseconds + 1));
     return s.delay ?? drawn;
   }
 
@@ -275,8 +291,10 @@ abstract final class MockAdsRules {
     );
   }
 
-  static MockRewarded nextRewarded(Random random, MockAdsScenario s) =>
-      (delay: _delay(random, s), filled: _fills(random, s));
+  static MockRewarded nextRewarded(Random random, MockAdsScenario s) => (
+    delay: _delay(random, s, min: minRewardedDelay, max: maxRewardedDelay),
+    filled: _fills(random, s),
+  );
 }
 
 /// The mock banner creative's layout (ADS-16): its row is centred in any

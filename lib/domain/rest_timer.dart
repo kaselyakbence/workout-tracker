@@ -88,6 +88,19 @@ final class RestTimerState {
         endsAtMillis: nowMillis + RestTimerLimits.normalize(restSeconds) * 1000,
       );
 
+  /// Add set, when auto-start is on (TIMER-1 (sprint 7), FIX-52): a fresh
+  /// run of [restSeconds] only when the timer is idle or at zero; a running
+  /// timer, or a paused one with time left, is returned unchanged.
+  RestTimerState afterSet(int nowMillis, {required int restSeconds}) {
+    final t = settle(nowMillis);
+    final keep = switch (t.status) {
+      RestTimerStatus.running => true,
+      RestTimerStatus.paused => t.pausedRemainingMs! > 0,
+      RestTimerStatus.idle => false,
+    };
+    return keep ? this : restart(nowMillis, restSeconds: restSeconds);
+  }
+
   RestTimerState pause(int nowMillis) => isTicking(nowMillis)
       ? RestTimerState._(
           status: RestTimerStatus.paused,

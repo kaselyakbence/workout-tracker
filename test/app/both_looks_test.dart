@@ -24,7 +24,7 @@ import 'app_shell_test.dart' show inDrawer, openDrawer;
 void main() {
   const height = 844.0;
   const inset = 48.0;
-  final separator = find.byKey(const ValueKey('bannerSeparator'));
+  final separator = find.byKey(const ValueKey('bannerSlot'));
 
   void phone(WidgetTester tester) {
     tester.view.physicalSize = const Size(390 * 3, height * 3);
@@ -146,8 +146,9 @@ void main() {
         ),
         location: s.location ?? Routes.exercise(benchId),
       );
+      // ADS-19: the 24 dp gap only on a bottom-action screen (Log).
       final slotTop = tester.getRect(separator).top;
-      expect(slotTop, height - inset - 56 - 24);
+      expect(slotTop, height - inset - 56 - (name == 'Log' ? 24 : 0));
       for (final rect in rects(tester, all)) {
         expect(rect.bottom, lessThanOrEqualTo(slotTop));
       }

@@ -123,6 +123,54 @@ void main() {
     });
   });
 
+  // N52: a new set leaves a running or paused timer alone; it starts only
+  // at zero or idle, whatever the rest time passed.
+  group('afterSet: TIMER-1 (sprint 7), FIX-52', () {
+    test('idle: starts a run of the rest time', () {
+      final t = idle.afterSet(1000 * s, restSeconds: rest);
+      expect(t.status, RestTimerStatus.running);
+      expect(t.endsAtMillis, 1105 * s);
+    });
+
+    test('running: unchanged, even with another rest time', () {
+      final run = idle.start(0, restSeconds: rest);
+      expect(identical(run.afterSet(40 * s, restSeconds: rest), run), isTrue);
+      expect(identical(run.afterSet(40 * s, restSeconds: 60), run), isTrue);
+      expect(run.afterSet(40 * s, restSeconds: 60).endsAtMillis, 105 * s);
+    });
+
+    test('paused with time left: unchanged (keeps its remaining time)', () {
+      final paused = idle.start(0, restSeconds: rest).pause(30 * s);
+      final t = paused.afterSet(500 * s, restSeconds: 60);
+      expect(identical(t, paused), isTrue);
+      expect(t.status, RestTimerStatus.paused);
+      expect(t.pausedRemainingMs, 75 * s);
+    });
+
+    test('at zero (a run past its end): starts again', () {
+      final run = idle.start(0, restSeconds: rest);
+      final t = run.afterSet(rest * s, restSeconds: 60);
+      expect(t.status, RestTimerStatus.running);
+      expect(t.endsAtMillis, (rest + 60) * s);
+      final later = run.afterSet(300 * s, restSeconds: rest);
+      expect(later.endsAtMillis, (300 + rest) * s);
+    });
+
+    test('after zero settled to idle (completed): starts again', () {
+      final done = idle.start(0, restSeconds: rest).settle(200 * s);
+      expect(done.completed, isTrue);
+      expect(
+        done.afterSet(210 * s, restSeconds: rest).isTicking(210 * s),
+        true,
+      );
+    });
+
+    test('after Reset: starts again', () {
+      final reset = idle.start(0, restSeconds: rest).reset();
+      expect(reset.afterSet(10 * s, restSeconds: rest).endsAtMillis, 115 * s);
+    });
+  });
+
   group('RestTimerLimits.adjust (idle −/+, TIMER-3\', EX-14)', () {
     test('steps by 15 s', () {
       expect(RestTimerLimits.adjust(105, 1), 120);

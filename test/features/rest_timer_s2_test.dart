@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/domain/rest_timer.dart';
 import 'package:workoutlog/features/logging/rest_timer_controller.dart';
 
 import '../helpers/fake_alert_sound.dart';
@@ -212,6 +213,68 @@ void main() {
     await tester.pump();
     expect(env.container.read(restTimerProvider).isTicking(nowMs(env)), isTrue);
     stop(env);
+  });
+
+  // N52: a second set never restarts the clock.
+  group('TIMER-1 (sprint 7), FIX-52: a new set and the timer', () {
+    testWidgets('running: the next set leaves it alone', (tester) async {
+      final env = await open(tester);
+      await addSet(tester);
+      await wait(tester, env, 40);
+      expect(find.text('01:05'), findsOneWidget);
+      await addSet(tester);
+      expect(find.text(Strings.setCount(2)), findsOneWidget);
+      expect(find.text('01:05'), findsOneWidget);
+      expect(
+        env.container.read(restTimerProvider).endsAtMillis,
+        nowMs(env) + 65 * 1000,
+      );
+      stop(env);
+    });
+
+    testWidgets('paused: the next set keeps it paused with its time', (
+      tester,
+    ) async {
+      final env = await open(tester);
+      await addSet(tester);
+      await wait(tester, env, 30);
+      await tester.tap(find.bySemanticsLabel(Strings.pauseRestTimer));
+      await tester.pump();
+      await wait(tester, env, 20);
+      await addSet(tester);
+      final state = env.container.read(restTimerProvider);
+      expect(state.status, RestTimerStatus.paused);
+      expect(state.pausedRemainingMs, 75 * 1000);
+      expect(find.text('01:15'), findsOneWidget);
+      stop(env);
+    });
+
+    testWidgets('at zero: the next set starts it again', (tester) async {
+      final env = await open(tester);
+      await addSet(tester);
+      await wait(tester, env, 106);
+      expect(env.container.read(restTimerProvider).isIdle(nowMs(env)), true);
+      await addSet(tester);
+      expect(find.text('01:45'), findsOneWidget);
+      expect(
+        env.container.read(restTimerProvider).isTicking(nowMs(env)),
+        isTrue,
+      );
+      stop(env);
+    });
+
+    testWidgets('idle (after Reset): the next set starts it', (tester) async {
+      final env = await open(tester);
+      await addSet(tester);
+      stop(env);
+      await tester.pump();
+      await addSet(tester);
+      expect(
+        env.container.read(restTimerProvider).isTicking(nowMs(env)),
+        isTrue,
+      );
+      stop(env);
+    });
   });
 
   testWidgets('Finish exercise stops the timer (TIMER-11, N13)', (

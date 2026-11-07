@@ -28,6 +28,17 @@ final settingsProfile = inventory(
 );
 
 void main() {
+  // N57 (FIX-57, PRE-17): checked in X0 and pinned here.
+  test('Bodyweight has no Plank: 7 exercises, all Reps only (PRE-17)', () {
+    final names = [for (final e in PresetCatalog.bodyweight) e.name];
+    expect(names, isNot(contains('Plank')));
+    expect(names, hasLength(7));
+    expect(
+      PresetCatalog.bodyweight.every((e) => e.type == ExerciseType.repsOnly),
+      isTrue,
+    );
+  });
+
   group('catalog (PRE-1, PRE-6, PRE-9)', () {
     test('counts: 24 + 7 exercises in 7 categories, 6 cardio, 4 routines', () {
       expect(PresetCatalog.gymBasics, hasLength(24));

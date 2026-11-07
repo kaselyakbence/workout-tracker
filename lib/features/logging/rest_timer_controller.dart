@@ -47,10 +47,14 @@ class RestTimerController extends Notifier<RestTimerState> {
     }
   }
 
-  /// Add set, when auto-start is on (TIMER-1').
-  void restart({required int restSeconds, String? exerciseId}) {
+  /// Add set, when auto-start is on (TIMER-1', TIMER-1 (sprint 7)): starts
+  /// only an idle timer or one at zero; a running or paused one is left
+  /// alone (FIX-52).
+  void afterSet({required int restSeconds, String? exerciseId}) {
+    final next = state.afterSet(_now, restSeconds: restSeconds);
+    if (identical(next, state)) return;
     _exerciseId = exerciseId ?? _exerciseId;
-    _set(state.restart(_now, restSeconds: restSeconds));
+    _set(next);
   }
 
   /// Minus/plus on a running or paused timer: one-off (TIMER-3'). Idle

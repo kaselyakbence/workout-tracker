@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/ads/banner_placement.dart';
@@ -38,6 +40,7 @@ void main() {
   }
 
   final separator = find.byKey(const ValueKey('bannerSeparator'));
+  final slot = find.byKey(const ValueKey('bannerSlot'));
   final banner = find.byKey(const ValueKey('fakeBanner'));
   final line = find.byKey(const ValueKey('bannerLine'));
 
@@ -55,24 +58,22 @@ void main() {
     return r;
   }
 
-  testWidgets('the slot: an empty 24 dp gap, then the ad flush with the '
-      'bottom edge above the system inset (ADS-5, ADS-6, FIX-41)', (
-    tester,
-  ) async {
+  testWidgets('the slot: the ad right under the content, no gap and no '
+      'line, flush with the bottom edge above the system inset (ADS-5, '
+      'ADS-19, FIX-51)', (tester) async {
     phone(tester);
     final handle = tester.ensureSemantics();
     final ads = filled();
     await pumpApp(tester, ads: ads);
     expect(ads.bannerRequests, 1, reason: 'requested at start (ADS-7)');
     expect(find.text('SAMPLE AD'), findsNothing, reason: 'FIX-41a');
-    expect(line, findsNothing, reason: 'no line outside the logging screens');
-    final row = tester.getRect(separator);
+    expect(separator, findsNothing, reason: 'no gap on Home (ADS-19)');
+    expect(line, findsNothing, reason: 'no line on Home (FIX-51)');
     final ad = tester.getRect(banner);
-    expect(row.height, 24);
-    expect(row.bottom, ad.top);
+    expect(tester.getRect(slot).top, ad.top);
     expect((ad.height, ad.bottom, ad.width), (56, height - inset, 390));
-    final context = tester.element(separator);
-    expect(separatorColour(tester), context.tokens.bg, reason: 'page surface');
+    // The navigator (and so the page) ends right on the ad.
+    expect(tester.getRect(find.byType(Navigator).first).bottom, ad.top);
     expect(find.bySemanticsLabel(Strings.sampleAdSlot), findsOneWidget);
     handle.dispose();
   });
@@ -88,7 +89,7 @@ void main() {
       ],
     );
     await pumpApp(tester, ads: ads, clock: clock);
-    expect(separator, findsNothing);
+    expect(slot, findsNothing);
 
     await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
     await settle(tester);
@@ -113,21 +114,24 @@ void main() {
     await tester.tap(find.text(Strings.navSettings).last);
     await settle(tester);
     expect(ads.bannerRequests, 1);
-    expect(separator, findsOneWidget);
+    expect(slot, findsOneWidget);
   });
 
-  testWidgets('the first-run flow: no request and no slot until it ends '
-      '(ADS-7, ADS-12)', (tester) async {
+  testWidgets('the first-run flow: no request and no slot until it ends; '
+      'the first request is made as it ends, ads on by default (ADS-7, '
+      'ADS-12, ADS-18)', (tester) async {
     final r = TestRepos.over(openTestDb(), FakeClock(DateTime(2026, 10, 12)));
     final ads = filled();
     await pumpApp(tester, db: r.db, ads: ads, location: Routes.firstRun);
     expect(ads.bannerRequests, 0);
-    expect(separator, findsNothing);
+    expect(slot, findsNothing);
     await tester.tap(find.text(Strings.skip));
     await settle(tester);
     expect(find.text(Strings.homeEmptyTitle), findsOneWidget);
     expect(ads.bannerRequests, 1);
-    expect(separator, findsOneWidget);
+    expect(slot, findsOneWidget);
+    // Nothing wrote the switch: a fresh install is "ads on" by default.
+    expect(await db(tester, () => r.install.watchAdsRemoved().first), isFalse);
   });
 
   testWidgets('Remove ads hides the slot at once; switching back loads a new '
@@ -135,45 +139,46 @@ void main() {
     final r = TestRepos.over(openTestDb(), FakeClock(DateTime(2026, 10, 12)));
     final ads = filled();
     await pumpApp(tester, db: r.db, ads: ads);
-    expect(separator, findsOneWidget);
+    expect(slot, findsOneWidget);
     await db(tester, () => r.install.setAdsRemoved(true));
     await settle(tester);
-    expect(separator, findsNothing);
+    expect(slot, findsNothing);
     await db(tester, () => r.install.setAdsRemoved(false));
     await settle(tester);
     expect(ads.bannerRequests, 2);
-    expect(separator, findsOneWidget);
+    expect(slot, findsOneWidget);
   });
 
   testWidgets('hidden while the keyboard is open (ADS-11)', (tester) async {
     phone(tester);
     await pumpApp(tester, ads: filled());
-    expect(separator, findsOneWidget);
+    expect(slot, findsOneWidget);
     tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
     await tester.pump();
-    expect(separator, findsNothing);
+    expect(slot, findsNothing);
     tester.view.resetViewInsets();
     await tester.pump();
-    expect(separator, findsOneWidget);
+    expect(slot, findsOneWidget);
   });
 
-  testWidgets('the + sits 28 dp above the separator row (ADS-9)', (
-    tester,
-  ) async {
+  testWidgets('the + sits 28 dp above the ad, 84 dp from the safe bottom '
+      '(ADS-9, ADS-19, board 80)', (tester) async {
     phone(tester);
     await pumpApp(tester, ads: filled(), location: Routes.exercises);
     final fab = tester.getRect(find.byType(AppFab));
-    expect(fab.bottom, tester.getRect(separator).top - 28);
+    expect(separator, findsNothing);
+    expect(fab.bottom, tester.getRect(banner).top - 28);
     expect(
       height - inset - fab.bottom,
       BannerRules.fabBottomOffsetDp(bannerHeightDp: 56),
     );
+    expect(height - inset - fab.bottom, 84);
   });
 
   for (final h in MockAdsRules.heightsDp) {
     testWidgets('Log: the Finish panel drops its bottom padding; the gap '
-        'continues its surface with a plain line ($h dp banner, ADS-8, '
-        'FIX-41a, board 75)', (tester) async {
+        'continues its surface with a plain line ($h dp banner, ADS-19, '
+        'board 75)', (tester) async {
       phone(tester);
       final r = await withExercise(tester);
       await pumpApp(
@@ -198,11 +203,13 @@ void main() {
       expect(tester.getRect(banner).bottom, height - inset);
       expect(tester.takeException(), isNull);
 
-      // History has no panel: the gap takes the page's surface, no line.
+      // History has no panel: the page keeps its flag (the exercise page
+      // has a bottom action, FIX-51), so the gap takes the page's surface
+      // and keeps its line.
       await tester.tap(find.text(Strings.tabHistory));
       await settle(tester);
       expect(separatorColour(tester), context.tokens.bg);
-      expect(line, findsNothing);
+      expect(line, findsOneWidget);
     });
   }
 
@@ -211,11 +218,11 @@ void main() {
     phone(tester);
     final ads = filled();
     final container = await pumpApp(tester, ads: ads);
-    expect(separator, findsOneWidget);
+    expect(slot, findsOneWidget);
     await tester.tap(find.bySemanticsLabel(Strings.a11yOpenMenu));
     await settle(tester);
     expect(container.read(bannerSurfacesProvider).menuOpen, isTrue);
-    expect(separator, findsNothing);
+    expect(slot, findsNothing);
     expect(banner, findsNothing);
     expect(tester.getRect(find.byType(AppDrawer)).bottom, height);
     // Settings, the menu's last row, sits above the system inset.
@@ -226,7 +233,7 @@ void main() {
     await tester.tapAt(const Offset(370, 300));
     await settle(tester);
     expect(container.read(bannerSurfacesProvider).menuOpen, isFalse);
-    expect(separator, findsOneWidget);
+    expect(slot, findsOneWidget);
     expect(ads.bannerRequests, 1, reason: 'the same ad comes back');
   });
 
@@ -266,8 +273,8 @@ void main() {
     expect(ads.bannerRequests, 1);
   });
 
-  testWidgets("an edit screen's raised panel: the gap continues it, with no "
-      'line (FIX-41a, Q64)', (tester) async {
+  testWidgets("an edit screen's raised panel: the gap continues it, with "
+      'the plain line (ADS-19)', (tester) async {
     phone(tester);
     final r = await withExercise(tester);
     await pumpApp(
@@ -278,11 +285,30 @@ void main() {
     );
     final context = tester.element(separator);
     expect(separatorColour(tester), context.tokens.surface);
-    expect(line, findsNothing);
+    expect(line, findsOneWidget);
   });
 
-  testWidgets('a sheet ends above the slot and leaves the row as it was '
-      '(ADS-10)', (tester) async {
+  testWidgets('the weight entry: Save entry right above the gap and line '
+      '(ADS-19, board 103)', (tester) async {
+    phone(tester);
+    await pumpApp(tester, ads: filled(), location: Routes.toolsWeight);
+    await settle(tester);
+    final save = tester.getRect(
+      find
+          .ancestor(
+            of: find.text(Strings.saveEntry),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    final row = tester.getRect(separator);
+    expect(save.bottom, moreOrLessEquals(row.top, epsilon: 0.5));
+    expect(line, findsOneWidget);
+    expect(separatorColour(tester), tester.element(separator).tokens.bg);
+  });
+
+  testWidgets('a sheet ends right on the ad and keeps at least 24 dp of '
+      'bottom padding (ADS-10, ADS-19)', (tester) async {
     phone(tester);
     final r = await withExercise(tester);
     final container = await pumpApp(
@@ -292,11 +318,41 @@ void main() {
       location: Routes.exercises,
     );
     await openCategoryFilter(tester);
-    expect(
-      tester.getRect(find.byType(AppBottomSheet)).bottom,
-      lessThanOrEqualTo(tester.getRect(separator).top),
+    final sheet = tester.getRect(find.byType(AppBottomSheet));
+    expect(sheet.bottom, tester.getRect(banner).top);
+    final scroll = tester.widget<SingleChildScrollView>(
+      find.descendant(
+        of: find.byType(AppBottomSheet),
+        matching: find.byType(SingleChildScrollView),
+      ),
     );
+    expect((scroll.padding! as EdgeInsets).bottom, greaterThanOrEqualTo(24));
     expect(container.read(bannerSurfacesProvider).surface, BannerSurface.page);
+  });
+
+  testWidgets('the streak sheet (22 dp without the banner) keeps 24 dp '
+      'above the ad (ADS-19)', (tester) async {
+    phone(tester);
+    final r = await withExercise(tester);
+    await pumpApp(tester, db: r.db, ads: filled(), location: Routes.home);
+    final context = tester.element(find.byType(Scaffold).first);
+    unawaited(
+      showAppBottomSheet<void>(
+        context: context,
+        title: null,
+        semanticLabel: 'test sheet',
+        bottomGap: 22,
+        builder: (_) => const SizedBox(height: 40),
+      ),
+    );
+    await settle(tester);
+    final scroll = tester.widget<SingleChildScrollView>(
+      find.descendant(
+        of: find.byType(AppBottomSheet),
+        matching: find.byType(SingleChildScrollView),
+      ),
+    );
+    expect((scroll.padding! as EdgeInsets).bottom, 24);
   });
 
   group('the placement list (ADS-12)', () {
@@ -327,6 +383,38 @@ void main() {
         Routes.exercise('id'),
       ]) {
         expect(BannerPlacement.showsBanner(path), isTrue, reason: path);
+      }
+    });
+
+    test('ADS-19: "has bottom action" flags the bottom-panel routes only '
+        '(route templates, Q77)', () {
+      const id = ':id';
+      expect(BannerPlacement.bottomAction, {
+        Routes.exercise(id),
+        Routes.cardioActivity(id),
+        Routes.routineRun,
+        Routes.toolsWeight,
+        Routes.editExercise(id),
+        Routes.editCardio(id),
+        Routes.newRoutine,
+        Routes.editRoutine(id),
+        Routes.editEntry(id),
+        Routes.editMeasurement(id),
+      });
+      for (final route in [
+        Routes.home,
+        Routes.exercises,
+        Routes.cardio,
+        Routes.routines,
+        Routes.routine(id),
+        Routes.tools,
+        Routes.toolsHistory,
+        Routes.toolsCalendar,
+        Routes.toolsStatistics,
+        Routes.settings,
+        Routes.loadPresets,
+      ]) {
+        expect(BannerPlacement.hasBottomAction(route), isFalse, reason: route);
       }
     });
   });

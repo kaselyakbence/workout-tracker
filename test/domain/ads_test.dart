@@ -84,10 +84,15 @@ void main() {
     });
   });
 
-  test('BannerRules.fabBottomOffsetDp (ADS-9, NAV-24)', () {
+  test('BannerRules.fabBottomOffsetDp: 28 above the ad (ADS-9, ADS-19)', () {
     expect(BannerRules.fabBottomOffsetDp(bannerHeightDp: null), 28);
-    expect(BannerRules.fabBottomOffsetDp(bannerHeightDp: 56), 108);
-    expect(BannerRules.fabBottomOffsetDp(bannerHeightDp: 90), 142);
+    expect(BannerRules.fabBottomOffsetDp(bannerHeightDp: 56), 84);
+    expect(BannerRules.fabBottomOffsetDp(bannerHeightDp: 90), 118);
+  });
+
+  test('BannerRules.gapDp: 24 below a bottom action, else none (ADS-19)', () {
+    expect(BannerRules.gapDp(bottomAction: true), 24);
+    expect(BannerRules.gapDp(bottomAction: false), 0);
   });
 
   group('AdsRules.mayRequestBanner (ADS-4 retry)', () {
@@ -145,10 +150,12 @@ void main() {
   });
 
   group('MockAdsScenario.parse (ADS-4 debug controls)', () {
-    test('empty means no forcing', () {
+    test('empty means no forcing: always fills (ADS-18)', () {
       final s = MockAdsScenario.parse('');
       expect(s.delay, isNull);
-      expect(s.fill, MockFill.random);
+      expect(s.fill, MockFill.always);
+      expect(MockAdsScenario.none.fill, MockFill.always);
+      expect(MockAdsScenario.parse('fill=random').fill, MockFill.random);
       expect(s.heightDp, isNull);
     });
 
@@ -176,16 +183,34 @@ void main() {
   });
 
   group('MockAdsRules (ADS-4 realism)', () {
-    test('delays are 0.8 to 2 s, always 56 dp unforced (ADS-15), about one '
-        'in five no-fill, at least three creatives', () {
+    test('unforced: within a second, always filled (ADS-18), always 56 dp '
+        '(ADS-15), at least three creatives', () {
+      final random = Random(7);
+      const n = 5000;
+      final heights = <int>{};
+      final creatives = <int>{};
+      for (var i = 0; i < n; i++) {
+        final r = MockAdsRules.nextBanner(random, MockAdsScenario.none);
+        expect(r.delay.inMilliseconds, inInclusiveRange(400, 1000));
+        expect(r.result, isA<BannerReady>());
+        final ready = r.result as BannerReady;
+        heights.add(ready.heightDp);
+        creatives.add(ready.creative.index);
+      }
+      expect(heights, {MockAdsRules.defaultHeightDp});
+      expect(MockAdsRules.defaultHeightDp, 56);
+      expect(creatives.length, greaterThanOrEqualTo(3));
+    });
+
+    test('the debug scenario fill=random: about one in five no-fill', () {
       final random = Random(7);
       const n = 5000;
       var noFill = 0;
       final heights = <int>{};
       final creatives = <int>{};
+      const scenario = MockAdsScenario(fill: MockFill.random);
       for (var i = 0; i < n; i++) {
-        final r = MockAdsRules.nextBanner(random, MockAdsScenario.none);
-        expect(r.delay.inMilliseconds, inInclusiveRange(800, 2000));
+        final r = MockAdsRules.nextBanner(random, scenario);
         switch (r.result) {
           case BannerNoFill():
             noFill++;
@@ -248,13 +273,19 @@ void main() {
       }
     });
 
-    test('rewarded requests use the same delay and no-fill', () {
+    test('rewarded: 0.8 to 2 s, always filled unforced, the same no-fill '
+        'with fill=random', () {
       final random = Random(3);
       var noFill = 0;
       for (var i = 0; i < 2000; i++) {
         final r = MockAdsRules.nextRewarded(random, MockAdsScenario.none);
         expect(r.delay.inMilliseconds, inInclusiveRange(800, 2000));
-        if (!r.filled) noFill++;
+        expect(r.filled, isTrue);
+        final debug = MockAdsRules.nextRewarded(
+          random,
+          const MockAdsScenario(fill: MockFill.random),
+        );
+        if (!debug.filled) noFill++;
       }
       expect(noFill / 2000, closeTo(0.2, 0.04));
       expect(

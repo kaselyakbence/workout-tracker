@@ -2,7 +2,11 @@ import '../routes.dart';
 
 /// ADS-12: the one placement list for the banner (screen 77). Every
 /// screen shows it except the ones in [hidden]; dropping a screen later is
-/// one line here.
+/// one line here. ADS-19: the screens with an action at the bottom are
+/// flagged in [bottomAction]; this list alone decides the gap above the ad.
+///
+/// Entries are route templates (go_router's `fullPath`, `:id` for a
+/// parameter), so a flag covers every id.
 abstract final class BannerPlacement {
   /// The first-run flow (Welcome, Units, Start, preset packs in first
   /// run) and the full-screen sample ad (SUP-2).
@@ -15,6 +19,33 @@ abstract final class BannerPlacement {
     Routes.sampleAd,
   };
 
-  /// [path] is the current location's path, without its query.
-  static bool showsBanner(String path) => !hidden.contains(path);
+  static const _id = ':id';
+
+  /// ADS-19: "has bottom action": a 24 dp gap with a plain line above the
+  /// ad, and the panel above drops its bottom padding. The routes of the
+  /// list (exercise Log, cardio Log, routine in progress, weight entry,
+  /// Edit exercise, Edit routine, Edit session) plus the same screens under
+  /// another route (Edit cardio activity, New routine; cardio Edit session
+  /// is Edit session's route) and Edit measurement (Q77). The list's sheets
+  /// and dialog (Add to routine, New exercise, New cardio activity,
+  /// Unfinished exercise, Import / Export) keep their own 24 dp bottom
+  /// padding instead (Q77).
+  static final bottomAction = {
+    Routes.exercise(_id),
+    Routes.cardioActivity(_id),
+    Routes.routineRun,
+    Routes.toolsWeight,
+    Routes.editExercise(_id),
+    Routes.editCardio(_id),
+    Routes.newRoutine,
+    Routes.editRoutine(_id),
+    Routes.editEntry(_id),
+    Routes.editMeasurement(_id),
+  };
+
+  /// [route] is the top route's template (or its path, for routes without
+  /// parameters).
+  static bool showsBanner(String route) => !hidden.contains(route);
+
+  static bool hasBottomAction(String route) => bottomAction.contains(route);
 }

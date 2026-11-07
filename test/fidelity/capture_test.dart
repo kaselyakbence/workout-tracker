@@ -314,6 +314,28 @@ void main() {
       await _shot(tester, '13d-settings-end-$th');
     });
 
+    // Sprint 7 (THEME-13, FIX-55, board 100): the compact Appearance card,
+    // with this capture's Mode, then System ("Follows your phone"), then
+    // another theme selected.
+    testWidgets('settings appearance ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (_) async => Routes.settings,
+        adsRemoved: true,
+      );
+      await _shot(tester, '100-settings-appearance-$th');
+      await tester.tap(find.text(Strings.modeSystem));
+      await settle(tester);
+      await _shot(tester, '100b-settings-appearance-system-$th');
+      await tester.tap(find.text(Strings.themeName(ThemeId.forest)).last);
+      await settle(tester);
+      await _shot(tester, '100c-settings-appearance-forest-$th');
+    });
+
     // V7 (81, SUP-1 to SUP-5): the SUPPORT card's states and the flow,
     // with ads on and no banner loaded (81's banner is the 'banner' test).
     for (final (shot, profile) in [
@@ -666,6 +688,10 @@ void main() {
         (db) async =>
             Routes.cardioActivity(await _exerciseId(db, 'Stairmaster')),
       ),
+      // Sprint 7 (ADS-19): the routine in progress and the weight entry
+      // keep the gap with a plain line (boards 102, 103).
+      ('102-run-ads', SampleProfile.routineRun, (_) async => Routes.routineRun),
+      ('103-weight-ads', SampleProfile.base, (_) async => Routes.toolsWeight),
     ]) {
       testWidgets('banner $shot ($th)', skip: skip != null, (tester) async {
         await _open(

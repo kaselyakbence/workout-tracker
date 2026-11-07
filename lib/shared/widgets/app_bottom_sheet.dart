@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../../app/ads/banner_slot.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 
@@ -98,7 +101,12 @@ class AppBottomSheet extends StatelessWidget {
             AppSpace.screen,
             topGap + AppSize.border, // below the top border
             AppSpace.screen,
-            bottomGap + media.padding.bottom,
+            // ADS-19: at least 24 dp above the ad while the banner shows
+            // (the sheet ends right on it).
+            (BannerSlotScope.shownOf(context)
+                    ? math.max(bottomGap, AppSpace.xxl)
+                    : bottomGap) +
+                media.padding.bottom,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
