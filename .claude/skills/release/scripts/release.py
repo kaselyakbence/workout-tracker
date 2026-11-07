@@ -37,7 +37,7 @@ EXPECTED_PERMISSIONS = {
     "android.permission.VIBRATE",
     "com.kaselyakbence.workouttracker.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
 }
-LAUNCHER_ALIASES = {".LauncherCobalt", ".LauncherBlush", ".LauncherForest"}
+LAUNCHER_ALIASES = {".LauncherCobalt", ".LauncherBlush", ".LauncherForest", ".LauncherNeon"}
 
 
 def git(*args: str, check: bool = True) -> str:
@@ -266,7 +266,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     enabled, seen = enabled_aliases(tree)
     print(f"launcher alias: enabled {sorted(enabled)} of {sorted(seen)}")
     if seen != LAUNCHER_ALIASES or len(enabled) != 1:
-        problems.append("expected the three launcher aliases with exactly one enabled")
+        problems.append("expected the four launcher aliases (one per theme, ICON-9) with exactly one enabled")
 
     certs = run(build_tool("apksigner"), "verify", "--print-certs", str(apk))
     dn = re.search(r"certificate DN: (.+)", certs)
