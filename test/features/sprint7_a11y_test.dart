@@ -12,16 +12,20 @@ import 'package:workoutlog/features/records/record_details_sheet.dart';
 
 import '../helpers/a11y.dart';
 import '../helpers/fake_clock.dart';
+import '../helpers/fake_timer_notifier.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
 import 'history_test.dart' show finished;
+import 'streak_reminders_test.dart' show tapSaver;
+import 'streak_test.dart' show seedStreak;
 
 typedef Step = Future<void> Function(WidgetTester tester);
 typedef Route = String Function(Map<String, String> ids);
 
 /// Phase X5: TalkBack, targets and contrast on what sprint 7 added so far
 /// (the Records tile, the Records screen with its chips, cards and NEW
-/// tag, the details sheet), in each of the eight palettes.
+/// tag, the details sheet) and, since X7, the reminders card, in each of
+/// the eight palettes.
 void main() {
   Future<void> expectGuidelines(WidgetTester tester) async {
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
@@ -181,6 +185,58 @@ void main() {
           await step(tester);
           await expectGuidelines(tester);
           c.read(restTimerProvider.notifier).reset();
+          handle.dispose();
+        });
+      }
+    }
+  }
+
+  // Phase X7: the reminders switch, its question and the refused notice
+  // (REM-2, REM-7, boards 110 to 112) in each of the eight palettes.
+  final reminderStates = <(String, Step)>[
+    ('Reminders card', (t) async {}),
+    (
+      'Reminders question',
+      (t) async {
+        await tapSaver(t);
+        expect(find.text(Strings.allowRemindersTitle), findsOneWidget);
+      },
+    ),
+    (
+      'Reminders refused notice',
+      (t) async {
+        await tapSaver(t);
+        await t.tap(find.text(Strings.continueLabel));
+        await settle(t);
+        expect(find.text(Strings.notificationsOffNotice), findsOneWidget);
+      },
+    ),
+  ];
+  for (final theme in ThemeId.values) {
+    for (final mode in [ModeSetting.dark, ModeSetting.light]) {
+      final look = '${theme.name} ${mode.name}';
+      for (final (name, step) in reminderStates) {
+        testWidgets('$name meets the a11y guidelines ($look)', (tester) async {
+          final handle = tester.ensureSemantics();
+          final clock = FakeClock(DateTime(2026, 10, 12, 17));
+          final r = TestRepos.over(openTestDb(), clock);
+          await tester.runAsync(() async {
+            await r.settings.setThemeId(theme);
+            await r.settings.setMode(mode);
+            await seedStreak(r);
+          });
+          await pumpApp(
+            tester,
+            db: r.db,
+            clock: clock,
+            location: Routes.settings,
+            notifier: FakeTimerNotifier(grantNotifications: false),
+          );
+          await settle(tester);
+          await reveal(tester, find.text(Strings.streakSaver));
+          expect(find.bySemanticsLabel(Strings.streakSaver), findsOneWidget);
+          await step(tester);
+          await expectGuidelines(tester);
           handle.dispose();
         });
       }
