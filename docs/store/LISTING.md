@@ -27,12 +27,14 @@ SEE YOUR PROGRESS
 • Graphs of max weight, volume and max reps over any date range
 • A calendar of the days you trained
 • Statistics for the last 4 weeks, 3 months, 12 months or all time: workouts, sets, reps, weight lifted and your most trained exercises
-• A weekly streak to keep you going
+• Personal records for every exercise, with a note when you set a new one
+• A weekly streak to keep you going, with optional reminders before it ends
 
 ROUTINES
 • Build routines such as Push day, Pull day or Leg day
 • Run one and see what is done, skipped and next up
 • Swap or skip an exercise for today without changing the routine
+• Go back to an exercise you already finished and add to it
 
 CARDIO
 • Log treadmill, outdoor runs, bike, rowing, elliptical, stairs or your own activity
@@ -45,7 +47,7 @@ BODY WEIGHT
 MAKE IT YOURS
 • Your own exercises and categories
 • Ready-made preset packs to get started in seconds
-• Three themes (Cobalt, Blush and Forest), each in light and dark, or follow your phone's setting
+• Four themes (Cobalt, Blush, Forest and Neon), each in light and dark, or follow your phone's setting
 • The app icon matches your theme
 
 YOUR DATA, YOUR FILE
