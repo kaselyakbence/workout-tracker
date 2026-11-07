@@ -521,6 +521,8 @@ abstract final class Strings {
     (title: 'Calendar', subtitle: 'Workout days'),
     (title: 'Weight', subtitle: 'Body stats'),
     (title: 'Statistics', subtitle: 'Totals and trends'),
+    // Sprint 7 (PR-10): between Statistics and History.
+    (title: 'Records', subtitle: 'Personal bests'),
     (title: 'History', subtitle: 'All exercises'),
     // The subtitle is the last export's age (BKP-6, [lastExportedTile]).
     (title: 'Import / Export', subtitle: ''),
@@ -1086,6 +1088,38 @@ abstract final class Strings {
       '$kind: $value, was $was. Details';
   static String recordStripLabel(String kind, String value, String date) =>
       '$kind record: $value, $date';
+
+  // Records screen and the details sheet (sprint 7, PR-8 to PR-10)
+  static const titleRecords = 'Records';
+  static const searchRecords = 'Search records';
+  static const recordsRanges = ['All', 'Last 30 days'];
+  static const recordNew = 'NEW';
+  static const recordsEmptyTitle = 'No records yet';
+  static const recordsEmptyBody =
+      'Finish an exercise and your bests show up here.';
+  static const recordsNoMatch = 'No records match.';
+  static const personalRecords = 'Personal records';
+  static const oneRepMaxNote =
+      'A guide worked out from your best sets of 12 reps or fewer, with a '
+      'standard formula.';
+
+  /// The value keeps together (no-break spaces) when the line wraps.
+  static String recordCardLine(String kind, String value) =>
+      '$kind ${value.replaceAll(' ', ' ')}';
+  static String recordCardLabel(
+    String name,
+    String line,
+    String date, {
+    required bool isNew,
+  }) => '$name records. $line, $date${isNew ? ', new' : ''}';
+  static String recordWasValue(String was) => 'was $was';
+  static String recordsSheetLabel(String name) => '$name records';
+  static String recordDetailLabel(
+    String kind,
+    String value,
+    String date,
+    String was,
+  ) => '$kind: $value, $date, was $was. Open in History';
 
   // Placeholders (removed as each phase lands)
   static const placeholderTitle = 'Coming soon';

@@ -11,8 +11,9 @@ import '../hints/hint_providers.dart';
 import 'import_export/show_import_export.dart';
 
 /// Tools (wireframe 6): a two-column grid of tiles for Calendar, Weight,
-/// Statistics (sprint 3, STATS-1), History and Import / Export (FIX-32),
-/// whose subtitle is the last export's age (BKP-6).
+/// Statistics (sprint 3, STATS-1), Records (sprint 7, PR-10, board 108),
+/// History and Import / Export (FIX-32), whose subtitle is the last
+/// export's age (BKP-6).
 class ToolsScreen extends ConsumerWidget {
   const ToolsScreen({super.key});
 
@@ -33,6 +34,7 @@ class ToolsScreen extends ConsumerWidget {
         () => context.push(Routes.toolsStatistics),
         null,
       ),
+      (AppIcons.trophy, 2.2, () => context.push(Routes.toolsRecords), null),
       (AppIcons.history, 2.2, () => context.push(Routes.toolsHistory), null),
       (AppIcons.importExport, 2.2, () => showImportExport(context), exportAge),
     ];

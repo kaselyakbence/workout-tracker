@@ -15,6 +15,7 @@ import '../../shared/widgets/segmented_tabs.dart';
 import '../cardio/cardio_detail_screen.dart';
 import '../graph/exercise_graph_tab.dart';
 import '../history/exercise_history_tab.dart';
+import '../history/history_focus.dart';
 import '../logging/log_tab.dart';
 import '../routines/run_title.dart';
 
@@ -35,9 +36,13 @@ class ExerciseDetailScreen extends ConsumerStatefulWidget {
     super.key,
     required this.exerciseId,
     this.fromRun = false,
+    this.historyFocus,
   });
 
   final String exerciseId;
+
+  /// Opens on the History tab at this session and set (PR-9).
+  final HistoryFocus? historyFocus;
 
   /// Opened from a routine or its run (ROUT-5, ROUT-15).
   final bool fromRun;
@@ -48,8 +53,16 @@ class ExerciseDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
-  ExerciseTab _tab = ExerciseTab.log;
-  final _pages = PageController();
+  late ExerciseTab _tab = widget.historyFocus == null
+      ? ExerciseTab.log
+      : ExerciseTab.history;
+  late final PageController _pages;
+
+  @override
+  void initState() {
+    super.initState();
+    _pages = PageController(initialPage: _tab.index);
+  }
 
   @override
   void dispose() {
@@ -130,6 +143,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                       LogTab(exercise: exercise),
                       ExerciseHistoryTab(
                         exercise: exercise,
+                        focus: widget.historyFocus,
                         onLogSet: () => _select(ExerciseTab.log),
                       ),
                       ExerciseGraphTab(exercise: exercise),

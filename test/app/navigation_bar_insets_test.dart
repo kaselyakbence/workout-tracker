@@ -296,6 +296,7 @@ void main() {
       ('Tools', Routes.tools),
       ('Calendar', Routes.toolsCalendar),
       ('Statistics', Routes.toolsStatistics),
+      ('Records', Routes.toolsRecords),
       (
         'History (all) for one day',
         Routes.toolsHistoryRange(

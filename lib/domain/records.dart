@@ -44,6 +44,9 @@ final class RecordSet {
   final double? weightKg;
 }
 
+/// A finished set with its exercise (the Records screen, PR-8).
+typedef ExerciseRecordSet = ({String exerciseId, RecordSet set});
+
 /// A record value (kg, or reps for [RecordKind.mostReps]) and the set that
 /// reached it.
 typedef RecordValue = ({double value, RecordSet set});
@@ -136,11 +139,27 @@ abstract final class RecordRules {
   /// session's best: the first session and a value every session ties hold
   /// none (PR-3). Ties go to the earlier session, then the earlier set; for
   /// the heaviest weight, the most reps at that weight within the session.
-  static ExerciseRecords of(ExerciseType type, List<EntryDetail> sessions) {
+  static ExerciseRecords of(ExerciseType type, List<EntryDetail> sessions) =>
+      _records(type, _groups(_finished(sessions)));
+
+  /// [of] from flat set rows (finished sets only, any order; grouped into
+  /// sessions by entry id): the Records screen loads every exercise's sets
+  /// at once this way (PR-8).
+  static ExerciseRecords ofSets(ExerciseType type, List<RecordSet> sets) {
+    final byEntry = <String, List<RecordSet>>{};
+    for (final s in sets) {
+      (byEntry[s.entryId] ??= []).add(s);
+    }
+    return _records(type, byEntry.values.toList());
+  }
+
+  static ExerciseRecords _records(
+    ExerciseType type,
+    List<List<RecordSet>> sessions,
+  ) {
     final byKind = <RecordKind, PersonalRecord>{};
-    final finished = _finished(sessions);
     for (final kind in kindsFor(type)) {
-      final bests = _sessionBests(kind, finished);
+      final bests = _sessionBests(kind, sessions);
       if (bests.isEmpty) continue;
       final best = bests.reduce((a, b) => _beats(a, b) ? a : b);
       RecordValue? was;
@@ -168,10 +187,11 @@ abstract final class RecordRules {
   ) {
     final finished = _finished(sessions);
     if (!finished.any((s) => s.entry.id == entryId)) return const [];
+    final groups = _groups(finished);
     final found = <PersonalRecord>[];
     for (final kind in kindsFor(type)) {
       if (!kind.announced) continue;
-      final bests = _sessionBests(kind, finished);
+      final bests = _sessionBests(kind, groups);
       final mine = bests.where((b) => b.set.entryId == entryId).firstOrNull;
       final others = bests.where((b) => b.set.entryId != entryId).toList();
       if (mine == null || others.isEmpty) continue;
@@ -188,24 +208,32 @@ abstract final class RecordRules {
       if (s.entry.status == EntryStatus.finished) s,
   ];
 
+  /// Each session's sets as record rows.
+  static List<List<RecordSet>> _groups(List<EntryDetail> sessions) => [
+    for (final s in sessions)
+      [
+        for (final w in s.sets)
+          RecordSet(
+            entryId: s.entry.id,
+            setId: w.id,
+            position: w.position,
+            performedAt: s.entry.performedAt,
+            reps: w.reps,
+            weightKg: w.weightKg,
+          ),
+      ],
+  ];
+
   /// Each session's best set for [kind] (sessions without one are left
   /// out).
   static List<RecordValue> _sessionBests(
     RecordKind kind,
-    List<EntryDetail> sessions,
+    List<List<RecordSet>> sessions,
   ) {
     final bests = <RecordValue>[];
     for (final s in sessions) {
       RecordValue? best;
-      for (final w in s.sets) {
-        final set = RecordSet(
-          entryId: s.entry.id,
-          setId: w.id,
-          position: w.position,
-          performedAt: s.entry.performedAt,
-          reps: w.reps,
-          weightKg: w.weightKg,
-        );
+      for (final set in s) {
         final v = valueOf(kind, set);
         if (v == null) continue;
         final candidate = (value: v, set: set);

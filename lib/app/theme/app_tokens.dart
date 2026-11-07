@@ -538,6 +538,17 @@ abstract final class AppSize {
   /// a record row, and the RECORD mark's trophy.
   static const double recordDisc = 68;
   static const double recordGlyph = 32;
+
+  /// The Records screen's card disc (board 106) and the details sheet's
+  /// (board 109), in `tint`.
+  static const double recordCardDisc = 36;
+  static const double recordDetailsDisc = 44;
+
+  /// A Records card's minimum height (board 106).
+  static const double recordCard = 74;
+
+  /// The Records screen's chips: 36 dp drawn inside a 44 dp target.
+  static const double recordChip = 36;
   static const double recordRow = 64;
   static const double recordMarkIcon = 14;
 }

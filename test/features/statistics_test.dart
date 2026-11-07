@@ -293,8 +293,8 @@ void main() {
       expect(find.text(NumberFormatter('en_GB').integer(593)), findsNothing);
     });
 
-    testWidgets('Tools: Calendar, Weight, Statistics, History, Import / '
-        'Export (STATS-1, FIX-32)', (tester) async {
+    testWidgets('Tools: Calendar, Weight, Statistics, Records, History, '
+        'Import / Export (STATS-1, FIX-32, PR-10)', (tester) async {
       await open(tester, Routes.tools);
       // A tile's grid cell: its row's top and its own left edge.
       (double, double) cell(String title) {
@@ -315,12 +315,13 @@ void main() {
         'Calendar',
         'Weight',
         'Statistics',
+        'Records',
         'History',
         'Import / Export',
       ]);
       final cells = [for (final t in titles) cell(t)];
-      // Two columns, filled row by row: Statistics | History on the second
-      // row, Import / Export alone on the third, under Statistics.
+      // Two columns, filled row by row: Statistics | Records on the second
+      // row, History | Import / Export on the third (PR-10).
       final (row1, left) = cells[0];
       final right = cells[1].$2;
       final rows = {for (final c in cells) c.$1}.toList()..sort();
@@ -333,6 +334,7 @@ void main() {
         (rows[1], left),
         (rows[1], right),
         (rows[2], left),
+        (rows[2], right),
       ]);
     });
 

@@ -15,8 +15,10 @@ import '../features/first_run/start_screen.dart';
 import '../features/first_run/units_screen.dart';
 import '../features/first_run/welcome_screen.dart';
 import '../features/history/edit_session_screen.dart';
+import '../features/history/history_focus.dart';
 import '../features/home/home_screen.dart';
 import '../features/presets/preset_packs_screen.dart';
+import '../features/records/records_screen.dart';
 import '../features/routines/edit_routine_screen.dart';
 import '../features/routines/routine_screen.dart';
 import '../features/routines/routines_screen.dart';
@@ -135,6 +137,7 @@ final appRoutes = <RouteBase>[
         builder: (_, s) => ExerciseDetailScreen(
           exerciseId: s.pathParameters['id']!,
           fromRun: s.uri.queryParameters['run'] == '1',
+          historyFocus: HistoryFocus.fromQuery(s.uri.queryParameters),
         ),
         routes: [
           AppRoute(
@@ -214,6 +217,11 @@ final appRoutes = <RouteBase>[
         path: 'statistics',
         type: PageType.period,
         builder: (_, _) => const StatisticsScreen(),
+      ),
+      AppRoute(
+        path: 'records',
+        type: PageType.detail,
+        builder: (_, _) => const RecordsScreen(),
       ),
       AppRoute(
         path: 'weight',

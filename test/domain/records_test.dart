@@ -59,6 +59,61 @@ void main() {
     });
   });
 
+  group('PR-8 records from flat set rows (the Records screen)', () {
+    List<RecordSet> rows(List<EntryDetail> sessions) => [
+      for (final s in sessions)
+        if (s.entry.status == EntryStatus.finished)
+          for (final w in s.sets)
+            RecordSet(
+              entryId: s.entry.id,
+              setId: w.id,
+              position: w.position,
+              performedAt: s.entry.performedAt,
+              reps: w.reps,
+              weightKg: w.weightKg,
+            ),
+    ];
+
+    test('ofSets gives the same records as of, in any row order', () {
+      final sessions = [
+        session('a', day: 1, sets: [(8, 60.0), (8, 60.0), (7, 57.5)]),
+        session('b', day: 3, sets: [(8, 62.5), (6, 62.5)]),
+        session('c', day: 2, sets: [(12, 50.0), (6, 61.0)]),
+      ];
+      final a = RecordRules.of(rw, sessions);
+      final b = RecordRules.ofSets(rw, rows(sessions).reversed.toList());
+      expect(b.kinds, a.kinds);
+      for (final k in a.kinds) {
+        expect(b[k]!.best.set.setId, a[k]!.best.set.setId);
+        expect(b[k]!.best.value, a[k]!.best.value);
+        expect(b[k]!.was.set.setId, a[k]!.was.set.setId);
+      }
+      expect(b.holderSetIds, a.holderSetIds);
+    });
+
+    test('ofSets: one session alone holds no record', () {
+      final r = RecordRules.ofSets(
+        rw,
+        rows([
+          session('a', day: 1, sets: [(8, 60.0), (8, 62.5)]),
+        ]),
+      );
+      expect(r.isEmpty, isTrue);
+    });
+
+    test('ofSets: Reps only gives most reps', () {
+      final r = RecordRules.ofSets(
+        ro,
+        rows([
+          session('a', day: 1, sets: [(10, null)]),
+          session('b', day: 2, sets: [(12, null)]),
+        ]),
+      );
+      expect(r.kinds, [RecordKind.mostReps]);
+      expect(r[RecordKind.mostReps]!.best.value, 12);
+    });
+  });
+
   group('PR-3 comparing', () {
     test('the first-ever session is not a record', () {
       final r = RecordRules.of(rw, [

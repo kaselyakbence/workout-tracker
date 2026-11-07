@@ -966,8 +966,8 @@ void main() {
     await _open(tester, SampleProfile.base, (_) async => Routes.tools);
     Finder tile(String title) =>
         find.ancestor(of: find.text(title), matching: find.byType(Material));
-    // Sprint 4 (FIX-32): Calendar | Weight, Statistics | History, then
-    // Import / Export.
+    // Sprint 7 (PR-10, board 108): Calendar | Weight, Statistics |
+    // Records, History | Import / Export.
     Rect at(String subtitle) => tester.getRect(tile(subtitle).first);
     _at(tester, tile('Workout days').first, top: 72 + _bar, height: 150);
     expect(at('Workout days').left, 20);
@@ -975,15 +975,13 @@ void main() {
     expect(at('Body stats').left, greaterThan(195));
     _at(tester, tile('Totals and trends').first, top: 234 + _bar, height: 150);
     expect(at('Totals and trends').left, 20);
-    expect(at('All exercises').top, closeTo(234 + _bar, 1.5));
-    expect(at('All exercises').left, greaterThan(195));
-    _at(
-      tester,
-      tile('Last exported 3 weeks ago').first,
-      top: 396 + _bar,
-      height: 150,
-    );
-    expect(at('Last exported 3 weeks ago').left, 20);
+    expect(at('Personal bests').top, closeTo(234 + _bar, 1.5));
+    expect(at('Personal bests').height, closeTo(150, 1.5));
+    expect(at('Personal bests').left, greaterThan(195));
+    expect(at('All exercises').top, closeTo(396 + _bar, 1.5));
+    expect(at('All exercises').left, 20);
+    expect(at('Last exported 3 weeks ago').top, closeTo(396 + _bar, 1.5));
+    expect(at('Last exported 3 weeks ago').left, greaterThan(195));
   });
 
   testWidgets('Statistics (39)', (tester) async {

@@ -23,7 +23,7 @@ String recordStripLabel(RecordKind kind) => switch (kind) {
 };
 
 /// A record value in the exercise's unit (PR-11): `62.5 kg × 8`, `500 kg`,
-/// `12` (most reps).
+/// `79 kg` (the one-rep max, whole units), `12` (most reps).
 String recordValueText(
   NumberFormatter numbers,
   RecordKind kind,
@@ -32,8 +32,10 @@ String recordValueText(
 ) => switch (kind) {
   RecordKind.heaviest => numbers.recordWeight(v.value, v.set.reps, unit),
   RecordKind.volume => numbers.setVolume(v.set.reps, v.set.weightKg!, unit),
+  // An estimate: whole units, as board 109 draws it ("78 kg").
   RecordKind.oneRepMax =>
-    '${numbers.weight(v.value, unit)} ${Strings.unitLabel(unit)}',
+    '${numbers.integer(UnitConverter.kgToDisplay(v.value, unit).round())} '
+        '${Strings.unitLabel(unit)}',
   RecordKind.mostReps => numbers.integer(v.value.round()),
 };
 
@@ -41,13 +43,25 @@ String recordValueText(
 /// `primaryText` in light ones, which is `primaryText` everywhere since the
 /// two are equal in dark).
 class RecordTrophy extends StatelessWidget {
-  const RecordTrophy({super.key, this.size = AppSize.recordMarkIcon});
+  const RecordTrophy({
+    super.key,
+    this.size = AppSize.recordMarkIcon,
+    this.strokeWidth,
+  });
 
   final double size;
 
+  /// The stroke as drawn, when it is not the glyph's own 2.2 (boards 106
+  /// and 109 draw it at 2).
+  final double? strokeWidth;
+
   @override
-  Widget build(BuildContext context) =>
-      AppIcon(AppIcons.trophy, size: size, color: context.tokens.primaryText);
+  Widget build(BuildContext context) => AppIcon(
+    AppIcons.trophy,
+    size: size,
+    strokeWidth: strokeWidth,
+    color: context.tokens.primaryText,
+  );
 }
 
 /// The RECORD mark at the end of a set row (PR-6, PR-7, boards 105, 107):

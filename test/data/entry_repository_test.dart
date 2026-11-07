@@ -276,6 +276,31 @@ void main() {
     });
   });
 
+  group('finished strength sets (the Records screen, PR-8)', () {
+    test('every finished set with its exercise; drafts left out', () async {
+      final a = await logFinished(bench, at(2026, 10, 1, 10, 0, 120), [
+        kg(8, 40),
+        kg(6, 45),
+      ]);
+      await logFinished(pushups, at(2026, 10, 2, 10), [
+        const SetData(reps: 12, weightKg: null),
+      ]);
+      await addSet(bench, kg(1, 120)); // a draft
+      final rows = await r.entries.watchFinishedStrengthSets().first;
+      expect(rows, hasLength(3));
+      final benchRows = rows.where((x) => x.exerciseId == bench.id).toList()
+        ..sort((x, y) => x.set.position.compareTo(y.set.position));
+      expect(benchRows.map((x) => (x.set.reps, x.set.weightKg)), [
+        (8, 40.0),
+        (6, 45.0),
+      ]);
+      expect(benchRows.first.set.entryId, a);
+      expect(benchRows.first.set.performedAt, at(2026, 10, 1, 10, 0, 120));
+      final push = rows.singleWhere((x) => x.exerciseId == pushups.id);
+      expect(push.set.weightKg, isNull);
+    });
+  });
+
   group('finished entries (HIST)', () {
     test('update replaces time, notes and sets (HIST-2)', () async {
       final id = await logFinished(bench, at(2026, 10, 1, 10), [

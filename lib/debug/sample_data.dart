@@ -112,6 +112,14 @@ enum SampleProfile {
   /// and today's draft of the 29 Sep sets: Finish exercise shows the
   /// new-record sheet (62.5 kg × 8 was 60 kg × 8, 500 kg was 480 kg).
   recordFinish,
+
+  /// Screens 106 and 109 (sprint 7 appendix 1): only the Records screen's
+  /// exercises, each with an earlier session it beat: Bench Press, Squat,
+  /// Pull-Up (Reps only), Triceps Press and Pectoral Fly Rear, in kg, and a
+  /// hidden Leg Press with records (never listed, A89). Dated 23 days
+  /// earlier (Q75), so 3 Nov is Sun 11 Oct and 29 Oct is Tue 6 Oct: both
+  /// NEW; the others are older.
+  recordsList,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -216,7 +224,8 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
         SampleProfile.supportCapped ||
         SampleProfile.supportYesterday ||
         SampleProfile.records ||
-        SampleProfile.recordFinish:
+        SampleProfile.recordFinish ||
+        SampleProfile.recordsList:
       await _Seeder(db).run(profile);
   }
   await _seedTutorial(db, profile);
@@ -466,6 +475,120 @@ class _Seeder {
     }
   }
 
+  /// Sprint 7 appendix 1 for the Records screen (106) and the details
+  /// sheet (109), 23 days earlier (Q75).
+  Future<void> _recordsList() async {
+    List<SetData> kg(List<List<num>> raw) => [
+      for (final s in raw)
+        SetData(reps: s[0].toInt(), weightKg: s[1].toDouble()),
+    ];
+    List<SetData> reps(List<int> raw) => [
+      for (final r in raw) SetData(reps: r, weightKg: null),
+    ];
+    for (final n in ['Bench Press', 'Squat', 'Leg Press']) {
+      await exercises.setWeightUnit(_ids[n]!, WeightUnit.kg);
+    }
+    for (final (name, cat, type) in const [
+      ('Pull-Up', 'Back', ExerciseType.repsOnly),
+      ('Triceps Press', 'Triceps', ExerciseType.repsWeight),
+      ('Pectoral Fly Rear', 'Chest', ExerciseType.repsWeight),
+    ]) {
+      _ids[name] = (await exercises.create(
+        name: name,
+        type: type,
+        categoryId: _ids[cat],
+        weightUnit: type == ExerciseType.repsWeight ? WeightUnit.kg : null,
+      )).id;
+    }
+    await _entry(
+      'Bench Press',
+      _at(2026, 9, 27, 18, 5),
+      kg([
+        [8, 60],
+        [8, 60],
+        [7, 60],
+        [7, 57.5],
+      ]),
+    );
+    await _entry(
+      'Bench Press',
+      _at(2026, 10, 11, 17, 41),
+      kg([
+        [8, 62.5],
+        [8, 62.5],
+        [6, 62.5],
+        [6, 60],
+      ]),
+    );
+    await _entry(
+      'Squat',
+      _at(2026, 9, 22, 18, 0),
+      kg([
+        [5, 95],
+        [5, 95],
+        [5, 95],
+      ]),
+    );
+    await _entry(
+      'Squat',
+      _at(2026, 10, 6, 18, 0),
+      kg([
+        [5, 100],
+        [5, 100],
+        [5, 95],
+      ]),
+    );
+    await _entry('Pull-Up', _at(2026, 9, 14, 18, 0), reps([10, 9, 8]));
+    await _entry('Pull-Up', _at(2026, 9, 28, 18, 0), reps([12, 10, 9]));
+    await _entry(
+      'Triceps Press',
+      _at(2026, 9, 12, 11, 0),
+      kg([
+        [12, 55],
+        [12, 55],
+      ]),
+    );
+    await _entry(
+      'Triceps Press',
+      _at(2026, 9, 26, 11, 0),
+      kg([
+        [12, 59],
+        [12, 59],
+      ]),
+    );
+    await _entry(
+      'Pectoral Fly Rear',
+      _at(2026, 8, 29, 11, 0),
+      kg([
+        [12, 40],
+        [12, 40],
+      ]),
+    );
+    await _entry(
+      'Pectoral Fly Rear',
+      _at(2026, 9, 12, 11, 30),
+      kg([
+        [12, 45],
+        [12, 45],
+      ]),
+    );
+    await _entry(
+      'Leg Press',
+      _at(2026, 10, 1, 18, 0),
+      kg([
+        [10, 100],
+      ]),
+    );
+    await _entry(
+      'Leg Press',
+      _at(2026, 10, 8, 18, 0),
+      kg([
+        [10, 110],
+      ]),
+    );
+    await exercises.setHidden(_ids['Leg Press']!, hidden: true);
+  }
+
   Future<void> run(SampleProfile profile) async {
     const catalogue = {
       'Abs': ['Ab Machine', 'Landmine 180', 'Crunch', 'Plank'],
@@ -494,6 +617,8 @@ class _Seeder {
       final c = await categories.create(cat);
       _ids[cat] = c.id;
       for (final n in names) {
+        // `recordsList` has its own Reps only "Pull-Up" (same name key).
+        if (profile == SampleProfile.recordsList && n == 'Pull-up') continue;
         _ids[n] = (await exercises.create(name: n, categoryId: c.id)).id;
       }
     }
@@ -508,6 +633,11 @@ class _Seeder {
       name: 'Triceps Arm Extension',
       categoryId: _ids['Triceps'],
     )).id;
+
+    if (profile == SampleProfile.recordsList) {
+      await _recordsList();
+      return;
+    }
 
     // `streak`: this week is still open (no workout yet).
     final streak = profile == SampleProfile.streak;

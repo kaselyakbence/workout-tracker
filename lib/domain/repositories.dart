@@ -8,6 +8,7 @@ import 'first_run.dart';
 import 'hints.dart';
 import 'models/models.dart';
 import 'presets.dart';
+import 'records.dart';
 import 'settings/app_settings.dart';
 import 'settings/appearance.dart';
 import 'statistics.dart';
@@ -218,6 +219,11 @@ abstract interface class EntryRepository {
   /// Every finished entry of one exercise, newest first, once (the new
   /// record at finish, PR-5).
   Future<List<EntryDetail>> finishedForExercise(String exerciseId);
+
+  /// Every finished set of the strength exercises (cardio left out) as
+  /// light rows with their exercise id: the Records screen derives each
+  /// exercise's records from them (PR-8, PR-13).
+  Stream<List<ExerciseRecordSet>> watchFinishedStrengthSets();
 
   /// Finished entries of all exercises with local dates in `[from, to]`,
   /// newest first (History all).

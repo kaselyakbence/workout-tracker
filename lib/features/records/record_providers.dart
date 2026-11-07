@@ -5,6 +5,7 @@ import '../../data/providers.dart';
 import '../../domain/models/models.dart';
 import '../../domain/records.dart';
 import '../../domain/run_announcements.dart';
+import '../routines/routine_providers.dart';
 
 /// An exercise's records, derived from its finished sessions (PR-2) and
 /// cached until they change (PR-13): the stream re-runs only after a write
@@ -20,6 +21,30 @@ final exerciseRecordsProvider = StreamProvider.autoDispose
                 : RecordRules.of(sessions.first.exercise.type, sessions),
           ),
     );
+
+final _strengthSetsProvider =
+    StreamProvider.autoDispose<List<ExerciseRecordSet>>(
+      (ref) => ref.watch(entryRepositoryProvider).watchFinishedStrengthSets(),
+    );
+
+/// Every visible strength exercise with its records, for the Records
+/// screen (PR-8); null while loading. One query for all the sets, then the
+/// records per exercise (PR-13), again only after a write to the entries.
+final allExerciseRecordsProvider =
+    Provider.autoDispose<List<(Exercise, ExerciseRecords)>?>((ref) {
+      final summaries = ref.watch(visibleSummariesProvider);
+      final sets = ref.watch(_strengthSetsProvider).value;
+      if (summaries == null || sets == null) return null;
+      final byExercise = <String, List<RecordSet>>{};
+      for (final row in sets) {
+        (byExercise[row.exerciseId] ??= []).add(row.set);
+      }
+      return [
+        for (final s in summaries)
+          if (byExercise[s.exercise.id] case final rows?)
+            (s.exercise, RecordRules.ofSets(s.exercise.type, rows)),
+      ];
+    });
 
 /// The new records of one finish, waiting for the celebration to end
 /// (PR-5). [seq] tells two equal finishes apart.

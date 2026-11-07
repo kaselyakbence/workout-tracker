@@ -11,6 +11,7 @@ import '../../data/providers.dart';
 import '../../domain/exercise_settings.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
 import '../../shared/widgets/app_icon.dart';
+import 'record_details_sheet.dart';
 import 'record_providers.dart';
 import 'record_widgets.dart';
 
@@ -81,9 +82,13 @@ class NewRecordSheet extends ConsumerWidget {
             label: recordKindLabel(r.kind),
             value: recordValueText(numbers, r.kind, r.best, unit),
             was: recordValueText(numbers, r.kind, r.was, unit),
-            // The details sheet (PR-9) comes in X5; until then a row
-            // closes the sheet.
-            onTap: () => Navigator.of(context).pop(),
+            // PR-5: a row opens the details sheet (PR-9) in this sheet's
+            // place, on the same navigator (above the banner).
+            onTap: () {
+              final navigator = Navigator.of(context);
+              navigator.pop();
+              showRecordDetails(navigator.context, records.exercise);
+            },
           ),
       ],
     );

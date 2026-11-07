@@ -93,6 +93,12 @@ abstract final class AppMotion {
   static const recordPop = long;
   static const recordPopScale = 1.15;
 
+  // PR-9, the History jump: the record's set is lit in `tint` and fades
+  // out over the last [recordFlashFade] of [recordFlash] ("for a
+  // moment"). A colour fade, so reduced motion keeps it.
+  static const recordFlash = Duration(milliseconds: 1800);
+  static const recordFlashFade = Duration(milliseconds: 600);
+
   /// [duration], or none when the phone asks for reduced motion (the
   /// system "remove animations" setting, ANIM-10).
   static Duration orNone(Duration duration, {required bool reduced}) =>

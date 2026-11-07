@@ -619,6 +619,106 @@ void main() {
       });
     }
 
+    // X5: the Tools tile (108), the Records screen (106) and the details
+    // sheet (109), with and without the banner; the History jump (PR-9).
+    testWidgets('tools with records ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.recordsList,
+        theme,
+        (_) async => Routes.tools,
+      );
+      await _shot(tester, '108-tools-records-$th');
+    });
+
+    for (final ads in [false, true]) {
+      final tag = ads ? 'ads-' : '';
+      testWidgets('records list $tag($th)', skip: skip != null, (tester) async {
+        await _open(
+          tester,
+          SampleProfile.recordsList,
+          theme,
+          (_) async => Routes.toolsRecords,
+          banner: ads ? 56 : null,
+        );
+        await _shot(tester, '106-records-list-$tag$th');
+        await tester.tap(find.text('Bench Press'));
+        await _shot(tester, '109-record-details-$tag$th');
+      });
+    }
+
+    testWidgets('records list states ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.recordsList,
+        theme,
+        (_) async => Routes.toolsRecords,
+      );
+      await tester.tap(find.text(Strings.recordsRanges[1]));
+      await _shot(tester, '106b-records-30days-$th');
+      await tester.tap(find.text(Strings.recordsRanges[0]));
+      await tester.enterText(find.byType(TextField), 'press');
+      await _shot(tester, '106c-records-search-$th');
+      await tester.enterText(find.byType(TextField), 'xyz');
+      await _shot(tester, '106d-records-nomatch-$th');
+      await tester.enterText(find.byType(TextField), '');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pull-Up'));
+      await _shot(tester, '109b-record-details-repsonly-$th');
+    });
+
+    testWidgets('records empty ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.empty,
+        theme,
+        (_) async => Routes.toolsRecords,
+      );
+      await _shot(tester, '106e-records-empty-$th');
+    });
+
+    testWidgets('record history jump ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.recordsList,
+        theme,
+        (_) async => Routes.toolsRecords,
+      );
+      await tester.tap(find.text('Bench Press'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.recordHeaviestWeight));
+      // Mid-flash, after the jump and the sheet's close (the sessions load
+      // in real async; the flash runs on the fake clock).
+      for (var i = 0; i < 8; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      await _frame(tester, '109c-record-history-jump-$th');
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('record sheet to details ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.recordFinish,
+        theme,
+        (db) async => Routes.exercise(await _exerciseId(db, 'Bench Press')),
+      );
+      await tester.tap(find.text(Strings.finishExercise));
+      await settle(tester);
+      await tester.tap(find.text(Strings.recordHeaviestWeight));
+      await _shot(tester, '104b-record-sheet-details-$th');
+    });
+
     testWidgets('cardio activity tabs ($th)', skip: skip != null, (
       tester,
     ) async {

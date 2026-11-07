@@ -6,6 +6,7 @@ import '../../core/time.dart';
 import '../../domain/draft_policy.dart';
 import '../../domain/errors.dart';
 import '../../domain/models/models.dart';
+import '../../domain/records.dart';
 import '../../domain/repositories.dart';
 import '../../domain/validation/cardio_rules.dart';
 import '../../domain/validation/set_rules.dart';
@@ -397,6 +398,50 @@ final class DriftEntryRepository implements EntryRepository {
   @override
   Future<List<EntryDetail>> finishedForExercise(String exerciseId) =>
       _finishedForExercise(exerciseId);
+
+  @override
+  Stream<List<ExerciseRecordSet>> watchFinishedStrengthSets() =>
+      _db.watchTables(_entryTables, _finishedStrengthSets);
+
+  Future<List<ExerciseRecordSet>> _finishedStrengthSets() async {
+    final x = _db.exercises;
+    final q =
+        _db.selectOnly(_s).join([
+            innerJoin(_e, _e.id.equalsExp(_s.entryId), useColumns: false),
+            innerJoin(x, x.id.equalsExp(_e.exerciseId), useColumns: false),
+          ])
+          ..addColumns([
+            _e.exerciseId,
+            _s.entryId,
+            _s.id,
+            _s.position,
+            _s.reps,
+            _s.weightKg,
+            _e.performedAt,
+            _e.utcOffsetMinutes,
+          ])
+          ..where(
+            _e.status.equalsValue(EntryStatus.finished) &
+                x.type.equalsValue(ExerciseType.cardio).not(),
+          );
+    return [
+      for (final r in await q.get())
+        (
+          exerciseId: r.read(_e.exerciseId)!,
+          set: RecordSet(
+            entryId: r.read(_s.entryId)!,
+            setId: r.read(_s.id)!,
+            position: r.read(_s.position)!,
+            performedAt: ZonedInstant(
+              r.read(_e.performedAt)!,
+              r.read(_e.utcOffsetMinutes)!,
+            ),
+            reps: r.read(_s.reps)!,
+            weightKg: r.read(_s.weightKg),
+          ),
+        ),
+    ];
+  }
 
   Future<List<EntryDetail>> _finishedForExercise(
     String exerciseId, {

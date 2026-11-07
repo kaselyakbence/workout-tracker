@@ -13,6 +13,9 @@ abstract final class Routes {
   static const toolsCalendar = '/tools/calendar';
   static const toolsWeight = '/tools/weight';
   static const toolsStatistics = '/tools/statistics';
+
+  /// The Records screen (106, PR-8).
+  static const toolsRecords = '/tools/records';
   static const settings = '/settings';
   static const settingsHidden = '/settings/hidden';
   static const settingsCategories = '/settings/categories';
@@ -45,6 +48,11 @@ abstract final class Routes {
   /// An exercise opened from a routine or its run: the Log screen shows
   /// the previous/next strip and Finish follows the run (ROUT-5, ROUT-15).
   static String exerciseInRun(String id) => '/exercises/$id?run=1';
+
+  /// An exercise's History tab scrolled to session [entryId] with set
+  /// [setId] highlighted (the details sheet's rows, PR-9).
+  static String exerciseRecord(String id, String entryId, String setId) =>
+      '/exercises/$id?tab=history&entry=$entryId&set=$setId';
 
   /// A cardio activity (29) and its edit screen (30). Opened from a run,
   /// a cardio activity uses [exerciseInRun] like any exercise.
