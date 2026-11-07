@@ -116,6 +116,7 @@ const _appearance = 15 + 21.9 + 10 + 84.4 + 27 + 21.9 + 10 + 52 + 15;
 /// How much further down everything below it sits than below the sprint 2
 /// Mode card (139.6) the offsets were measured from.
 const _themes = _appearance - 139.6;
+const _reminders = 101.0;
 
 /// Expects [finder]'s top (and optionally height) within [tol] dp.
 void _at(
@@ -186,11 +187,25 @@ void main() {
       matching: find.byType(ConstrainedBox),
     );
     _at(tester, switchRow.first, top: 554.8 + 138.6 + _themes, height: 64);
-    expect(tester.getSize(find.byType(AppSwitch)), const Size(56, 44));
-    _at(tester, find.text('DATA'), top: 773.8 + 138.6 + _themes);
+    expect(tester.getSize(find.byType(AppSwitch).first), const Size(56, 44));
+    // Sprint 7 (X6, REM-2, board 110): the REMINDERS card after TRAINING,
+    // 20 below it: border 2, padding 2 × 10, title 21.9, 3, a 3-line hint
+    // (13/1.4, 18 per line box) = 101 (whole-dp line boxes).
+    _at(tester, find.text('REMINDERS'), top: 773.8 + 138.6 + _themes);
+    _at(tester, cards.at(3), top: 798.2 + 138.6 + _themes, height: _reminders);
+    // Below it, measured from the card (line boxes round, S9): DATA 20
+    // under the card, its card 24.4 under the label.
+    double gap(Finder upper, Finder lower) =>
+        tester.getTopLeft(lower).dy - tester.getBottomLeft(upper).dy;
+    expect(gap(cards.at(3), find.text('DATA')), closeTo(20, 2));
+    expect(
+      tester.getTopLeft(cards.at(4)).dy -
+          tester.getTopLeft(find.text('DATA')).dy,
+      closeTo(24.4, 1.5),
+    );
     // Sprint 3 (CAT-5): the Categories row joins the DATA card (60 + 1);
     // sprint 4 (PRE-11) adds Load presets: 4 rows of 60, 3 dividers.
-    _at(tester, cards.at(3), top: 798.2 + 138.6 + _themes, height: 245);
+    expect(tester.getSize(cards.at(4)).height, closeTo(245, 1.5));
   });
 
   // Sprint 5 (81, SUP-1): the SUPPORT card, a 60 dp row with its 1 px

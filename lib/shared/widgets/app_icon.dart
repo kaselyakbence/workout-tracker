@@ -164,6 +164,17 @@ abstract final class AppIcons {
         '-.1 2-1 3.2-2.3 3.5.4-3.3-.5-6.5-3-8.7z',
   ], filled: true);
 
+  /// The reminders bell (board 111, the permission question).
+  static const bell = AppIconData([
+    'M6 17h12l-1.5-2V11a4.5 4.5 0 0 0-9 0v4L6 17zM10 20a2 2 0 0 0 4 0',
+  ]);
+
+  /// [bell] struck through (board 112, notifications refused).
+  static const bellOff = AppIconData([
+    'M6 17h12l-1.5-2V11a4.5 4.5 0 0 0-9 0v4L6 17zM10 20a2 2 0 0 0 4 0'
+        'M4 4l16 16',
+  ]);
+
   /// The perfect streak's four-point sparkle (wireframe 83), filled.
   static const sparkle = AppIconData([
     'M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z',

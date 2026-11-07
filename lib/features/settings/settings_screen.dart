@@ -26,6 +26,7 @@ import '../../shared/widgets/section_label.dart';
 import '../../shared/widgets/segmented_tabs.dart';
 import '../../shared/widgets/theme_choice.dart';
 import '../tools/import_export/show_import_export.dart';
+import 'reminders_card.dart';
 import 'support_flow.dart';
 import 'theme_icon_flow.dart';
 
@@ -203,6 +204,10 @@ class SettingsScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            // REM-2 (PROPOSED position, A90): after the units and training
+            // settings.
+            const SectionLabel(Strings.settingsReminders),
+            const RemindersCard(),
             const SectionLabel(Strings.settingsData),
             AppCard(
               radius: AppRadius.settingsCard,

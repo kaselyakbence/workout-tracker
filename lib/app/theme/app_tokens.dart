@@ -369,6 +369,10 @@ abstract final class AppRadius {
   static const double card = 16;
   static const double statTile = 16;
   static const double settingsCard = 18;
+
+  /// The Reminders card's "notifications are off" notice and the
+  /// permission question's Continue (boards 111, 112).
+  static const double reminderNotice = 14;
   static const double tile = 18;
 
   /// Hint cards (H1, H4, H6) and callouts with an arrow (H2, H3, H5),

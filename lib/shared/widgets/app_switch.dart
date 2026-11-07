@@ -20,7 +20,10 @@ class AppSwitch extends StatelessWidget {
   });
 
   final bool value;
-  final ValueChanged<bool> onChanged;
+
+  /// `null` disables the switch: drawn at half opacity, no tap (board
+  /// 112, notifications refused).
+  final ValueChanged<bool>? onChanged;
   final String semanticLabel;
 
   @override
@@ -32,10 +35,12 @@ class AppSwitch extends StatelessWidget {
       reduced: reducedMotion(context),
     );
     final curve = AppMotion.enter.curve;
-    void toggle() => onChanged(!value);
+    final onChanged = this.onChanged;
+    final toggle = onChanged == null ? null : () => onChanged(!value);
     return Semantics(
       container: true,
       toggled: value,
+      enabled: toggle != null,
       label: semanticLabel,
       onTap: toggle,
       excludeSemantics: true,
@@ -46,29 +51,34 @@ class AppSwitch extends StatelessWidget {
           width: AppSize.switchTargetWidth,
           height: AppSize.minTouch,
           child: Center(
-            child: AnimatedContainer(
-              duration: duration,
-              curve: curve,
-              width: AppSize.switchTrackWidth,
-              height: AppSize.switchTrackHeight,
-              padding: const EdgeInsets.all(AppSize.switchTrackPadding),
-              decoration: BoxDecoration(
-                color: value ? t.primary : t.track,
-                borderRadius: BorderRadius.circular(AppRadius.switchTrack),
-                border: Border.all(color: value ? t.primary : t.border2),
-              ),
-              child: AnimatedAlign(
+            child: Opacity(
+              opacity: toggle == null ? 0.5 : 1,
+              child: AnimatedContainer(
                 duration: duration,
                 curve: curve,
-                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-                child: AnimatedContainer(
+                width: AppSize.switchTrackWidth,
+                height: AppSize.switchTrackHeight,
+                padding: const EdgeInsets.all(AppSize.switchTrackPadding),
+                decoration: BoxDecoration(
+                  color: value ? t.primary : t.track,
+                  borderRadius: BorderRadius.circular(AppRadius.switchTrack),
+                  border: Border.all(color: value ? t.primary : t.border2),
+                ),
+                child: AnimatedAlign(
                   duration: duration,
                   curve: curve,
-                  width: AppSize.switchThumb,
-                  height: AppSize.switchThumb,
-                  decoration: BoxDecoration(
-                    color: value ? t.onPrimary : t.muted,
-                    shape: BoxShape.circle,
+                  alignment: value
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
+                  child: AnimatedContainer(
+                    duration: duration,
+                    curve: curve,
+                    width: AppSize.switchThumb,
+                    height: AppSize.switchThumb,
+                    decoration: BoxDecoration(
+                      color: value ? t.onPrimary : t.muted,
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
               ),

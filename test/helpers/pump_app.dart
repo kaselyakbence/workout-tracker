@@ -9,6 +9,7 @@ import 'package:workoutlog/app/services/alert_sound.dart';
 import 'package:workoutlog/app/services/app_icon_switcher.dart';
 import 'package:workoutlog/app/services/backup_files.dart';
 import 'package:workoutlog/app/services/link_opener.dart';
+import 'package:workoutlog/app/services/streak_reminders.dart';
 import 'package:workoutlog/app/services/timer_notifications.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/data/database/app_database.dart';
@@ -21,6 +22,7 @@ import 'fake_app_icon_switcher.dart';
 import 'fake_backup_files.dart';
 import 'fake_clock.dart';
 import 'fake_link_opener.dart';
+import 'fake_streak_reminders.dart';
 import 'fake_timer_notifier.dart';
 import 'test_db.dart';
 
@@ -42,6 +44,8 @@ Future<ProviderContainer> pumpApp(
   bool replayTutorial = false,
   FakeAdsGateway? ads,
   FakeAppIconSwitcher? icons,
+  FakeStreakReminderNotifier? reminders,
+  FakeSystemSettingsOpener? systemSettings,
   Brightness phone = Brightness.dark,
 }) async {
   // The Mode defaults to System (THEME-2): a dark phone keeps the look
@@ -76,6 +80,12 @@ Future<ProviderContainer> pumpApp(
       replayTutorialEnabledProvider.overrideWithValue(replayTutorial),
       adsGatewayProvider.overrideWithValue(ads ?? FakeAdsGateway()),
       appIconSwitcherProvider.overrideWithValue(icons ?? FakeAppIconSwitcher()),
+      streakReminderNotifierProvider.overrideWithValue(
+        reminders ?? FakeStreakReminderNotifier(),
+      ),
+      systemSettingsOpenerProvider.overrideWithValue(
+        systemSettings ?? FakeSystemSettingsOpener(),
+      ),
       if (location != null) initialLocationProvider.overrideWithValue(location),
     ],
   );

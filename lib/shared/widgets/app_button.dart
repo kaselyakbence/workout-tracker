@@ -31,6 +31,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.compact = false,
+    this.strong = false,
     this.small = false,
     this.height,
     this.expand = false,
@@ -43,6 +44,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.compact = false,
+    this.strong = false,
     this.small = false,
     this.height,
     this.expand = false,
@@ -55,6 +57,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.compact = false,
+    this.strong = false,
     this.small = false,
     this.height,
     this.expand = false,
@@ -67,6 +70,9 @@ class AppButton extends StatelessWidget {
   final AppIconData? icon;
   final bool compact;
   final bool small;
+
+  /// A w700 label on any kind ("Open Android settings", board 112).
+  final bool strong;
 
   /// Overrides the standard height (54, or 52 when [compact]).
   final double? height;
@@ -100,7 +106,9 @@ class AppButton extends StatelessWidget {
         enabled ? t.primary : t.track,
         enabled ? t.onPrimary : t.muted,
         null,
-        compact
+        small
+            ? text.buttonSmall.copyWith(fontWeight: FontWeight.w700)
+            : compact
             ? text.buttonCompact.copyWith(fontWeight: FontWeight.w700)
             : text.button,
       ),
@@ -140,7 +148,10 @@ class AppButton extends StatelessWidget {
     Widget content = Text(
       label,
       textAlign: TextAlign.center,
-      style: style.copyWith(color: fg),
+      style: style.copyWith(
+        color: fg,
+        fontWeight: strong ? FontWeight.w700 : null,
+      ),
     );
     if (icon != null) {
       content = Row(

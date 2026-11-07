@@ -162,6 +162,46 @@ abstract final class Strings {
   static const settingsWeekStartHint = 'Calendar layout';
   static const weekMon = 'Mon';
   static const weekSun = 'Sun';
+
+  // Streak reminders (REM-2, REM-5 to REM-7, screens 110 to 113;
+  // PROPOSED copy, A87)
+  static const settingsReminders = 'Reminders';
+  static const streakSaver = 'Streak saver';
+  static const streakSaverHint =
+      'A reminder 3 days and 1 day before your streak would end, if you '
+      "haven't trained that week.";
+  static const allowRemindersTitle = 'Allow reminders?';
+  static const allowRemindersBody =
+      'To remind you before a streak ends, Workout Tracker needs permission '
+      'to show notifications. You can turn reminders off any time.';
+  static const notificationsOffNotice =
+      'Notifications are off for Workout Tracker. Turn them on in Android '
+      'settings to use reminders.';
+  static const openAndroidSettings = 'Open Android settings';
+  static const streakRemindersChannel = 'Streak reminders';
+  static const streakRemindersChannelDescription =
+      'Reminds you before your streak ends.';
+  static String reminderAtRiskTitle(int weeks) =>
+      'Your $weeks-week streak is at risk';
+  static String reminderAtRiskBody(int lastWeekday) =>
+      'No workout yet this week. Train by ${weekdayName(lastWeekday)} to '
+      'keep it going.';
+  static const reminderEndsTitle = 'Your streak ends tomorrow night';
+  static String reminderEndsBody(int weeks) =>
+      'One workout keeps all $weeks weeks. Even a short one counts.';
+
+  /// English weekday names, 1 = Monday ... 7 = Sunday (the strings are
+  /// English only, so not the device locale's names).
+  static String weekdayName(int isoWeekday) => const [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ][isoWeekday - 1];
+
   static const settingsData = 'Data';
   static const importExport = 'Import / Export';
 

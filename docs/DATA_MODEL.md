@@ -290,6 +290,7 @@ Sprint 7 (per-install state, `docs/sprint7/DATA_MODEL_V7.md`). **No schema chang
 | `themeId` | `cobalt`, `blush`, `forest` or `neon` | Gains the value `neon` (THEME-16) | `cobalt` |
 | `adsRemoved` | bool | Default is now false on a fresh install (ADS-18). Existing stored values are kept, unless the one-time reset in ADS-18 is needed | false |
 | `streakReminders` | bool | The Streak saver switch (REM-11) | false |
+| `streakRemindersDenied` | bool | The notification permission was refused from the switch (REM-7; X6, cleared once notifications are allowed again) | false |
 | `adsResetV7` | bool, optional | Set once if the one-time ads reset runs, so it never runs twice | none |
 
 Notes:

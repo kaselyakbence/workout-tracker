@@ -22,7 +22,7 @@ Everything you enter is stored only on your device. It is never sent to me or to
 The Export function creates a backup file that you save wherever you choose. I never receive it. Anyone who has the file can read it, so keep it somewhere safe.
 
 ## 4. Permissions
-The app asks for internet access, to load ads, for the advertising ID, so that ads can be served and measured, and to show notifications (for the rest timer and the streak reminders). It doesn't ask for your location, contacts, camera, microphone or files.
+The app asks for internet access, to load ads, for the advertising ID, so that ads can be served and measured, to show notifications (for the rest timer and the streak reminders), and, if you allow it, to set exact alarms so the rest timer ends on time. It doesn't ask for your location, contacts, camera, microphone or files.
 
 ## 5. Ads
 The app uses Google AdMob for a banner at the bottom of the screen and for an optional "Support the developer" ad that you start yourself.

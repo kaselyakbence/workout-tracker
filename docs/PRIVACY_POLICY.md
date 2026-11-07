@@ -26,7 +26,7 @@ The Export function creates a backup file that you save wherever you choose. I n
 
 ## 4. Permissions
 
-The app asks to show notifications, for the rest timer and, if you turn them on, the streak reminders. Android asks you once, and you can refuse or change it any time. The app doesn't use your location, contacts, camera, microphone or the internet.
+The app asks to show notifications, for the rest timer and, if you turn them on, the streak reminders, and, if you allow it, to set exact alarms so the rest timer ends on time. Android asks you once, and you can refuse or change it any time. The app doesn't use your location, contacts, camera, microphone or the internet.
 
 ## 5. Sample ads
 
@@ -60,7 +60,7 @@ Questions about this policy: kaselyakbence.dev@gmail.com
 
 ## Notes for the owner (not part of the page)
 
-**Sprint 7:** section 4 now names notifications. It is only correct if the rest timer and the streak reminders are the only permission the app asks for. The agent checks this (PRIV-7). Update the hosted page when the build with the reminders goes out, with a new "Last updated" date. *(X0: the release APK also declares "Alarms & reminders" (SCHEDULE_EXACT_ALARM, used by the rest timer when allowed) and VIBRATE; see `DECISIONS.md`, X0 check 9, and Q76.)*
+**Sprint 7:** section 4 now names notifications. It is only correct if the rest timer and the streak reminders are the only permission the app asks for. The agent checks this (PRIV-7). Update the hosted page when the build with the reminders goes out, with a new "Last updated" date. *(X0: the release APK also declares "Alarms & reminders" (SCHEDULE_EXACT_ALARM, used by the rest timer when allowed) and VIBRATE; see `DECISIONS.md`, X0 check 9, and Q76.)* *(X6: Q76's proposal applied to section 4 in both texts: the exact-alarm clause. Streak reminders add no permission (inexact, no boot receiver). Republish the hosted page with the X6/X7 build; the Data safety answer stays "no data collected".)*
 
 **Fill in or check before publishing**
 - **Developer name:** it must match the name on the Play listing. Google requires the policy to name the developer or the app.

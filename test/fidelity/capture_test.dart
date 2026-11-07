@@ -31,7 +31,9 @@ import 'package:workoutlog/domain/presets.dart';
 import 'package:workoutlog/domain/settings/appearance.dart';
 import 'package:workoutlog/features/logging/rest_timer_controller.dart';
 import 'package:workoutlog/features/routines/exercise_picker_sheet.dart';
+import 'package:workoutlog/features/settings/reminders_card.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
+import 'package:workoutlog/shared/widgets/app_switch.dart';
 import 'package:workoutlog/shared/widgets/date_time_button.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
 
@@ -39,6 +41,7 @@ import '../helpers/categories.dart';
 import '../helpers/fake_ads_gateway.dart';
 import '../helpers/fake_app_icon_switcher.dart';
 import '../helpers/fake_clock.dart';
+import '../helpers/fake_timer_notifier.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
 
@@ -121,6 +124,7 @@ Future<AppDatabase> _open(
   bool adsRemoved = false,
   List<RewardedOutcome> rewarded = const [RewardEarned()],
   FakeAppIconSwitcher? icons,
+  FakeTimerNotifier? notifier,
 }) async {
   final bannerDp = banner ?? (_banner > 0 ? _banner : null);
   tester.view.physicalSize = Size(_width * _scale, 844 * _scale);
@@ -150,6 +154,7 @@ Future<AppDatabase> _open(
     location: route,
     legalNotice: legalNotice,
     icons: icons,
+    notifier: notifier,
     ads: FakeAdsGateway(
       banners: [
         if (bannerDp == null)
@@ -312,6 +317,60 @@ void main() {
       // The end of the list: no Help card in release builds (FIX-47).
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -800));
       await _shot(tester, '13d-settings-end-$th');
+    });
+
+    // X6 (boards 110 to 112, REM-2, REM-7): the REMINDERS card on, the
+    // permission question, and notifications refused.
+    testWidgets('settings reminders ($th)', skip: skip != null, (tester) async {
+      final card = find.byType(RemindersCard);
+      final toggle = find.descendant(
+        of: card,
+        matching: find.byType(AppSwitch),
+      );
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (db) async {
+          await TestRepos.over(
+            db,
+            FakeClock(sampleNow),
+          ).install.setStreakReminders(true);
+          return Routes.settings;
+        },
+        adsRemoved: true,
+        notifier: FakeTimerNotifier(allowed: true),
+      );
+      await reveal(tester, find.text(Strings.streakSaver));
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
+      await _shot(tester, '110-settings-reminders-on-$th');
+      await tester.tap(toggle);
+      await settle(tester);
+      await _shot(tester, '110b-settings-reminders-off-$th');
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (_) async => Routes.settings,
+        adsRemoved: true,
+        notifier: FakeTimerNotifier(grantNotifications: false),
+      );
+      await reveal(tester, find.text(Strings.streakSaver));
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
+      await tester.tap(toggle);
+      await settle(tester);
+      await _shot(tester, '111-reminders-dialog-$th');
+      await tester.tap(find.text(Strings.continueLabel));
+      await settle(tester);
+      await reveal(tester, find.text(Strings.streakSaver));
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
+      await _shot(tester, '112-settings-reminders-denied-$th');
     });
 
     // Sprint 7 (THEME-13, FIX-55, board 100): the compact Appearance card,

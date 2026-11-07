@@ -3,6 +3,7 @@ import '../../domain/ads.dart';
 import '../../domain/first_run.dart';
 import '../../domain/hints.dart';
 import '../../domain/repositories.dart';
+import '../../domain/streak_reminders.dart';
 import '../database/app_database.dart';
 import 'drift_settings_repository.dart';
 
@@ -35,6 +36,12 @@ final class DriftInstallStateRepository implements InstallStateRepository {
   /// The icon notice has been shown (ICON-6, sprint 6). Replay tutorial
   /// leaves it alone.
   static const iconNoticeSeenKey = 'iconNoticeSeen';
+
+  /// The Streak saver switch (REM-11, sprint 7); missing means off.
+  static const streakRemindersKey = 'streakReminders';
+
+  /// The notification permission was refused from the switch (REM-7).
+  static const remindersDeniedKey = 'streakRemindersDenied';
 
   Future<String?> _get(String key) async => (await (_db.select(
     _db.settings,
@@ -141,6 +148,23 @@ final class DriftInstallStateRepository implements InstallStateRepository {
 
   @override
   Future<void> setIconNoticeSeen() => _put(iconNoticeSeenKey, 'true');
+
+  Future<ReminderState> _reminders() async => (
+    enabled: await _get(streakRemindersKey) == 'true',
+    denied: await _get(remindersDeniedKey) == 'true',
+  );
+
+  @override
+  Stream<ReminderState> watchStreakReminders() =>
+      _db.watchTables([_db.settings], _reminders).distinct();
+
+  @override
+  Future<void> setStreakReminders(bool value) =>
+      _put(streakRemindersKey, '$value');
+
+  @override
+  Future<void> setRemindersDenied(bool value) =>
+      _put(remindersDeniedKey, '$value');
 
   Future<RewardedCount?> _rewardedCount() async {
     final count = int.tryParse(await _get(rewardedCountKey) ?? '');

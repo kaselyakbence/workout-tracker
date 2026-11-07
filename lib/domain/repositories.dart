@@ -12,6 +12,7 @@ import 'records.dart';
 import 'settings/app_settings.dart';
 import 'settings/appearance.dart';
 import 'statistics.dart';
+import 'streak_reminders.dart';
 import 'streaks.dart';
 
 // Repository contracts. The UI depends on these; `data/` implements them
@@ -372,6 +373,17 @@ abstract interface class InstallStateRepository {
 
   /// ICON-6: the notice has been shown; it never shows again.
   Future<void> setIconNoticeSeen();
+
+  /// REM-11: the streak saver switch (off until first set) and REM-7's
+  /// "notifications were refused" flag, live. Per install, never exported.
+  Stream<ReminderState> watchStreakReminders();
+
+  /// REM-2: the Streak saver switch.
+  Future<void> setStreakReminders(bool value);
+
+  /// REM-7: the notification permission was refused from the switch
+  /// (cleared once notifications are allowed again).
+  Future<void> setRemindersDenied(bool value);
 
   /// SUP-4: the sample-ad counter, live (`null` until the first one).
   Stream<RewardedCount?> watchRewardedCount();
