@@ -6,8 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/strings.dart';
 import '../domain/finish_motion.dart';
+import '../features/records/new_record_sheet.dart';
+import '../features/records/record_providers.dart';
 import '../shared/widgets/app_icon.dart';
 import 'motion.dart';
+import 'router.dart';
 import 'theme/app_theme.dart';
 
 /// One finish to celebrate. [seq] tells two equal finishes apart.
@@ -65,6 +68,7 @@ class _FinishCelebrationLayerState extends ConsumerState<FinishCelebrationLayer>
           ..addStatusListener((status) {
             if (status == AnimationStatus.completed) {
               setState(() => _playing = null);
+              _showRecords();
             }
           });
   }
@@ -87,6 +91,18 @@ class _FinishCelebrationLayerState extends ConsumerState<FinishCelebrationLayer>
     _haptics();
   }
 
+  /// Shows the waiting new-record sheet (PR-5) once no celebration plays:
+  /// after the finish animation, over the screen the app went to, on the
+  /// navigator (so it ends above the banner slot).
+  void _showRecords() {
+    if (_playing != null || !mounted) return;
+    final navigator = ref.read(routerProvider).routerDelegate.navigatorKey;
+    final context = navigator.currentContext;
+    if (context == null || ref.read(newRecordsProvider) == null) return;
+    final records = ref.read(newRecordsProvider.notifier).take();
+    if (records != null) showNewRecordSheet(context, records);
+  }
+
   Duration get _elapsed => _controller.duration! * _controller.value;
 
   /// Fires each haptic once, when its moment has passed.
@@ -107,9 +123,15 @@ class _FinishCelebrationLayerState extends ConsumerState<FinishCelebrationLayer>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(finishCelebrationProvider, (_, next) {
-      if (next != null) _start(next);
-    });
+    ref
+      ..listen(finishCelebrationProvider, (_, next) {
+        if (next != null) _start(next);
+      })
+      // Records are found just after the finish; when the animation is
+      // already over (or none plays) the sheet shows at once.
+      ..listen(newRecordsProvider, (_, next) {
+        if (next != null) _showRecords();
+      });
     final playing = _playing;
     return Stack(
       fit: StackFit.passthrough,

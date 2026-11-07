@@ -173,6 +173,12 @@ abstract final class AppIcons {
   static const star = AppIconData([
     'M12 2l2.9 6.6 7.1.7-5.3 4.8 1.5 7-6.2-3.6-6.2 3.6 1.5-7L2 9.3l7.1-.7z',
   ], filled: true);
+
+  /// The record trophy (boards 104 to 109, PR-5 to PR-7).
+  static const trophy = AppIconData([
+    'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3'
+        'M7 5H4v2a3 3 0 0 0 3 3',
+  ], strokeWidth: 2.2);
   static const clock = AppIconData(['M12 8v4l3 2'], circles: [(12, 12, 8)]);
 
   /// The date/time button's calendar-clock, in three layers drawn on top of

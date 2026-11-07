@@ -140,11 +140,19 @@ class StackedSetRow extends StatelessWidget {
     required this.number,
     required this.text,
     this.minHeight = 32,
+    this.trailing,
+    this.accent = false,
   });
 
   final int number;
   final String text;
   final double minHeight;
+
+  /// At the row's end, e.g. the RECORD mark (PR-6, PR-7).
+  final Widget? trailing;
+
+  /// Draws the set text in `primaryText` (the record set on History, PR-6).
+  final bool accent;
 
   @override
   Widget build(BuildContext context) {
@@ -161,7 +169,15 @@ class StackedSetRow extends StatelessWidget {
           children: [
             SetNumberBadge(number: number),
             const SizedBox(width: 14),
-            Expanded(child: Text(text, style: styles.mono)),
+            Expanded(
+              child: Text(
+                text,
+                style: accent
+                    ? styles.mono.copyWith(color: t.primaryText)
+                    : styles.mono,
+              ),
+            ),
+            ?trailing,
           ],
         ),
       ),

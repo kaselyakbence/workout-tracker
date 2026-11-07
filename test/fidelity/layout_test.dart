@@ -25,6 +25,7 @@ import 'package:workoutlog/features/exercises/weight_unit_picker.dart';
 import 'package:workoutlog/features/history/exercise_history_tab.dart';
 import 'package:workoutlog/features/home/draft_banner_card.dart';
 import 'package:workoutlog/features/home/home_screen.dart';
+import 'package:workoutlog/features/records/record_widgets.dart';
 import 'package:workoutlog/features/tools/history_all/history_all_screen.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
@@ -766,10 +767,15 @@ void main() {
     );
     await tab(tester, Strings.tabHistory);
     final cards = find.byType(HistoryEntryCard);
-    // 14 below the tabs; 5 sets of 33 (min-height 32 + hairline).
-    _at(tester, cards.at(0), top: 132, height: 245.8);
-    _at(tester, cards.at(1), top: 389.8);
-    _at(tester, find.text('Fri, 21 Nov 2025'), top: 147 + (28 - 21.9) / 2);
+    // Sprint 7 (PR-6, board 105): the Records strip comes first, 14 below
+    // the tabs (border 1 + padding 12, label 16.4, 4, mono 16 21.1, 2,
+    // date 15, padding 12 + border 1); the cards follow 12 below it.
+    _at(tester, find.byType(RecordsStrip), top: 132, height: 84.5);
+    const s = 84.5 + 12;
+    // 5 sets of 33 (min-height 32 + hairline).
+    _at(tester, cards.at(0), top: 132 + s, height: 245.8);
+    _at(tester, cards.at(1), top: 389.8 + s);
+    _at(tester, find.text('Fri, 21 Nov 2025'), top: 147 + s + (28 - 21.9) / 2);
   });
 
   testWidgets('Graph (9)', (tester) async {

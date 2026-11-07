@@ -25,6 +25,8 @@ import '../../shared/widgets/set_row.dart';
 import '../exercises/new_exercise_sheet.dart';
 import '../hints/hint_providers.dart';
 import '../hints/hint_visit.dart';
+import '../records/record_providers.dart';
+import '../records/record_widgets.dart';
 import '../streak/streak_pill.dart';
 import '../tools/import_export/show_import_export.dart';
 import 'draft_banner_card.dart';
@@ -421,6 +423,13 @@ class HomeEntryCard extends ConsumerWidget {
     final numbers = ref.watch(numberFormatterProvider);
     final dates = ref.watch(dateFormatterProvider);
     final sets = entry.setData;
+    final records = entry.cardio != null
+        ? const <String>{}
+        : ref
+                  .watch(exerciseRecordsProvider(entry.exercise.id))
+                  .value
+                  ?.holderSetIds ??
+              const <String>{};
     return MergeSemantics(
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
@@ -463,6 +472,10 @@ class HomeEntryCard extends ConsumerWidget {
                 StackedSetRow(
                   number: i + 1,
                   text: numbers.set(sets[i].reps, sets[i].weightKg, unit),
+                  // PR-7: the same RECORD mark as History.
+                  trailing: records.contains(entry.sets[i].id)
+                      ? const RecordMark()
+                      : null,
                 ),
           ],
         ),

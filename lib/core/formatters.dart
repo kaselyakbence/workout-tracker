@@ -77,6 +77,16 @@ final class NumberFormatter {
         '${Strings.unitLabel(unit)}';
   }
 
+  /// A heaviest-weight record, weight first: `62.5 kg × 8` (PR-5, PR-6).
+  String recordWeight(double kg, int reps, WeightUnit unit) =>
+      '${weight(kg, unit)} ${Strings.unitLabel(unit)} ${Strings.times} $reps';
+
+  /// A set volume in the exercise's unit: the reps times the weight as
+  /// shown, so it agrees with the set text (`500 kg`, PR-11).
+  String setVolume(int reps, double kg, WeightUnit unit) =>
+      '${decimal(reps * ExerciseWeights.shown(kg, unit))} '
+      '${Strings.unitLabel(unit)}';
+
   /// Compact set `8 × 88` (FMT-2), or `12` without a weight.
   String setCompact(int reps, double? weightKg, WeightUnit unit) {
     if (weightKg == null) return '$reps';

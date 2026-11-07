@@ -11,10 +11,13 @@ import '../../data/providers.dart';
 import '../../domain/exercise_settings.dart';
 import '../../domain/metrics.dart';
 import '../../domain/models/models.dart';
+import '../../domain/records.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/icon_square_button.dart';
 import '../../shared/widgets/set_row.dart';
+import '../records/record_providers.dart';
+import '../records/record_widgets.dart';
 
 /// Finished entries of one exercise, newest first (HIST-1), live.
 final exerciseHistoryProvider = StreamProvider.autoDispose
@@ -53,6 +56,12 @@ class ExerciseHistoryTab extends ConsumerWidget {
         bottomPadding: 60,
       );
     }
+    // PR-6: the Records strip above the sessions and the RECORD mark on
+    // the sets that hold a record (none while the records load).
+    final records =
+        ref.watch(exerciseRecordsProvider(exercise.id)).value ??
+        ExerciseRecords.empty;
+    final strip = records.isEmpty ? 0 : 1;
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.screen,
@@ -60,18 +69,31 @@ class ExerciseHistoryTab extends ConsumerWidget {
         AppSpace.screen,
         AppSpace.screen,
       ),
-      itemCount: entries.length,
+      itemCount: entries.length + strip,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpace.md),
-      itemBuilder: (_, i) => HistoryEntryCard(entry: entries[i]),
+      itemBuilder: (_, i) => i < strip
+          ? _ExerciseRecordsStrip(exercise: exercise, records: records)
+          : HistoryEntryCard(
+              entry: entries[i - strip],
+              recordSetIds: records.holderSetIds,
+            ),
     );
   }
 }
 
 /// One finished entry (wireframe 8 card). Also used by History (all).
 class HistoryEntryCard extends ConsumerWidget {
-  const HistoryEntryCard({super.key, required this.entry});
+  const HistoryEntryCard({
+    super.key,
+    required this.entry,
+    this.recordSetIds = const {},
+  });
 
   final EntryDetail entry;
+
+  /// The sets that hold a record: they get the RECORD mark and their text
+  /// in `primaryText` (PR-6). Empty on History (all).
+  final Set<String> recordSetIds;
 
   // The edit button overlaps the card's padding as drawn (margin -8): a
   // 44 dp square 6 dp below the top and 8 dp in from the right (inside
@@ -134,6 +156,10 @@ class HistoryEntryCard extends ConsumerWidget {
                     StackedSetRow(
                       number: i + 1,
                       text: numbers.set(sets[i].reps, sets[i].weightKg, unit),
+                      accent: recordSetIds.contains(entry.sets[i].id),
+                      trailing: recordSetIds.contains(entry.sets[i].id)
+                          ? const RecordMark()
+                          : null,
                     ),
                 ],
               ),
@@ -151,6 +177,37 @@ class HistoryEntryCard extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The Records strip of one exercise (PR-6): Heaviest and Best set volume,
+/// or Most reps for a Reps only exercise, each with its value and date.
+class _ExerciseRecordsStrip extends ConsumerWidget {
+  const _ExerciseRecordsStrip({required this.exercise, required this.records});
+
+  final Exercise exercise;
+  final ExerciseRecords records;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final numbers = ref.watch(numberFormatterProvider);
+    final dates = ref.watch(dateFormatterProvider);
+    final unit = exercise.effectiveWeightUnit(
+      ref.watch(currentSettingsProvider),
+    );
+    return RecordsStrip(
+      columns: [
+        for (final kind in records.kinds)
+          if (kind.announced)
+            (
+              label: recordStripLabel(kind),
+              value: recordValueText(numbers, kind, records[kind]!.best, unit),
+              date: dates.mediumDate(
+                records[kind]!.best.set.performedAt.localDate,
+              ),
+            ),
+      ],
     );
   }
 }

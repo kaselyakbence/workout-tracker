@@ -581,6 +581,44 @@ void main() {
       await _shot(tester, '46-cardio-empty-$th');
     });
 
+    // Sprint 7, X4: records (boards 104, 105, 107).
+    testWidgets('records history ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.records,
+        theme,
+        (db) async => Routes.exercise(await _exerciseId(db, 'Bench Press')),
+      );
+      await tester.tap(find.text(Strings.tabHistory));
+      await _shot(tester, '105-records-history-$th');
+    });
+
+    testWidgets('records home ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.records,
+        theme,
+        (_) async => Routes.home,
+      );
+      await _shot(tester, '107-records-home-$th');
+    });
+
+    for (final ads in [false, true]) {
+      final tag = ads ? 'ads-' : '';
+      testWidgets('record sheet $tag($th)', skip: skip != null, (tester) async {
+        await _open(
+          tester,
+          SampleProfile.recordFinish,
+          theme,
+          (db) async => Routes.exercise(await _exerciseId(db, 'Bench Press')),
+          banner: ads ? 56 : null,
+        );
+        await tester.tap(find.text(Strings.finishExercise));
+        await settle(tester);
+        await _shot(tester, '104-record-sheet-$tag$th');
+      });
+    }
+
     testWidgets('cardio activity tabs ($th)', skip: skip != null, (
       tester,
     ) async {

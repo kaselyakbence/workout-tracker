@@ -24,11 +24,13 @@ Future<T?> showAppBottomSheet<T>({
   double topGap = 14,
   double bottomGap = 28,
   String? semanticLabel,
+  AnimationStyle? animationStyle,
 }) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    sheetAnimationStyle: animationStyle,
     builder: (context) => AppBottomSheet(
       title: title,
       titleGap: titleGap,

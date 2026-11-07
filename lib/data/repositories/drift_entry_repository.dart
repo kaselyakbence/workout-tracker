@@ -389,7 +389,20 @@ final class DriftEntryRepository implements EntryRepository {
     String exerciseId, {
     LocalDate? from,
     LocalDate? to,
-  }) => _db.watchTables(_entryTables, () async {
+  }) => _db.watchTables(
+    _entryTables,
+    () => _finishedForExercise(exerciseId, from: from, to: to),
+  );
+
+  @override
+  Future<List<EntryDetail>> finishedForExercise(String exerciseId) =>
+      _finishedForExercise(exerciseId);
+
+  Future<List<EntryDetail>> _finishedForExercise(
+    String exerciseId, {
+    LocalDate? from,
+    LocalDate? to,
+  }) async {
     final q = _db.select(_e)
       ..where((e) {
         Expression<bool> where =
@@ -411,7 +424,7 @@ final class DriftEntryRepository implements EntryRepository {
         (e) => OrderingTerm.desc(e.id),
       ]);
     return _details(await q.get());
-  });
+  }
 
   @override
   Stream<List<EntryDetail>> watchFinishedInRange(

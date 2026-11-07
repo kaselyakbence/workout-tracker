@@ -84,6 +84,15 @@ abstract final class AppMotion {
   /// ANIM-9: a deleted row collapses.
   static const rowCollapse = standard;
 
+  // ANIM-11, the new-record sheet.
+  /// The sheet slides up over [recordSheet]; with reduced motion it fades
+  /// in over the same time.
+  static const recordSheet = long;
+
+  /// The trophy pops from [recordPopScale] to 1 over [recordPop].
+  static const recordPop = long;
+  static const recordPopScale = 1.15;
+
   /// [duration], or none when the phone asks for reduced motion (the
   /// system "remove animations" setting, ANIM-10).
   static Duration orNone(Duration duration, {required bool reduced}) =>

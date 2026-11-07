@@ -532,6 +532,14 @@ abstract final class AppSize {
   static const double themeTileRing = 2;
   static const double themeTileBadge = 18;
   static const double themeTileTick = 11;
+
+  /// Records (PR-5, PR-6, boards 104, 105, 107): the new-record sheet's
+  /// trophy disc and glyph (its ring is [perfectRingGap] + [perfectRing]),
+  /// a record row, and the RECORD mark's trophy.
+  static const double recordDisc = 68;
+  static const double recordGlyph = 32;
+  static const double recordRow = 64;
+  static const double recordMarkIcon = 14;
 }
 
 /// Scrim opacities from the wireframes (DESIGN_TOKENS: 0.62..0.70 dark).

@@ -215,6 +215,10 @@ abstract interface class EntryRepository {
     LocalDate? to,
   });
 
+  /// Every finished entry of one exercise, newest first, once (the new
+  /// record at finish, PR-5).
+  Future<List<EntryDetail>> finishedForExercise(String exerciseId);
+
   /// Finished entries of all exercises with local dates in `[from, to]`,
   /// newest first (History all).
   Stream<List<EntryDetail>> watchFinishedInRange(LocalDate from, LocalDate to);

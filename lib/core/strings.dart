@@ -1071,6 +1071,22 @@ abstract final class Strings {
   static String lastExportedValue(String date, ExportAge age) =>
       '$date · ${exportAge(age)}';
 
+  // Personal records (sprint 7, PR-5 to PR-7)
+  static const newRecord = 'New record';
+  static const recordHeaviestWeight = 'Heaviest weight';
+  static const recordBestVolume = 'Best set volume';
+  static const recordOneRepMax = 'Estimated one-rep max';
+  static const recordMostReps = 'Most reps';
+  static const recordStripHeaviest = 'Heaviest';
+  static const recordWas = 'was';
+  static const recordMark = 'RECORD';
+  static const recordMarkLabel = 'Personal record';
+  static String recordSubtitle(String name, String date) => '$name · $date';
+  static String recordRowLabel(String kind, String value, String was) =>
+      '$kind: $value, was $was. Details';
+  static String recordStripLabel(String kind, String value, String date) =>
+      '$kind record: $value, $date';
+
   // Placeholders (removed as each phase lands)
   static const placeholderTitle = 'Coming soon';
   static const placeholderBody = 'This screen is built in a later phase.';

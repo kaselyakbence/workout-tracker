@@ -100,6 +100,18 @@ enum SampleProfile {
   supportTwo,
   supportCapped,
   supportYesterday,
+
+  /// Screens 105 and 107 (sprint 7 appendix 1): `base` with Bench Press in
+  /// kg and its 20 Oct and 3 Nov sessions moved five weeks back (15 and 29
+  /// Sep, Q75), so 29 Sep's first set holds Heaviest 62.5 kg × 8 and Best
+  /// set volume 500 kg; and a Kettlebell Halo session on 5 Oct (8 × 15 lb),
+  /// so today's Halo and Ab Machine sets carry the RECORD mark on Home.
+  records,
+
+  /// Screen 104: `base` with Bench Press in kg, the 15 Sep session only,
+  /// and today's draft of the 29 Sep sets: Finish exercise shows the
+  /// new-record sheet (62.5 kg × 8 was 60 kg × 8, 500 kg was 480 kg).
+  recordFinish,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -202,7 +214,9 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
         SampleProfile.neverExported ||
         SampleProfile.supportTwo ||
         SampleProfile.supportCapped ||
-        SampleProfile.supportYesterday:
+        SampleProfile.supportYesterday ||
+        SampleProfile.records ||
+        SampleProfile.recordFinish:
       await _Seeder(db).run(profile);
   }
   await _seedTutorial(db, profile);
@@ -411,6 +425,47 @@ class _Seeder {
     );
   }
 
+  /// Sprint 7 appendix 1, dated five weeks earlier (Q75).
+  Future<void> _records({required bool finishLast}) async {
+    final bench = _ids['Bench Press']!;
+    await exercises.setWeightUnit(bench, WeightUnit.kg);
+    List<SetData> kg(List<List<num>> raw) => [
+      for (final s in raw)
+        SetData(reps: s[0].toInt(), weightKg: s[1].toDouble()),
+    ];
+    await _entry(
+      'Bench Press',
+      _at(2026, 9, 15, 18, 5),
+      kg([
+        [8, 60],
+        [8, 60],
+        [7, 60],
+        [7, 57.5],
+      ]),
+    );
+    final record = kg([
+      [8, 62.5],
+      [8, 62.5],
+      [6, 62.5],
+      [6, 60],
+    ]);
+    if (finishLast) {
+      await _entry('Bench Press', _at(2026, 9, 29, 17, 41), record);
+      await _entry(
+        'Kettlebell Halo',
+        _at(2026, 10, 5, 18, 0),
+        repeat(4, 8, 15),
+      );
+    } else {
+      await _entry(
+        'Bench Press',
+        _at(2026, 10, 12, 16, 30),
+        record,
+        finish: false,
+      );
+    }
+  }
+
   Future<void> run(SampleProfile profile) async {
     const catalogue = {
       'Abs': ['Ab Machine', 'Landmine 180', 'Crunch', 'Plank'],
@@ -585,6 +640,11 @@ class _Seeder {
       }
     }
 
+    if (profile == SampleProfile.records ||
+        profile == SampleProfile.recordFinish) {
+      await _records(finishLast: profile == SampleProfile.records);
+    }
+
     // Profile `routineRun`: the two Done items of the Push day run,
     // finished at 17:00 (the run's start), before the draft below.
     final runStart = _at(2026, 10, 12, 17, 0);
@@ -624,7 +684,9 @@ class _Seeder {
     final draftAt = logLike
         ? _at(2026, 10, 12, 17, 0)
         : _at(2026, 10, 11, 17, 0);
-    if (profile != SampleProfile.routineFresh) {
+    // `recordFinish` has its own Bench Press draft (`_records`).
+    if (profile != SampleProfile.routineFresh &&
+        profile != SampleProfile.recordFinish) {
       await _entry(
         'Bench Press',
         draftAt,

@@ -1,0 +1,240 @@
+import '../core/time.dart';
+import 'models/models.dart';
+import 'run_announcements.dart';
+
+/// The record types (PR-1). Cardio has none.
+enum RecordKind {
+  /// The heaviest weight, with its reps (Reps and weight).
+  heaviest,
+
+  /// The best set volume, reps × weight (Reps and weight).
+  volume,
+
+  /// The estimated one-rep max (Epley, sets of 12 reps or fewer). Shown in
+  /// the details sheet only: never announced, never a mark (PR-4).
+  oneRepMax,
+
+  /// The most reps in one set (Reps only).
+  mostReps;
+
+  /// Whether a new value is announced at finish and marks its set (PR-5,
+  /// PR-6): every type but the one-rep max.
+  bool get announced => this != oneRepMax;
+}
+
+/// One finished set as the records see it, with its session's time.
+final class RecordSet {
+  const RecordSet({
+    required this.entryId,
+    required this.setId,
+    required this.position,
+    required this.performedAt,
+    required this.reps,
+    required this.weightKg,
+  });
+
+  final String entryId;
+  final String setId;
+  final int position;
+
+  /// The session's time: its date is the record's date, and it orders
+  /// sessions for ties.
+  final ZonedInstant performedAt;
+  final int reps;
+  final double? weightKg;
+}
+
+/// A record value (kg, or reps for [RecordKind.mostReps]) and the set that
+/// reached it.
+typedef RecordValue = ({double value, RecordSet set});
+
+/// A personal record: the best value, and [was], the best of every other
+/// session below it (the "was ..." line, A93).
+final class PersonalRecord {
+  const PersonalRecord({
+    required this.kind,
+    required this.best,
+    required this.was,
+  });
+
+  final RecordKind kind;
+  final RecordValue best;
+  final RecordValue was;
+
+  /// The key RUN-15's memory uses for this record.
+  AnnouncedRecord get announced =>
+      (entryId: best.set.entryId, kind: kind.name, value: best.value);
+}
+
+/// An exercise's records (PR-2). A type without a record is absent.
+final class ExerciseRecords {
+  const ExerciseRecords(this._byKind);
+
+  static const empty = ExerciseRecords({});
+
+  final Map<RecordKind, PersonalRecord> _byKind;
+
+  PersonalRecord? operator [](RecordKind kind) => _byKind[kind];
+
+  /// The types that have a record, in [RecordKind] order.
+  List<RecordKind> get kinds => [
+    for (final k in RecordKind.values)
+      if (_byKind.containsKey(k)) k,
+  ];
+
+  bool get isEmpty => _byKind.isEmpty;
+
+  /// The sets that currently hold an announced type: they get the RECORD
+  /// mark (PR-6, PR-7). The one-rep max marks nothing.
+  Set<String> get holderSetIds => {
+    for (final r in _byKind.values)
+      if (r.kind.announced) r.best.set.setId,
+  };
+}
+
+/// Personal records, derived from finished sets and never stored (PR-1 to
+/// PR-4). Everything compares in kg, the stored unit (PR-3).
+abstract final class RecordRules {
+  /// The one-rep max counts sets of this many reps or fewer (PR-4).
+  static const oneRepMaxMaxReps = 12;
+
+  /// Below this, two values are equal (kg products of the same inputs are
+  /// identical; this only absorbs float noise).
+  static const _epsilon = 1e-9;
+
+  /// The record types of an exercise type (PR-1).
+  static List<RecordKind> kindsFor(ExerciseType type) => switch (type) {
+    ExerciseType.repsWeight => const [
+      RecordKind.heaviest,
+      RecordKind.volume,
+      RecordKind.oneRepMax,
+    ],
+    ExerciseType.repsOnly => const [RecordKind.mostReps],
+    ExerciseType.cardio => const [],
+  };
+
+  /// The Epley estimate; a single is its own weight.
+  static double epley(double weightKg, int reps) =>
+      reps <= 1 ? weightKg : weightKg * (1 + reps / 30);
+
+  /// The set's value for [kind], or null when the set does not count (no
+  /// weight, a zero value, or more than 12 reps for the one-rep max).
+  static double? valueOf(RecordKind kind, RecordSet s) {
+    final w = s.weightKg;
+    final v = switch (kind) {
+      RecordKind.heaviest => w,
+      RecordKind.volume => w == null ? null : w * s.reps,
+      RecordKind.oneRepMax =>
+        w == null || s.reps > oneRepMaxMaxReps ? null : epley(w, s.reps),
+      RecordKind.mostReps => s.reps.toDouble(),
+    };
+    return v != null && v > 0 ? v : null;
+  }
+
+  /// The records of an exercise of [type] from its sessions (finished only;
+  /// drafts are skipped). A record exists only when its value beats another
+  /// session's best: the first session and a value every session ties hold
+  /// none (PR-3). Ties go to the earlier session, then the earlier set; for
+  /// the heaviest weight, the most reps at that weight within the session.
+  static ExerciseRecords of(ExerciseType type, List<EntryDetail> sessions) {
+    final byKind = <RecordKind, PersonalRecord>{};
+    final finished = _finished(sessions);
+    for (final kind in kindsFor(type)) {
+      final bests = _sessionBests(kind, finished);
+      if (bests.isEmpty) continue;
+      final best = bests.reduce((a, b) => _beats(a, b) ? a : b);
+      RecordValue? was;
+      for (final b in bests) {
+        if (b.value < best.value - _epsilon &&
+            (was == null || _beats(b, was))) {
+          was = b;
+        }
+      }
+      if (was != null) {
+        byKind[kind] = PersonalRecord(kind: kind, best: best, was: was);
+      }
+    }
+    return ExerciseRecords(byKind);
+  }
+
+  /// The records that finishing session [entryId] set (PR-5): the announced
+  /// types whose best is now in that session and strictly above every other
+  /// session's best, with that previous best as [PersonalRecord.was]. Empty
+  /// for the first session, a tie, a draft or an unknown id.
+  static List<PersonalRecord> newAt(
+    ExerciseType type,
+    List<EntryDetail> sessions,
+    String entryId,
+  ) {
+    final finished = _finished(sessions);
+    if (!finished.any((s) => s.entry.id == entryId)) return const [];
+    final found = <PersonalRecord>[];
+    for (final kind in kindsFor(type)) {
+      if (!kind.announced) continue;
+      final bests = _sessionBests(kind, finished);
+      final mine = bests.where((b) => b.set.entryId == entryId).firstOrNull;
+      final others = bests.where((b) => b.set.entryId != entryId).toList();
+      if (mine == null || others.isEmpty) continue;
+      final previous = others.reduce((a, b) => _beats(a, b) ? a : b);
+      if (mine.value > previous.value + _epsilon) {
+        found.add(PersonalRecord(kind: kind, best: mine, was: previous));
+      }
+    }
+    return found;
+  }
+
+  static List<EntryDetail> _finished(List<EntryDetail> sessions) => [
+    for (final s in sessions)
+      if (s.entry.status == EntryStatus.finished) s,
+  ];
+
+  /// Each session's best set for [kind] (sessions without one are left
+  /// out).
+  static List<RecordValue> _sessionBests(
+    RecordKind kind,
+    List<EntryDetail> sessions,
+  ) {
+    final bests = <RecordValue>[];
+    for (final s in sessions) {
+      RecordValue? best;
+      for (final w in s.sets) {
+        final set = RecordSet(
+          entryId: s.entry.id,
+          setId: w.id,
+          position: w.position,
+          performedAt: s.entry.performedAt,
+          reps: w.reps,
+          weightKg: w.weightKg,
+        );
+        final v = valueOf(kind, set);
+        if (v == null) continue;
+        final candidate = (value: v, set: set);
+        if (best == null || _betterInSession(kind, candidate, best)) {
+          best = candidate;
+        }
+      }
+      if (best != null) bests.add(best);
+    }
+    return bests;
+  }
+
+  static bool _betterInSession(RecordKind kind, RecordValue a, RecordValue b) {
+    if (a.value > b.value + _epsilon) return true;
+    if (a.value < b.value - _epsilon) return false;
+    if (kind == RecordKind.heaviest && a.set.reps != b.set.reps) {
+      return a.set.reps > b.set.reps;
+    }
+    return a.set.position < b.set.position;
+  }
+
+  /// Across sessions: the higher value, a tie to the earlier session.
+  static bool _beats(RecordValue a, RecordValue b) {
+    if (a.value > b.value + _epsilon) return true;
+    if (a.value < b.value - _epsilon) return false;
+    final at = a.set.performedAt.utcMillis.compareTo(
+      b.set.performedAt.utcMillis,
+    );
+    if (at != 0) return at < 0;
+    return a.set.entryId.compareTo(b.set.entryId) < 0;
+  }
+}

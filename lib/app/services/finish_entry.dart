@@ -2,19 +2,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
 import '../../domain/finish_motion.dart';
+import '../../domain/records.dart';
 import '../../domain/routine_run.dart';
+import '../../features/records/record_providers.dart';
 import '../finish_celebration.dart';
 
 /// Finishes the draft [entryId] (LOG-6, DRAFT-6 "Save as finished"). Every
 /// way of finishing an exercise goes through here; the header's streak
 /// pill follows the finished entries by itself (STREAK-10). It plays the
 /// finish celebration (FIX-44): the routine one when this was the last
-/// exercise of the run (ANIM-2), else the exercise one (ANIM-1).
+/// exercise of the run (ANIM-2), else the exercise one (ANIM-1). Then it
+/// looks for new records (PR-5); their sheet shows when the celebration
+/// ends.
 Future<void> finishEntry(WidgetRef ref, String entryId) async {
   final entries = ref.read(entryRepositoryProvider);
   final runs = ref.read(runRepositoryProvider);
   final celebration = ref.read(finishCelebrationProvider.notifier);
-  final exerciseId = (await entries.byId(entryId))?.entry.exerciseId;
+  final records = ref.read(newRecordsProvider.notifier);
+  final detail = await entries.byId(entryId);
+  final exerciseId = detail?.entry.exerciseId;
   await entries.finishDraft(entryId);
   final active = await runs.active();
   final last =
@@ -24,4 +30,13 @@ Future<void> finishEntry(WidgetRef ref, String entryId) async {
   last
       ? celebration.play(FinishKind.routine, routineName: active.routineName)
       : celebration.play(FinishKind.exercise);
+  if (detail == null || exerciseId == null) return;
+  final type = detail.exercise.type;
+  if (RecordRules.kindsFor(type).isEmpty) return;
+  final found = RecordRules.newAt(
+    type,
+    await entries.finishedForExercise(exerciseId),
+    entryId,
+  );
+  if (found.isNotEmpty) records.offer(detail, found, active?.run.id);
 }
