@@ -464,6 +464,7 @@ final class ActiveRun {
     this.doneSets = const {},
     this.draftDurations = const {},
     this.doneDurations = const {},
+    this.doneEntryIds = const {},
   });
 
   final RoutineRun run;
@@ -492,6 +493,15 @@ final class ActiveRun {
   /// For each done cardio activity, the duration of its latest session
   /// finished since the start.
   final Map<String, int> doneDurations;
+
+  /// For each done exercise, the id of its latest entry finished since the
+  /// start: the session the pencil reopens (sprint 7, RUN-14).
+  final Map<String, String> doneEntryIds;
+
+  /// The exercise has a draft (sets, or a cardio duration).
+  bool hasDraft(String exerciseId) =>
+      draftSets.containsKey(exerciseId) ||
+      draftDurations.containsKey(exerciseId);
 }
 
 /// The stored record of a finished routine run with at least one exercise

@@ -137,6 +137,7 @@ class DriftRunRepository implements RunRepository {
         for (final d in cardioDrafts) d.exerciseId: d.durationSeconds!,
       },
       doneDurations: doneDurations,
+      doneEntryIds: {for (final l in latest.values) l.exerciseId: l.id},
     );
   }
 

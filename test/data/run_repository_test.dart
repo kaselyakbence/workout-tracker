@@ -482,4 +482,90 @@ void main() {
       expect(await r.runs.active(), isNotNull);
     });
   });
+
+  group('reopen a done exercise (sprint 7, RUN-14, RUN-16, Q78)', () {
+    Future<String> doneBench() async {
+      await r.runs.start(push.id, at: start);
+      r.clock.advance(const Duration(minutes: 10));
+      return finished(r, ex['bench']!, at(2026, 10, 12, 15, 5), [set, set]);
+    }
+
+    test('the run knows the entry to reopen; reopening makes it a draft '
+        'with its sets and the item is to do again', () async {
+      final entryId = await doneBench();
+      var a = (await r.runs.active())!;
+      expect(a.doneEntryIds, {id('bench'): entryId});
+      expect(a.hasDraft(id('bench')), isFalse);
+
+      r.clock.advance(const Duration(minutes: 5));
+      expect(await r.entries.reopen(entryId), isTrue);
+      a = (await r.runs.active())!;
+      expect(a.done, isEmpty);
+      expect(a.doneEntryIds, isEmpty);
+      expect(a.draftSets, {id('bench'): 2});
+      expect(a.hasDraft(id('bench')), isTrue);
+      final draft = (await r.entries.draftFor(id('bench')))!;
+      expect(draft.entry.id, entryId);
+      expect(draft.entry.status, EntryStatus.draft);
+      expect(draft.entry.finishedAtMillis, isNull);
+      expect(draft.entry.performedAt, at(2026, 10, 12, 15, 5));
+      expect([for (final s in draft.sets) s.data], [set, set]);
+    });
+
+    test('derived views drop the session while reopened and get it back '
+        'on Finish (History, streak)', () async {
+      final entryId = await doneBench();
+      expect(await r.statistics.finishedInstants(), hasLength(1));
+      await r.entries.reopen(entryId);
+      expect(await r.statistics.finishedInstants(), isEmpty);
+      expect(await r.entries.lastFinishedSets(id('bench')), isEmpty);
+      r.clock.advance(const Duration(minutes: 5));
+      await r.entries.finishDraft(entryId);
+      expect(await r.statistics.finishedInstants(), hasLength(1));
+      expect((await r.runs.active())!.done, {id('bench')});
+    });
+
+    test('with a draft of the exercise already, reopen changes nothing '
+        '(Q78a)', () async {
+      final entryId = await doneBench();
+      await r.entries.addDraftSet(
+        exerciseId: id('bench'),
+        set: set,
+        performedAt: at(2026, 10, 12, 15, 20),
+      );
+      expect(await r.entries.reopen(entryId), isFalse);
+      final a = (await r.runs.active())!;
+      expect(a.done, {id('bench')});
+      expect(a.hasDraft(id('bench')), isTrue);
+      expect(
+        (await r.entries.byId(entryId))!.entry.status,
+        EntryStatus.finished,
+      );
+    });
+
+    test('draft expiry counts from the reopen (Q78b)', () async {
+      // A back-dated session, finished in the run.
+      await r.runs.start(push.id, at: start);
+      final entryId = await finished(r, ex['bench']!, at(2026, 10, 1, 9), [
+        set,
+      ]);
+      await r.entries.reopen(entryId);
+      expect(await r.entries.purgeExpiredDrafts(retentionDays: 1), 0);
+      r.clock.advance(const Duration(days: 1, minutes: 1));
+      expect(await r.entries.purgeExpiredDrafts(retentionDays: 1), 1);
+    });
+
+    test('only a finished entry can be reopened', () async {
+      final d = await r.entries.addDraftSet(
+        exerciseId: id('bench'),
+        set: set,
+        performedAt: at(2026, 10, 12, 15, 5),
+      );
+      expect(
+        () => r.entries.reopen(d.entry.id),
+        throwsA(isA<WrongEntryStatusException>()),
+      );
+      expect(() => r.entries.reopen('nope'), throwsA(isA<NotFoundException>()));
+    });
+  });
 }

@@ -112,6 +112,20 @@ abstract final class RunRules {
       run.items.any((i) => i.exerciseId == exerciseId) &&
       nextUp(run, done) == null;
 
+  /// What the pencil on a done item does (sprint 7, RUN-13, RUN-14): the
+  /// id of the item's latest entry finished in the run, to reopen as a
+  /// draft. `null` when there is nothing to reopen and the Log just opens:
+  /// the item is not done, or its exercise already has a draft (one draft
+  /// per exercise, Q78a). [doneEntryIds] is `ActiveRun.doneEntryIds`.
+  static String? reopenEntryId(
+    RunItem item,
+    Set<String> done, {
+    required Map<String, String> doneEntryIds,
+    required bool hasDraft,
+  }) => state(item, done) == RunItemState.done && !hasDraft
+      ? doneEntryIds[item.exerciseId]
+      : null;
+
   /// The ‹ / › strip for [exerciseId] (ROUT-15), or `null` when the
   /// exercise is not in the run. A swapped item counts as its substitute.
   static RunNeighbours? neighbours(RoutineRun run, String exerciseId) {

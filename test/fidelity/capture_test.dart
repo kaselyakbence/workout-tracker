@@ -1119,6 +1119,17 @@ void main() {
       await tester.tap(find.text(Strings.finishWorkout));
       await settle(tester);
       await _shot(tester, '34b-finish-$th');
+      // Sprint 7 (RUN-13, RUN-14): the pencil reopens Incline Press (Bench Press has a draft, Q78a).
+      await tester.tap(find.text(Strings.keepTraining));
+      await settle(tester);
+      await tester.tap(
+        find.bySemanticsLabel(Strings.reopenNamed('Incline Press')),
+      );
+      await settle(tester);
+      await _shot(tester, '34c-reopened-log-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.backToRoutine));
+      await settle(tester);
+      await _shot(tester, '34d-reopened-run-$th');
     });
 
     testWidgets('routines: home, empty ($th)', skip: skip != null, (

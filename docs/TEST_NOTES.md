@@ -438,7 +438,7 @@ Sprint 7: items 50 to 57 come from the owner's closed test and use of the app (a
 - Where: routine in progress
 - What: in a running routine, if I click Finish exercise by accident, there should be a way back to that exercise. The owner's idea: change the skip button to an edit one. Decided: a pencil on done exercises that reopens the exercise as a draft.
 - How bad: annoying
-- Status: open
+- Status: fixed (2026-11-07, phase X3): on the routine in progress a done exercise shows a pencil (44 dp) in place of the chevron; it reopens the latest session finished in the run as a draft with its sets and opens its Log. The card goes back to "In progress", the progress and "N of M done" drop, and Finish exercise plays the animation again. If the exercise already has a new draft, the pencil opens that one (Q78a). To do items keep Swap and Skip; after Finish workout there is no run, so no pencil.
 - Spec impact: FIX-53, RUN-13 to RUN-17; boards 34, 102; phase X3.
 
 ## 54. The app icon colours

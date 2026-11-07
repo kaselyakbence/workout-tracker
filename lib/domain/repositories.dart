@@ -179,6 +179,15 @@ abstract interface class EntryRepository {
   /// `performedAt` (LOG-6, DRAFT-6 "Save as finished").
   Future<void> finishDraft(String entryId);
 
+  /// Turns the finished entry [entryId] back into a draft with its sets
+  /// (sprint 7, RUN-14): `finishedAt` is cleared and `createdAt` moves to
+  /// now, so draft expiry counts from the reopen (Q78b); `performedAt` is
+  /// kept. Returns `false` and changes nothing when the exercise already
+  /// has a draft (one draft per exercise, Q78a). Throws
+  /// `NotFoundException` or `WrongEntryStatusException` unless the entry
+  /// exists and is finished.
+  Future<bool> reopen(String entryId);
+
   /// Deletes a draft and its sets (DRAFT-6 "Discard").
   Future<void> discardDraft(String entryId);
 

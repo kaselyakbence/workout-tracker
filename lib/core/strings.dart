@@ -264,6 +264,7 @@ abstract final class Strings {
   static String swapNamed(String name) => 'Swap $name';
   static String skipNamed(String name) => 'Skip $name';
   static String undoSkipNamed(String name) => 'Undo skip of $name';
+  static String reopenNamed(String name) => 'Edit $name: reopen as unfinished';
   static const doneState = 'Done';
   static const addForToday = '+ Add exercise for today';
   static const addForTodayTitle = 'Add exercise for today';

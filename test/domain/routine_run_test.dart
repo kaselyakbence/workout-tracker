@@ -302,4 +302,57 @@ void main() {
       expect(RunRules.finishesRun(push, 'dips', {...done, 'rope'}), isFalse);
     });
   });
+
+  group('reopen a done exercise (RUN-13, RUN-14, Q78)', () {
+    const latest = {'bench': 'e-bench', 'incline': 'e-incline'};
+
+    test('a done item reopens its latest finished entry of the run', () {
+      expect(
+        RunRules.reopenEntryId(
+          push.items[0],
+          done,
+          doneEntryIds: latest,
+          hasDraft: false,
+        ),
+        'e-bench',
+      );
+    });
+
+    test('with a draft already, the pencil opens it and reopens nothing '
+        '(Q78a)', () {
+      expect(
+        RunRules.reopenEntryId(
+          push.items[1],
+          done,
+          doneEntryIds: latest,
+          hasDraft: true,
+        ),
+        isNull,
+      );
+    });
+
+    test('to do and skipped items have nothing to reopen', () {
+      for (final i in [push.items[2], push.items[3]]) {
+        expect(
+          RunRules.reopenEntryId(
+            i,
+            done,
+            doneEntryIds: latest,
+            hasDraft: false,
+          ),
+          isNull,
+        );
+      }
+    });
+
+    test('after a reopen the item is to do again and the progress drops; '
+        'finishing it again finishes the run when nothing else is left', () {
+      final reopened = {'incline'};
+      expect(RunRules.state(push.items[0], reopened), RunItemState.toDo);
+      expect(RunRules.progress(push, reopened).done, 1);
+      expect(RunRules.nextUp(push, reopened), push.items[0]);
+      final all = {'bench', 'incline', 'rope', 'dips'};
+      expect(RunRules.finishesRun(push, 'bench', all), isTrue);
+    });
+  });
 }

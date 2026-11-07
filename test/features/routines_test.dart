@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/finish_celebration.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
@@ -425,6 +426,155 @@ void main() {
       await tester.tap(find.bySemanticsLabel(Strings.backToRoutine));
       await settle(tester);
       expect(find.text(Strings.discardWorkout), findsOneWidget);
+    });
+  });
+
+  group('Reopen a done exercise (sprint 7, RUN-13 to RUN-17)', () {
+    testWidgets('a done item shows the pencil, to do items keep Swap and '
+        'Skip; the pencil reopens the session with its sets; finishing '
+        'again plays the celebration again', (tester) async {
+      final env = await open(tester);
+      await startPush(tester);
+      await tester.tap(find.text('Bench'));
+      await settle(tester);
+      await logAndFinish(tester); // Bench done → Incline
+      final played = env.container.read(finishCelebrationProvider)!.seq;
+      await tester.tap(find.text(Strings.runPosition('Push day', 2, 3)));
+      await settle(tester);
+
+      // RUN-13: the pencil on the done item, Swap and Skip on the others.
+      expect(find.text(Strings.runProgress(1, 3, 0)), findsOneWidget);
+      expect(find.bySemanticsLabel(Strings.reopenNamed('Bench')), findsOne);
+      expect(find.bySemanticsLabel(Strings.swapNamed('Bench')), findsNothing);
+      expect(find.bySemanticsLabel(Strings.skipNamed('Bench')), findsNothing);
+      for (final n in ['Incline', 'Fly']) {
+        expect(find.bySemanticsLabel(Strings.reopenNamed(n)), findsNothing);
+        expect(find.bySemanticsLabel(Strings.swapNamed(n)), findsOne);
+        expect(find.bySemanticsLabel(Strings.skipNamed(n)), findsOne);
+      }
+      final finishedId = (await active(
+        tester,
+        env,
+      ))!.doneEntryIds.values.single;
+
+      // RUN-14: reopen opens the Log on the draft with its set.
+      await tester.tap(find.bySemanticsLabel(Strings.reopenNamed('Bench')));
+      await settle(tester);
+      expect(find.text(Strings.runPosition('Push day', 1, 3)), findsOneWidget);
+      expect(find.text(Strings.finishExercise), findsOneWidget);
+      final a = (await active(tester, env))!;
+      expect(a.done, isEmpty);
+      expect(a.draftSets, {env.ids['Bench']: 1});
+      final draft = (await db(
+        tester,
+        () => env.r.entries.draftFor(env.ids['Bench']!),
+      ))!;
+      expect(draft.entry.id, finishedId);
+
+      // Back on the run screen: in progress, the progress dropped.
+      await tester.tap(find.text(Strings.runPosition('Push day', 1, 3)));
+      await settle(tester);
+      expect(find.text(Strings.runProgress(0, 3, 0)), findsOneWidget);
+      expect(find.text(Strings.inProgressSets(1)), findsOneWidget);
+      expect(find.bySemanticsLabel(Strings.reopenNamed('Bench')), findsNothing);
+      expect(find.text(Strings.finishWorkout), findsOneWidget);
+
+      // RUN-15: add a set, finish again: the animation plays again.
+      await tester.tap(find.text('Bench'));
+      await settle(tester);
+      await logAndFinish(tester);
+      expect(
+        env.container.read(finishCelebrationProvider)!.seq,
+        greaterThan(played),
+      );
+      final again = (await active(tester, env))!;
+      expect(again.done, {env.ids['Bench']});
+      expect(again.doneEntryIds[env.ids['Bench']], finishedId);
+      expect(again.doneSets[env.ids['Bench']], hasLength(2));
+    });
+
+    testWidgets('with a new draft already, the pencil opens it and the '
+        'finished session stays (Q78a)', (tester) async {
+      final env = await open(
+        tester,
+        setup: (r, ids, push) async {
+          await r.runs.start(push.id, at: at(2026, 10, 12, 15));
+          await finished(
+            r,
+            (await r.exercises.byId(ids['Bench']!))!,
+            at(2026, 10, 12, 15, 5),
+            [_set],
+          );
+          await r.entries.addDraftSet(
+            exerciseId: ids['Bench']!,
+            set: _set,
+            performedAt: at(2026, 10, 12, 15, 20),
+          );
+        },
+        route: (_) => Routes.routineRun,
+      );
+      final before = (await active(tester, env))!;
+      expect(before.done, {env.ids['Bench']});
+      await tester.tap(find.bySemanticsLabel(Strings.reopenNamed('Bench')));
+      await settle(tester);
+      expect(find.text(Strings.runPosition('Push day', 1, 3)), findsOneWidget);
+      final after = (await active(tester, env))!;
+      expect(after.done, {env.ids['Bench']});
+      expect(after.doneEntryIds, before.doneEntryIds);
+    });
+
+    testWidgets('a done cardio activity reopens with its duration', (
+      tester,
+    ) async {
+      late String rower;
+      final env = await open(
+        tester,
+        setup: (r, ids, push) async {
+          rower = (await r.exercises.create(
+            name: 'Rower',
+            type: ExerciseType.cardio,
+          )).id;
+          final mixed = await r.routines.create(
+            name: 'Mixed',
+            exerciseIds: [ids['Bench']!, rower],
+          );
+          await r.runs.start(mixed.id, at: at(2026, 10, 12, 15));
+          final d = await r.entries.saveCardioDraft(
+            exerciseId: rower,
+            data: const CardioData(durationSeconds: 1200),
+            performedAt: at(2026, 10, 12, 15, 5),
+          );
+          await r.entries.finishDraft(d.entry.id);
+        },
+        route: (_) => Routes.routineRun,
+      );
+      expect((await active(tester, env))!.done, {rower});
+      await tester.tap(find.bySemanticsLabel(Strings.reopenNamed('Rower')));
+      await settle(tester);
+      expect(find.text(Strings.runPosition('Mixed', 2, 2)), findsOneWidget);
+      final a = (await active(tester, env))!;
+      expect(a.done, isEmpty);
+      expect(a.draftDurations, {rower: 1200});
+    });
+
+    testWidgets('after Finish workout there is no run and no pencil '
+        '(RUN-17)', (tester) async {
+      final env = await open(
+        tester,
+        setup: (r, ids, push) async {
+          await r.runs.start(push.id, at: at(2026, 10, 12, 15));
+          await finished(
+            r,
+            (await r.exercises.byId(ids['Bench']!))!,
+            at(2026, 10, 12, 15, 5),
+            [_set],
+          );
+          await r.runs.finish(at: at(2026, 10, 12, 15, 30));
+        },
+        route: (_) => Routes.routineRun,
+      );
+      expect(await active(tester, env), isNull);
+      expect(find.bySemanticsLabel(Strings.reopenNamed('Bench')), findsNothing);
     });
   });
 

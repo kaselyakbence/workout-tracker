@@ -91,6 +91,28 @@ class _RunBody extends ConsumerWidget {
 
   Set<String> get _inRun => {for (final i in active.run.items) i.exerciseId};
 
+  /// The pencil on a done item (sprint 7, RUN-13, RUN-14): reopens its
+  /// latest finished session as a draft with its sets, then opens its Log.
+  /// No confirmation: nothing is lost. With a draft already, the Log just
+  /// opens on it (Q78a).
+  Future<void> _reopen(
+    BuildContext context,
+    WidgetRef ref,
+    RunItem item,
+  ) async {
+    final entryId = RunRules.reopenEntryId(
+      item,
+      active.done,
+      doneEntryIds: active.doneEntryIds,
+      hasDraft: active.hasDraft(item.exerciseId),
+    );
+    if (entryId != null) {
+      await ref.read(entryRepositoryProvider).reopen(entryId);
+    }
+    if (!context.mounted) return;
+    unawaited(context.push(Routes.exerciseInRun(item.exerciseId)));
+  }
+
   Future<void> _swap(
     BuildContext context,
     WidgetRef ref,
@@ -214,6 +236,7 @@ class _RunBody extends ConsumerWidget {
                     context.push(Routes.exerciseInRun(run.items[i].exerciseId)),
                 onSwap: () =>
                     unawaited(_swap(context, ref, run.items[i], summary)),
+                onReopen: () => unawaited(_reopen(context, ref, run.items[i])),
                 onSkip: (skipped) => unawaited(
                   runs.setSkipped(run.items[i].id, skipped: skipped),
                 ),
@@ -250,6 +273,7 @@ class _ItemCard extends ConsumerWidget {
     this.draftDuration,
     required this.onOpen,
     required this.onSwap,
+    required this.onReopen,
     required this.onSkip,
   });
 
@@ -266,6 +290,7 @@ class _ItemCard extends ConsumerWidget {
   final int? draftDuration;
   final VoidCallback onOpen;
   final VoidCallback onSwap;
+  final VoidCallback onReopen;
   final ValueChanged<bool> onSkip;
 
   /// A cardio activity's line: its duration instead of sets (CARDIO-12).
@@ -380,12 +405,11 @@ class _ItemCard extends ConsumerWidget {
                 onTap: () => onSkip(false),
               ),
             ),
-            RunItemState.done => SizedBox(
-              width: AppSize.iconBox,
-              height: AppSize.minTouch,
-              child: Center(
-                child: AppIcon(AppIcons.chevronRight, size: 20, color: t.muted),
-              ),
+            // RUN-13: a pencil in place of the chevron.
+            RunItemState.done => _IconAction(
+              icon: AppIcons.pencil,
+              label: Strings.reopenNamed(name),
+              onTap: onReopen,
             ),
           },
         ],

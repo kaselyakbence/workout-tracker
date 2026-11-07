@@ -254,6 +254,29 @@ final class DriftEntryRepository implements EntryRepository {
   });
 
   @override
+  Future<bool> reopen(String entryId) => _db.transaction(() async {
+    final row = await _requireEntry(entryId, EntryStatus.finished);
+    final draft =
+        await (_db.select(_e)
+              ..where(
+                (e) =>
+                    e.exerciseId.equals(row.exerciseId) &
+                    e.status.equalsValue(EntryStatus.draft),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (draft != null) return false;
+    await (_db.update(_e)..where((e) => e.id.equals(entryId))).write(
+      EntriesCompanion(
+        status: const Value(EntryStatus.draft),
+        finishedAt: const Value(null),
+        createdAt: Value(_nowMillis),
+      ),
+    );
+    return true;
+  });
+
+  @override
   Future<void> discardDraft(String entryId) => _db.transaction(() async {
     await _requireEntry(entryId, EntryStatus.draft);
     await (_db.delete(_e)..where((e) => e.id.equals(entryId))).go();
