@@ -513,15 +513,27 @@ void main() {
     });
 
     test('derived views drop the session while reopened and get it back '
-        'on Finish (History, streak)', () async {
+        'on Finish (History, History all, Calendar, streak)', () async {
+      final day = LocalDate(2026, 10, 12);
+      Future<Set<LocalDate>> calendar() =>
+          r.entries.watchWorkoutDays(day, day).first;
+      Future<int> historyAll() async =>
+          (await r.entries.watchFinishedInRange(day, day).first).length;
+
       final entryId = await doneBench();
       expect(await r.statistics.finishedInstants(), hasLength(1));
+      expect(await calendar(), {day});
+      expect(await historyAll(), 1);
       await r.entries.reopen(entryId);
       expect(await r.statistics.finishedInstants(), isEmpty);
       expect(await r.entries.lastFinishedSets(id('bench')), isEmpty);
+      expect(await calendar(), isEmpty);
+      expect(await historyAll(), 0);
       r.clock.advance(const Duration(minutes: 5));
       await r.entries.finishDraft(entryId);
       expect(await r.statistics.finishedInstants(), hasLength(1));
+      expect(await calendar(), {day});
+      expect(await historyAll(), 1);
       expect((await r.runs.active())!.done, {id('bench')});
     });
 

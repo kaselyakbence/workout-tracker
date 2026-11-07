@@ -41,7 +41,7 @@ class RemindersCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 76),
+            constraints: const BoxConstraints(minHeight: AppSize.reminderRow),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
               child: Row(

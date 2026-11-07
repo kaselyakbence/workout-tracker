@@ -441,6 +441,9 @@ abstract final class AppSize {
   static const double iconSmall = 18;
   static const double primaryButtonHeight = 54;
 
+  /// The Streak saver row of the REMINDERS card (boards 110 to 112).
+  static const double reminderRow = 76;
+
   /// Cancel beside "Save set N" while a set is edited (wireframe 57).
   static const double cancelEditWidth = 104;
   static const double compactButtonHeight = 52;
