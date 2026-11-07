@@ -22,7 +22,7 @@ Everything you enter is stored only on your device. It is never sent to me or to
 The Export function creates a backup file that you save wherever you choose. I never receive it. Anyone who has the file can read it, so keep it somewhere safe.
 
 ## 4. Permissions
-The app asks for internet access, to load ads, and for the advertising ID, so that ads can be served and measured. It doesn't ask for your location, contacts, camera, microphone or files.
+The app asks for internet access, to load ads, for the advertising ID, so that ads can be served and measured, and to show notifications (for the rest timer and the streak reminders). It doesn't ask for your location, contacts, camera, microphone or files.
 
 ## 5. Ads
 The app uses Google AdMob for a banner at the bottom of the screen and for an optional "Support the developer" ad that you start yourself.
@@ -59,7 +59,7 @@ Questions about this policy: [email address].
 
 ## Notes for the owner (not part of the page)
 
-**Add when the purchase ships (sprint 6):**
+**Add when the purchase ships (sprint 8):**
 
 > ## Purchases
 > If you buy "Remove ads", Google Play handles the payment. I receive confirmation that the purchase was made, but no payment details or personal data. The app stores that fact on your phone.

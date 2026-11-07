@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tools with Records</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0}
+a{color:#E8EDF5}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #0F1319; color: #E8EDF5; font-family: 'Manrope', system-ui, sans-serif">
+
+<div style="flex: none; height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px">
+<button onClick="{{openMenu}}" aria-label="Open menu" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: #171C25; display: flex; align-items: center; justify-content: center; padding: 0">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E8EDF5" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+</button>
+<h1 style="margin: 0; flex: 1; min-width: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.01em">Tools</h1>
+<a href="HomeStreak.dc.html" aria-label="4 week streak. Show details" style="flex: none; height: 44px; display: flex; align-items: center; padding: 0; border: 0; background: transparent; text-decoration: none; font-family: inherit; color: #E8EDF5"><span style="height: 36px; box-sizing: border-box; padding: 0 14px 0 11px; border-radius: 18px; background: #171C25; border: 1px solid #263040; display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700"><svg width="16" height="16" viewBox="0 0 24 24" fill="{{accent}}" aria-hidden="true"><path d="M12 2c1 3.5-3.5 5.5-3.5 10a5.5 5.5 0 0 0 11 0c0-2.2-1-3.7-2.2-4.8-.1 2-1 3.2-2.3 3.5.4-3.3-.5-6.5-3-8.7z"/></svg>4 week streak</span></a>
+</div>
+<div role="img" aria-label="Page 5 of 5" style="flex: none; display: flex; gap: 4px; padding: 0 20px; height: 10px; align-items: flex-start"><div style="flex: 1; height: 4px; border-radius: 2px; background: #263040"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #263040"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #263040"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #263040"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: {{accent}}"></div></div>
+
+<div style="flex: 1; min-height: 0; overflow: hidden; padding: 8px 20px 0 20px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+
+<a href="Calendar.dc.html" style="box-sizing: border-box; min-height: 150px; padding: 16px; background: #171C25; border: 1px solid #263040; border-radius: 20px; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between">
+<div style="width: 48px; height: 48px; border-radius: 16px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1319" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
+</div>
+<div>
+<div style="font-size: 17px; font-weight: 700">Calendar</div>
+<div style="font-size: 13px; color: #8F9BB0; margin-top: 2px">Workout days</div>
+</div>
+</a>
+
+<a href="Weight.dc.html" style="box-sizing: border-box; min-height: 150px; padding: 16px; background: #171C25; border: 1px solid #263040; border-radius: 20px; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between">
+<div style="width: 48px; height: 48px; border-radius: 16px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1319" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 9.5a4.5 4.5 0 0 1 7 0M12 9.5l1.6-2"/></svg>
+</div>
+<div>
+<div style="font-size: 17px; font-weight: 700">Weight</div>
+<div style="font-size: 13px; color: #8F9BB0; margin-top: 2px">Body stats</div>
+</div>
+</a>
+
+<a href="Statistics.dc.html" style="box-sizing: border-box; min-height: 150px; padding: 16px; background: #171C25; border: 1px solid #263040; border-radius: 20px; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between">
+<div style="width: 48px; height: 48px; border-radius: 16px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1319" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-11"/></svg>
+</div>
+<div>
+<div style="font-size: 17px; font-weight: 700">Statistics</div>
+<div style="font-size: 13px; color: #8F9BB0; margin-top: 2px">Totals and trends</div>
+</div>
+</a>
+
+<a href="IdeaRecordsList.dc.html" style="box-sizing: border-box; min-height: 150px; padding: 16px; background: #171C25; border: 1px solid #263040; border-radius: 20px; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between">
+<div style="width: 48px; height: 48px; border-radius: 16px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1319" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
+</div>
+<div>
+<div style="font-size: 17px; font-weight: 700">Records</div>
+<div style="font-size: 13px; color: #8F9BB0; margin-top: 2px">Personal bests</div>
+</div>
+</a>
+
+<a href="HistoryAll.dc.html" style="box-sizing: border-box; min-height: 150px; padding: 16px; background: #171C25; border: 1px solid #263040; border-radius: 20px; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between">
+<div style="width: 48px; height: 48px; border-radius: 16px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1319" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2"/></svg>
+</div>
+<div>
+<div style="font-size: 17px; font-weight: 700">History</div>
+<div style="font-size: 13px; color: #8F9BB0; margin-top: 2px">All exercises</div>
+</div>
+</a>
+
+<a href="ImportExport.dc.html" style="box-sizing: border-box; min-height: 150px; padding: 16px; background: #171C25; border: 1px solid #263040; border-radius: 20px; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between">
+<div style="width: 48px; height: 48px; border-radius: 16px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1319" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v14M4 14l4 4 4-4M16 20V6M12 10l4-4 4 4"/></svg>
+</div>
+<div>
+<div style="font-size: 17px; font-weight: 700">Import / Export</div>
+<div style="font-size: 13px; color: #8F9BB0; margin-top: 2px">Last exported 3 weeks ago</div>
+</div>
+</a>
+
+</div>
+</div>
+
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; z-index: 20">
+<dc-import name="Drawer" open="{{menuOpen}}" close-menu="{{closeMenu}}" active="tools" hint-size="390px,844px"></dc-import>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6C8CFF","options":["#6C8CFF","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const open = !!(this.state && this.state.menuOpen);
+    return {
+      accent: this.props.accent ?? '#6C8CFF',
+      menuOpen: open,
+      openMenu: () => this.setState({ menuOpen: true }),
+      closeMenu: () => this.setState({ menuOpen: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

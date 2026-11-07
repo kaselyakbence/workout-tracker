@@ -330,7 +330,7 @@ Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merge
 - Where: swipes (not yet narrowed down)
 - What: swipes feel clumsy sometimes. Low priority, to be checked later.
 - How bad: annoying
-- Status: parked (sprint 5, D107: no threshold changes this sprint; the owner rechecks it in phase V8 and records the page, the direction and what the finger was doing, Q45); sprint 6: still parked, no threshold changes, the owner rechecks it in phase W8, S6-Q5
+- Status: parked (sprint 5, D107: no threshold changes this sprint; the owner rechecks it in phase V8 and records the page, the direction and what the finger was doing, Q45); sprint 6: still parked, no threshold changes, the owner rechecks it in phase W8, S6-Q5; sprint 7: still parked, no threshold changes, the owner rechecks it in phase X7, S7-Q5 (Q73)
 - Spec impact: FIX-40.
 
 Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tester's report (added in phase W0 from `docs/sprint6/TEST_NOTES_ADDITIONS.md`). New findings continue from #50.
@@ -406,3 +406,69 @@ Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tes
 - How bad: annoying
 - Status: fixed (2026-11-02, phase W1): cause: every app start (a new Flutter engine after system Back on Home or a swipe from Recents) drew a new random height from 50, 56, 90 dp (W0 check 3). The mock is now always 56 dp unless a debug scenario forces 50 or 90 (ADS-15); the creative is centred at any height (it was top-aligned) and moves right of the badge on short slots (ADS-16); tests cover ten page changes and a resume.; retested (2026-11-02, phase W8): emulator, five cold starts (force stop, Home and Cardio alternately) all drew a 56.0 dp banner.
 - Spec impact: FIX-49, ADS-15 to ADS-17 (amends ADS-4); phase W1. Cause found in W0 (DECISIONS, W0 check 3).
+
+Sprint 7: items 50 to 57 come from the owner's closed test and use of the app (added in phase X0 from `docs/sprint7/TEST_NOTES_ADDITIONS.md`). Item 40 is still parked. Sprint 7 also builds personal records (PR-1 to PR-14) and streak reminders (REM-1 to REM-12), which are not test notes. New findings continue from #58.
+
+## 50. Ads on by default
+- Type: improvement
+- Where: banner slot, Remove ads (menu)
+- What: make ads display by default. The ads were off (Remove ads on) at launch. Flip it around.
+- How bad: annoying
+- Status: open
+- Spec impact: FIX-50, ADS-18 (amends ADS-4, ADS-7, RM-2); phase X1.
+
+## 51. The stripe above the ad
+- Type: improvement
+- Where: banner slot (every screen with the ad)
+- What: remove the stripe above the ad in general. Keep a separator line only on screens with an action button at the bottom: the exercise and cardio pages, the running routine page and the weight entry page, plus the other bottom-action screens agreed (Add to routine, new and edit forms, the unfinished exercise screen, Import / Export).
+- How bad: cosmetic
+- Status: open
+- Spec impact: FIX-51, ADS-19 (amends FIX-41, ADS-6, ADS-8, ADS-9); boards 75, 76, 79 to 81, 102, 103; phase X1.
+
+## 52. A new set restarts the rest timer
+- Type: bug
+- Where: Log tab, rest timer
+- What: when a rest timer is already running and I add a new set in the same exercise, it must not reset the clock and start again.
+- How bad: annoying
+- Status: open
+- Spec impact: FIX-52, TIMER-1 (sprint 7) (a new rule reusing the ID TIMER-1, Q68); phase X1.
+
+## 53. Going back to a finished exercise in a routine
+- Type: improvement
+- Where: routine in progress
+- What: in a running routine, if I click Finish exercise by accident, there should be a way back to that exercise. The owner's idea: change the skip button to an edit one. Decided: a pencil on done exercises that reopens the exercise as a draft.
+- How bad: annoying
+- Status: open
+- Spec impact: FIX-53, RUN-13 to RUN-17; boards 34, 102; phase X3.
+
+## 54. The app icon colours
+- Type: bug
+- Where: launcher icon
+- What: the app icons still use the dark-mode colours. They should be the light-mode primaries.
+- How bad: cosmetic
+- Status: open
+- Spec impact: FIX-54, ICON-9, ICON-10 (replace ICON-2's colours); board 95; phase X2.
+
+## 55. The theme picker in Settings is too big
+- Type: improvement
+- Where: Settings, Appearance
+- What: the theme and mode picker in Settings takes too much space. Use the compact picker.
+- How bad: cosmetic
+- Status: open
+- Spec impact: FIX-55, THEME-13 (amends THEME-7); boards 100, 101; phase X1.
+
+## 56. Neon as a fourth theme
+- Type: improvement
+- Where: themes (Settings, first run, icons)
+- What: add the original neon look as a fourth theme.
+- How bad: cosmetic
+- Status: open
+- Spec impact: FIX-56, THEME-14 to THEME-16, LIGHT-4; boards 87, 88, 95, 101; phase X2.
+
+## 57. Plank in the Bodyweight pack
+- Type: question
+- Where: presets (Bodyweight pack)
+- What: check that Plank is gone from the Bodyweight preset pack.
+- How bad: cosmetic
+- Status: open (X0 check 7: Plank is already gone; the pack has 7 Reps only exercises. X1 confirms and marks it.)
+- Spec impact: FIX-57, PRE-17; phase X1.

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weight entry with banner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0}
+a{color:#ECEDEF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #0E0F11; color: #ECEDEF; font-family: 'Manrope', system-ui, sans-serif">
+
+<div style="flex: none; height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px">
+<a href="Tools.dc.html" aria-label="Back to tools" style="width: 44px; height: 44px; border-radius: 12px; background: #17191C; display: flex; align-items: center; justify-content: center; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+</a>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700; flex: 1; letter-spacing: -0.01em">Weight</h1>
+</div>
+
+<div style="flex: none; margin: 0 20px; padding: 4px; display: flex; gap: 4px; border-radius: 16px; background: #17191C; border: 1px solid #2A2F36">
+<button onClick="{{showLog}}" style="flex: 1; height: 44px; border: 0; border-radius: 12px; background: {{logBg}}; color: {{logColor}}; font-family: inherit; font-size: 14px; font-weight: {{logWeight}}">Log</button>
+<button onClick="{{showHistory}}" style="flex: 1; height: 44px; border: 0; border-radius: 12px; background: {{histBg}}; color: {{histColor}}; font-family: inherit; font-size: 14px; font-weight: {{histWeight}}">History</button>
+<button onClick="{{showGraph}}" style="flex: 1; height: 44px; border: 0; border-radius: 12px; background: {{graphBg}}; color: {{graphColor}}; font-family: inherit; font-size: 14px; font-weight: {{graphWeight}}">Graph</button>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow: hidden; padding: 14px 20px 0 20px">
+
+<sc-if value="{{isLog}}" hint-placeholder-val="{{ true }}">
+<div>
+<div style="display: flex; gap: 8px">
+<button style="flex: 1; min-height: 44px; border: 1px solid #2A2F36; border-radius: 12px; background: #17191C; color: #ECEDEF; font-family: 'JetBrains Mono', monospace; font-size: 14px">12/10/2026</button>
+<button style="flex: none; width: 96px; min-height: 44px; border: 1px solid #2A2F36; border-radius: 12px; background: #17191C; color: #ECEDEF; font-family: 'JetBrains Mono', monospace; font-size: 14px">17:00</button>
+</div>
+
+<div style="display: flex; gap: 12px; margin-top: 12px">
+<div style="flex: 1; box-sizing: border-box; padding: 14px; background: #17191C; border: 1px solid #2A2F36; border-radius: 18px">
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA">Weight (lb)</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 40px; text-align: center; padding: 8px 0 12px 0">63.5</div>
+<div style="display: flex; gap: 8px">
+<button aria-label="Decrease weight" style="flex: 1; height: 48px; border: 1px solid #3A4048; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<button aria-label="Increase weight" style="flex: 1; height: 48px; border: 1px solid #3A4048; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+</div>
+<div style="flex: 1; box-sizing: border-box; padding: 14px; background: #17191C; border: 1px solid #2A2F36; border-radius: 18px">
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA">Body fat (%)</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 40px; text-align: center; padding: 8px 0 12px 0">11</div>
+<div style="display: flex; gap: 8px">
+<button aria-label="Decrease body fat" style="flex: 1; height: 48px; border: 1px solid #3A4048; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<button aria-label="Increase body fat" style="flex: 1; height: 48px; border: 1px solid #3A4048; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+</div>
+</div>
+
+<div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #9BA1AA; margin: 20px 0 8px 0">ADD MEASUREMENT</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button style="min-height: 44px; padding: 0 16px; border: 1px dashed #5A626C; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">+ Muscle mass</button>
+<button style="min-height: 44px; padding: 0 16px; border: 1px dashed #5A626C; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">+ Water</button>
+<button style="min-height: 44px; padding: 0 16px; border: 1px dashed #5A626C; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">+ Waist</button>
+<button style="min-height: 44px; padding: 0 16px; border: 1px dashed #5A626C; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">+ Chest</button>
+<button style="min-height: 44px; padding: 0 16px; border: 1px dashed #5A626C; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px">+ Custom</button>
+</div>
+
+<label for="wnotes" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Notes</label>
+<input id="wnotes" type="text" placeholder="Add a note (optional)" style="width: 100%; box-sizing: border-box; height: 48px; margin-top: 18px; padding: 0 14px; border: 1px solid #2A2F36; border-radius: 14px; background: #17191C; color: #ECEDEF; font-family: inherit; font-size: 15px">
+</div>
+</sc-if>
+
+<sc-if value="{{isHistory}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{entries}}" as="en" hint-placeholder-count="3">
+<div style="box-sizing: border-box; padding: 14px 16px 8px 16px; background: #17191C; border: 1px solid #2A2F36; border-radius: 18px">
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<div style="font-size: 16px; font-weight: 700">{{en.date}}</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #9BA1AA">{{en.time}}</div>
+</div>
+<div style="margin-top: 8px">
+<sc-for list="{{en.rows}}" as="r" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; justify-content: space-between; min-height: 40px; border-top: 1px solid #1F2328">
+<div style="font-size: 14px; color: #9BA1AA; width: 96px">{{r.label}}</div>
+<div style="flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 16px">{{r.value}}</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #9BA1AA">{{r.delta}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isGraph}}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="display: flex; gap: 8px">
+<button onClick="{{showWeight}}" style="flex: none; min-height: 44px; padding: 0 16px; border: 1px solid {{wBorder}}; border-radius: 22px; background: {{wBg}}; color: {{wColor}}; font-family: inherit; font-size: 14px; font-weight: {{wWeight}}">Weight</button>
+<button onClick="{{showFat}}" style="flex: none; min-height: 44px; padding: 0 16px; border: 1px solid {{fBorder}}; border-radius: 22px; background: {{fBg}}; color: {{fColor}}; font-family: inherit; font-size: 14px; font-weight: {{fWeight}}">Body fat</button>
+</div>
+
+<div style="margin-top: 14px; box-sizing: border-box; padding: 16px 16px 12px 12px; background: #17191C; border: 1px solid #2A2F36; border-radius: 18px">
+<div style="position: relative; height: 250px">
+<div style="position: absolute; left: 0; top: -6px; width: 28px; height: 238px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 13px; color: #9BA1AA">
+<sc-for list="{{ticks}}" as="t" hint-placeholder-count="5">
+<div>{{t.v}}</div>
+</sc-for>
+</div>
+<div style="position: absolute; left: 36px; right: 0; top: 0; height: 226px">
+<div style="position: absolute; left: 0; right: 0; top: 0; border-top: 1px dashed #2A2F36"></div>
+<div style="position: absolute; left: 0; right: 0; top: 25%; border-top: 1px dashed #2A2F36"></div>
+<div style="position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #2A2F36"></div>
+<div style="position: absolute; left: 0; right: 0; top: 75%; border-top: 1px dashed #2A2F36"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px solid #3A4048"></div>
+<div style="position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; justify-content: space-around; align-items: flex-end">
+<sc-for list="{{points}}" as="p" hint-placeholder-count="3">
+<div style="width: 14px; height: {{p.h}}; display: flex; flex-direction: column; align-items: center">
+<div style="width: 14px; height: 14px; border-radius: 7px; background: {{accent}}; flex: none"></div>
+<div style="width: 2px; flex: 1; background: {{accent}}; opacity: 0.55"></div>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="position: absolute; left: 36px; right: 0; bottom: 0; height: 20px; display: flex; justify-content: space-around; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9BA1AA">
+<sc-for list="{{points}}" as="p" hint-placeholder-count="3">
+<div style="width: 40px; text-align: center">{{p.label}}</div>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div style="display: flex; gap: 12px; margin-top: 12px">
+<div style="flex: 1; box-sizing: border-box; padding: 14px; background: #17191C; border: 1px solid #2A2F36; border-radius: 16px">
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA">Latest</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 22px; margin-top: 4px">{{latest}}</div>
+</div>
+<div style="flex: 1; box-sizing: border-box; padding: 14px; background: #17191C; border: 1px solid #2A2F36; border-radius: 16px">
+<div style="font-size: 12px; font-weight: 600; color: #9BA1AA">Since 24 Feb</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 22px; margin-top: 4px">{{change}}</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+
+<sc-if value="{{isLog}}" hint-placeholder-val="{{ true }}">
+<a href="Tools.dc.html" style="position: absolute; left: 20px; right: 20px; bottom: 80px; height: 56px; border-radius: 18px; background: {{accent}}; color: #0E0F11; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 16px; font-weight: 700">Save entry</a>
+</sc-if>
+
+<div role="separator" style="position: absolute; left: 0; bottom: 56px; width: 390px; height: 24px; display: flex; align-items: center; z-index: 5"><div style="flex: 1; height: 1px; background: #3A4048"></div></div>
+<div role="img" aria-label="Sample ad" style="position: absolute; left: 0; bottom: 0; box-sizing: border-box; height: 56px; width: 390px; background: #E9EBEE; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 14px; z-index: 5"><div style="width: 38px; height: 38px; border-radius: 9px; background: #B9BEC6; flex: none"></div><div style="flex: 1; min-width: 0"><div style="height: 8px; width: 60%; border-radius: 4px; background: #8E949D"></div><div style="height: 6px; width: 85%; border-radius: 3px; background: #B9BEC6; margin-top: 7px"></div></div><div style="height: 30px; padding: 0 14px; border-radius: 15px; background: #3D4450; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; flex: none">Install</div><span style="position: absolute; left: 0; top: 0; padding: 1px 5px; background: #5F6670; color: #FFFFFF; font-size: 9px; font-weight: 700; border-radius: 0 0 6px 0">Sample ad</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F25C","options":["#C8F25C","#5CE0C6","#8FB4FF","#FFB35C"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#C8F25C';
+    const st = this.state || {};
+    const tab = st.tab || 'log';
+    const metric = st.metric || 'weight';
+    const segBg = (k) => (tab === k ? accent : 'transparent');
+    const segColor = (k) => (tab === k ? '#0E0F11' : '#ECEDEF');
+    const segWeight = (k) => (tab === k ? '700' : '500');
+    const chipBg = (k) => (metric === k ? accent : 'transparent');
+    const chipColor = (k) => (metric === k ? '#0E0F11' : '#ECEDEF');
+    const chipBorder = (k) => (metric === k ? accent : '#3A4048');
+    const chipWeight = (k) => (metric === k ? '700' : '500');
+    const weight = metric === 'weight';
+    return {
+      accent,
+      isLog: tab === 'log',
+      isHistory: tab === 'history',
+      isGraph: tab === 'graph',
+      showLog: () => this.setState({ tab: 'log' }),
+      showHistory: () => this.setState({ tab: 'history' }),
+      showGraph: () => this.setState({ tab: 'graph' }),
+      showWeight: () => this.setState({ metric: 'weight' }),
+      showFat: () => this.setState({ metric: 'fat' }),
+      logBg: segBg('log'), logColor: segColor('log'), logWeight: segWeight('log'),
+      histBg: segBg('history'), histColor: segColor('history'), histWeight: segWeight('history'),
+      graphBg: segBg('graph'), graphColor: segColor('graph'), graphWeight: segWeight('graph'),
+      wBg: chipBg('weight'), wColor: chipColor('weight'), wBorder: chipBorder('weight'), wWeight: chipWeight('weight'),
+      fBg: chipBg('fat'), fColor: chipColor('fat'), fBorder: chipBorder('fat'), fWeight: chipWeight('fat'),
+      ticks: (weight ? ['67', '66', '65', '64', '63'] : ['14', '13', '12', '11', '10']).map((v) => ({ v })),
+      points: weight
+        ? [{ label: '24/02', h: '62.5%' }, { label: '11/03', h: '30%' }, { label: '25/03', h: '12.5%' }]
+        : [{ label: '24/02', h: '50%' }, { label: '11/03', h: '75%' }, { label: '25/03', h: '25%' }],
+      latest: weight ? '63.5 lb' : '11 %',
+      change: weight ? '−2.0 lb' : '−1 pt',
+      entries: [
+        { date: 'Wed, 25 Mar 2026', time: '16:45', rows: [
+          { label: 'Weight', value: '63.5 lb', delta: '−0.7' },
+          { label: 'Body fat', value: '11 %', delta: '−2' } ] },
+        { date: 'Wed, 11 Mar 2026', time: '12:27', rows: [
+          { label: 'Weight', value: '64.2 lb', delta: '−1.3' },
+          { label: 'Body fat', value: '13 %', delta: '+1' } ] },
+        { date: 'Tue, 24 Feb 2026', time: '19:06', rows: [
+          { label: 'Weight', value: '65.5 lb', delta: '' },
+          { label: 'Body fat', value: '12 %', delta: '' } ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

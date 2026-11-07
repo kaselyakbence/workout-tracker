@@ -482,6 +482,70 @@ Screens 96 to 99 are references and storyboards (some are wider than a phone). D
 - Board 39 (Statistics) still draws the y-axis labels in the old position. The app puts them on the grid lines.
 - Dates use the phone's format, so "21 Sept 2026" can read differently from the board.
 
+## Sprint 7 screens (100 to 113) and changed screens
+
+Merged from `docs/sprint7/SCREENS_SPRINT7.md` (phase X0). Each board is a `.dc.html` file in `docs/wireframes/`; read the file for exact values (sizes, radii, copy). Colours come from `PALETTES.md` (`DESIGN_TOKENS.md`), which wins over any board. The new boards for records and reminders are drawn in the Cobalt dark palette, and the boards that were copied from older screens (102, 103) are in the older palette: only layout and copy are meant to be read from them. The record and reminder boards are named `Idea*`, but 104 to 112 are app screens to build.
+
+**Both looks.** Every screen works with and without ads, in all eight palettes (LOOK-6). The sheets of this sprint sit above the banner.
+
+**Sprint 8 designs.** Board 82 (the Remove ads purchase sheet) and the purchase rows of the Settings SUPPORT card belong to sprint 8. Do not build them.
+
+### New screens
+
+| # | File | Screen | Rules |
+|---|---|---|---|
+| 100 | `FixSettingsAppearance` | Settings, the compact Appearance card (Cobalt, dark, System) | THEME-13 |
+| 101 | `FixSettingsAppearanceNeon` | The same with Neon selected in light mode (the fill and mark rule) | THEME-13, THEME-15 |
+| 102 | `RoutineRunBanner` | The routine in progress with the banner: a plain line, and the pencil on done exercises | ADS-19, RUN-13 |
+| 103 | `WeightBanner` | The weight entry with the banner: Save entry above a plain line | ADS-19 |
+| 104 | `IdeaRecordSheet` | The new-record sheet after Finish, no buttons | PR-5, ANIM-11 |
+| 105 | `IdeaRecordsHistory` | The exercise History tab with the compact Records strip and the RECORD mark | PR-6 |
+| 106 | `IdeaRecordsList` | The Records screen (from Tools). Rows open the details sheet | PR-8 |
+| 107 | `IdeaHomeRecords` | Home with RECORD marks on the set rows (a copy of `Main` in Cobalt dark) | PR-7 |
+| 108 | `IdeaToolsRecords` | Tools with the sixth tile, Records (a copy of `Tools` in Cobalt dark) | PR-10 |
+| 109 | `IdeaRecordDetails` | The record details sheet over the Records screen, no buttons | PR-9 |
+| 110 | `IdeaRemindersOn` | Settings, the Reminders card with the Streak saver on | REM-2 |
+| 111 | `IdeaRemindersDialog` | The permission question over Settings | REM-7 |
+| 112 | `IdeaRemindersDenied` | Settings when notifications are refused: the switch is disabled, the explanation and the button | REM-7 |
+| 113 | `IdeaRemindersNotifications` | Reference, not an app screen: the week with the two reminder days, and the two notifications | REM-3, REM-5 |
+
+Screen 113 is a reference. Do not build it as an app screen.
+
+### Changed screens
+
+| # | File | What changed |
+|---|---|---|
+| 34 | `RoutineRun` | Done exercises show a pencil (44 dp) in place of the chevron. To-do exercises keep Swap and Skip. |
+| 87, 88 | `FirstRunLookCobalt`, `FirstRunLookBlush` | Four theme cards now: Cobalt (DEFAULT), Blush, Forest and Neon. |
+| 95 | `AppIconsByTheme` | Four icons: the light-mode primaries with a white glyph for Cobalt, Blush and Forest, and Neon with the original lime icon and a dark glyph. The built icons need this fix. |
+| 77 | `BannerPlacement` | Reference: no gap and no line, except on the bottom-action screens (listed). |
+| 78 | `AdsDecisions` | Reference: ads on by default, tester builds always fill. |
+| 79, 80, 81 | `HomeAds`, `ExercisesAds`, `SettingsAds` | The ad sits directly under the content. The + sits 28 dp above the ad. |
+| 75, 76 | `LogBanner`, `LogBannerRoutine` | Unchanged: the plain line and the gap, as the Log is a bottom-action screen. |
+| 13 | `Settings` | The Appearance card is the compact one (board 100). A REMINDERS card is added (board 110). |
+
+*(X0: the changed files in the package are `AdsDecisions`, `AppIconsByTheme`, `BannerPlacement`, `Exercises` (board 80: no gap, + at 84), `FirstRunLookCobalt`, `FirstRunLookBlush`, `Main` (boards 79 and 85: no gap), `RoutineRun`, `Settings` and `canvas.json`. The package also holds the superseded `Categories`, `CategoriesEmpty` and `CategoryEdit`, which are not copied, as in U0.)*
+
+### Not wireframed (build minimally, in the style of the neighbouring screens, and log it)
+
+- **Home in Neon and the other screens in Neon light:** they follow the tokens.
+- **The Records screen empty state** and the **NEW tag** (copy is in PR-8).
+- **The History jump:** scrolling to an old session and highlighting the set for a moment (PR-9).
+- **The first-run step with four cards** at 360 dp, at font scale 1.3 and with a tall banner.
+- **The new-record sheet and the details sheet** in all eight palettes, in light mode, and over the banner.
+- **The reminders card** when the switch is on but notifications were later refused in Android.
+- **The pencil's reopened state:** the exercise's Log looks like any unfinished draft.
+- **The ad strip and the bottom-action screens** at 360 dp and with the 90 dp banner (a debug scenario).
+- **Bottom sheets** with 24 dp of bottom padding above the banner.
+- **Reduced motion** for the record sheet.
+
+### Known differences between the boards and the app
+
+- Boards 102 and 103 are copies of older screens, so their colours are the older palette.
+- Board 107 is a Cobalt dark copy of Home with placeholder pound values. Records are shown in the exercise's own unit.
+- Board 39 (Statistics) still draws the y-axis labels in the old position. The app puts them on the grid lines.
+- Dates use the phone's format, so "21 Sept 2026" can read differently from the board.
+
 ## Empty states (15 to 23)
 
 All use the same pattern: a large rounded square icon (muted), a title, one or two lines of muted text, and a primary button. Home's first-run variant is richer: accent logo square, "No workouts yet", two buttons (Add your first exercise, Import a backup) and a three-step "How it works" card.
@@ -567,3 +631,7 @@ Both looks (LOOK-1): every screen with a with-ads board (75, 76, 79, 80, 81, 85)
 ## Visual check list for sprint 6
 
 Every palette (Cobalt, Blush, Forest × light, dark) once the palettes exist (W3), and both looks where a with-ads board exists (75, 76, 79, 80, 81, 85). New screens: 87 and 88 (Pick your look), 89 to 94 (Home in each palette), 95 (the icon, on a device). Changed screens: Menu (2, 85, 86: Remove ads above the line, banner hidden while open), Log and cardio Log with the banner (75, 76: plain line, no text), Home, Exercises and Settings with the banner (79 to 81: empty gap), Settings (13: no Help card in release, the Appearance card). Per screen: colours by role against the palette, the gap above the ad, the "Sample ad" badge, the banner height (56 dp in tester builds; the 50 and 90 dp debug cases), the four-segment progress bar, and copy. Animations (97 to 99) are checked on a device, with and without reduced motion. Robustness: 360 and 412 dp, font scale 1.3, a 48 dp bottom inset, the 50 and 90 dp banner.
+
+## Visual check list for sprint 7
+
+Every palette (Cobalt, Blush, Forest, Neon × light, dark) where a phase touches colour, and both looks where a with-ads board exists (75, 76, 79 to 81, 85, 102, 103). New screens: 100 and 101 (the compact Appearance card), 102 and 103 (the line on bottom-action screens), 104 to 109 (records: the new-record sheet, the History strip and mark, the Records screen, Home marks, the Tools tile, the details sheet), 110 to 112 (reminders: the card, the permission question, refused). Changed screens: the routine in progress (34: the pencil on done exercises), Pick your look (87, 88: four cards), the icons (95, on a device), Home, Exercises and Settings with the banner (79 to 81: the ad directly under the content, the + 28 dp above it), Settings (13: the compact card and the REMINDERS card). Per screen: colours by role against the palette (Neon light: marks in `primaryText`, THEME-15), the gap and line only on the twelve bottom-action screens (ADS-19), the + offset (`28 + banner height`), bottom sheets' 24 dp padding above the banner, the theme tiles' ring and check badge, the pencil (44 dp), the RECORD mark (14 dp trophy, 11 sp bold), the NEW tag, and copy. The record sheet motion (ANIM-11) is checked on a device, with and without reduced motion. Robustness: 360 and 412 dp, font scale 1.3, a 48 dp bottom inset, the 50 and 90 dp banner.

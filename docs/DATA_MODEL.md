@@ -10,6 +10,8 @@ SQLite via drift. This is the logical schema; translate it to drift `Table` clas
 
 **Sprint 5** (D87): `docs/sprint5/DATA_MODEL_V5.md` is merged here (phase V0) and stays as the change record. Sprint 5 needs **no schema change**: a little more per-install state, changed preset data, and the ads gateway (not data). The schema stays **v3** (there is no v4: sprint 4 added none) and the backup stays **v3**. Never edit the shipped v1, v2 or v3 definitions. The phase V0 answers to the checks are in `DECISIONS.md` (section 5, V0).
 
+**Sprint 7** (D126): `docs/sprint7/DATA_MODEL_V7.md` is merged here (phase X0) and stays as the change record. Sprint 7 needs **no schema change** in the best case: records are derived from history (PR-2) and reminders are a per-install setting. The one place that may need care is reopening a finished exercise (RUN-14; X0 found a status flip, no migration). The schema stays **v3** and the backup **v3**. Never edit shipped definitions.
+
 ## Conventions
 
 - **Primary keys:** `TEXT` UUID v4, generated client-side (`uuid`). They make export/import idempotent.
@@ -281,6 +283,23 @@ Notes:
 
 *(Phase W0, check 2: the old setting is the key `theme` in this table, with the values `dark`, `light` and `system` (enum `ThemePreference`, default `dark` when nothing is stored). It is part of `AppSettings`, so the v3 export writes it as `settings.theme`; the import ignores the settings block. See `DECISIONS.md`, W0, for the migration and backup questions, Q61 and Q62.)*
 
+Sprint 7 (per-install state, `docs/sprint7/DATA_MODEL_V7.md`). **No schema change** in the best case; the backup stays **v3**. Never edit the shipped v1 to v3 definitions. Store these in the same settings store as the earlier per-install state (`themeId`, `modeSetting`, `adsRemoved`, `rewardedCount`, `firstRunDone` and the others).
+
+| Key | Type | Meaning | Default |
+|---|---|---|---|
+| `themeId` | `cobalt`, `blush`, `forest` or `neon` | Gains the value `neon` (THEME-16) | `cobalt` |
+| `adsRemoved` | bool | Default is now false on a fresh install (ADS-18). Existing stored values are kept, unless the one-time reset in ADS-18 is needed | false |
+| `streakReminders` | bool | The Streak saver switch (REM-11) | false |
+| `adsResetV7` | bool, optional | Set once if the one-time ads reset runs, so it never runs twice | none |
+
+Notes:
+- None of these are part of the backup file. They describe this install.
+- All "now" values come from the injected Clock. The week start comes from the existing setting.
+- Records need no stored state. The set of "records already announced in this run" (RUN-15) lives in memory for the run and is dropped when the run ends.
+- **Palettes.** `docs/sprint7/palettes.json` holds eight palettes. The app loads them as constants. The contrast test is generic over the file and also checks the mark rule (THEME-15): marks and lines use `primary` where it has 3:1 on the background, and `primaryText` otherwise.
+
+*(Phase X0: `adsRemoved` is written only by the menu switch (`setAdsRemoved`); a missing key reads as false (ads shown), so no stored value comes from a default and the one-time reset (`adsResetV7`) is not needed. See `DECISIONS.md`, section 5, X0 check 1.)*
+
 ## Relationships
 
 ```
@@ -334,6 +353,26 @@ Sprint 5 (`DATA_MODEL_V5.md` sections 2 to 5, no new storage):
 - **Application id (REL-2):** The id changes to `com.kaselyakbence.workouttracker`. Android treats this as a different app. The two installs have separate databases. The old install's data reaches the new one only through **export and import** (backup v3). Before any build with the new id is installed on the owner's phone, remind the owner to export a backup. Do not add any migration code for this.
 - **Notes (LOG-1 (sprint 5)):** The session note stays where it is stored today. Only the way it is entered changes. **CHECK** the current storage in V0. If the note is stored per session, the note editor reads and writes that value. If a session has no note, nothing is stored. *(V0, check 3: `entries.notes`, nullable TEXT, one per session.)*
 - **The ads gateway (ADS-2):** Not data, but the main structure of this sprint. The interface has a banner part (request, a loaded ad with a height and a creative, no-fill) and a rewarded part (request, show, reward earned, closed early). The mock implements it with the delay, no-fill rate and heights in ADS-4, driven by the injected Clock and a seeded random source so tests are deterministic. A real implementation replaces it at go-live without changes to any screen (`GO_LIVE.md`).
+
+
+### Personal records (sprint 7, PR-2)
+
+- A pure function `recordsFor(exercise, finishedSessions)` returns the record values, the sets that hold them, and the previous value of each (for "was ..."). Inputs are in kg. Types: heaviest weight (with its reps), best set volume, estimated one-rep max (Epley, sets of 12 reps or fewer, details only), and most reps (Reps only exercises).
+- Rules to cover with tests: a tie is not a record, the first session is not a record, a back-dated session is compared with all other finished sessions, drafts are ignored, hidden exercises are ignored by the Records screen only, and a deleted or edited session changes the records.
+- "New record" at finish is the difference between the records with and without the session being finished, for heaviest weight, best set volume and most reps.
+- Cache per exercise and invalidate when its sessions change.
+
+### Reopening a finished exercise (sprint 7, RUN-14)
+
+**CHECK** how the app models a finished session and a draft today (a flag, a status column, or two tables). The reopen turns a finished session back into a draft with its sets, while the routine run keeps the exercise as "in progress". If this needs a schema change, **stop and ask**: never edit shipped definitions, and plan a migration (v4 database) with a test against exact copies of the older schemas. If it is only a status flip, no migration is needed. Check that the derived screens (History, the Calendar, Statistics, the streak) recompute.
+
+*(Phase X0: it is a status flip on `entries` (`status` draft/finished and `finished_at`), so no schema change; the unique "one draft per exercise" index and draft expiry need care. See `DECISIONS.md`, section 5, X0 check 4.)*
+
+### Streak reminders (sprint 7, REM-10)
+
+- A pure function `plan(now, weekStart, lastWorkoutDate, streakWeeks)` returns up to two notifications in a 14 day horizon: a date and time (18:00 local), an id, and the text values (N, the last weekday name).
+- The id of each notification is derived from its date, so re-planning replaces or removes it cleanly.
+- The streak value for the texts is the streak counted up to last week.
 
 ## Queries to implement (repository level)
 
@@ -471,6 +510,18 @@ Inside one migration step:
 - Finish animation durations, that they stop above the ad strip, and the reduced-motion behaviour (ANIM-1, ANIM-2).
 - The perfect streak loop starts on open and is disposed on close (ANIM-4).
 - No hard-coded colour in feature code (THEME-3), as a lint or a test.
+
+### Tests to write first (sprint 7)
+
+- The records function (all the rules in "Personal records" above) and the new-record difference at finish.
+- The reopen: a done exercise becomes a draft, the run state updates, derived values recompute, and records already announced are not announced again.
+- The rest timer: a new set leaves a running or paused timer alone, and starts it when it is at zero or idle (TIMER-1 (sprint 7)).
+- `adsRemoved` default on a fresh install, the first banner request at the end of the first run, and the one-time reset logic if used.
+- The placement flag: the twelve screens have the gap and the line, the others do not, and the + offset is `28 + banner height`.
+- Palette contrast for all eight palettes, including the Neon light mark rule, loaded from `palettes.json`.
+- The icon aliases: four, exactly one enabled, following the theme and never the mode.
+- The reminder planner across time zones, daylight saving and both week starts, and the cancellation by a workout.
+- The Records screen sort, the NEW tag after 7 days, the empty state, and the History jump to an old session.
 
 ## Size and performance expectations
 

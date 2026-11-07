@@ -66,9 +66,7 @@ a{color:#ECEDEF}
 <button onClick="{{it.undo}}" style="flex: none; min-height: 44px; margin-right: 4px; padding: 0 16px; border: 1px solid #3A4048; border-radius: 22px; background: transparent; color: #ECEDEF; font-family: inherit; font-size: 14px; font-weight: 600">Undo</button>
 </sc-if>
 <sc-if value="{{it.isDone}}" hint-placeholder-val="{{ false }}">
-<div style="flex: none; width: 36px; height: 44px; display: flex; align-items: center; justify-content: center">
-<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#9BA1AA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg>
-</div>
+<a href="ExerciseLogRoutine.dc.html" aria-label="Edit {{it.name}}: reopen as unfinished" style="flex: none; width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></a>
 </sc-if>
 </div>
 </sc-for>

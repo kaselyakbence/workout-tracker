@@ -1,0 +1,125 @@
+{
+  "note": "Authoritative palettes for sprint 7: the sprint 6 palettes plus Neon (the original look). Roles: bg, surface, border, border2, divider, track, text, muted, tint (accent-tinted card background), primary, onPrimary (text and icons on a primary fill), primaryText (primary used as small text, lines or marks on bg or tint; equals primary when it already has the contrast). In Neon light, primary is a FILL only: marks and lines use primaryText.",
+  "themes": {
+    "cobalt": {
+      "light": {
+        "bg": "#E9EDF2",
+        "surface": "#F7F9FB",
+        "border": "#CFD6DF",
+        "border2": "#B9C2CE",
+        "divider": "#DAE0E8",
+        "track": "#D3DAE3",
+        "text": "#12161C",
+        "muted": "#5C6676",
+        "tint": "#DCE6FA",
+        "primary": "#2457E6",
+        "onPrimary": "#FFFFFF",
+        "primaryText": "#2457E6"
+      },
+      "dark": {
+        "bg": "#0F1319",
+        "surface": "#171C25",
+        "border": "#263040",
+        "border2": "#36435A",
+        "divider": "#1D2530",
+        "track": "#222B38",
+        "text": "#E8EDF5",
+        "muted": "#8F9BB0",
+        "tint": "#121D3A",
+        "primary": "#6C8CFF",
+        "onPrimary": "#0F1319",
+        "primaryText": "#6C8CFF"
+      }
+    },
+    "blush": {
+      "light": {
+        "bg": "#F3EBDD",
+        "surface": "#FBF7EE",
+        "border": "#DDCFB6",
+        "border2": "#CDBDA1",
+        "divider": "#E6DAC5",
+        "track": "#E4D7BF",
+        "text": "#2A2320",
+        "muted": "#74695E",
+        "tint": "#F9E2EA",
+        "primary": "#D6336C",
+        "onPrimary": "#FFFFFF",
+        "primaryText": "#C3275E"
+      },
+      "dark": {
+        "bg": "#201E1F",
+        "surface": "#2A2728",
+        "border": "#403C3D",
+        "border2": "#514C4E",
+        "divider": "#332F30",
+        "track": "#383435",
+        "text": "#F3EEEA",
+        "muted": "#AEA6A4",
+        "tint": "#2E2127",
+        "primary": "#E87FA5",
+        "onPrimary": "#201E1F",
+        "primaryText": "#E87FA5"
+      }
+    },
+    "forest": {
+      "light": {
+        "bg": "#E7EAE6",
+        "surface": "#F5F7F4",
+        "border": "#CBD1C9",
+        "border2": "#B6BDB3",
+        "divider": "#D8DDD5",
+        "track": "#D1D7CE",
+        "text": "#141914",
+        "muted": "#5F6A5E",
+        "tint": "#D8EBDF",
+        "primary": "#1B6B47",
+        "onPrimary": "#FFFFFF",
+        "primaryText": "#1B6B47"
+      },
+      "dark": {
+        "bg": "#121512",
+        "surface": "#1B1F1B",
+        "border": "#2D342D",
+        "border2": "#3D463D",
+        "divider": "#222822",
+        "track": "#272E27",
+        "text": "#E9EDE7",
+        "muted": "#98A397",
+        "tint": "#19261F",
+        "primary": "#6CAC8C",
+        "onPrimary": "#0F1511",
+        "primaryText": "#6CAC8C"
+      }
+    },
+    "neon": {
+      "light": {
+        "bg": "#F4F5F2",
+        "surface": "#FFFFFF",
+        "border": "#D9DCD6",
+        "border2": "#C3C8C0",
+        "divider": "#E5E8E2",
+        "track": "#E3E6DF",
+        "text": "#16181A",
+        "muted": "#5C636B",
+        "tint": "#EEF7D2",
+        "primary": "#C8F25C",
+        "onPrimary": "#0E0F11",
+        "primaryText": "#59780A"
+      },
+      "dark": {
+        "bg": "#0E0F11",
+        "surface": "#17191C",
+        "border": "#2A2F36",
+        "border2": "#3A4048",
+        "divider": "#1F2328",
+        "track": "#222629",
+        "text": "#ECEDEF",
+        "muted": "#9BA1AA",
+        "tint": "#14180B",
+        "primary": "#C8F25C",
+        "onPrimary": "#0E0F11",
+        "primaryText": "#C8F25C"
+      }
+    }
+  }
+}

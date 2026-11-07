@@ -9,16 +9,16 @@ repo (it lives in `.claude/skills/`).
 In a new Claude Code session in this repo, type:
 
 ```text
-/phase W0
-/phase W1 Build number 7. Q55: go with option A. New note: the Remove ads row is hard to see in Forest light.
+/phase X0
+/phase X1 Build number 9. Q68: go with option A. New note: the Records tile is hard to see in Neon light.
 /phase review
 ```
 
-- `/phase W<N>` does that phase and stops with the six-part report, as before.
-  Put your answers, corrections, new test notes (from #50), the next build
+- `/phase X<N>` does that phase and stops with the six-part report, as before.
+  Put your answers, corrections, new test notes (from #58), the next build
   number and the icon file after the phase id, in place of the "My answers
   and feedback" line of the continue prompt.
-- `/phase review` does a review round (the plan asks for one after W4 and W8).
+- `/phase review` does a review round (the plan asks for one after X5 and X7).
 - One phase per session still holds: start a new session (or `/clear`) for
   each phase.
 
@@ -29,7 +29,7 @@ a *new* sprint is still worth writing by hand, because it sets the scope.
 
 | Before | Now |
 |---|---|
-| The agent re-reads about 520 KB of docs per phase | `brief.py W<N>` prints the phase's plan section, rule texts, test notes and DECISIONS rows: 1.5 to 8 KB in sprint 6 |
+| The agent re-reads about 520 KB of docs per phase | `brief.py X<N>` prints the phase's plan section, rule texts, test notes and DECISIONS rows: 2.5 to 10 KB in sprint 7 |
 | DECISIONS (over 200 KB) opened to find the next D number or the end of the log | `brief.py next` prints the next D/Q/A/note numbers and the line each section ends on |
 | Big docs read to find where to insert | `brief.py map PRODUCT_SPEC` prints headings with line ranges |
 | The review prompt and the TEST_NOTES file read whole | `brief.py review`: the checklist, the phase commits, one line per fixed note |
@@ -40,7 +40,7 @@ a *new* sprint is still worth writing by hand, because it sets the scope.
 ## Files
 
 - `SKILL.md`: the procedure Claude follows (the continue and review prompts,
-  condensed), the token rules, and a short "Sprint 6 rules" section.
+  condensed), the token rules, and a short "Sprint 7 rules" section.
 - `scripts/brief.py`: phase brief, rule/note/decision lookup, `next`, `map`,
   `review`.
 - `scripts/wf.py`: compact wireframe markup (`--list`, `--grep`, `--all`).

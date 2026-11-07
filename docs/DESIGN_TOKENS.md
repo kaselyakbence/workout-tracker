@@ -6,32 +6,50 @@ The wireframes show only the **dark** theme everywhere, and a **light** preview 
 
 **Sprint 6 (phase W0):** the lime token set is **replaced** by six palettes: three themes (Cobalt, the default, Blush and Forest), each in light and dark (THEME-1 to THEME-12, PRODUCT_SPEC section 30). The source is `docs/sprint6/PALETTES.md` and `docs/sprint6/palettes.json`; they win over any hex in a board (THEME-4). The sprint 1 to 5 table is kept below as history. **Phase W2** renamed the code's tokens to the roles (`AppTokens`, values unchanged): `line` → `border`, `lineStrong` → `border2`, `hairline` → `divider`, `raised` → `track`, `hintSurface` → `tint`, `accent` → `primary`, `onAccent` → `onPrimary`, `accentText` → `primaryText`; `surfaceDeep`, `barControl`, `lineDashed`, `mutedDim`, `dangerText`, `dangerLine` and `scrim` stay as extras outside the roles (Q63).
 
-## Colour (sprint 6: palettes and roles)
+## Colour (sprints 6 and 7: palettes and roles)
 
-**Roles.** `bg` page background. `surface` cards, sheets, the menu. `border`, `border2`, `divider`: lines at three strengths. `track`: inactive tracks and badges (page bar, chart gridlines, set number discs). `text` and `muted`: body and secondary text. `tint`: the accent-tinted card behind hints. `primary`: fills, marks, lines. `onPrimary`: text and icons on a primary fill. `primaryText`: primary used as **small text or a link** on `bg` or `tint`; it equals `primary` when `primary` already has 4.5:1.
+**Roles.** `bg` page background. `surface` cards, sheets, the menu. `border`, `border2`, `divider`: lines at three strengths. `track`: inactive tracks and badges (page bar, chart gridlines, set number discs). `text` and `muted`: body and secondary text. `tint`: the accent-tinted card behind hints. `primary`: fills, marks, lines. `onPrimary`: text and icons on a primary fill. `primaryText`: primary used as **small text or a link** on `bg` or `tint` *(sprint 7: and as lines and marks where `primary` has under 3:1, THEME-15)*; it equals `primary` when `primary` already has the contrast.
 
 Use `primary` for fills and marks (3:1 is enough), `primaryText` for text (4.5:1), and never raw hex in feature code (THEME-3). This generalises D26, LIGHT-1 and LIGHT-2 (THEME-12): every palette defines `primary`, `onPrimary` and `primaryText`, and screens use the right role.
 
-| Role | Cobalt light | Cobalt dark | Blush light | Blush dark | Forest light | Forest dark |
-| --- | --- | --- | --- | --- | --- | --- |
-| `text` | `#12161C` | `#E8EDF5` | `#2A2320` | `#F3EEEA` | `#141914` | `#E9EDE7` |
-| `muted` | `#5C6676` | `#8F9BB0` | `#74695E` | `#AEA6A4` | `#5F6A5E` | `#98A397` |
-| `bg` | `#E9EDF2` | `#0F1319` | `#F3EBDD` | `#201E1F` | `#E7EAE6` | `#121512` |
-| `surface` | `#F7F9FB` | `#171C25` | `#FBF7EE` | `#2A2728` | `#F5F7F4` | `#1B1F1B` |
-| `border` | `#CFD6DF` | `#263040` | `#DDCFB6` | `#403C3D` | `#CBD1C9` | `#2D342D` |
-| `border2` | `#B9C2CE` | `#36435A` | `#CDBDA1` | `#514C4E` | `#B6BDB3` | `#3D463D` |
-| `divider` | `#DAE0E8` | `#1D2530` | `#E6DAC5` | `#332F30` | `#D8DDD5` | `#222822` |
-| `track` | `#D3DAE3` | `#222B38` | `#E4D7BF` | `#383435` | `#D1D7CE` | `#272E27` |
-| `tint` | `#DCE6FA` | `#121D3A` | `#F9E2EA` | `#2E2127` | `#D8EBDF` | `#19261F` |
-| `primary` | `#2457E6` | `#6C8CFF` | `#D6336C` | `#E87FA5` | `#1B6B47` | `#6CAC8C` |
-| `onPrimary` | `#FFFFFF` | `#0F1319` | `#FFFFFF` | `#201E1F` | `#FFFFFF` | `#0F1511` |
-| `primaryText` | `#2457E6` | `#6C8CFF` | `#C3275E` | `#E87FA5` | `#1B6B47` | `#6CAC8C` |
+**Sprint 7 (THEME-14 to THEME-16, `docs/sprint7/PALETTES.md` and `palettes.json`):** eight palettes, the sprint 6 six plus **Neon**, the original lime look, as the fourth theme (order Cobalt, Blush, Forest, Neon). **Rule (THEME-15):** marks and lines use `primary` when it has 3:1 on the background, and `primaryText` otherwise. In practice only **Neon light** needs `primaryText` for marks: lime is only a fill there. These values win over any board.
 
-**Contrast targets (THEME-5),** checked by an automated test over all six palettes: text on `bg` and `surface` 4.5:1, `muted` on `bg` and `surface` 4.5:1, `primary` on `bg` and `surface` (marks) 3:1, `onPrimary` on `primary` 4.5:1, `primaryText` on `bg` and `tint` 4.5:1. Every pair passes with the values above (the computed ratios are in `PALETTES.md`).
+| Role | Cobalt light | Cobalt dark | Blush light | Blush dark | Forest light | Forest dark | Neon light | Neon dark |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `text` | `#12161C` | `#E8EDF5` | `#2A2320` | `#F3EEEA` | `#141914` | `#E9EDE7` | `#16181A` | `#ECEDEF` |
+| `muted` | `#5C6676` | `#8F9BB0` | `#74695E` | `#AEA6A4` | `#5F6A5E` | `#98A397` | `#5C636B` | `#9BA1AA` |
+| `bg` | `#E9EDF2` | `#0F1319` | `#F3EBDD` | `#201E1F` | `#E7EAE6` | `#121512` | `#F4F5F2` | `#0E0F11` |
+| `surface` | `#F7F9FB` | `#171C25` | `#FBF7EE` | `#2A2728` | `#F5F7F4` | `#1B1F1B` | `#FFFFFF` | `#17191C` |
+| `border` | `#CFD6DF` | `#263040` | `#DDCFB6` | `#403C3D` | `#CBD1C9` | `#2D342D` | `#D9DCD6` | `#2A2F36` |
+| `border2` | `#B9C2CE` | `#36435A` | `#CDBDA1` | `#514C4E` | `#B6BDB3` | `#3D463D` | `#C3C8C0` | `#3A4048` |
+| `divider` | `#DAE0E8` | `#1D2530` | `#E6DAC5` | `#332F30` | `#D8DDD5` | `#222822` | `#E5E8E2` | `#1F2328` |
+| `track` | `#D3DAE3` | `#222B38` | `#E4D7BF` | `#383435` | `#D1D7CE` | `#272E27` | `#E3E6DF` | `#222629` |
+| `tint` | `#DCE6FA` | `#121D3A` | `#F9E2EA` | `#2E2127` | `#D8EBDF` | `#19261F` | `#EEF7D2` | `#14180B` |
+| `primary` | `#2457E6` | `#6C8CFF` | `#D6336C` | `#E87FA5` | `#1B6B47` | `#6CAC8C` | `#C8F25C` | `#C8F25C` |
+| `onPrimary` | `#FFFFFF` | `#0F1319` | `#FFFFFF` | `#201E1F` | `#FFFFFF` | `#0F1511` | `#0E0F11` | `#0E0F11` |
+| `primaryText` | `#2457E6` | `#6C8CFF` | `#C3275E` | `#E87FA5` | `#1B6B47` | `#6CAC8C` | `#59780A` | `#C8F25C` |
+
+**Contrast targets (THEME-5),** checked by an automated test over all six palettes *(sprint 7: all eight, plus the mark rule, THEME-15)*: text on `bg` and `surface` 4.5:1, `muted` on `bg` and `surface` 4.5:1, `primary` on `bg` and `surface` (marks) 3:1, `onPrimary` on `primary` 4.5:1, `primaryText` on `bg` and `tint` 4.5:1. Every pair passes with the values above (the computed ratios are in `PALETTES.md`), except `primary` as a mark in Neon light, which is by design (marks there use `primaryText`).
+
+**Contrast check (computed, sprint 7).** WCAG ratios. Targets: text 4.5, marks 3.0.
+
+| Pair | Target | Cobalt light | Cobalt dark | Blush light | Blush dark | Forest light | Forest dark | Neon light | Neon dark |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| text on bg | 4.5 | 15.4 | 15.8 | 13.0 | 14.4 | 14.7 | 15.5 | 16.3 | 16.4 |
+| text on surface | 4.5 | 17.2 | 14.5 | 14.4 | 12.8 | 16.5 | 14.1 | 17.8 | 15.0 |
+| muted on bg | 4.5 | 4.9 | 6.6 | 4.5 | 6.9 | 4.7 | 7.0 | 5.6 | 7.4 |
+| muted on surface | 4.5 | 5.5 | 6.1 | 5.0 | 6.2 | 5.3 | 6.4 | 6.1 | 6.8 |
+| primary as mark on bg | 3.0 | 5.0 | 6.1 | 3.9 | 6.3 | 5.3 | 6.9 | 1.2 (by design) | 14.9 |
+| onPrimary on primary | 4.5 | 5.9 | 6.1 | 4.6 | 6.3 | 6.5 | 7.0 | 14.9 | 14.9 |
+| primaryText on bg | 4.5 | 5.0 | 6.1 | 4.7 | 6.3 | 5.3 | 6.9 | 4.7 | 14.9 |
+| primaryText on surface | 4.5 | 5.6 | 5.6 | 5.2 | 5.6 | 6.0 | 6.3 | 5.1 | 13.7 |
+| primaryText on tint | 4.5 | 4.7 | 5.4 | 4.5 | 5.9 | 5.2 | 5.9 | 4.6 | 14.0 |
 
 Notes:
 - **Blush light:** `muted` is `#74695E` (not the first board value `#7B6F63`, which had only 4.1 to 1) and `primaryText` is `#C3275E`. Board 89 was updated to the corrected `muted`.
-- **App icon:** one per theme, using each theme's **dark** `primary` with its dark `onPrimary` glyph: Cobalt `#6C8CFF`, Blush `#E87FA5`, Forest `#6CAC8C` (ICON-2).
+- ~~**App icon:** one per theme, using each theme's **dark** `primary` with its dark `onPrimary` glyph: Cobalt `#6C8CFF`, Blush `#E87FA5`, Forest `#6CAC8C` (ICON-2).~~ *(Replaced in sprint 7.)*
+- **App icons (sprint 7, ICON-9, ICON-10):** Cobalt `#2457E6`, Blush `#D6336C` and Forest `#1B6B47` with a white glyph (the light-mode primaries), and Neon keeps the original lime tile `#C8F25C` with a dark glyph.
+- **Neon dark** is the original palette, unchanged: lime `#C8F25C` on `#0E0F11`. **Neon light** is the old light palette with the same lime: lime `#C8F25C` as a fill with `#0E0F11` text on it (14.9 to 1); marks, lines and small text use `#59780A` (4.7 to 1 on `bg`).
 - **Not themed:** the mock ad creative (a neutral placeholder) and its corner badge (THEME-9).
 - **Mode System** picks Light or Dark from the phone. The default theme is Cobalt (THEME-1). The Mode is Light, Dark or System (THEME-2).
 - The palettes define no role for danger text and lines, the scrim, the disabled text (`mutedDim`), the dashed "add" outline, the raised and deep surfaces, or the hint surface of the old set. Their mapping is decided in phase W2 (see `DECISIONS.md`, W0, Q63).
@@ -130,4 +148,4 @@ Build these once in `shared/widgets` and reuse:
 
 The agent must (1) build both token sets, (2) verify every screen in both modes, and (3) fix any place where the derived values hurt legibility. Do not leave a screen that only looks right in dark mode.
 
-*Sprint 6:* the same task for **six palettes**: every screen, sheet, dialog, the menu, charts, the streak sheet, the hints, the page bar and the pill follow the roles in every palette (THEME-9), with ads on and off (THEME-11).
+*Sprint 6:* the same task for **six palettes** *(sprint 7: eight, LOOK-6, LIGHT-4)*: every screen, sheet, dialog, the menu, charts, the streak sheet, the hints, the page bar and the pill follow the roles in every palette (THEME-9), with ads on and off (THEME-11).
