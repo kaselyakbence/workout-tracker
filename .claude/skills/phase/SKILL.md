@@ -57,7 +57,15 @@ Scope (S8-D1, D144, nothing cut): finding 58 (Home's last workout), **unusual-va
 - **Swipes:** FIX-40 stays parked; no threshold changes; the owner rechecks it in Y8.
 - Everything runs on D: (emulator, temp files, builds). Run `android/gradlew --stop` after builds. Before any emulator, adb, APK build or device test, read `docs/DEVICE_NOTES.md`. The emulator has no 3-button navigation and no audio: the stopwatch sounds need the owner's phone.
 
-## Phase procedure (`/phase Y<N>`, N ≥ 2; Y1 is the investigation above)
+## Investigation procedure (`/phase Y1`)
+
+1. **Start state.** `git status`, then the full `check.sh`, as in a phase.
+2. **Brief.** `brief.py Y1` and `brief.py N58`, then read `docs/sprint8/HOME_LAST_WORKOUT_INVESTIGATION.md` whole (it is the brief and the report format). Y0's code facts: `DECISIONS.md`, section 5, Y0 rows (check 1: what Home, the Calendar and History group on).
+3. **Trace, don't fix.** Follow the data from Finish (`finishEntry`, the entry's `performedAt`, `finishedAt`, `createdAt`) to Home's grouping (`WorkoutGrouper`, `latestWorkoutRoutineProvider`) and the Calendar. A failing test that reproduces it is welcome; keep it uncommitted and name its path in the report. No change under `lib/`, no pull request, no fix proposal.
+4. **Finish.** Set TEST_NOTES item 58 to `investigating (date, phase Y1)`; DECISIONS only if a fact contradicts a Y0 row. Commit only the docs (`phase Y1: investigate N58 (Home's last workout)`), never the repro test.
+5. **Report** in the brief's 8-point format, facts with file and line apart from guesses, then stop. Y2 starts only after the owner's answer (Q83).
+
+## Phase procedure (`/phase Y<N>`, N ≥ 2)
 
 1. **Start state.** `git status`, then the full `check.sh`. Not clean and green: fix it first and say so. Someone else's uncommitted work: stop and ask.
 2. **Brief.** `brief.py Y<N>`. Look for answers to open questions in the DECISIONS rows it shows and in the owner's arguments.
@@ -93,9 +101,9 @@ Done for sprint 8 in Y0. For the next sprint, the same steps, token-lean:
 ## Review round (`/phase review`)
 
 `brief.py review` prints the sprint's review checklist, the phase commits so far and the notes fixed this sprint. No new features.
-1. Every new or changed screen built so far: screenshot (all eight palettes, 390 dp, seeder profiles, ads on and off where a with-ads board exists, every state) and compare with `wf.py <Board>`. Table: screen, element, wireframe value, app value, status.
+1. Every new or changed screen built so far: screenshot (all eight palettes, 390 dp, seeder profiles, ads on and off where a with-ads board exists, no ad on the stopwatch overlay, every state) and compare with `wf.py <Board>`. Table: screen, element, wireframe value, app value, status.
 2. Each note fixed this sprint: `brief.py N<n>` and its rules; prove it with a test or a described manual check. List anything only partly fixed.
-3. Re-check behaviour of the areas touched with the checklist's point (3) (it is long: take only the areas built so far); add missing tests.
-4. Checklist point (4): logic in widgets, per-page gesture code, hard-coded colours or sizes, default Material styling, `DateTime.now()` outside `Clock`, animations that run while hidden or block input, animations in the ad strip, any ad network ID or ads SDK, missing semantics labels on new controls (theme tiles, the pencil, record rows and marks, the Records tile, the reminders switch), touch targets under 44 dp, lists that ignore the bottom inset or the slot.
+3. Re-check behaviour of the areas touched with the checklist's point (3) (it is long: take only the areas built so far), plus the privacy text and that no ads SDK, billing code or unexpected permission exists (`aapt2 dump permissions`); add missing tests.
+4. Checklist point (4): logic in widgets, per-page gesture code, hard-coded colours or sizes, default Material styling, `DateTime.now()` outside `Clock`, animations that run while hidden or block input, animations in the ad strip, any ad network ID or ads SDK, missing semantics labels on new controls (the play button, Add goal and Add held, the link icons, the interval rows, the switcher, the warning lines), touch targets under 44 dp, lists that ignore the bottom inset or the slot.
 
 Report the findings first, then fix them, then run the full `check.sh` and commit `fix: Y<N> review round (...)`.
