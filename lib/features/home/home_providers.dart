@@ -9,10 +9,12 @@ final latestWorkoutProvider = StreamProvider.autoDispose<List<EntryDetail>>(
   (ref) => ref.watch(entryRepositoryProvider).watchLatestWorkout(),
 );
 
-/// The routine completion the latest workout belongs to (HOME-2', A44):
-/// the most recent one whose window contains the workout's latest finish
-/// time; `null` when none. Live, and it keeps its last value while the
-/// workout changes (no flash of "DETAILS").
+/// The routine completion the latest workout belongs to: by the run link
+/// of its entries (HOME-1 (sprint 8)); for a workout saved before the link
+/// existed, the most recent completion whose window contains the
+/// workout's latest finish time (HOME-2', A44). `null` when none. Live,
+/// and it keeps its last value while the workout changes (no flash of
+/// "DETAILS").
 final latestWorkoutRoutineProvider =
     StreamProvider.autoDispose<RoutineCompletion?>((ref) async* {
       final entries = await ref.watch(latestWorkoutProvider.future);
@@ -23,7 +25,7 @@ final latestWorkoutRoutineProvider =
       }
       yield* ref
           .watch(routineCompletionRepositoryProvider)
-          .watchLatestContaining(anchor);
+          .watchForWorkout(runIds: HomeSummary.runIds(entries), millis: anchor);
     });
 
 /// All drafts, oldest first (DRAFT-5), live.

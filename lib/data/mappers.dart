@@ -17,7 +17,7 @@ extension ExerciseRowMapper on ExerciseRow {
     categoryId: categoryId,
     hidden: hidden,
     createdAtMillis: createdAt,
-    restSeconds: restSeconds,
+    restSeconds: restSecondsV4,
     weightUnit: weightUnit,
   );
 }
@@ -32,6 +32,7 @@ extension EntryRowMapper on EntryRow {
     createdAtMillis: createdAt,
     finishedAtMillis: finishedAt,
     durationSeconds: durationSeconds,
+    runId: runId,
   );
 }
 
@@ -64,6 +65,7 @@ extension RoutineCompletionRowMapper on RoutineCompletionRow {
     routineName: routineName,
     startedAtMillis: startedAt,
     finishedAt: ZonedInstant(finishedAt, utcOffsetMinutes),
+    runId: runId,
   );
 }
 

@@ -184,9 +184,83 @@ void main() {
       expect(RestTimerLimits.adjust(30, -5), 15);
     });
 
-    test('off-grid values snap to the 15 s grid', () {
-      expect(RestTimerLimits.adjust(100, 0), 105);
-      expect(RestTimerLimits.adjust(5, 0), 15);
+    // Sprint 8 (POP-4, Q90 (a)): a typed rest time is kept exactly, so
+    // −/+ start from values off the grid, from 0:00 and above 10:00.
+    test('off-grid values step to the next grid point, not past it', () {
+      expect(RestTimerLimits.adjust(67, 1), 75);
+      expect(RestTimerLimits.adjust(67, -1), 60);
+      expect(RestTimerLimits.adjust(67, 2), 90);
+      expect(RestTimerLimits.adjust(100, 0), 100);
+    });
+
+    test('0:00 (no rest): plus goes to 0:15, minus stays', () {
+      expect(RestTimerLimits.adjust(0, 1), 15);
+      expect(RestTimerLimits.adjust(0, -1), 0);
+      expect(RestTimerLimits.adjust(5, 1), 15);
+      expect(RestTimerLimits.adjust(5, -1), 5);
+    });
+
+    test('above 10:00 (typed): plus stays, minus comes back to 10:00', () {
+      expect(RestTimerLimits.adjust(1800, 1), 1800);
+      expect(RestTimerLimits.adjust(1800, -1), 600);
+      expect(RestTimerLimits.adjust(607, -1), 600);
+    });
+  });
+
+  group('RestTimerLimits for an exercise (POP-2, POP-4, Q90 (a))', () {
+    test('0:00 to 59:59, any second', () {
+      expect(RestTimerLimits.isExerciseRest(0), isTrue);
+      expect(RestTimerLimits.isExerciseRest(67), isTrue);
+      expect(RestTimerLimits.isExerciseRest(3599), isTrue);
+      expect(RestTimerLimits.isExerciseRest(3600), isFalse);
+      expect(RestTimerLimits.isExerciseRest(-1), isFalse);
+    });
+  });
+
+  group('a typed rest time on the timer (POP-4)', () {
+    test('a run starts with the exact rest time, not snapped', () {
+      final t = idle.start(0, restSeconds: 67);
+      expect(t.endsAtMillis, 67 * s);
+      expect(idle.start(0, restSeconds: 1800).endsAtMillis, 1800 * s);
+    });
+
+    test('0:00 means no rest: play, restart and Add set stay idle', () {
+      expect(idle.start(0, restSeconds: 0).status, RestTimerStatus.idle);
+      expect(idle.restart(0, restSeconds: 0).status, RestTimerStatus.idle);
+      expect(idle.afterSet(0, restSeconds: 0).status, RestTimerStatus.idle);
+      expect(idle.displaySeconds(0, restSeconds: 0), 0);
+    });
+
+    test('setRemaining on a running timer sets the time left now', () {
+      final run = idle.start(0, restSeconds: rest);
+      final t = run.setRemaining(45, 30 * s);
+      expect(t.status, RestTimerStatus.running);
+      expect(t.endsAtMillis, 75 * s);
+      expect(t.displaySeconds(30 * s, restSeconds: rest), 45);
+    });
+
+    test('setRemaining above 10:00 is kept (typed, up to 59:59)', () {
+      final t = idle.start(0, restSeconds: rest).setRemaining(1800, 10 * s);
+      expect(t.displaySeconds(10 * s, restSeconds: rest), 1800);
+    });
+
+    test('setRemaining on a paused timer keeps it paused', () {
+      final paused = idle.start(0, restSeconds: rest).pause(30 * s);
+      final t = paused.setRemaining(20, 500 * s);
+      expect(t.status, RestTimerStatus.paused);
+      expect(t.pausedRemainingMs, 20 * s);
+    });
+
+    test('setRemaining 0:00 stops the timer (no rest)', () {
+      final t = idle.start(0, restSeconds: rest).setRemaining(0, 10 * s);
+      expect(t.status, RestTimerStatus.idle);
+      expect(t.completed, isFalse);
+    });
+
+    test('setRemaining on an idle timer (or one at zero) is unchanged', () {
+      expect(identical(idle.setRemaining(45, 0), idle), isTrue);
+      final ended = idle.start(0, restSeconds: rest);
+      expect(ended.setRemaining(45, 500 * s).isIdle(500 * s), isTrue);
     });
   });
 }

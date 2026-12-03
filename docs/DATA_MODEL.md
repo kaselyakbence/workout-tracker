@@ -206,6 +206,7 @@ At most one row: enforce in the repository (and optionally with a unique express
 | `started_at` | INTEGER NOT NULL | UTC ms (the run's start) |
 | `finished_at` | INTEGER NOT NULL | UTC ms (Finish workout) |
 | `utc_offset_minutes` | INTEGER NOT NULL | offset at `finished_at` (used for the local date) |
+| `run_id` | TEXT NULL | *(v4, sprint 8)* the finished run's id, the one its entries carry in `entries.run_id`; `NULL` before v4 |
 
 `INDEX routine_completions_finished (finished_at)`.
 
@@ -475,6 +476,24 @@ Inside one migration step:
 - The seeded 3,000-entry database migrates in reasonable time.
 - Sprint 1 and sprint 2 export files import into a v3 database (`EXPORT_FORMAT.md`, version 3).
 
+### v3 to v4 (sprint 8, phase Y2; Q85, Q90 (a))
+
+The owner agreed to a v4 with only the items Y2 needs; the rest of the Y0 schema plan comes in later steps (v5 and on). Inside the same one-transaction `onUpgrade`, after v1 to v2 and v2 to v3; additive only, no row rewritten except the copy in 4:
+
+1. `ALTER TABLE entries ADD COLUMN run_id TEXT NULL` and `CREATE INDEX entries_run ON entries (run_id)`: the routine run a session was started from (or counted done in) (HOME-1 (sprint 8)). Not a foreign key: the run row is deleted at Finish.
+2. `ALTER TABLE routine_completions ADD COLUMN run_id TEXT NULL`: the same id on the completion.
+3. `ALTER TABLE exercises ADD COLUMN rest_seconds_v4 INTEGER NULL CHECK (rest_seconds_v4 BETWEEN 0 AND 3599)`: an exercise's own rest time, 0:00 (no rest) to 59:59, any second (POP-2, POP-4).
+4. `UPDATE exercises SET rest_seconds_v4 = rest_seconds`. The v2 column `rest_seconds` (CHECK 15..600) stays in the table, **unused**, like `cardio_metrics`.
+5. **Past routine workouts get their link back** (the owner's answer in Y2, D167): a finished entry of one of the routine's exercises (`routine_items` of the completion's routine), finished inside a completion's window (`started_at` to `finished_at`, both included: the rule the run used for Done), takes that completion's id as its `run_id` (the newest completion wins), and every completion with linked entries takes its own id as `run_id`. Exercises swapped or added during an old run are not in the routine and keep the time rule; completions of deleted routines link nothing.
+
+Other entries get no link (`NULL`) and group by time as before (HOME-5 (sprint 8)). The shipped v2 to v3 step creates `routine_completions` from frozen SQL since Y2 (the table class has grown), so it still produces exactly the shipped v3 table.
+
+**Who sets the link:** a new draft (strength or cardio) takes the active run's id when its exercise is one of the run's items; finishing a draft without a link takes it the same way; Finish workout and run expiry link every session the run counts as done that has none yet. Reopen and Edit session keep it. **Who reads it:** `WorkoutGrouper` (time groups merged when they share a run id) for Home, the streak, Statistics and reminders; Home's routine line (`forWorkout`: by run id, or by the time window for workouts with no link); the Calendar's routine label (also the completions linked to the day's sessions).
+
+### Migration tests for v4 (sprint 8: `migration_v4_test.dart`)
+
+From `test/fixtures/schema_v3.sql` (frozen in Y2 before the step): every v3 row intact; links `NULL`; rest times copied; the new CHECK (0 to 3599) and the old one hold; a fresh v4 database has the same structure as a migrated one; a migrated file reopens without migrating again. `migration_test.dart` and `migration_v3_test.dart` now migrate on to v4.
+
 ### Migration tests for v4 (sprint 4, only if a migration is added)
 
 - v3 database with data migrates to v4 with all rows intact.
@@ -576,7 +595,7 @@ Derived, never stored. A pure function reads the last 5 finished sessions of the
 
 ### 7. The Home bug (FIX-58, HOME-1 to HOME-5)
 
-The cause is unknown until phase Y1. The target is that a draft exercise saved later keeps its **routine run link** and that Home, Calendar and History group a workout by that link, not by time. **CHECK** in Y1: how a resumed draft is stored, which timestamp it gets, whether it keeps the routine run id, and what the "Reset to start" action in the date and time dialog changes. If the fix needs a schema change, **stop and ask**.
+*(Built in Y2: `entries.run_id` and `routine_completions.run_id`, see "v3 to v4" under Migrations.)* The cause is unknown until phase Y1. The target is that a draft exercise saved later keeps its **routine run link** and that Home, Calendar and History group a workout by that link, not by time. **CHECK** in Y1: how a resumed draft is stored, which timestamp it gets, whether it keeps the routine run id, and what the "Reset to start" action in the date and time dialog changes. If the fix needs a schema change, **stop and ask**.
 
 ### 8. The schema plan (what Y0 must deliver)
 

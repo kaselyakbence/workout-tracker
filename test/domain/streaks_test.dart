@@ -10,7 +10,11 @@ LocalDate d(int y, int m, int day) => LocalDate(y, m, day);
 /// One entry per date at 10:00 UTC (each its own workout, a day apart).
 List<EntryInstant> entriesOn(List<LocalDate> dates) => [
   for (var i = 0; i < dates.length; i++)
-    (id: 'e$i', at: at(dates[i].year, dates[i].month, dates[i].day, 10)),
+    (
+      id: 'e$i',
+      at: at(dates[i].year, dates[i].month, dates[i].day, 10),
+      runId: null,
+    ),
 ];
 
 void main() {
@@ -39,9 +43,9 @@ void main() {
   group('Workouts.spans', () {
     test('entries within 4 hours form one workout (HOME-1)', () {
       final spans = Workouts.spans([
-        (id: 'a', at: at(2026, 10, 12, 9)),
-        (id: 'b', at: at(2026, 10, 12, 10)),
-        (id: 'c', at: at(2026, 10, 12, 18)),
+        (id: 'a', at: at(2026, 10, 12, 9), runId: null),
+        (id: 'b', at: at(2026, 10, 12, 10), runId: null),
+        (id: 'c', at: at(2026, 10, 12, 18), runId: null),
       ]);
       expect(spans, [
         (first: d(2026, 10, 12), last: d(2026, 10, 12)),
@@ -51,8 +55,8 @@ void main() {
 
     test('a workout across midnight belongs to its last entry date', () {
       final spans = Workouts.spans([
-        (id: 'a', at: at(2026, 10, 11, 23, 0)),
-        (id: 'b', at: at(2026, 10, 12, 0, 30)),
+        (id: 'a', at: at(2026, 10, 11, 23, 0), runId: null),
+        (id: 'b', at: at(2026, 10, 12, 0, 30), runId: null),
       ]);
       expect(spans.single, (first: d(2026, 10, 11), last: d(2026, 10, 12)));
       // Sunday 11 Oct ends a Monday week; the workout counts for the week
@@ -64,15 +68,15 @@ void main() {
     test('local dates use the stored offset (TIME-3)', () {
       // 23:30 UTC on Sun 11 Oct is 01:30 on Mon 12 Oct at +02:00.
       final spans = Workouts.spans([
-        (id: 'a', at: at(2026, 10, 11, 23, 30, 120)),
+        (id: 'a', at: at(2026, 10, 11, 23, 30, 120), runId: null),
       ]);
       expect(spans.single.last, d(2026, 10, 12));
     });
 
     test('input order does not matter', () {
       final spans = Workouts.spans([
-        (id: 'b', at: at(2026, 10, 12, 10)),
-        (id: 'a', at: at(2026, 10, 5, 10)),
+        (id: 'b', at: at(2026, 10, 12, 10), runId: null),
+        (id: 'a', at: at(2026, 10, 5, 10), runId: null),
       ]);
       expect(spans.map((s) => s.last), [d(2026, 10, 5), d(2026, 10, 12)]);
     });
@@ -328,8 +332,8 @@ void main() {
     test('DST end: Sun 25 Oct 23:30 (+01:00) is in the week of 19 Oct, '
         'Mon 26 Oct 00:30 (+01:00) in the week of 26 Oct', () {
       // 23:30 local at +60 is 22:30 UTC; 00:30 local on Mon is 23:30 UTC Sun.
-      final sunday = (id: 'sun', at: at(2026, 10, 25, 22, 30, 60));
-      final monday = (id: 'mon', at: at(2026, 10, 25, 23, 30, 60));
+      final sunday = (id: 'sun', at: at(2026, 10, 25, 22, 30, 60), runId: null);
+      final monday = (id: 'mon', at: at(2026, 10, 25, 23, 30, 60), runId: null);
       expect(sunday.at.localDate, d(2026, 10, 25));
       expect(monday.at.localDate, d(2026, 10, 26));
       expect(
@@ -357,8 +361,8 @@ void main() {
         'its last entry (A41)', () {
       // Sun 11 Oct 23:00 and Mon 12 Oct 00:30: one workout (90 min gap).
       final entries = [
-        (id: 'a', at: at(2026, 10, 11, 23)),
-        (id: 'b', at: at(2026, 10, 12, 0, 30)),
+        (id: 'a', at: at(2026, 10, 11, 23), runId: null),
+        (id: 'b', at: at(2026, 10, 12, 0, 30), runId: null),
       ];
       expect(Workouts.spans(entries), hasLength(1));
       expect(

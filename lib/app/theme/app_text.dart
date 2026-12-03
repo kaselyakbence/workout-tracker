@@ -74,6 +74,8 @@ class AppText extends ThemeExtension<AppText> {
     required this.hintLead,
     required this.segmentLarge,
     required this.themeTileName,
+    required this.timeField,
+    required this.timeColon,
   });
 
   factory AppText.from(AppTokens t) {
@@ -163,6 +165,8 @@ class AppText extends ThemeExtension<AppText> {
       hintLead: ui(14, regular, t.text, height: 1.5),
       segmentLarge: ui(15, semi, t.text),
       themeTileName: ui(12, FontWeight.w500, t.text),
+      timeField: mono(28, t.text),
+      timeColon: ui(28, bold, t.text),
     );
   }
 
@@ -320,6 +324,11 @@ class AppText extends ThemeExtension<AppText> {
   /// selected one is [badge], 12/700).
   final TextStyle themeTileName;
 
+  /// The typed-time pop-up's min and sec fields (POP-1, board 137: mono
+  /// 28) and the colon between them (28/700).
+  final TextStyle timeField;
+  final TextStyle timeColon;
+
   /// The first-set hint's text (H1, 14, line-height 1.5).
   final TextStyle hintLead;
 
@@ -386,6 +395,8 @@ class AppText extends ThemeExtension<AppText> {
       hintLead: l(hintLead, other.hintLead),
       segmentLarge: l(segmentLarge, other.segmentLarge),
       themeTileName: l(themeTileName, other.themeTileName),
+      timeField: l(timeField, other.timeField),
+      timeColon: l(timeColon, other.timeColon),
     );
   }
 }

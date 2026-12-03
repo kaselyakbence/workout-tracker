@@ -61,6 +61,10 @@ class RestTimerController extends Notifier<RestTimerState> {
   /// minus/plus changes the exercise's rest time instead.
   void adjust(int steps) => _set(state.adjust(steps, _now));
 
+  /// A typed time left (POP-4): a running or paused timer takes [seconds]
+  /// from now; 0:00 stops it. An idle timer is unchanged.
+  void setRemaining(int seconds) => _set(state.setRemaining(seconds, _now));
+
   /// Reset (TIMER-4') and Finish exercise (TIMER-11).
   void reset() => _set(state.reset());
 

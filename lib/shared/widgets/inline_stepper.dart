@@ -16,6 +16,8 @@ class InlineStepper extends StatelessWidget {
     required this.increaseLabel,
     required this.onDecrease,
     required this.onIncrease,
+    this.onValueTap,
+    this.valueTapLabel,
   });
 
   final String value;
@@ -25,6 +27,19 @@ class InlineStepper extends StatelessWidget {
   final String increaseLabel;
   final VoidCallback? onDecrease;
   final VoidCallback? onIncrease;
+
+  /// Tapping the value types it (POP-4: Edit exercise's rest time opens the
+  /// typed-time pop-up); 44 dp tall. [valueTapLabel] is its spoken label.
+  final VoidCallback? onValueTap;
+  final String? valueTapLabel;
+
+  Widget _value() => Text(
+    value,
+    textAlign: TextAlign.center,
+    maxLines: 1,
+    softWrap: false,
+    style: valueStyle,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -42,17 +57,23 @@ class InlineStepper extends StatelessWidget {
         // At least the wireframe width; grows with large text instead of
         // wrapping "01:45".
         ConstrainedBox(
-          constraints: BoxConstraints(minWidth: valueWidth),
-          child: Semantics(
-            liveRegion: true,
-            child: Text(
-              value,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              softWrap: false,
-              style: valueStyle,
-            ),
+          constraints: BoxConstraints(
+            minWidth: valueWidth,
+            minHeight: onValueTap == null ? 0 : AppSize.iconButton,
           ),
+          child: onValueTap == null
+              ? Semantics(liveRegion: true, child: _value())
+              : Semantics(
+                  button: true,
+                  label: valueTapLabel ?? value,
+                  onTap: onValueTap,
+                  excludeSemantics: true,
+                  child: InkWell(
+                    onTap: onValueTap,
+                    borderRadius: BorderRadius.circular(AppRadius.iconButton),
+                    child: Center(widthFactor: 1, child: _value()),
+                  ),
+                ),
         ),
         const SizedBox(width: AppSpace.xxs),
         IconSquareButton(

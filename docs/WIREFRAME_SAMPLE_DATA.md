@@ -445,6 +445,7 @@ This is also the data for the Y1 investigation and the Y2 test.
 - **Expected after the fix:** Home shows "Routine Pull", **7 exercises, 24 sets**, all seven entries in the order of History, the stats row counts all of them, and the Calendar and History agree. **Observed before the fix:** 1 exercise, 0 sets, only Incline walking.
 - A second profile with **no routine**: three standalone entries on one day, to prove HOME-5 (unchanged).
 - A third: an entry saved late **without** a draft (a back-dated save hours later), to answer the Y1 question 7.
+- **Seeder (Y2):** the profile `homeLateSave` (capture `home after N58`) is this data moved to **Sun 11 Oct 2026** (yesterday for the fixed Clock, Mon 12 Oct 17:00, as Q75 moves other profiles), kg and km: Biceps Cable Curl 14:08, Low Row 14:18, Scott Curler 14:28, Pectoral Fly Deltoid 14:38, Lat Pulldown 14:48, Kettlebell Halo 14:58 (4 sets each), the run finished at 19:30. The second and third profiles are tests only (`test/data/home_last_workout_test.dart`).
 
 ## 2. Unusual values (screens 114 to 127; WARN-1 to WARN-10)
 
@@ -469,6 +470,7 @@ This is also the data for the Y1 investigation and the Y2 test.
 
 - **Bench Press** with a rest time of 1:45: typing 0:45 sets this exercise's rest time. With the timer **running** at 1:12, typing 0:45 sets the time left and the exercise's rest time. Typing 0:00 means no rest.
 - **Treadmill** duration typed as 25:00 and as 100 minutes (over an hour).
+- **Seeder (Y2):** the pop-up captures (`typed time ...`) use the `base` profile with Bench Press set to 1:45 (the base sample has 2:00).
 
 ## 5. Cardio intervals (screens 155 to 163; INT-1 to INT-12)
 

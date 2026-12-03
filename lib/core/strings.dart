@@ -236,6 +236,21 @@ abstract final class Strings {
   static const restDefault = 'Default';
   static const restThisExercise = 'This exercise';
   static const useDefaultRestTime = 'Use default rest time';
+
+  // Typed-time pop-up (sprint 8, POP-1 to POP-5; boards 137, 151 to 154)
+  static const typedTimeMinutes = 'min';
+  static const typedTimeSeconds = 'sec';
+  static const restTimeNote = 'This exercise’s rest time. 0:00 means no rest.';
+  static const restTimeRunningNote =
+      'The timer is running: this sets the time left, and this exercise’s '
+      'rest time.';
+  static const restTimeEditNote =
+      'This exercise’s rest time. Use default rest time resets it.';
+  static const durationNote = 'Minutes can go above 59.';
+  static String typedTimeField(String title, String unit) => '$title, $unit';
+
+  /// The tappable rest timer number (POP-4).
+  static String restTimeTap(String time) => 'Rest time $time. Tap to type it.';
   static const fieldCategoryOptional = 'Category (optional)';
   static const metaSeparator = ' · ';
 
@@ -777,7 +792,6 @@ abstract final class Strings {
   static const increaseRestTime = 'Increase rest time';
   static const startRestTimer = 'Start rest timer';
   static const pauseRestTimer = 'Pause rest timer';
-  static String restRemaining(String time) => 'Rest timer, $time';
 
   // Hidden items (28)
   static const hiddenIntro =

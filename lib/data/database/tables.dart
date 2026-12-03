@@ -54,6 +54,17 @@ class Exercises extends Table {
   /// [CardioFields].
   TextColumn get cardioMetrics => text().nullable()();
 
+  // ---- schema v4 (sprint 8): added by the v3 to v4 migration; keep last.
+
+  /// Own rest time, 0..3599 s (0 = no rest); `NULL` = the Settings
+  /// default (POP-2, POP-4, Q90 (a)). Copied from [restSeconds] by the
+  /// migration; [restSeconds] stays in the table, **unused** (its v2 CHECK
+  /// of 15..600 cannot be relaxed without a rebuild).
+  IntColumn get restSecondsV4 => integer().nullable().check(
+    // ignore: recursive_getters
+    restSecondsV4.isBetweenValues(0, 3599),
+  )();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -68,6 +79,7 @@ class Exercises extends Table {
   'CREATE UNIQUE INDEX entries_one_draft_per_exercise '
   "ON entries (exercise_id) WHERE status = 'draft'",
 )
+@TableIndex(name: 'entries_run', columns: {#runId})
 class Entries extends Table {
   TextColumn get id => text()();
   TextColumn get exerciseId =>
@@ -86,6 +98,14 @@ class Entries extends Table {
   IntColumn get durationSeconds =>
       // ignore: recursive_getters
       integer().nullable().check(durationSeconds.isBiggerOrEqualValue(1))();
+
+  // ---- schema v4 (sprint 8): added by the v3 to v4 migration; keep last.
+
+  /// The routine run this session was started from or counted done in
+  /// (HOME-1 (sprint 8), FIX-58); `NULL` = none. Not a foreign key: the
+  /// run row is deleted at Finish, and [RoutineCompletions.runId] keeps
+  /// the same id.
+  TextColumn get runId => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -184,6 +204,13 @@ class RoutineCompletions extends Table {
 
   /// The offset at [finishedAt] (its local date).
   IntColumn get utcOffsetMinutes => integer()();
+
+  // ---- schema v4 (sprint 8): added by the v3 to v4 migration; keep last.
+
+  /// The finished run's id, the one its entries carry in
+  /// [Entries.runId] (HOME-1 (sprint 8)); `NULL` for completions saved
+  /// before v4.
+  TextColumn get runId => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

@@ -8,8 +8,10 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/formatters.dart';
 import '../../core/strings.dart';
+import '../../domain/typed_time.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/icon_square_button.dart';
+import '../../shared/widgets/typed_time_dialog.dart';
 import 'exercise_rest_time.dart';
 import 'rest_timer_controller.dart';
 
@@ -76,6 +78,29 @@ class _RestTimerBarState extends ConsumerState<RestTimerBar> {
       }
     }
 
+    // POP-4: the number types this exercise's rest time; while the timer
+    // runs (or is paused) it also sets the time left.
+    Future<void> type() async {
+      final at = ref.read(clockProvider).now().millisecondsSinceEpoch;
+      final current = ref.read(restTimerProvider);
+      final running = !current.isIdle(at);
+      final ownRest = ref.read(exerciseRestSecondsProvider(widget.exerciseId));
+      final seconds = await showTypedTimeDialog(
+        context: context,
+        title: Strings.fieldRestTime,
+        note: running ? Strings.restTimeRunningNote : Strings.restTimeNote,
+        initialSeconds: running
+            ? current.displaySeconds(at, restSeconds: ownRest)
+            : ownRest,
+        kind: TypedTimeKind.rest,
+      );
+      if (seconds == null || !mounted) return;
+      final writer = ref.read(exerciseRestWriterProvider);
+      // Read the timer again: it may have ended while the pop-up was open.
+      timer.setRemaining(seconds);
+      await writer.set(widget.exerciseId, seconds);
+    }
+
     void toggle() => timer.toggle(
       restSeconds: ref.read(exerciseRestSecondsProvider(widget.exerciseId)),
       exerciseId: widget.exerciseId,
@@ -96,13 +121,29 @@ class _RestTimerBarState extends ConsumerState<RestTimerBar> {
           onPressed: () => adjust(-1),
         ),
         // Shrinks rather than overflowing on narrow phones with large text.
+        // Tappable since sprint 8 (POP-4), with a 44 dp tap area.
         Flexible(
           child: Semantics(
-            label: Strings.restRemaining(time),
+            button: true,
+            label: Strings.restTimeTap(time),
+            onTap: type,
             excludeSemantics: true,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(time, maxLines: 1, style: context.text.timer),
+            child: InkWell(
+              onTap: type,
+              borderRadius: BorderRadius.circular(AppRadius.iconButton),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppSize.iconButton,
+                  minWidth: AppSize.iconButton,
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(time, maxLines: 1, style: context.text.timer),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

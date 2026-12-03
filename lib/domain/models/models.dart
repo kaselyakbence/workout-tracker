@@ -234,6 +234,7 @@ final class Entry {
     required this.createdAtMillis,
     required this.finishedAtMillis,
     this.durationSeconds,
+    this.runId,
   });
 
   final String id;
@@ -249,6 +250,10 @@ final class Entry {
   /// A cardio session's duration (at least 1 s); `null` for strength
   /// entries (schema v3).
   final int? durationSeconds;
+
+  /// The routine run this session belongs to (HOME-1 (sprint 8), schema
+  /// v4); `null` = none. Workouts group by it (`WorkoutGrouper`).
+  final String? runId;
 
   bool get isDraft => status == EntryStatus.draft;
 }
@@ -513,6 +518,7 @@ final class RoutineCompletion {
     required this.routineName,
     required this.startedAtMillis,
     required this.finishedAt,
+    this.runId,
   });
 
   final String id;
@@ -526,4 +532,8 @@ final class RoutineCompletion {
 
   /// Finish workout; its offset gives the local date (CAL-4').
   final ZonedInstant finishedAt;
+
+  /// The finished run's id, the one its entries carry (HOME-1 (sprint 8));
+  /// `null` for completions saved before schema v4.
+  final String? runId;
 }

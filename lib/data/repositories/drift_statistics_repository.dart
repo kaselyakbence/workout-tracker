@@ -18,7 +18,7 @@ final class DriftStatisticsRepository implements StatisticsRepository {
   @override
   Future<List<EntryInstant>> finishedInstants() async {
     final q = _db.selectOnly(_e)
-      ..addColumns([_e.id, _e.performedAt, _e.utcOffsetMinutes])
+      ..addColumns([_e.id, _e.performedAt, _e.utcOffsetMinutes, _e.runId])
       ..where(_e.status.equalsValue(EntryStatus.finished))
       ..orderBy([OrderingTerm.asc(_e.performedAt)]);
     return [
@@ -29,6 +29,7 @@ final class DriftStatisticsRepository implements StatisticsRepository {
             r.read(_e.performedAt)!,
             r.read(_e.utcOffsetMinutes)!,
           ),
+          runId: r.read(_e.runId),
         ),
     ];
   }

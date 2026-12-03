@@ -7,13 +7,13 @@ import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
-import 'package:workoutlog/domain/validation/number_input.dart';
 import 'package:workoutlog/features/exercises/category_filter.dart';
 import 'package:workoutlog/features/routines/exercise_picker_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_button.dart';
 import 'package:workoutlog/shared/widgets/notes_field.dart';
 import 'package:workoutlog/shared/widgets/stat_tile.dart';
+import 'package:workoutlog/shared/widgets/typed_time_dialog.dart';
 
 import '../helpers/date_time_pickers.dart';
 import '../helpers/fake_clock.dart';
@@ -339,8 +339,21 @@ void main() {
       tester,
       route: (e) => Routes.cardioActivity(e.tread.id),
     );
+    // Since sprint 8 the Duration card opens the typed-time pop-up (POP-5):
+    // min and sec fields, minutes above 59.
+    Future<void> typeTime(String min, String sec) async {
+      final fields = find.descendant(
+        of: find.byType(TypedTimeDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.at(0), min);
+      await tester.enterText(fields.at(1), sec);
+      await tester.tap(find.text(Strings.save));
+      await settle(tester);
+    }
+
     await tapLabel(tester, Strings.typeValue('Duration 00:00'));
-    await typeInDialog(tester, '1:05:07');
+    await typeTime('65', '7');
     expect(find.text('1:05:07'), findsOneWidget);
 
     await tapLabel(tester, Strings.typeValue('Speed (km/h) –'));
@@ -351,20 +364,10 @@ void main() {
     expect(draft?.entry.durationSeconds, 3907);
     expect(draft?.cardioValues[f['speed']], 8.5);
 
-    // A bad duration shows an error and changes nothing.
+    // Seconds above 59 carry into the minutes (POP-2).
     await tapLabel(tester, Strings.typeValue('Duration 1:05:07'));
-    await tester.enterText(
-      find.descendant(
-        of: find.byType(Dialog),
-        matching: find.byType(TextField),
-      ),
-      '5:75',
-    );
-    await tester.tap(find.text(Strings.save));
-    await settle(tester);
-    expect(find.text(Strings.numberError(NumberInputError.invalid)), findsOne);
-    await tester.tap(find.text(Strings.cancel));
-    await settle(tester);
+    await typeTime('5', '75');
+    expect(find.text('06:15'), findsOneWidget);
 
     await tapLabel(tester, Strings.typeValue('Speed (km/h) 8.5'));
     await typeInDialog(tester, '');

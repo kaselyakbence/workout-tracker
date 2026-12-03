@@ -61,6 +61,13 @@ final class HomeSummary {
     return latest;
   }
 
+  /// The routine runs the workout's finished entries belong to (HOME-1
+  /// (sprint 8)); empty for entries saved before the run link.
+  static Set<String> runIds(List<EntryDetail> entries) => {
+    for (final e in entries)
+      if (!e.entry.isDraft && e.entry.runId != null) e.entry.runId!,
+  };
+
   static int _newestFirst(EntryDetail a, EntryDetail b) {
     final t = b.entry.performedAt.utcMillis.compareTo(
       a.entry.performedAt.utcMillis,

@@ -2,9 +2,11 @@ import '../core/time.dart';
 import 'settings/app_settings.dart';
 import 'workout_grouper.dart';
 
-/// A finished entry's id and `performedAt`: all that streaks and the
-/// Statistics workout counts need (no sets are loaded).
-typedef EntryInstant = ({String id, ZonedInstant at});
+/// A finished entry's id, `performedAt` and routine run id: all that
+/// streaks and the Statistics workout counts need (no sets are loaded).
+/// The run id joins a late-saved session to its routine's workout
+/// (HOME-1 (sprint 8)).
+typedef EntryInstant = ({String id, ZonedInstant at, String? runId});
 
 /// A derived workout (HOME-1) reduced to the local dates of its first and
 /// last entries (TIME-3).
@@ -42,9 +44,14 @@ abstract final class Weeks {
 
 /// Workouts derived from entry instants.
 abstract final class Workouts {
-  /// [entries] (any order) grouped into workouts (HOME-1), oldest first.
+  /// [entries] (any order) grouped into workouts (HOME-1, and the run
+  /// link of HOME-1 (sprint 8)), oldest first.
   static List<WorkoutSpan> spans(Iterable<EntryInstant> entries) => [
-    for (final w in WorkoutGrouper.group(entries, (e) => e.at.utcMillis))
+    for (final w in WorkoutGrouper.group(
+      entries,
+      (e) => e.at.utcMillis,
+      runOf: (e) => e.runId,
+    ))
       (first: w.first.at.localDate, last: w.last.at.localDate),
   ];
 }

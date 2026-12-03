@@ -12,6 +12,7 @@ import '../../core/units.dart';
 import '../../data/providers.dart';
 import '../../domain/models/models.dart';
 import '../../domain/settings/app_settings.dart';
+import '../../domain/typed_time.dart';
 import '../../domain/validation/names.dart';
 import '../../shared/discard_changes.dart';
 import '../../shared/domain_messages.dart';
@@ -22,6 +23,7 @@ import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/confirm_dialog.dart';
 import '../../shared/widgets/inline_stepper.dart';
 import '../../shared/widgets/segmented_tabs.dart';
+import '../../shared/widgets/typed_time_dialog.dart';
 import '../cardio/edit_cardio_screen.dart';
 import 'category_picker.dart';
 import 'weight_unit_picker.dart';
@@ -300,6 +302,18 @@ class _RestTimeCard extends StatelessWidget {
                 onIncrease: shown >= RestTimerLimits.maxSeconds
                     ? null
                     : () => onChanged(RestTimerLimits.adjust(shown, 1)),
+                // POP-4 (board 154): the value opens the typed-time pop-up.
+                valueTapLabel: Strings.restTimeTap(formatMinutesSeconds(shown)),
+                onValueTap: () async {
+                  final seconds = await showTypedTimeDialog(
+                    context: context,
+                    title: Strings.fieldRestTime,
+                    note: Strings.restTimeEditNote,
+                    initialSeconds: shown,
+                    kind: TypedTimeKind.rest,
+                  );
+                  if (seconds != null) onChanged(seconds);
+                },
               ),
             ],
           ),

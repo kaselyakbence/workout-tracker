@@ -1081,10 +1081,11 @@ void main() {
       );
     });
 
+    // Sprint 8 (HOME-1 (sprint 8), Y2): the workout holds the run's linked
+    // session, so it belongs to the routine whatever the latest finish
+    // time; before, HOME-2' matched by time and showed "DETAILS".
     testWidgets('another exercise finished 30 min after the run (same Home '
-        'workout, outside the completion window): "DETAILS", no line', (
-      tester,
-    ) async {
+        'workout): the run link keeps the routine line', (tester) async {
       await open(
         tester,
         setup: (r, ids, push) async {
@@ -1111,8 +1112,8 @@ void main() {
       );
       expect(find.text('Bench'), findsWidgets);
       expect(find.text('Curl'), findsWidgets);
-      expect(find.text(Strings.details), findsOneWidget);
-      expect(find.byType(RoutineLine), findsNothing);
+      expect(find.text(Strings.details), findsNothing);
+      expect(find.byType(RoutineLine), findsOneWidget);
     });
 
     testWidgets('routine deleted after finishing: Home keeps the stored '

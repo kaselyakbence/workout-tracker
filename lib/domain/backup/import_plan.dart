@@ -281,6 +281,7 @@ abstract final class ImportPlanner {
             routineName: c.routineName,
             startedAtMillis: c.startedAtMillis,
             finishedAt: c.finishedAt,
+            runId: c.runId,
           ),
     ];
 

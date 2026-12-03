@@ -178,6 +178,17 @@ Future<String> _exerciseId(AppDatabase db, String name) async {
   return row.id;
 }
 
+/// Bench Press with its own rest time of 1:45 (sprint 8 appendix 4, the
+/// pop-up boards 151, 152 and 154); the sample's is 2:00.
+Future<String> _benchAt145(AppDatabase db) async {
+  final id = await _exerciseId(db, 'Bench Press');
+  await db.customStatement(
+    'UPDATE exercises SET rest_seconds_v4 = 105 WHERE id = ?',
+    [id],
+  );
+  return id;
+}
+
 Future<String> _routineId(AppDatabase db, String name) async {
   final row = await (db.select(
     db.routines,
@@ -1154,6 +1165,125 @@ void main() {
       await tester.tap(find.text(Strings.tabGraph));
       await settle(tester);
       await _shot(tester, '20-graph-empty-$th');
+    });
+
+    // Sprint 8, Y2: the typed-time pop-up (POP-1 to POP-5; boards 151 to
+    // 154) and Home after the N58 fix. A 261 dp inset stands in for the
+    // number keyboard the boards draw (POP-1: the pop-up sits above it).
+    void keyboard(WidgetTester tester) =>
+        tester.view.viewInsets = const FakeViewPadding(bottom: 261 * _scale);
+
+    testWidgets('typed time: rest timer ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.log,
+        theme,
+        (db) async => Routes.exercise(await _benchAt145(db)),
+        banner: 56,
+      );
+      await tester.tap(find.bySemanticsLabel(Strings.restTimeTap('01:45')));
+      keyboard(tester);
+      await settle(tester);
+      await _shot(tester, '151-rest-dialog-$th');
+      await tester.tap(find.text(Strings.cancel));
+      tester.view.resetViewInsets();
+      await settle(tester);
+      // 152: running at 1:12 (the timer started, then the time left set).
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+      );
+      await tester.tap(find.bySemanticsLabel(Strings.startRestTimer));
+      await tester.pump();
+      container.read(restTimerProvider.notifier).setRemaining(72);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.bySemanticsLabel(Strings.restTimeTap('01:12')));
+      keyboard(tester);
+      await settle(tester);
+      await _shot(tester, '152-rest-dialog-running-$th');
+      await tester.tap(find.text(Strings.cancel));
+      await settle(tester);
+      container.read(restTimerProvider.notifier).reset();
+      await tester.pump();
+    });
+
+    testWidgets('typed time: no banner ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.log,
+        theme,
+        (db) async => Routes.exercise(await _benchAt145(db)),
+        adsRemoved: true,
+      );
+      await tester.tap(find.bySemanticsLabel(Strings.restTimeTap('01:45')));
+      keyboard(tester);
+      await settle(tester);
+      await _shot(tester, '151b-rest-dialog-adsoff-$th');
+    });
+
+    testWidgets('typed time: cardio duration ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (db) async => Routes.cardioActivity(await _exerciseId(db, 'Treadmill')),
+        banner: 56,
+      );
+      // 25:00 typed first, as the board's card shows.
+      Future<void> typeDuration(String min, String sec) async {
+        final fields = find.byType(TextField);
+        await tester.enterText(fields.at(fields.evaluate().length - 2), min);
+        await tester.enterText(fields.last, sec);
+        await tester.tap(find.text(Strings.save));
+        await settle(tester);
+      }
+
+      await tester.tap(find.text(Strings.fieldDuration).first);
+      await settle(tester);
+      await typeDuration('25', '00');
+      await tester.tap(find.text(Strings.fieldDuration).first);
+      keyboard(tester);
+      await settle(tester);
+      await _shot(tester, '153-cardio-duration-dialog-$th');
+      await typeDuration('100', '00');
+      tester.view.resetViewInsets();
+      await settle(tester);
+      await _shot(tester, '153b-cardio-duration-100min-$th');
+    });
+
+    testWidgets('typed time: edit exercise ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.base,
+        theme,
+        (db) async => Routes.editExercise(await _benchAt145(db)),
+      );
+      await tester.tap(find.bySemanticsLabel(Strings.restTimeTap('01:45')));
+      keyboard(tester);
+      await settle(tester);
+      await _shot(tester, '154-edit-rest-dialog-$th');
+    });
+
+    testWidgets('home after the N58 fix ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.homeLateSave,
+        theme,
+        (_) async => Routes.home,
+      );
+      await _shot(tester, '01s8-home-latesave-$th');
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -700));
+      await settle(tester);
+      await _shot(tester, '01s8b-home-latesave-end-$th');
     });
 
     testWidgets('home, unfinished sheet, discard ($th)', skip: skip != null, (

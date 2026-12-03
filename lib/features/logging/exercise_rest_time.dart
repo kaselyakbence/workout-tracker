@@ -34,4 +34,13 @@ class ExerciseRestWriter {
         .read(exerciseRepositoryProvider)
         .setRestSeconds(exerciseId, RestTimerLimits.adjust(current, steps));
   }
+
+  /// Stores a typed rest time (POP-4) as [exerciseId]'s own value, kept
+  /// exactly: 0:00 (no rest) to 59:59.
+  Future<void> set(String exerciseId, int seconds) => _ref
+      .read(exerciseRepositoryProvider)
+      .setRestSeconds(
+        exerciseId,
+        seconds.clamp(0, RestTimerLimits.exerciseMaxSeconds),
+      );
 }

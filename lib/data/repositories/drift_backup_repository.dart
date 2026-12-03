@@ -114,6 +114,7 @@ class DriftBackupRepository implements BackupRepository {
             sets: setsByEntry[e.id] ?? const [],
             durationSeconds: e.durationSeconds,
             values: valuesByEntry[e.id] ?? const {},
+            runId: e.runId,
           ),
       ],
       cardioFields: [for (final f in fields) f.toModel()],
@@ -205,7 +206,7 @@ class DriftBackupRepository implements BackupRepository {
             categoryId: Value(x.categoryId),
             hidden: Value(x.hidden),
             createdAt: x.createdAtMillis,
-            restSeconds: Value(x.restSeconds),
+            restSecondsV4: Value(x.restSeconds),
             weightUnit: Value(x.weightUnit),
           ),
       ]);
@@ -236,6 +237,7 @@ class DriftBackupRepository implements BackupRepository {
             createdAt: e.finishedAt.utcMillis,
             finishedAt: Value(e.finishedAt.utcMillis),
             durationSeconds: Value(e.durationSeconds),
+            runId: Value(e.runId),
           ),
       ]);
       b.insertAll(_db.workoutSets, [
@@ -286,6 +288,7 @@ class DriftBackupRepository implements BackupRepository {
             startedAt: c.startedAtMillis,
             finishedAt: c.finishedAt.utcMillis,
             utcOffsetMinutes: c.finishedAt.offsetMinutes,
+            runId: Value(c.runId),
           ),
       ]);
       b.insertAll(_db.bodyMeasurements, [

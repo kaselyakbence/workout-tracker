@@ -23,6 +23,7 @@ final class DriftRoutineCompletionRepository
     required String routineName,
     required int startedAtMillis,
     required ZonedInstant finishedAt,
+    String? runId,
   }) async {
     final row = await _db
         .into(_c)
@@ -34,6 +35,7 @@ final class DriftRoutineCompletionRepository
             startedAt: startedAtMillis,
             finishedAt: finishedAt.utcMillis,
             utcOffsetMinutes: finishedAt.offsetMinutes,
+            runId: Value(runId),
           ),
         );
     return row.toModel();
@@ -88,4 +90,28 @@ final class DriftRoutineCompletionRepository
   @override
   Stream<RoutineCompletion?> watchLatestContaining(int millis) =>
       _db.watchTables([_c], () => latestContaining(millis));
+
+  @override
+  Future<RoutineCompletion?> forWorkout({
+    required Set<String> runIds,
+    required int millis,
+  }) async {
+    if (runIds.isEmpty) return latestContaining(millis);
+    final row =
+        await (_db.select(_c)
+              ..where((c) => c.runId.isIn(runIds))
+              ..orderBy([
+                (c) => OrderingTerm.desc(c.finishedAt),
+                (c) => OrderingTerm.desc(c.id),
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+    return row?.toModel();
+  }
+
+  @override
+  Stream<RoutineCompletion?> watchForWorkout({
+    required Set<String> runIds,
+    required int millis,
+  }) => _db.watchTables([_c], () => forWorkout(runIds: runIds, millis: millis));
 }

@@ -152,6 +152,7 @@ final class DriftEntryRepository implements EntryRepository {
               utcOffsetMinutes: performedAt.offsetMinutes,
               notes: Value(_normalizeNotes(notes)),
               createdAt: _nowMillis,
+              runId: Value(await _activeRunWith(exerciseId)),
             ),
           );
       final maxPosition = _s.position.max();
@@ -245,14 +246,34 @@ final class DriftEntryRepository implements EntryRepository {
 
   @override
   Future<void> finishDraft(String entryId) => _db.transaction(() async {
-    await _requireEntry(entryId, EntryStatus.draft);
+    final row = await _requireEntry(entryId, EntryStatus.draft);
     await (_db.update(_e)..where((e) => e.id.equals(entryId))).write(
       EntriesCompanion(
         status: const Value(EntryStatus.finished),
         finishedAt: Value(_nowMillis),
+        // A draft keeps the run it was started in, however late it is
+        // saved (HOME-1 (sprint 8)); one started outside a run joins the
+        // active run that counts it as done.
+        runId: row.runId == null
+            ? Value(await _activeRunWith(row.exerciseId))
+            : const Value.absent(),
       ),
     );
   });
+
+  /// The active routine run's id when [exerciseId] is one of its items
+  /// (the run counts a finished session of it as done), else `null`
+  /// (HOME-1 (sprint 8), FIX-58).
+  Future<String?> _activeRunWith(String exerciseId) async {
+    final items = _db.routineRunItems;
+    final row =
+        await (_db.selectOnly(items)
+              ..addColumns([items.runId])
+              ..where(items.exerciseId.equals(exerciseId))
+              ..limit(1))
+            .getSingleOrNull();
+    return row?.read(items.runId);
+  }
 
   @override
   Future<bool> reopen(String entryId) => _db.transaction(() async {
@@ -342,7 +363,9 @@ final class DriftEntryRepository implements EntryRepository {
 
   /// HOME-1 without scanning the whole table: load a window before the most
   /// recent entry and widen it while the latest workout might extend past
-  /// the window's start.
+  /// the window's start. Since sprint 8 the workout also takes every entry
+  /// of its routine runs, however long before (HOME-1 (sprint 8)), and the
+  /// window widens to them and their time neighbours.
   Future<List<EntryDetail>> _loadLatestWorkout() async {
     final finished = _e.status.equalsValue(EntryStatus.finished);
     final newest =
@@ -355,8 +378,8 @@ final class DriftEntryRepository implements EntryRepository {
 
     final gapMs = WorkoutGrouper.gap.inMilliseconds;
     var window = const Duration(hours: 48).inMilliseconds;
+    var start = newest.performedAt - window;
     while (true) {
-      final start = newest.performedAt - window;
       final rows =
           await (_db.select(_e)
                 ..where(
@@ -364,9 +387,31 @@ final class DriftEntryRepository implements EntryRepository {
                 )
                 ..orderBy([(e) => OrderingTerm.asc(e.performedAt)]))
               .get();
-      final workout = WorkoutGrouper.latest(rows, (r) => r.performedAt)!;
-      final reachesWindowStart = identical(workout.first, rows.first);
-      if (reachesWindowStart) {
+      final workout = WorkoutGrouper.latest(
+        rows,
+        (r) => r.performedAt,
+        runOf: (r) => r.runId,
+      )!;
+      // Linked entries before the window: widen to just before them, so
+      // their time neighbours are read too.
+      final runs = {for (final r in workout) ?r.runId};
+      final linkedBefore = runs.isEmpty
+          ? null
+          : await (_db.select(_e)
+                  ..where(
+                    (e) =>
+                        finished &
+                        e.runId.isIn(runs) &
+                        e.performedAt.isSmallerThanValue(start),
+                  )
+                  ..orderBy([(e) => OrderingTerm.asc(e.performedAt)])
+                  ..limit(1))
+                .getSingleOrNull();
+      if (linkedBefore != null) {
+        start = linkedBefore.performedAt - gapMs;
+        continue;
+      }
+      if (identical(workout.first, rows.first)) {
         final before =
             await (_db.select(_e)
                   ..where(
@@ -378,6 +423,9 @@ final class DriftEntryRepository implements EntryRepository {
         if (before != null &&
             rows.first.performedAt - before.performedAt <= gapMs) {
           window *= 2;
+          start = newest.performedAt - window < before.performedAt - gapMs
+              ? newest.performedAt - window
+              : before.performedAt - gapMs;
           continue;
         }
       }
@@ -616,6 +664,7 @@ final class DriftEntryRepository implements EntryRepository {
                   notes: Value(_normalizeNotes(notes)),
                   createdAt: _nowMillis,
                   durationSeconds: Value(data.durationSeconds),
+                  runId: Value(await _activeRunWith(exerciseId)),
                 ),
               );
       await _writeCardio(draft.id, data);

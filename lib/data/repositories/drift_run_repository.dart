@@ -299,8 +299,10 @@ class DriftRunRepository implements RunRepository {
             routineName: name,
             startedAtMillis: run.startedAt.utcMillis,
             finishedAt: at,
+            runId: run.id,
           )
         : null;
+    await _linkDone(run);
     if (updateRoutineTo != null &&
         updateRoutineTo.isNotEmpty &&
         routineId != null) {
@@ -337,6 +339,23 @@ class DriftRunRepository implements RunRepository {
     await (_db.delete(_runs)..where((r) => r.id.equals(current.run.id))).go();
     return true;
   });
+
+  /// Links every entry the run counts as done (`active`'s rule: a
+  /// finished entry of one of its exercises, finished since it started)
+  /// that has no run yet (HOME-1 (sprint 8)). Sessions started from the run
+  /// are linked when they are created; this catches the rest, such as a
+  /// run that was already going when the app updated to schema v4.
+  Future<void> _linkDone(RoutineRun run) async {
+    final e = _db.entries;
+    await (_db.update(e)..where(
+          (x) =>
+              x.runId.isNull() &
+              x.exerciseId.isIn([for (final i in run.items) i.exerciseId]) &
+              x.status.equalsValue(EntryStatus.finished) &
+              x.finishedAt.isBiggerOrEqualValue(run.startedAt.utcMillis),
+        ))
+        .write(EntriesCompanion(runId: Value(run.id)));
+  }
 
   /// The finish time of the run's last finished entry, with that entry's
   /// offset (RC-2); `null` when none.
@@ -386,8 +405,10 @@ class DriftRunRepository implements RunRepository {
             routineName: name!,
             startedAtMillis: run.startedAt.utcMillis,
             finishedAt: completedAt,
+            runId: run.id,
           );
         }
+        await _linkDone(run);
         await (_db.delete(_runs)..where((r) => r.id.equals(run.id))).go();
         return true;
       });

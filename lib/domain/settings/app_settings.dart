@@ -30,10 +30,31 @@ abstract final class RestTimerLimits {
     return next < minSeconds || next > maxSeconds ? null : next;
   }
 
+  /// An exercise's own rest time (POP-2, POP-4, Q90 (a)): 0:00 (no rest)
+  /// to 59:59, any second. The Settings default keeps 0:15..10:00 on the
+  /// 15 s grid ([normalize]).
+  static const exerciseMaxSeconds = 3599;
+
+  static bool isExerciseRest(int seconds) =>
+      seconds >= 0 && seconds <= exerciseMaxSeconds;
+
   /// Idle minus/plus on the rest timer (TIMER-3', EX-14): the rest time
-  /// [steps] × 15 s further, kept within 0:15..10:00 on the 15 s grid.
-  static int adjust(int seconds, int steps) =>
-      normalize(seconds + steps * stepSeconds);
+  /// [steps] × 15 s further on the 15 s grid, within 0:15..10:00. Since
+  /// sprint 8 a typed time is kept exactly (POP-4), so a value off the grid
+  /// steps to the next grid point first (1:07 + is 1:15, − is 1:00), 0:00
+  /// goes up to 0:15 and never below, and a value above 10:00 comes down
+  /// to 10:00 and never goes up.
+  static int adjust(int seconds, int steps) {
+    if (steps == 0) return seconds;
+    if (steps > 0) {
+      if (seconds >= maxSeconds) return seconds;
+      final next = (seconds ~/ stepSeconds + steps) * stepSeconds;
+      return next.clamp(minSeconds, maxSeconds);
+    }
+    if (seconds <= minSeconds) return seconds;
+    final up = (seconds + stepSeconds - 1) ~/ stepSeconds;
+    return ((up + steps) * stepSeconds).clamp(minSeconds, maxSeconds);
+  }
 
   /// Clamps to the range and snaps to the 15 s grid.
   static int normalize(int seconds) {

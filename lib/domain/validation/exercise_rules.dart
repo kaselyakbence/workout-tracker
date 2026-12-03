@@ -15,7 +15,8 @@ final class InvalidExerciseSettingsException implements Exception {
 abstract final class ExerciseRules {
   /// Checks the settings of an exercise of [type]:
   ///
-  /// - Rest time: `null`, or 15..600 s on the 15 s grid (EX-14).
+  /// - Rest time: `null`, or 0..3599 s, any second (EX-14 as amended by
+  ///   POP-2 and POP-4, Q90 (a); 0 = no rest).
   /// - Strength only: rest time and weight unit (CARDIO-10).
   /// - Cardio activities have no category (CARDIO-1).
   static void check({
@@ -24,12 +25,9 @@ abstract final class ExerciseRules {
     WeightUnit? weightUnit,
     String? categoryId,
   }) {
-    if (restSeconds != null &&
-        (restSeconds < RestTimerLimits.minSeconds ||
-            restSeconds > RestTimerLimits.maxSeconds ||
-            restSeconds % RestTimerLimits.stepSeconds != 0)) {
+    if (restSeconds != null && !RestTimerLimits.isExerciseRest(restSeconds)) {
       throw const InvalidExerciseSettingsException(
-        'rest time must be 0:15 to 10:00 in 15 s steps',
+        'rest time must be 0:00 to 59:59',
       );
     }
     if (type == ExerciseType.cardio) {

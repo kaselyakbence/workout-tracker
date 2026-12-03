@@ -19,11 +19,11 @@ void main() {
       ExerciseRules.check(type: ExerciseType.repsOnly, categoryId: 'c1');
     });
 
-    test('rest time is 0:15 to 10:00 on the 15 s grid', () {
-      for (final ok in [15, 105, 600]) {
+    test('rest time is 0:00 to 59:59, any second (POP-2, POP-4, Q90 (a))', () {
+      for (final ok in [0, 14, 15, 67, 100, 105, 600, 615, 3599]) {
         ExerciseRules.check(type: ExerciseType.repsWeight, restSeconds: ok);
       }
-      for (final no in [0, 14, 100, 615]) {
+      for (final no in [-1, 3600]) {
         expect(
           () => ExerciseRules.check(
             type: ExerciseType.repsWeight,

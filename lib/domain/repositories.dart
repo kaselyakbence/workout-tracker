@@ -489,6 +489,7 @@ abstract interface class RoutineCompletionRepository {
     required String routineName,
     required int startedAtMillis,
     required ZonedInstant finishedAt,
+    String? runId,
   });
 
   /// Completions whose local finish date is in `[from, to]`, newest first
@@ -502,8 +503,24 @@ abstract interface class RoutineCompletionRepository {
   /// contains [millis] (HOME-2', A44); `null` if none.
   Future<RoutineCompletion?> latestContaining(int millis);
 
-  /// [latestContaining], live (Home's routine line).
+  /// [latestContaining], live.
   Stream<RoutineCompletion?> watchLatestContaining(int millis);
+
+  /// The routine a workout belongs to (Home's routine line): with run
+  /// links ([runIds] not empty, HOME-1 (sprint 8)), the newest completion
+  /// of one of those runs, never matched by time; without (entries saved
+  /// before schema v4, HOME-5 (sprint 8)), [latestContaining] the
+  /// workout's latest finish time [millis]. `null` if none.
+  Future<RoutineCompletion?> forWorkout({
+    required Set<String> runIds,
+    required int millis,
+  });
+
+  /// [forWorkout], live.
+  Stream<RoutineCompletion?> watchForWorkout({
+    required Set<String> runIds,
+    required int millis,
+  });
 }
 
 /// The add-only preset loader (PRE-3 to PRE-8; PRE-13: not the backup

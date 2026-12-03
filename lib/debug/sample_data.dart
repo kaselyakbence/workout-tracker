@@ -120,6 +120,13 @@ enum SampleProfile {
   /// earlier (Q75), so 3 Nov is Sun 11 Oct and 29 Oct is Tue 6 Oct: both
   /// NEW; the others are older.
   recordsList,
+
+  /// Screens 1 and 36 after the N58 fix (sprint 8 appendix 1, FIX-58): the
+  /// Pull routine run with six strength sessions (24 sets, 14:08 to 14:58)
+  /// and Incline walking first written and saved at 19:28 in the same run,
+  /// finished at 19:30. Dated Sun 11 Oct, yesterday for the fixed Clock
+  /// (the appendix's own Clock is Tue 1 Dec; shifted as Q75 did). kg, km.
+  homeLateSave,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -200,6 +207,10 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
       await settings.setWeightUnit(WeightUnit.kg);
       await seedDemoData(db, now: sampleNow);
       return;
+    case SampleProfile.homeLateSave:
+      await settings.setWeightUnit(WeightUnit.kg);
+      await settings.setDistanceUnit(DistanceUnit.km);
+      await _seedHomeLateSave(db);
     case SampleProfile.base ||
         SampleProfile.log ||
         SampleProfile.logChanged ||
@@ -229,6 +240,78 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
       await _Seeder(db).run(profile);
   }
   await _seedTutorial(db, profile);
+}
+
+/// [SampleProfile.homeLateSave]: the N58 data through the real
+/// repositories, so the run link is stored as the app stores it.
+Future<void> _seedHomeLateSave(AppDatabase db) async {
+  const zone = BerlinZone();
+  ZonedInstant at(int h, int m) =>
+      zone.fromWallClock(DateTime(2026, 10, 11, h, m));
+  final clock = SettableClock(sampleNow);
+  void now(ZonedInstant z) =>
+      clock.set(DateTime.fromMillisecondsSinceEpoch(z.utcMillis));
+  final exercises = DriftExerciseRepository(db, clock);
+  final entries = DriftEntryRepository(db, clock);
+  final runs = DriftRunRepository(db);
+  // Sets as (reps, kg); four per exercise, 24 in all.
+  const strength = [
+    ('Biceps Cable Curl', 14, 8, 12, 25.0),
+    ('Low Row', 14, 18, 10, 55.0),
+    ('Scott Curler', 14, 28, 10, 20.0),
+    ('Pectoral Fly Deltoid', 14, 38, 12, 40.0),
+    ('Lat Pulldown', 14, 48, 10, 60.0),
+    ('Kettlebell Halo', 14, 58, 12, 12.0),
+  ];
+  final ids = <String, String>{};
+  for (final (name, _, _, _, _) in strength) {
+    ids[name] = (await exercises.create(
+      name: name,
+      weightUnit: WeightUnit.kg,
+    )).id;
+  }
+  final walk = await exercises.create(
+    name: 'Incline walking',
+    type: ExerciseType.cardio,
+    cardioFields: const [
+      CardioFieldSpec.preset(CardioPreset.speed),
+      CardioFieldSpec.preset(CardioPreset.incline),
+    ],
+  );
+  final pull = await DriftRoutineRepository(db, clock).create(
+    name: 'Pull',
+    exerciseIds: [for (final (n, _, _, _, _) in strength) ids[n]!, walk.id],
+  );
+  await runs.start(pull.id, at: at(14, 0));
+  for (final (name, h, m, reps, kg) in strength) {
+    now(at(h, m));
+    late EntryDetail d;
+    for (var i = 0; i < 4; i++) {
+      d = await entries.addDraftSet(
+        exerciseId: ids[name]!,
+        set: SetData(reps: reps, weightKg: kg),
+        performedAt: at(h, m),
+      );
+    }
+    now(at(h, m + 9));
+    await entries.finishDraft(d.entry.id);
+  }
+  // Incline walking: 20:00, 4.8 km/h, 15 %, first written and saved at
+  // 19:28 while the run was still going.
+  final fields = await DriftCardioFieldRepository(db).fields(walk.id);
+  now(at(19, 28));
+  final d = await entries.saveCardioDraft(
+    exerciseId: walk.id,
+    data: CardioData(
+      durationSeconds: 1200,
+      values: {
+        for (final f in fields) f.id: f.preset == CardioPreset.speed ? 4.8 : 15,
+      },
+    ),
+    performedAt: at(19, 28),
+  );
+  await entries.finishDraft(d.entry.id);
+  await runs.finish(at: at(19, 30));
 }
 
 /// The per-install keys of each profile (appendices 4 and 5).

@@ -71,4 +71,70 @@ void main() {
       ]);
     });
   });
+
+  group('WorkoutGrouper with the run link (HOME-1 (sprint 8), FIX-58)', () {
+    /// (minute, run id) pairs.
+    List<List<(int, String?)>> linked(List<(int, String?)> items) =>
+        WorkoutGrouper.group(items, (i) => i.$1 * 60000, runOf: (i) => i.$2);
+
+    test('the N58 data: six run entries 14:08 to 14:58 and the late '
+        'cardio at 19:28 from the same run make one workout', () {
+      final items = <(int, String?)>[
+        for (var k = 0; k < 6; k++) (14 * 60 + 8 + 10 * k, 'R'),
+        (19 * 60 + 28, 'R'),
+      ];
+      expect(linked(items), [items]);
+      expect(
+        WorkoutGrouper.latest(items, (i) => i.$1 * 60000, runOf: (i) => i.$2),
+        items,
+      );
+    });
+
+    test('without a link the same times split (HOME-5 unchanged)', () {
+      final items = <(int, String?)>[(0, null), (50, null), (320, null)];
+      expect(linked(items), [
+        [(0, null), (50, null)],
+        [(320, null)],
+      ]);
+    });
+
+    test('a link joins days apart; the time rule still joins neighbours', () {
+      const day = 24 * 60;
+      final items = <(int, String?)>[
+        (0, 'R'),
+        (30, null), // standalone, 30 min later: same workout by time
+        (2 * day, 'R'), // the late save two days later
+        (2 * day + 600, null), // 10 h later: its own workout
+      ];
+      expect(linked(items), [
+        [(0, 'R'), (30, null), (2 * day, 'R')],
+        [(2 * day + 600, null)],
+      ]);
+    });
+
+    test('two runs stay apart when time does not join them', () {
+      final items = <(int, String?)>[(0, 'A'), (600, 'B'), (601, 'A')];
+      // 600 and 601 join by time, and A joins 0: one workout.
+      expect(linked(items).length, 1);
+      final apart = <(int, String?)>[(0, 'A'), (600, 'B'), (1300, 'B')];
+      expect(linked(apart), [
+        [(0, 'A')],
+        [(600, 'B'), (1300, 'B')],
+      ]);
+    });
+
+    test('a workout that a link stretches around another one: workouts '
+        'are ordered by their first item, latest is the one holding the '
+        'newest item', () {
+      final items = <(int, String?)>[(0, 'R'), (300, null), (600, 'R')];
+      expect(linked(items), [
+        [(0, 'R'), (600, 'R')],
+        [(300, null)],
+      ]);
+      expect(
+        WorkoutGrouper.latest(items, (i) => i.$1 * 60000, runOf: (i) => i.$2),
+        [(0, 'R'), (600, 'R')],
+      );
+    });
+  });
 }

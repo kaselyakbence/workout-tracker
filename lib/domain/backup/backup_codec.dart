@@ -26,6 +26,7 @@ final class BackupEntry {
     required this.sets,
     this.durationSeconds,
     this.values = const {},
+    this.runId,
   });
 
   final String id;
@@ -40,6 +41,10 @@ final class BackupEntry {
 
   /// Cardio only: field id to value (fields without a value are absent).
   final Map<String, double> values;
+
+  /// The routine run the session belongs to (version 4, HOME-1 (sprint 8));
+  /// `null` = none.
+  final String? runId;
 
   bool get isCardio => durationSeconds != null;
 
@@ -57,6 +62,7 @@ final class BackupEntry {
     sets: sets,
     durationSeconds: durationSeconds,
     values: {for (final v in values.entries) fieldIds[v.key] ?? v.key: v.value},
+    runId: runId,
   );
 }
 
@@ -121,9 +127,9 @@ final class InvalidBackupException extends BackupException {
 abstract final class BackupCodec {
   static const format = 'workoutlog-backup';
 
-  /// The version this app writes. It reads 1, 2 and 3 (EXPORT_FORMAT v3,
-  /// D57).
-  static const schemaVersion = 3;
+  /// The version this app writes. It reads 1, 2, 3 and 4 (EXPORT_FORMAT
+  /// v4, sprint 8: the run link and the wider rest time).
+  static const schemaVersion = 4;
 
   /// Suggested file name (IO-2): `workoutlog-backup-YYYYMMDD-HHmm.json`.
   static String fileName(ZonedInstant at) {
@@ -217,6 +223,7 @@ abstract final class BackupCodec {
             'performedAt': IsoTime.format(e.performedAt),
             'finishedAt': IsoTime.format(e.finishedAt),
             'notes': e.notes,
+            'runId': e.runId,
             if (e.isCardio) ...{
               'durationSeconds': e.durationSeconds,
               // In the activity's field order, so files diff cleanly.
@@ -271,6 +278,7 @@ abstract final class BackupCodec {
               ZonedInstant(c.startedAtMillis, c.finishedAt.offsetMinutes),
             ),
             'finishedAt': IsoTime.format(c.finishedAt),
+            'runId': c.runId,
           },
       ],
     };
@@ -314,13 +322,29 @@ abstract final class BackupCodec {
 class _Validator {
   _Validator(this.version);
 
-  /// The file's `schemaVersion` (1, 2 or 3). Version 1 has no per-exercise
-  /// settings and no routines; only version 3 has cardio activities, their
-  /// fields and routine completions. Absent fields are ignored.
+  /// The file's `schemaVersion` (1 to 4). Version 1 has no per-exercise
+  /// settings and no routines; from version 3 there are cardio activities,
+  /// their fields and routine completions; version 4 adds the run link
+  /// (`runId` on entries and completions) and rest times 0 to 3599 s.
+  /// Absent fields are ignored.
   final int version;
 
   bool get _v2 => version >= 2;
   bool get _v3 => version >= 3;
+  bool get _v4 => version >= 4;
+
+  /// Version 4's optional `runId` (HOME-1 (sprint 8)): null or a UUID,
+  /// lower-cased; ignored in older files.
+  String? _runId(Map<String, Object?> o, String p) {
+    if (!_v4) return null;
+    final r = o['runId'];
+    if (r == null) return null;
+    if (r is! String || !_uuid.hasMatch(r)) {
+      _fail('$p.runId', 'must be null or a UUID');
+      return null;
+    }
+    return r.toLowerCase();
+  }
 
   final problems = <String>[];
 
@@ -574,6 +598,7 @@ class _Validator {
           sets: sets,
           durationSeconds: duration,
           values: values,
+          runId: _runId(o, p),
         ),
       );
     }
@@ -675,11 +700,13 @@ class _Validator {
   }) {
     int? rest;
     final r = o['restSeconds'];
+    // Version 4 (POP-4, Q90 (a)): 0 (no rest) to 3599; before, 15 to 600.
+    final (lo, hi) = _v4
+        ? (0, RestTimerLimits.exerciseMaxSeconds)
+        : (RestTimerLimits.minSeconds, RestTimerLimits.maxSeconds);
     if (r != null) {
-      if (r is! int ||
-          r < RestTimerLimits.minSeconds ||
-          r > RestTimerLimits.maxSeconds) {
-        _fail('$p.restSeconds', 'must be null or 15 to 600 seconds');
+      if (r is! int || r < lo || r > hi) {
+        _fail('$p.restSeconds', 'must be null or $lo to $hi seconds');
       } else if (cardio) {
         _fail('$p.restSeconds', 'must be null for a cardio activity');
       } else {
@@ -899,6 +926,7 @@ class _Validator {
           routineName: raw is String ? NameRules.normalize(raw) : '',
           startedAtMillis: started.utcMillis,
           finishedAt: finished,
+          runId: _runId(o, p),
         ),
       );
     }

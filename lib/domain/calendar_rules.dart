@@ -79,7 +79,8 @@ abstract final class CalendarRules {
   }
 
   /// The selected-day card for [date] from that day's finished entries
-  /// (any order) and the routine completions finished that day (CAL-4').
+  /// (any order) and the routine completions finished that day (CAL-4')
+  /// or linked to one of the day's sessions (HOME-3 (sprint 8)).
   /// Drafts are ignored (DRAFT-3).
   static DaySummary daySummary(
     LocalDate date,
@@ -95,6 +96,9 @@ abstract final class CalendarRules {
             a.entry.performedAt.utcMillis,
           ),
         );
+    // The routines of the day's sessions by the run link too (HOME-3
+    // (sprint 8)): a run's sessions on another day than its Finish.
+    final runs = {for (final e in day) ?e.entry.runId};
     final names = <String>[];
     for (final e in day) {
       if (!names.contains(e.exercise.name)) names.add(e.exercise.name);
@@ -110,7 +114,9 @@ abstract final class CalendarRules {
               (a, b) =>
                   b.finishedAt.utcMillis.compareTo(a.finishedAt.utcMillis),
             ))
-          if (c.finishedAt.localDate == date) c.routineName,
+          if (c.finishedAt.localDate == date ||
+              (c.runId != null && runs.contains(c.runId)))
+            c.routineName,
       ],
     );
   }

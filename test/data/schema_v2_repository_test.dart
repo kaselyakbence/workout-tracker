@@ -43,7 +43,13 @@ void main() {
 
     test('rules: rest-time range, nothing strength-only on cardio', () async {
       final bench = await r.exercises.create(name: 'Bench');
-      await expectLater(r.exercises.setRestSeconds(bench.id, 5), badSettings);
+      // Sprint 8 (POP-4, Q90 (a)): 0:00 to 59:59, any second.
+      await r.exercises.setRestSeconds(bench.id, 5);
+      await r.exercises.setRestSeconds(bench.id, 0);
+      await expectLater(
+        r.exercises.setRestSeconds(bench.id, 3600),
+        badSettings,
+      );
       final stairs = await r.exercises.create(
         name: 'Stairmaster',
         type: ExerciseType.cardio,

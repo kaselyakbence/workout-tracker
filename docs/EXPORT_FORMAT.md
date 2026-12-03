@@ -6,6 +6,16 @@ Why version 3: cardio has a new shape (fields and one set of values per session 
 
 General rules (unchanged): UTF-8 JSON; weights in kilograms, lengths in centimetres, distances in metres, speeds in km/h for preset cardio fields (custom field values as typed); instants as ISO 8601 with a numeric offset; **drafts and active routine runs are never exported**.
 
+## Version 4 (sprint 8, phase Y2)
+
+The app **exports version 4** and **imports versions 1 to 4**. Version 4 is version 3 plus:
+
+- **entries:** `runId` (null or a UUID): the routine run the session belongs to (HOME-1 (sprint 8)). Optional; absent means null.
+- **routineCompletions:** `runId` (null or a UUID): the finished run's id, the same as its sessions'. Optional.
+- **exercises:** `restSeconds` is null or **0 to 3599** (0 = no rest, any second; POP-2, POP-4). A version 1 to 3 file still allows only 15 to 600.
+
+Why a new version: a version 3 app would refuse a rest time of 0 or above 600 and would drop the run links without a word. Files of versions 1 to 3 import as before, with no links (they group by time, HOME-5 (sprint 8)); a `runId` in a version 3 file is ignored. Fixture: `test/fixtures/backup_v4.json`.
+
 ## What changed from version 2
 
 **exercises:** the sprint 2 `cardioMetrics` field is **removed** (it was always `null`). A cardio exercise (`type: "cardio"`) gets a new array:
@@ -81,4 +91,4 @@ Properties that MUST hold and be tested:
 
 - Additive optional fields keep `schemaVersion`; older importers ignore unknown fields.
 - Breaking changes bump `schemaVersion` and keep importers for every version the app has exported.
-- Keep fixtures in `test/fixtures/`: one real-shaped file per schema version (versions 1, 2 and 3).
+- Keep fixtures in `test/fixtures/`: one real-shaped file per schema version (versions 1, 2, 3 and 4).

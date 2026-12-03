@@ -265,7 +265,7 @@ final class DriftExerciseRepository implements ExerciseRepository {
       type: type,
       categoryId: Value(categoryId),
       createdAt: _clock.now().millisecondsSinceEpoch,
-      restSeconds: Value(restSeconds),
+      restSecondsV4: Value(restSeconds),
       weightUnit: Value(weightUnit),
     );
     final exercise = (await _db.into(_t).insertReturning(row)).toModel();
@@ -317,7 +317,7 @@ final class DriftExerciseRepository implements ExerciseRepository {
   Future<void> setRestSeconds(String id, int? seconds) =>
       _db.transaction(() async {
         ExerciseRules.check(type: await _typeOf(id), restSeconds: seconds);
-        await _write(id, ExercisesCompanion(restSeconds: Value(seconds)));
+        await _write(id, ExercisesCompanion(restSecondsV4: Value(seconds)));
       });
 
   @override

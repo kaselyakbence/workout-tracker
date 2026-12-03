@@ -12,10 +12,10 @@ part 'app_database.g.dart';
 /// The app's SQLite database (DATA_MODEL.md).
 ///
 /// `schemaVersion` 1 is the first release (sprint 1); 2 is sprint 2; 3 is
-/// sprint 3 (DATA_MODEL.md, "Migrations"). Never edit a shipped version:
-/// add a new version with a step instead. `test/fixtures/schema_v1.sql`
-/// and `schema_v2.sql` are the exact shipped schemas, used by the
-/// migration tests.
+/// sprint 3; 4 is sprint 8 (DATA_MODEL.md, "Migrations"). Never edit a
+/// shipped version: add a new version with a step instead.
+/// `test/fixtures/schema_v1.sql`, `schema_v2.sql` and `schema_v3.sql` are
+/// the exact shipped schemas, used by the migration tests.
 @DriftDatabase(
   tables: [
     Categories,
@@ -50,7 +50,7 @@ class AppDatabase extends _$AppDatabase {
   bool _wasCreated = false;
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -101,10 +101,33 @@ class AppDatabase extends _$AppDatabase {
           await m.createTable(cardioFields);
           await m.createIndex(cardioFieldsExercise);
           await m.createTable(cardioValues);
-          await m.createTable(routineCompletions);
+          // Frozen as shipped (schema_v3.sql): the table class has grown
+          // since (v4's run_id), and this step must not change.
+          await customStatement(_v3RoutineCompletionsTable);
           await m.createIndex(routineCompletionsFinished);
           await customStatement('DROP INDEX cardio_intervals_entry');
           await customStatement('DROP TABLE cardio_intervals');
+        }
+        // v3 to v4 (sprint 8, phase Y2; Q85, Q90 (a)), additive only: the
+        // run link on entries and completions (HOME-1 (sprint 8)) and a
+        // rest time column that allows 0 to 59:59. The old `rest_seconds`
+        // stays, unused; its values are copied.
+        if (from < 4) {
+          await m.addColumn(entries, entries.runId);
+          await m.createIndex(entriesRun);
+          await m.addColumn(routineCompletions, routineCompletions.runId);
+          await m.addColumn(exercises, exercises.restSecondsV4);
+          await customStatement(
+            'UPDATE exercises SET rest_seconds_v4 = rest_seconds',
+          );
+          // Past routine workouts get their link back (the owner's answer
+          // in Y2): a finished session of one of the routine's exercises,
+          // finished inside a completion's window (the rule the run used
+          // for Done), takes that completion's id as its run id, and the
+          // completion takes it too. Exercises swapped or added during an
+          // old run are not in the routine and keep the time rule.
+          await customStatement(_v4LinkPastSessions);
+          await customStatement(_v4LinkPastCompletions);
         }
       });
     },
@@ -184,5 +207,33 @@ const _v2CardioIntervalsTable =
     'REAL NULL, "level" REAL NULL, "heart_rate_bpm" INTEGER NULL, '
     '"calories_kcal" REAL NULL, PRIMARY KEY ("id"), UNIQUE ("entry_id", '
     '"position"));';
+
+/// The v3 to v4 backfill of the run link (HOME-1 (sprint 8), Y2).
+const _v4LinkPastSessions = """
+  UPDATE entries SET run_id = (
+    SELECT c.id FROM routine_completions c
+    JOIN routine_items i ON i.routine_id = c.routine_id
+    WHERE i.exercise_id = entries.exercise_id
+      AND entries.finished_at >= c.started_at
+      AND entries.finished_at <= c.finished_at
+    ORDER BY c.finished_at DESC, c.id DESC
+    LIMIT 1
+  )
+  WHERE status = 'finished' AND run_id IS NULL
+""";
+const _v4LinkPastCompletions = '''
+  UPDATE routine_completions SET run_id = id
+  WHERE run_id IS NULL
+    AND EXISTS (SELECT 1 FROM entries e WHERE e.run_id = routine_completions.id)
+''';
+
+/// `routine_completions` exactly as the shipped v3 app created it
+/// (`test/fixtures/schema_v3.sql`); the v2 to v3 step creates it from here,
+/// and the v3 to v4 step adds `run_id`.
+const _v3RoutineCompletionsTable =
+    'CREATE TABLE "routine_completions" ("id" TEXT NOT NULL, "routine_id" '
+    'TEXT NULL REFERENCES routines (id) ON DELETE SET NULL, "routine_name" '
+    'TEXT NOT NULL, "started_at" INTEGER NOT NULL, "finished_at" INTEGER NOT '
+    'NULL, "utc_offset_minutes" INTEGER NOT NULL, PRIMARY KEY ("id"));';
 const _v2CardioIntervalsIndex =
     'CREATE INDEX cardio_intervals_entry ON cardio_intervals (entry_id);';

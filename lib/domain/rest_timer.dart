@@ -81,12 +81,17 @@ final class RestTimerState {
       };
 
   /// A fresh run of [restSeconds] (TIMER-1': Add set, when auto-start is
-  /// on).
-  RestTimerState restart(int nowMillis, {required int restSeconds}) =>
-      RestTimerState._(
-        status: RestTimerStatus.running,
-        endsAtMillis: nowMillis + RestTimerLimits.normalize(restSeconds) * 1000,
-      );
+  /// on). The rest time is used exactly as stored (a typed 1:07 runs 1:07,
+  /// POP-4); 0:00 means no rest, so the timer stays idle.
+  RestTimerState restart(int nowMillis, {required int restSeconds}) {
+    final seconds = restSeconds.clamp(0, RestTimerLimits.exerciseMaxSeconds);
+    return seconds == 0
+        ? const RestTimerState.idle()
+        : RestTimerState._(
+            status: RestTimerStatus.running,
+            endsAtMillis: nowMillis + seconds * 1000,
+          );
+  }
 
   /// Add set, when auto-start is on (TIMER-1 (sprint 7), FIX-52): a fresh
   /// run of [restSeconds] only when the timer is idle or at zero; a running
@@ -132,6 +137,26 @@ final class RestTimerState {
         : RestTimerState._(
             status: RestTimerStatus.running,
             endsAtMillis: nowMillis + stepped(t.endsAtMillis! - nowMillis),
+          );
+  }
+
+  /// A typed time left (POP-4): a running timer runs on with [seconds]
+  /// left from now, a paused one stays paused with [seconds] left; 0:00
+  /// stops it (no rest). An idle timer (or one at zero) is unchanged: the
+  /// caller saves the exercise's rest time instead.
+  RestTimerState setRemaining(int seconds, int nowMillis) {
+    final t = settle(nowMillis);
+    if (t.status == RestTimerStatus.idle) return t;
+    final ms = seconds.clamp(0, RestTimerLimits.exerciseMaxSeconds) * 1000;
+    if (ms == 0) return const RestTimerState.idle();
+    return t.status == RestTimerStatus.paused
+        ? RestTimerState._(
+            status: RestTimerStatus.paused,
+            pausedRemainingMs: ms,
+          )
+        : RestTimerState._(
+            status: RestTimerStatus.running,
+            endsAtMillis: nowMillis + ms,
           );
   }
 

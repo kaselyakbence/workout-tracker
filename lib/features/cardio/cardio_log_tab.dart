@@ -16,6 +16,7 @@ import '../../domain/cardio.dart';
 import '../../domain/log_rules.dart';
 import '../../domain/models/models.dart';
 import '../../domain/repositories.dart';
+import '../../domain/typed_time.dart';
 import '../../shared/cardio_text.dart';
 import '../../shared/date_time_modal.dart';
 import '../../shared/widgets/app_button.dart';
@@ -24,6 +25,7 @@ import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/date_time_button.dart';
 import '../../shared/widgets/notes_field.dart';
 import '../../shared/widgets/stepper_card.dart';
+import '../../shared/widgets/typed_time_dialog.dart';
 import '../routines/run_flow.dart';
 import 'cardio_providers.dart';
 import 'cardio_value_dialog.dart';
@@ -302,18 +304,14 @@ class _DurationCard extends StatelessWidget {
 
   final CardioLogController controller;
 
+  /// POP-5 (board 153): the typed-time pop-up, minutes above 59.
   Future<void> _type(BuildContext context) async {
-    final seconds = await showCardioValueDialog<int>(
+    final seconds = await showTypedTimeDialog(
       context: context,
       title: Strings.fieldDuration,
-      initialText: CardioDuration.format(controller.values.durationSeconds),
-      hint: Strings.durationTypeHint,
-      allowed: RegExp(CardioDuration.allowedChars),
-      keyboardType: TextInputType.datetime,
-      parse: (text) {
-        final r = CardioDuration.parse(text);
-        return (result: r.value, error: r.error);
-      },
+      note: Strings.durationNote,
+      initialSeconds: controller.values.durationSeconds,
+      kind: TypedTimeKind.duration,
     );
     if (seconds != null) controller.setDuration(seconds);
   }
