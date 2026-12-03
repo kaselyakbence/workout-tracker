@@ -488,5 +488,5 @@ Sprint 8: item 58 comes from the owner's use of version 0.7.0 (added in phase Y0
 - Where: Home ("YOU LAST WORKED OUT")
 - What: the last exercise of my Pull routine was saved late from a draft. History and the Calendar show the whole workout (7 exercises, 24 sets), but Home's "last workout" shows only the late exercise: 1 exercise, 0 sets. I want the late exercise to belong to its routine. Investigate the reason first and report before any fix.
 - How bad: annoying (not stated in the note; assumed in phase Y0)
-- Status: open
+- Status: investigating (2026-12-03, phase Y1): Home groups finished entries by `performedAt` (the session start) with a 4-hour gap, but finds its routine line by `finishedAt` inside the run's window; Incline walking was stamped 19:28, more than 4 hours after 14:58, so it forms a workout of its own. Report sent to the owner; the fix waits for Q83 (phase Y2).
 - Spec impact: FIX-58, HOME-1 to HOME-5 (sprint 8); phase Y1 (investigate and report, status `investigating`), phase Y2 (the fix after the owner approves). Reproduction data: `docs/WIREFRAME_SAMPLE_DATA.md`, sprint 8 appendix, section 1.
