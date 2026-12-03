@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New exercise, counting time</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0}
+a{color:#E8EDF5}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #0F1319; color: #E8EDF5; font-family: 'Manrope', system-ui, sans-serif">
+<div style="height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px"><div style="width: 44px; height: 44px; border-radius: 12px; background: #171C25"></div><div style="font-size: 24px; font-weight: 700">Exercises</div></div><div style="padding: 8px 20px; display: flex; flex-direction: column; gap: 10px"><div style="height: 72px; border-radius: 16px; background: #171C25; border: 1px solid #263040"></div><div style="height: 72px; border-radius: 16px; background: #171C25; border: 1px solid #263040"></div></div><div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: rgba(0,0,0,0.66)"></div><div style="position: absolute; left: 0; bottom: 0; width: 390px; box-sizing: border-box; padding: 14px 20px 28px 20px; background: #171C25; border-top: 1px solid #263040; border-radius: 24px 24px 0 0"><div style="width: 40px; height: 4px; border-radius: 2px; background: #36435A; margin: 0 auto 16px auto"></div><div style="font-size: 22px; font-weight: 700; margin-bottom: 16px">New exercise</div><div style="font-size: 12px; font-weight: 600; color: #8F9BB0; margin: 0px 0 6px 0">Name</div><div style="height: 52px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; border: 1px solid #36435A; border-radius: 14px; background: #0F1319; font-size: 16px; color: #8F9BB0">e.g. Plank</div><div style="font-size: 12px; font-weight: 600; color: #8F9BB0; margin: 16px 0 6px 0">Count</div><div style="display: flex; padding: 4px; gap: 4px; border-radius: 14px; background: #0F1319; border: 1px solid #263040"><div style="flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 14px; font-weight: 500">Reps</div><div style="flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: #6C8CFF; color: #0F1319; font-size: 14px; font-weight: 700">Time</div></div><div style="font-size: 12px; line-height: 1.45; color: #8F9BB0; margin-top: 6px">Counts how long you hold, like a plank or a dead hang.</div><div style="font-size: 12px; font-weight: 600; color: #8F9BB0; margin: 16px 0 6px 0">Weight</div><div style="display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: 56px; padding: 0 14px; border: 1px solid #263040; border-radius: 14px; background: #0F1319"><div style="font-size: 16px">Use weight</div><div role="img" aria-label="Off" style="flex: none; width: 52px; height: 32px; border-radius: 16px; background: #222B38; border: 1px solid #36435A; box-sizing: border-box; position: relative"><div style="position: absolute; left: 4px; top: 3px; width: 22px; height: 22px; border-radius: 11px; background: #8F9BB0"></div></div></div><div style="font-size: 12px; font-weight: 600; color: #8F9BB0; margin: 18px 0 6px 0">Category (optional)</div><div style="display: flex; flex-wrap: wrap; gap: 8px"><div style="min-height: 44px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; border: 1px solid #36435A; border-radius: 22px; font-size: 14px">Chest</div><div style="min-height: 44px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; border: 1px solid #36435A; border-radius: 22px; font-size: 14px">Back</div><div style="min-height: 44px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; border: 1px solid #36435A; border-radius: 22px; font-size: 14px">Shoulders</div><div style="min-height: 44px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; border: 1px solid #36435A; border-radius: 22px; font-size: 14px">Legs</div><div style="min-height: 44px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; border: 1px solid #36435A; border-radius: 22px; font-size: 14px">Abs</div><div style="min-height: 44px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; border: 1px dashed #36435A; border-radius: 22px; font-size: 14px">+ New</div></div><div style="display: flex; gap: 12px; margin-top: 24px"><div style="flex: 1; box-sizing: border-box; height: 54px; display: flex; align-items: center; justify-content: center; border: 1px solid #36435A; border-radius: 16px; font-size: 16px; font-weight: 600">Cancel</div><div style="flex: 1; height: 54px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #6C8CFF; color: #0F1319; font-size: 16px; font-weight: 700">Save</div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

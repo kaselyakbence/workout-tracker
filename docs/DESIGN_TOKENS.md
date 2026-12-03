@@ -6,7 +6,7 @@ The wireframes show only the **dark** theme everywhere, and a **light** preview 
 
 **Sprint 6 (phase W0):** the lime token set is **replaced** by six palettes: three themes (Cobalt, the default, Blush and Forest), each in light and dark (THEME-1 to THEME-12, PRODUCT_SPEC section 30). The source is `docs/sprint6/PALETTES.md` and `docs/sprint6/palettes.json`; they win over any hex in a board (THEME-4). The sprint 1 to 5 table is kept below as history. **Phase W2** renamed the code's tokens to the roles (`AppTokens`, values unchanged): `line` → `border`, `lineStrong` → `border2`, `hairline` → `divider`, `raised` → `track`, `hintSurface` → `tint`, `accent` → `primary`, `onAccent` → `onPrimary`, `accentText` → `primaryText`; `surfaceDeep`, `barControl`, `lineDashed`, `mutedDim`, `dangerText`, `dangerLine` and `scrim` stay as extras outside the roles (Q63).
 
-## Colour (sprints 6 and 7: palettes and roles)
+## Colour (sprints 6 to 8: palettes and roles)
 
 **Roles.** `bg` page background. `surface` cards, sheets, the menu. `border`, `border2`, `divider`: lines at three strengths. `track`: inactive tracks and badges (page bar, chart gridlines, set number discs). `text` and `muted`: body and secondary text. `tint`: the accent-tinted card behind hints. `primary`: fills, marks, lines. `onPrimary`: text and icons on a primary fill. `primaryText`: primary used as **small text or a link** on `bg` or `tint` *(sprint 7: and as lines and marks where `primary` has under 3:1, THEME-15)*; it equals `primary` when `primary` already has the contrast.
 
@@ -55,6 +55,27 @@ Notes:
 - The palettes define no role for danger text and lines, the scrim, the disabled text (`mutedDim`), the dashed "add" outline, the raised and deep surfaces, or the hint surface of the old set. Their mapping is decided in phase W2 (see `DECISIONS.md`, W0, Q63).
 - Colour is never the only carrier of meaning (selected states also change weight or fill; deltas carry a sign).
 - Text-field **placeholders** use `muted` (owner decision D30).
+
+### Warning coral (sprint 8, WARN-3, D146)
+
+Two new roles, `warning` and `warningTint`, for the unusual-value warning (WARN-1 to WARN-10, PRODUCT_SPEC section 35). The coral is a warning colour, separate from the theme `primary`, and **the same in every theme**: dark mode `#D9847C`, light mode `#B03A32`. The tint is the page background mixed 12% with the coral in dark mode, and the surface mixed 10% with the coral in light mode. Boards 120 to 127 show it in all eight palettes (these values match the boards exactly).
+
+| Role | Cobalt light | Cobalt dark | Blush light | Blush dark | Forest light | Forest dark | Neon light | Neon dark |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `warning` | `#B03A32` | `#D9847C` | `#B03A32` | `#D9847C` | `#B03A32` | `#D9847C` | `#B03A32` | `#D9847C` |
+| `warningTint` | `#F0E6E7` | `#272125` | `#F4E4DB` | `#362A2A` | `#EEE4E1` | `#2A221F` | `#F7EBEA` | `#261D1E` |
+
+Use (boards 114 to 119, 159): the warned field card gets a 2 dp `warning` outline (its padding drops by 1 dp to keep the size) and its value in `warning`; the warning line (a 20 dp alert icon and 14 sp, weight 600 text, line height 1.45) is `warning` text; the outlined button has a 1.5 dp `warning` border, `warning` text and a `warningTint` fill. *(WARN-2 says the line sits "on the coral tint"; the boards put the tint behind the button and the line on the page. Q91.)*
+
+**Contrast (computed, phase Y0).** Targets (WARN-3): line text 4.5:1 on the page background and on the tint, outline 3:1. Every pair passes, so the coral is not adjusted (A101).
+
+| Pair | Target | Cobalt light | Cobalt dark | Blush light | Blush dark | Forest light | Forest dark | Neon light | Neon dark |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| warning on bg | 4.5 | 5.11 | 6.69 | 5.07 | 5.95 | 4.95 | 6.61 | 5.49 | 6.89 |
+| warning on surface | 4.5 | 5.69 | 6.14 | 5.62 | 5.31 | 5.57 | 5.99 | 6.00 | 6.33 |
+| warning on warningTint | 4.5 | 4.91 | 5.67 | 4.85 | 4.96 | 4.81 | 5.60 | 5.15 | 5.91 |
+
+WARN-3 gives "about `#231719`" as the Cobalt dark tint; mixing its own formula gives `#272125`, the value on board 120 (logged in `DECISIONS.md`, Y0). The contrast test gains these pairs for all eight palettes (Y3).
 
 ### Sprint 1 to 5 tokens (history, replaced in sprint 6)
 

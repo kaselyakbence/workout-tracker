@@ -330,7 +330,7 @@ Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merge
 - Where: swipes (not yet narrowed down)
 - What: swipes feel clumsy sometimes. Low priority, to be checked later.
 - How bad: annoying
-- Status: parked (sprint 5, D107: no threshold changes this sprint; the owner rechecks it in phase V8 and records the page, the direction and what the finger was doing, Q45); sprint 6: still parked, no threshold changes, the owner rechecks it in phase W8, S6-Q5; sprint 7: still parked, no threshold changes, the owner rechecks it in phase X7, S7-Q5 (Q73)
+- Status: parked (sprint 5, D107: no threshold changes this sprint; the owner rechecks it in phase V8 and records the page, the direction and what the finger was doing, Q45); sprint 6: still parked, no threshold changes, the owner rechecks it in phase W8, S6-Q5; sprint 7: still parked, no threshold changes, the owner rechecks it in phase X7, S7-Q5 (Q73); sprint 8: still parked, no threshold changes, the owner rechecks it in phase Y8 (FIX-40)
 - Spec impact: FIX-40.
 
 Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tester's report (added in phase W0 from `docs/sprint6/TEST_NOTES_ADDITIONS.md`). New findings continue from #50.
@@ -480,3 +480,13 @@ Sprint 7: items 50 to 57 come from the owner's closed test and use of the app (a
 - Status: fixed (2026-11-07, phase X1): confirmed that Plank is not in the Bodyweight pack: 7 exercises, all Reps only (Push-Up, Pull-Up, Chin-Up, Dip, Bodyweight Squat, Lunge, Sit-Up). A test now pins it (PRE-17). Installs that loaded the pack earlier keep what they have (PRE-16).
 - Retest (2026-11-07, phase X7): `presets_test.dart` ("Bodyweight has no Plank: 7 exercises, all Reps only (PRE-17)") passes.
 - Spec impact: FIX-57, PRE-17; phase X1.
+
+Sprint 8: item 58 comes from the owner's use of version 0.7.0 (added in phase Y0 from `docs/sprint8/TEST_NOTES_ADDITIONS.md`). Item 40 is still parked. Sprint 8 also builds unusual-value warnings (WARN-1 to WARN-10), timed exercises with a stopwatch (TIME-1 to TIME-14 (sprint 8), PR-15 to PR-17, PRE-18, PRE-19), the typed-time pop-up (POP-1 to POP-5), cardio intervals (INT-1 to INT-12) and supersets (SSET-1 to SSET-10), which are not test notes. New findings continue from #59.
+
+## 58. Home's last workout shows only the late-saved exercise
+- Type: bug
+- Where: Home ("YOU LAST WORKED OUT")
+- What: the last exercise of my Pull routine was saved late from a draft. History and the Calendar show the whole workout (7 exercises, 24 sets), but Home's "last workout" shows only the late exercise: 1 exercise, 0 sets. I want the late exercise to belong to its routine. Investigate the reason first and report before any fix.
+- How bad: annoying (not stated in the note; assumed in phase Y0)
+- Status: open
+- Spec impact: FIX-58, HOME-1 to HOME-5 (sprint 8); phase Y1 (investigate and report, status `investigating`), phase Y2 (the fix after the owner approves). Reproduction data: `docs/WIREFRAME_SAMPLE_DATA.md`, sprint 8 appendix, section 1.

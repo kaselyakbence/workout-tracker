@@ -9,16 +9,16 @@ repo (it lives in `.claude/skills/`).
 In a new Claude Code session in this repo, type:
 
 ```text
-/phase X0
-/phase X1 Build number 9. Q68: go with option A. New note: the Records tile is hard to see in Neon light.
+/phase Y1
+/phase Y2 Y1 fix approved as written. Q85: one migration in Y2. Q90: option (a). Build number N.
 /phase review
 ```
 
-- `/phase X<N>` does that phase and stops with the six-part report, as before.
-  Put your answers, corrections, new test notes (from #58), the next build
+- `/phase Y<N>` does that phase and stops with the six-part report, as before.
+  Put your answers, corrections, new test notes (from #59), the next build
   number and the icon file after the phase id, in place of the "My answers
   and feedback" line of the continue prompt.
-- `/phase review` does a review round (the plan asks for one after X5 and X7).
+- `/phase review` does a review round (sprint 8's prompts ask for one after Y5 and Y8).
 - One phase per session still holds: start a new session (or `/clear`) for
   each phase.
 
@@ -29,7 +29,7 @@ a *new* sprint is still worth writing by hand, because it sets the scope.
 
 | Before | Now |
 |---|---|
-| The agent re-reads about 520 KB of docs per phase | `brief.py X<N>` prints the phase's plan section, rule texts, test notes and DECISIONS rows: 2.5 to 10 KB in sprint 7 |
+| The agent re-reads about 520 KB of docs per phase | `brief.py Y<N>` prints the phase's plan section, rule texts, test notes and DECISIONS rows: 2.5 to 10 KB in sprint 7 |
 | DECISIONS (over 200 KB) opened to find the next D number or the end of the log | `brief.py next` prints the next D/Q/A/note numbers and the line each section ends on |
 | Big docs read to find where to insert | `brief.py map PRODUCT_SPEC` prints headings with line ranges |
 | The review prompt and the TEST_NOTES file read whole | `brief.py review`: the checklist, the phase commits, one line per fixed note |
