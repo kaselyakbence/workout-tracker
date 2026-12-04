@@ -24,6 +24,7 @@ import '../features/routines/edit_routine_screen.dart';
 import '../features/routines/routine_screen.dart';
 import '../features/routines/routines_screen.dart';
 import '../features/routines/run_screen.dart';
+import '../features/routines/superset_log_screen.dart';
 import '../features/settings/hidden_items_screen.dart';
 import '../features/settings/legal_notice_screen.dart';
 import '../features/settings/settings_categories_screen.dart';
@@ -182,6 +183,22 @@ final appRoutes = <RouteBase>[
         path: 'run',
         type: PageType.detail,
         builder: (_, _) => const RunScreen(),
+        routes: [
+          // SSET-4: the combined Log of a superset (no tabs: a detail page).
+          AppRoute(
+            path: 'superset',
+            type: PageType.detail,
+            builder: (_, s) => SupersetLogScreen(
+              exerciseIds: [
+                for (final id in (s.uri.queryParameters['ids'] ?? '').split(
+                  ',',
+                ))
+                  if (id.isNotEmpty) id,
+              ],
+              at: s.uri.queryParameters['at'],
+            ),
+          ),
+        ],
       ),
       AppRoute(
         path: ':id',

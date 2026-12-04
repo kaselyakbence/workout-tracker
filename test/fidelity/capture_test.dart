@@ -1492,6 +1492,96 @@ void main() {
       await _shot(tester, '163-custom-field-scope-$th');
     });
 
+    // Sprint 8, Y7: supersets (boards 164 to 169; the superset profiles).
+    Future<String> supersetLog(
+      AppDatabase db,
+      List<String> names,
+      String at,
+    ) async {
+      final ids = [for (final n in names) await _exerciseId(db, n)];
+      return Routes.supersetLog(ids, at: await _exerciseId(db, at));
+    }
+
+    for (final (name, profile, routine) in [
+      ('164-superset-edit', SampleProfile.supersetEdit, 'Upper day'),
+      ('169-superset-edit-none', SampleProfile.supersetEditNone, 'Upper day'),
+      ('164b-superset-four', SampleProfile.supersetFour, 'Full body'),
+    ]) {
+      testWidgets('superset $name ($th)', skip: skip != null, (tester) async {
+        await _open(
+          tester,
+          profile,
+          theme,
+          (db) async => Routes.editRoutine(await _routineId(db, routine)),
+          banner: 56,
+        );
+        await _shot(tester, '$name-$th');
+      });
+    }
+
+    testWidgets('superset run and log ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.supersetRun,
+        theme,
+        (_) async => Routes.routineRun,
+        banner: 56,
+      );
+      await _shot(tester, '165-superset-run-$th');
+      await tester.tap(find.text('Pull-Up'));
+      await settle(tester);
+      await _shot(tester, '166-superset-log-pull-up-$th');
+    });
+
+    testWidgets('superset rest ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.supersetRest,
+        theme,
+        (db) => supersetLog(db, ['Bench Press', 'Pull-Up'], 'Bench Press'),
+        banner: 56,
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+      );
+      await tester.tap(find.bySemanticsLabel(Strings.startRestTimer));
+      await tester.pump();
+      container.read(restTimerProvider.notifier).setRemaining(72);
+      await tester.pump(const Duration(milliseconds: 300));
+      await _frame(tester, '167-superset-rest-$th');
+      container.read(restTimerProvider.notifier).reset();
+      await tester.pump();
+    });
+
+    testWidgets('superset history ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.supersetHistory,
+        theme,
+        (db) async => Routes.exercise(await _exerciseId(db, 'Bench Press')),
+        banner: 56,
+        clock: FakeClock(intervalsNow),
+      );
+      await tester.tap(find.text(Strings.tabHistory));
+      await settle(tester);
+      await _shot(tester, '168-superset-history-$th');
+    });
+
+    testWidgets('superset timed member ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.supersetTimed,
+        theme,
+        (db) => supersetLog(db, ['Pull-Up', 'Plank'], 'Plank'),
+        banner: 56,
+      );
+      await _shot(tester, '166b-superset-timed-$th');
+    });
+
     testWidgets('timed log plank ($th)', skip: skip != null, (tester) async {
       await openTimed(tester, 'Plank');
       await _shot(tester, '133-timed-plank-$th');

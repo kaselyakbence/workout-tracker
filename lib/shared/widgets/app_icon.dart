@@ -140,6 +140,12 @@ abstract final class AppIcons {
     'M7 4l-3 3 3 3M4 7h13M17 14l3 3-3 3M20 17H7',
   ]);
   static const skip = AppIconData(['M5 5l9 7-9 7zM19 5v14']);
+
+  /// The superset link (sprint 8, boards 164 to 169).
+  static const link = AppIconData([
+    'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71',
+    'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
+  ]);
   static const forward = AppIconData(['M9 5l7 7-7 7'], strokeWidth: 2.2);
   static const grip = AppIconData(
     [],

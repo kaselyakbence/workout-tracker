@@ -33,6 +33,8 @@ class AppText extends ThemeExtension<AppText> {
     required this.fieldLabel,
     required this.hint,
     required this.caption,
+    required this.tag,
+    required this.roundTitle,
     required this.chip,
     required this.button,
     required this.buttonSecondary,
@@ -133,6 +135,8 @@ class AppText extends ThemeExtension<AppText> {
       fieldLabel: ui(12, semi, t.muted),
       hint: ui(12, regular, t.muted),
       caption: ui(11, regular, t.muted),
+      tag: ui(11, semi, t.muted),
+      roundTitle: ui(14, bold, t.text),
       chip: ui(14, FontWeight.w500, t.text),
       button: ui(16, bold, t.onPrimary),
       buttonSecondary: ui(16, semi, t.text),
@@ -229,6 +233,12 @@ class AppText extends ThemeExtension<AppText> {
 
   /// Small captions (11, muted): "top set", "Soon".
   final TextStyle caption;
+
+  /// A small tag (11/600, muted): "Superset with Pull-Up" (SSET-8).
+  final TextStyle tag;
+
+  /// "Round 2" on the combined Log (14/700, SSET-4).
+  final TextStyle roundTitle;
 
   /// Chip and segmented labels (14/w500; selected w700).
   final TextStyle chip;
@@ -399,6 +409,8 @@ class AppText extends ThemeExtension<AppText> {
       fieldLabel: l(fieldLabel, other.fieldLabel),
       hint: l(hint, other.hint),
       caption: l(caption, other.caption),
+      tag: l(tag, other.tag),
+      roundTitle: l(roundTitle, other.roundTitle),
       chip: l(chip, other.chip),
       button: l(button, other.button),
       buttonSecondary: l(buttonSecondary, other.buttonSecondary),

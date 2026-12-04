@@ -92,10 +92,13 @@ void main() {
       // A-B linked, C dropped between them: A-C-B.
       expect(SupersetLinks.move(2, 1, [t, f, f], all(3)), [t, t, f]);
       // Not when the group is full or it is cardio.
-      expect(
-        SupersetLinks.move(4, 1, [t, t, t, f, f], all(5)),
-        [f, f, t, t, f],
-      );
+      expect(SupersetLinks.move(4, 1, [t, t, t, f, f], all(5)), [
+        f,
+        f,
+        t,
+        t,
+        f,
+      ]);
       expect(SupersetLinks.move(2, 1, [t, f, f], [t, t, f]), [f, f, f]);
     });
 
@@ -160,11 +163,14 @@ void main() {
 
     test('run blocks: the group as one block, the rest alone', () {
       final blocks = SupersetLinks.runBlocks(run, cardio: const {});
-      expect([for (final b in blocks) b.map((i) => i.exerciseId).toList()], [
-        ['bench', 'pull'],
-        ['ohp'],
-        ['raise'],
-      ]);
+      expect(
+        [for (final b in blocks) b.map((i) => i.exerciseId).toList()],
+        [
+          ['bench', 'pull'],
+          ['ohp'],
+          ['raise'],
+        ],
+      );
     });
 
     test('a group with a cardio item (a swap) is no group', () {
@@ -206,10 +212,10 @@ void main() {
       ], selected: 1);
       expect(rounds.length, 1);
       expect(rounds.first.number, 1);
-      expect([for (final s in rounds.first.slots) (s.member, s.set)], [
-        (0, 'b1'),
-        (1, null),
-      ]);
+      expect(
+        [for (final s in rounds.first.slots) (s.member, s.set)],
+        [(0, 'b1'), (1, null)],
+      );
 
       final two = SupersetRounds.rows<String>([
         ['b1'],
@@ -243,6 +249,9 @@ void main() {
 
   test('the History tag (SSET-8)', () {
     expect(Strings.supersetWith(['Pull-Up']), 'Superset with Pull-Up');
-    expect(Strings.supersetWith(['Pull-Up', 'Row']), 'Superset with Pull-Up, Row');
+    expect(
+      Strings.supersetWith(['Pull-Up', 'Row']),
+      'Superset with Pull-Up, Row',
+    );
   });
 }

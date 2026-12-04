@@ -522,6 +522,20 @@ Meaning: `entries.duration_seconds` stays the session's total (the sum of its in
 
 From `test/fixtures/schema_v5.sql` (frozen before the step, its own commit): every v5 row intact; custom fields get `interval`, presets null; old cardio sessions keep their values and get no interval rows; deleting an entry deletes its intervals and their values; a fresh v6 database has the same structure as a migrated one. The v1 to v5 migration tests now end at v6.
 
+### v6 to v7 (sprint 8, phase Y7; SSET-1 to SSET-9)
+
+Supersets, in the same one-transaction `onUpgrade` after the earlier steps. Nothing is rewritten: after the upgrade nothing is linked.
+
+1. `ALTER TABLE routine_items ADD COLUMN linked_next INTEGER NOT NULL DEFAULT 0`: the item is linked to the next item of the routine (SSET-1, SSET-2). Groups are derived: a run of linked items, 2 to 4, never a cardio activity (`SupersetLinks.groups`); the last item never carries the flag (`_writeItems` drops it).
+2. `ALTER TABLE routine_run_items ADD COLUMN linked_next INTEGER NOT NULL DEFAULT 0`: the run's copy, made at start (`SupersetLinks.startFlags`; a hidden exercise left out of the run carries its link on to the next one kept), so editing the routine mid-run does not change the run. Finish workout's "update the routine" writes the run's links back (`keptLinks`).
+3. `ALTER TABLE entries ADD COLUMN superset_key TEXT NULL`: the members finished together by Finish superset share one new id (SSET-8; only with two or more members logged, A137). History's tag "Superset with Pull-Up" reads the other entries with the same key (`watchSupersetPartners`); History, the Graph, records and the Calendar otherwise ignore it.
+
+The shipped v1 to v2 step now creates `routine_items` and `routine_run_items` from frozen SQL (`_v2RoutineItemsTable`, `_v2RoutineRunItemsTable`), because their table classes gained a column.
+
+### Migration tests for v7 (sprint 8: `migration_v7_test.dart`)
+
+From `test/fixtures/schema_v6.sql` (frozen before the step, its own commit): every v6 row intact; nothing linked, no key; the repositories read the migrated data; a fresh v7 database has the same structure as a migrated one; a migrated file reopens without migrating again. The v1 to v6 migration tests now end at v7.
+
 ### Migration tests for v4 (sprint 4, only if a migration is added)
 
 - v3 database with data migrates to v4 with all rows intact.

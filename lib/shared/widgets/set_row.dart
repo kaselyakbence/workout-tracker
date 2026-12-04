@@ -25,6 +25,7 @@ class SetRow extends StatelessWidget {
     this.removeLabel,
     this.divider = true,
     this.arriving,
+    this.label,
   }) : assert(onRemove == null || removeLabel != null),
        assert(onEdit == null || editLabel != null);
 
@@ -41,14 +42,22 @@ class SetRow extends StatelessWidget {
   /// place over `AppMotion.numberTick` at the end of the slide.
   final Animation<double>? arriving;
 
+  /// The exercise's name over the set (12, muted), on the combined Log of
+  /// a superset (SSET-4, boards 166, 167); the row is then 52 dp high.
+  final String? label;
+
   static const _editBorder = 1.5;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final styles = context.text;
+    final label = this.label;
+    final setText = _ticking(Text(text, style: styles.monoSet));
     return Container(
-      constraints: const BoxConstraints(minHeight: AppSize.minTouch),
+      constraints: BoxConstraints(
+        minHeight: label == null ? AppSize.minTouch : AppSize.supersetSetRow,
+      ),
       padding: EdgeInsets.only(left: editing ? AppSpace.xs : 0),
       decoration: editing
           ? BoxDecoration(
@@ -78,7 +87,16 @@ class SetRow extends StatelessWidget {
                     SetNumberBadge(number: number, size: 26),
                     const SizedBox(width: 14),
                     Expanded(
-                      child: _ticking(Text(text, style: styles.monoSet)),
+                      child: label == null
+                          ? setText
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(label, style: styles.hint),
+                                setText,
+                              ],
+                            ),
                     ),
                   ],
                 ),

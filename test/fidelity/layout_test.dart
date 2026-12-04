@@ -321,7 +321,9 @@ void main() {
       SampleProfile.base,
       (db) async => Routes.editRoutine(await _routine(db, 'Push day')),
     );
-    // EXERCISES 20 below the field; cards 6 below it, 64 high, 8 apart.
+    // EXERCISES 20 below the field; cards 6 below it, 64 high, 30 apart
+    // (board 33's 8 became board 164's 30 in sprint 8: the link sits in
+    // the gap, SSET-2).
     final field = tester.getRect(find.byType(TextField));
     final label = tester.getRect(find.text('EXERCISES'));
     expect(label.top - field.bottom, closeTo(20, 0.5));
@@ -343,7 +345,7 @@ void main() {
           )
           .first,
     );
-    expect(incline.top - bench.bottom, closeTo(8, 0.5));
+    expect(incline.top - bench.bottom, closeTo(AppSize.linkGap, 0.5));
     expect(
       tester.getSize(find.bySemanticsLabel(Strings.removeNamed('Bench Press'))),
       const Size(44, 44),

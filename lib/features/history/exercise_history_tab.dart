@@ -20,6 +20,7 @@ import '../../shared/widgets/icon_square_button.dart';
 import '../../shared/widgets/set_row.dart';
 import '../records/record_providers.dart';
 import '../records/record_widgets.dart';
+import '../routines/superset_widgets.dart';
 import 'history_focus.dart';
 
 /// Finished entries of one exercise, newest first (HIST-1), live.
@@ -28,6 +29,14 @@ final exerciseHistoryProvider = StreamProvider.autoDispose
       (ref, exerciseId) => ref
           .watch(entryRepositoryProvider)
           .watchFinishedForExercise(exerciseId),
+    );
+
+/// The names of the other exercises each finished session of this
+/// exercise was a superset with, by entry id (SSET-8), live.
+final supersetPartnersProvider = StreamProvider.autoDispose
+    .family<Map<String, List<String>>, String>(
+      (ref, exerciseId) =>
+          ref.watch(entryRepositoryProvider).watchSupersetPartners(exerciseId),
     );
 
 /// The History tab (wireframes 8 and 19): one card per finished entry with
@@ -154,11 +163,15 @@ class _ExerciseHistoryTabState extends ConsumerState<ExerciseHistoryTab> {
           return _ExerciseRecordsStrip(exercise: exercise, records: records);
         }
         final entry = entries[i - strip];
+        final partners = ref
+            .watch(supersetPartnersProvider(exercise.id))
+            .value?[entry.entry.id];
         final focused = focus != null && entry.entry.id == focus.entryId;
         return HistoryEntryCard(
           key: focused ? _target : null,
           entry: entry,
           recordSetIds: records.holderSetIds,
+          supersetWith: partners,
           flashSetId: focused ? _flashSetId : null,
           onFlashEnd: () {
             if (mounted) setState(() => _flashSetId = null);
@@ -169,12 +182,35 @@ class _ExerciseHistoryTabState extends ConsumerState<ExerciseHistoryTab> {
   }
 }
 
+/// "3 sets · 24 reps", and the superset tag 10 dp after it (SSET-8).
+class _CountLine extends StatelessWidget {
+  const _CountLine({required this.count, this.supersetWith});
+
+  final String count;
+  final List<String>? supersetWith;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Text(count, style: context.text.secondary);
+    final names = supersetWith;
+    if (names == null || names.isEmpty) return line;
+    return Row(
+      children: [
+        line,
+        const SizedBox(width: AppSpace.sm),
+        Flexible(child: SupersetTag(label: Strings.supersetWith(names))),
+      ],
+    );
+  }
+}
+
 /// One finished entry (wireframe 8 card). Also used by History (all).
 class HistoryEntryCard extends ConsumerWidget {
   const HistoryEntryCard({
     super.key,
     required this.entry,
     this.recordSetIds = const {},
+    this.supersetWith,
     this.flashSetId,
     this.onFlashEnd,
   });
@@ -189,6 +225,10 @@ class HistoryEntryCard extends ConsumerWidget {
   /// The sets that hold a record: they get the RECORD mark and their text
   /// in `primaryText` (PR-6). Empty on History (all).
   final Set<String> recordSetIds;
+
+  /// The other exercises of the superset this session was part of: the
+  /// "Superset with Pull-Up" tag beside the count (SSET-8, board 168).
+  final List<String>? supersetWith;
 
   // The edit button overlaps the card's padding as drawn (margin -8): a
   // 44 dp square 6 dp below the top and 8 dp in from the right (inside
@@ -242,15 +282,15 @@ class HistoryEntryCard extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Text(
+                  _CountLine(
                     // TIME-14 (sprint 8, A98): a timed exercise's total time.
-                    entry.exercise.isTimed
+                    count: entry.exercise.isTimed
                         ? Strings.setsAndTime(
                             sets.length,
                             formatHold(totalHoldSeconds(sets)),
                           )
                         : Strings.setsAndReps(sets.length, totalReps(sets)),
-                    style: text.secondary,
+                    supersetWith: supersetWith,
                   ),
                   const SizedBox(height: AppSpace.xs),
                   for (var i = 0; i < sets.length; i++)

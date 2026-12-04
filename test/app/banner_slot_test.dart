@@ -402,6 +402,8 @@ void main() {
         Routes.editRoutine(id),
         Routes.editEntry(id),
         Routes.editMeasurement(id),
+        // Sprint 8 (Y7): the combined Log of a superset (SSET-4).
+        Routes.supersetLogPath,
       });
       for (final route in [
         Routes.home,

@@ -119,6 +119,7 @@ void main() {
       }
       return {
         'bench': bench.id,
+        'second': many[1],
         'entry': entry,
         'body': body.id,
         'routine': routine.id,
@@ -233,6 +234,18 @@ void main() {
         banner: banner,
       );
       final add = find.text(Strings.addExercises, skipOffstage: false);
+      // Sprint 8 (Y7): the link gaps make the 13-item list longer than
+      // the cache area, so the button is built only once scrolled to.
+      await tester.scrollUntilVisible(
+        add,
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byType(CustomScrollView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.ensureVisible(add);
       await settle(tester);
       await tester.tap(add);
@@ -440,6 +453,13 @@ void main() {
             (ids) => Routes.editRoutine(ids['routine']!),
             null,
             RunSeed.benchDone,
+          ),
+          // Sprint 8 (Y7): a superset's combined Log (SSET-4).
+          (
+            'Superset Log (Finish superset)',
+            (ids) => Routes.supersetLog([ids['bench']!, ids['second']!]),
+            Strings.finishSuperset,
+            RunSeed.fresh,
           ),
           (
             'Weight (Save entry)',

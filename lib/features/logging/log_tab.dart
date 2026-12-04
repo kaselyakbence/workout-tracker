@@ -20,6 +20,7 @@ import '../../domain/hints.dart';
 import '../../domain/hold.dart';
 import '../../domain/log_rules.dart';
 import '../../domain/models/models.dart';
+import '../../domain/supersets.dart';
 import '../../domain/timer_alerts.dart';
 import '../../domain/typed_time.dart';
 import '../../domain/unusual_values.dart';
@@ -49,6 +50,7 @@ import 'note_button.dart';
 import 'note_sheet.dart';
 import 'rest_timer_bar.dart';
 import 'rest_timer_controller.dart';
+import 'superset_member.dart';
 
 /// The Log tab (wireframes 7, 18 and 42, PRODUCT_SPEC LOG-1..12).
 ///
@@ -56,9 +58,14 @@ import 'rest_timer_controller.dart';
 /// leaving the screen never discards anything (LOG-7), except a set edit
 /// not yet saved (FIX-33e).
 class LogTab extends ConsumerStatefulWidget {
-  const LogTab({super.key, required this.exercise});
+  const LogTab({super.key, required this.exercise, this.superset});
 
   final Exercise exercise;
+
+  /// Set when this tab is one member of a superset's combined Log
+  /// (SSET-4): "Round N" above the cards, THIS SESSION by round with
+  /// every member's sets, and Add set moves on to the next member.
+  final SupersetMember? superset;
 
   @override
   ConsumerState<LogTab> createState() => _LogTabState();
@@ -101,6 +108,22 @@ class _LogTabState extends ConsumerState<LogTab>
   void initState() {
     super.initState();
     unawaited(_loadInitialValues());
+    widget.superset?.editRequest.addListener(_takeEditRequest);
+  }
+
+  @override
+  void dispose() {
+    widget.superset?.editRequest.removeListener(_takeEditRequest);
+    super.dispose();
+  }
+
+  /// The combined Log asks this member to edit one of its sets.
+  void _takeEditRequest() {
+    final request = widget.superset?.editRequest;
+    final set = request?.value;
+    if (set == null || !mounted || _values == null) return;
+    request!.value = null;
+    _startEdit(set);
   }
 
   /// Pre-fills the steppers for the next set (LOG-3', LOG-3b: also when
@@ -224,6 +247,8 @@ class _LogTabState extends ConsumerState<LogTab>
 
   /// This visit's hint (H1, then H2 on a later visit), once a set exists.
   Hint? _hint(int setCount) {
+    // No hints on a superset's combined Log (not wireframed).
+    if (widget.superset != null) return null;
     final seen = ref.watch(tutorialStateProvider).value?.seen;
     return visitHint(
       seen == null
@@ -267,6 +292,12 @@ class _LogTabState extends ConsumerState<LogTab>
           current: fresh?.setData ?? const [],
         );
       });
+    }
+    // SSET-5, SSET-6: in a superset the combined Log moves on and starts
+    // the rest after the round's last member only.
+    if (widget.superset case final superset?) {
+      superset.onAdded(restHandled: false);
+      return;
     }
     // TIMER-1': only when "Start timer after each set" is on (SET-9), and
     // never over a running or paused timer (TIMER-1 (sprint 7)).
@@ -315,6 +346,7 @@ class _LogTabState extends ConsumerState<LogTab>
           weightKg: widget.exercise.useWeight ? _values!.weightKg : null,
           lastSetSeconds: last?.durationSeconds,
           performedAt: draft == null ? _pickedAt : null,
+          restSeconds: widget.superset?.holdRest,
         );
     unawaited(context.push<void>(Routes.stopwatch));
   }
@@ -410,6 +442,105 @@ class _LogTabState extends ConsumerState<LogTab>
     await entries.setDraftNotes(draft.entry.id, note);
   }
 
+  /// THIS SESSION on a superset's combined Log (SSET-4, boards 166,
+  /// 167): the label and this member's note button, then the sets of
+  /// every member by round ("ROUND 1" and a rule), each row with the
+  /// member's name over the set, and "Up next" for this member's next set.
+  /// The pencil on another member's set switches to it.
+  List<Widget> _supersetSession(
+    SupersetMember superset,
+    List<WorkoutSet> own,
+    WorkoutSet? editing,
+    String? changedText,
+  ) {
+    final t = context.tokens;
+    final text = context.text;
+    final settings = ref.watch(currentSettingsProvider);
+    final numbers = ref.watch(numberFormatterProvider);
+    final members = superset.members;
+    final setsByMember = [
+      for (var m = 0; m < members.length; m++)
+        m == superset.index
+            ? own
+            : ref.watch(draftProvider(members[m].id)).value?.sets ??
+                  const <WorkoutSet>[],
+    ];
+    final rounds = SupersetRounds.rows(setsByMember, selected: superset.index);
+    final entries = ref.read(entryRepositoryProvider);
+    return [
+      const SizedBox(height: AppSpace.xxs),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSize.minTouch),
+        child: Row(
+          children: [
+            Expanded(child: _SessionLabel(changedText: changedText)),
+            if (own.isNotEmpty)
+              Transform.translate(
+                offset: const Offset(AppSpace.xs, 0),
+                child: NoteButton(
+                  hasNote:
+                      ref
+                          .watch(draftProvider(_exerciseId))
+                          .value
+                          ?.entry
+                          .notes !=
+                      null,
+                  onPressed: _editNote,
+                ),
+              ),
+          ],
+        ),
+      ),
+      for (final round in rounds) ...[
+        const SizedBox(height: AppSpace.xs),
+        Semantics(
+          header: true,
+          child: Row(
+            children: [
+              Text(
+                Strings.roundHeader(round.number).toUpperCase(),
+                style: text.drawerSection,
+              ),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: Container(height: AppSize.border, color: t.divider),
+              ),
+            ],
+          ),
+        ),
+        for (final slot in round.slots)
+          if (slot.set case final s?)
+            SetRow(
+              key: ValueKey(s.id),
+              number: s.position,
+              label: members[slot.member].name,
+              text: numbers.set(
+                s.data,
+                members[slot.member].effectiveWeightUnit(settings),
+                useWeight: members[slot.member].useWeight,
+              ),
+              editing: slot.member == superset.index && s.id == editing?.id,
+              editLabel: Strings.editSetOf(
+                members[slot.member].name,
+                s.position,
+              ),
+              onEdit: slot.member == superset.index
+                  ? () => _startEdit(s)
+                  : () => superset.onEditOther(slot.member, s),
+              removeLabel: Strings.deleteSetOf(
+                members[slot.member].name,
+                s.position,
+              ),
+              onRemove: slot.member == superset.index
+                  ? () => _removeSet(s.id)
+                  : () => unawaited(entries.removeDraftSet(s.id)),
+            )
+          else
+            _UpNextRow(number: round.number, name: members[slot.member].name),
+      ],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final draftValue = ref.watch(draftProvider(_exerciseId));
@@ -462,6 +593,8 @@ class _LogTabState extends ConsumerState<LogTab>
               current: after.value!.setData,
             ),
           );
+          // SSET-7: a finished hold counts as the member's set.
+          widget.superset?.onAdded(restHandled: true);
         }
       });
 
@@ -573,14 +706,16 @@ class _LogTabState extends ConsumerState<LogTab>
     );
     final count = timed ? (hold == null ? time : _runningTime(hold)) : reps;
 
+    final superset = widget.superset;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpace.screen,
-        14,
+        superset == null ? 14 : AppSpace.md,
         AppSpace.screen,
         AppSpace.xxl,
       ),
       children: [
+        if (superset != null) _RoundHeader(superset: superset),
         if (hasWeight)
           IntrinsicHeight(
             child: Row(
@@ -669,7 +804,9 @@ class _LogTabState extends ConsumerState<LogTab>
           const SizedBox(height: AppSpace.md),
           DateHintCallout(onDismiss: dismissHint),
         ],
-        if (sets.isEmpty) ...[
+        if (superset != null)
+          ..._supersetSession(superset, sets, editing, changedText)
+        else if (sets.isEmpty) ...[
           // Wireframe 18 is unchanged: no note before the first set (Q52).
           const SizedBox(height: 18),
           _SessionLabel(changedText: changedText),
@@ -753,6 +890,91 @@ class _LogTabState extends ConsumerState<LogTab>
   }
 }
 
+/// The selected member's next set in THIS SESSION (SSET-4): its number,
+/// its name and "Up next" (mono 14, `primaryText`), 52 dp with
+/// a hairline under it.
+class _UpNextRow extends StatelessWidget {
+  const _UpNextRow({required this.number, required this.name});
+
+  final int number;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = context.text;
+    return Container(
+      constraints: const BoxConstraints(minHeight: AppSize.supersetSetRow),
+      foregroundDecoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: t.divider)),
+      ),
+      child: MergeSemantics(
+        child: Row(
+          children: [
+            SetNumberBadge(number: number, size: 26),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(name, style: text.hint),
+                  Text(
+                    Strings.upNext,
+                    style: text.mono.copyWith(color: t.primaryText),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Round 2" and "Rest starts after Pull-Up" above the cards of a
+/// superset's combined Log (SSET-4, boards 166, 167): 14/700 and 12 muted
+/// on one baseline, 10 dp above the cards.
+class _RoundHeader extends ConsumerWidget {
+  const _RoundHeader({required this.superset});
+
+  final SupersetMember superset;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final counts = [
+      for (final m in superset.members)
+        ref.watch(draftProvider(m.id)).value?.sets.length ?? 0,
+    ];
+    final text = context.text;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Expanded(
+            child: Text(
+              Strings.supersetRound(
+                SupersetRounds.round(counts, superset.index),
+              ),
+              style: text.roundTitle,
+            ),
+          ),
+          Flexible(
+            child: Text(
+              Strings.restStartsAfter(superset.members.last.name),
+              textAlign: TextAlign.right,
+              style: text.hint,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// "THIS SESSION", or "THIS SESSION · 10/10 09:00" when the session's time
 /// was changed (LOG-12); a heading for screen readers.
 class _SessionLabel extends StatelessWidget {
@@ -798,7 +1020,7 @@ class LogBottomBar extends ConsumerWidget {
       top: 12,
       bottom: 20,
       children: [
-        const _AlertHint(),
+        const RestAlertHint(),
         RestTimerBar(exerciseId: exerciseId),
         const SizedBox(height: AppSpace.sm),
         AppButton(
@@ -830,8 +1052,8 @@ class LogBottomBar extends ConsumerWidget {
 /// TIMER-7: while a timer runs, a short line explains limited background
 /// alerts; "may be late" opens the Alarms & reminders setting. Hidden
 /// otherwise, so the bar keeps its drawn size.
-class _AlertHint extends ConsumerWidget {
-  const _AlertHint();
+class RestAlertHint extends ConsumerWidget {
+  const RestAlertHint({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

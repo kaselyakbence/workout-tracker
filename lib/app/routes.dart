@@ -47,6 +47,12 @@ abstract final class Routes {
   /// The active run (34).
   static const routineRun = '/routines/run';
 
+  /// The combined Log of a superset in the run (SSET-4): its members still
+  /// to do, in order, opened on [at] (else the one the round needs).
+  static const supersetLogPath = '/routines/run/superset';
+  static String supersetLog(List<String> ids, {String? at}) =>
+      '$supersetLogPath?ids=${ids.join(',')}${at == null ? '' : '&at=$at'}';
+
   static String exercise(String id) => '/exercises/$id';
 
   /// An exercise opened from a routine or its run: the Log screen shows

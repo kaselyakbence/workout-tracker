@@ -111,7 +111,8 @@ class HoldController extends Notifier<Hold?> {
     final exercises = ref.read(exerciseRepositoryProvider);
     final autoStart = ref.read(currentSettingsProvider).autoStartRestTimer;
     // SSET-6: in a superset the hold says which rest to start.
-    final rest = hold.restSeconds ?? ref.read(exerciseRestSecondsProvider(id));
+    final int rest =
+        hold.restSeconds ?? ref.read(exerciseRestSecondsProvider(id));
     final timer = ref.read(restTimerProvider.notifier);
     final now = ZonedInstant.fromDateTime(ref.read(clockProvider).now());
     _set(null);

@@ -581,6 +581,18 @@ abstract final class AppSize {
   static const double playButton = 52;
   static const double routineRowMinHeight = 68;
   static const double editRowMinHeight = 64;
+
+  /// Supersets (sprint 8, boards 164 to 169): the gap that holds the
+  /// quiet link (28 dp disc, 14 dp glyph), the filled link on a group's
+  /// divider (36 dp with a 3 dp ring, 16 dp glyph), and the History tag.
+  static const double linkGap = 30;
+  static const double linkQuiet = 28;
+  static const double linkQuietGlyph = 14;
+  static const double linkFilled = 36;
+  static const double linkFilledGlyph = 16;
+  static const double linkRing = 3;
+  static const double supersetTag = 22;
+  static const double supersetSetRow = 52;
   static const double statusDot = 28;
   static const double progressBarHeight = 6;
   static const double pickerSheetHeight = 700;

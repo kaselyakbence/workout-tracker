@@ -12,6 +12,7 @@ import '../../domain/supersets.dart';
 import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/confirm_dialog.dart';
+import 'routine_providers.dart';
 
 /// Navigation and dialogs around a routine run (ROUT-4, ROUT-5, ROUT-9).
 /// (React analogy: the action creators the run screens call.)
@@ -54,9 +55,20 @@ Future<void> startRoutine(
   }
   router.go(Routes.routineRun);
   if (atExerciseId != null) {
-    final run = (await runs.active())?.run;
-    final inRun = run?.items.any((i) => i.exerciseId == atExerciseId) ?? false;
-    if (inRun) unawaitedPush(router, Routes.exerciseInRun(atExerciseId));
+    final active = await runs.active();
+    final item = active?.run.items
+        .where((i) => i.exerciseId == atExerciseId)
+        .firstOrNull;
+    if (item != null) {
+      unawaitedPush(
+        router,
+        runItemLocation(
+          active!,
+          item,
+          cardio: cardioIdsOf(ref.read(exerciseSummariesProvider)),
+        ),
+      );
+    }
   }
 }
 
@@ -130,9 +142,40 @@ Future<void> continueRunAfterFinish(
     router.go(Routes.routineRun);
   } else {
     router
-        .pushReplacement<void>(Routes.exerciseInRun(next.exerciseId))
+        .pushReplacement<void>(
+          runItemLocation(
+            active,
+            next,
+            cardio: cardioIdsOf(ref.read(exerciseSummariesProvider)),
+          ),
+        )
         .ignore();
   }
+}
+
+/// The ids of the cardio activities among [summaries] (they never join a
+/// superset, SSET-1).
+Set<String> cardioIdsOf(Map<String, ExerciseSummary>? summaries) => {
+  for (final s in (summaries ?? const {}).values)
+    if (s.exercise.type == ExerciseType.cardio) s.exercise.id,
+};
+
+/// Where a run item opens (SSET-3, SSET-4): a member of a superset with
+/// two or more members still to do opens the group's combined Log on it;
+/// anything else (a lone item, the last member left) its own Log.
+String runItemLocation(
+  ActiveRun active,
+  RunItem item, {
+  required Set<String> cardio,
+}) {
+  for (final block in SupersetLinks.runBlocks(active.run, cardio: cardio)) {
+    if (block.length < 2 || !block.any((i) => i.id == item.id)) continue;
+    final toDo = SupersetLinks.toDo(block, done: active.done);
+    if (toDo.length >= 2 && toDo.contains(item.exerciseId)) {
+      return Routes.supersetLog(toDo, at: item.exerciseId);
+    }
+  }
+  return Routes.exerciseInRun(item.exerciseId);
 }
 
 /// Finish workout (ROUT-9): no dialog when the run matches its routine

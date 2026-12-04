@@ -36,6 +36,7 @@ abstract final class BannerPlacement {
     Routes.exercise(_id),
     Routes.cardioActivity(_id),
     Routes.routineRun,
+    Routes.supersetLogPath,
     Routes.toolsWeight,
     Routes.editExercise(_id),
     Routes.editCardio(_id),

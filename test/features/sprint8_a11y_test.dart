@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/settings/appearance.dart';
@@ -111,7 +112,17 @@ void main() {
         performedAt: at(2026, 10, 11, 18),
       );
       await r.entries.finishDraft(cardio.entry.id);
+      // Y7: "Upper" with Bench Press and Push-Up linked, then Plank; its
+      // run started after every finished session (nothing done).
+      final upper = await r.routines.create(
+        name: 'Upper',
+        exerciseIds: [bench.id, push.id, plank.id],
+        linkedNext: {bench.id},
+      );
+      clock.advance(const Duration(minutes: 1));
+      await r.runs.start(upper.id, at: ZonedInstant.fromDateTime(clock.now()));
       return {
+        'upper': upper.id,
         'stairs': stairs.id,
         'stairsEntry': cardio.entry.id,
         'bench': bench.id,
@@ -263,6 +274,29 @@ void main() {
         await t.tap(find.bySemanticsLabel(Strings.editCustomField('Floors')));
         await settle(t);
         expect(find.text(Strings.howItCounts), findsOneWidget);
+      },
+    ),
+    (
+      'Edit routine with a superset',
+      (ids) => Routes.editRoutine(ids['upper']!),
+      (t) async {
+        expect(find.text(Strings.supersetLabel.toUpperCase()), findsOneWidget);
+      },
+    ),
+    (
+      'Routine run with a superset',
+      (_) => Routes.routineRun,
+      (t) async {
+        expect(find.text(Strings.supersetNextUp.toUpperCase()), findsOneWidget);
+      },
+    ),
+    (
+      'Superset Log after a round 1 set',
+      (ids) => Routes.supersetLog([ids['bench']!, ids['push']!]),
+      (t) async {
+        await t.tap(find.text(Strings.addSet).hitTestable());
+        await settle(t);
+        expect(find.text(Strings.upNext), findsOneWidget);
       },
     ),
     (

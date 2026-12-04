@@ -166,6 +166,37 @@ enum SampleProfile {
   intervalsThree,
   intervalsLong,
   intervalsHistory,
+
+  /// Screens 164 to 169 (sprint 8 appendix 6, SSET-1 to SSET-10), in kg:
+  /// the routine "Upper day" (Bench Press, Pull-Up, Overhead Press,
+  /// Lateral Raise) with Bench Press and Pull-Up linked (164), and with
+  /// nothing linked in [supersetEditNone] (169). Each exercise has a
+  /// finished session on Fri 9 Oct (the run's "last" lines).
+  supersetEdit,
+  supersetEditNone,
+
+  /// A group of 4 (Bench Press to Lateral Raise), Back Squat after it (its
+  /// link would be a fifth: disabled) and Treadmill, cardio, last (no
+  /// link).
+  supersetFour,
+
+  /// Screens 165 and 166: "Upper day" started at 17:00 (the fixed Clock),
+  /// Round 1 done on Bench Press (8 × 60 kg, a draft), Pull-Up next.
+  supersetRun,
+
+  /// Screen 167: Round 1 of both done (Bench Press 8 × 60, Pull-Up 8);
+  /// the capture runs the rest timer at 01:12.
+  supersetRest,
+
+  /// Screen 168, on the appendix's own Clock ([intervalsNow], Thu 3 Dec
+  /// 2026, 19:45): Bench Press and Pull-Up finished as one superset at
+  /// 19:40 (3 × 8 × 60 kg, 3 × 8), and an ordinary Bench Press session on
+  /// Mon 23 Nov (8, 8, 6, 6, 6 × 60 kg).
+  supersetHistory,
+
+  /// SSET-7: Pull-Up and Plank (Time only, goal 1:00) linked in "Core
+  /// day", started at 17:00, Round 1 done on Pull-Up.
+  supersetTimed,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -181,7 +212,8 @@ DateTime profileNow(SampleProfile profile) => switch (profile) {
   SampleProfile.intervalsOne ||
   SampleProfile.intervalsThree ||
   SampleProfile.intervalsLong ||
-  SampleProfile.intervalsHistory => intervalsNow,
+  SampleProfile.intervalsHistory ||
+  SampleProfile.supersetHistory => intervalsNow,
   _ => sampleNow,
 };
 
@@ -280,6 +312,16 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
       await settings.setWeightUnit(WeightUnit.kg);
       await settings.setDistanceUnit(DistanceUnit.km);
       await _seedIntervals(db, profile);
+    case SampleProfile.supersetEdit ||
+        SampleProfile.supersetEditNone ||
+        SampleProfile.supersetFour ||
+        SampleProfile.supersetRun ||
+        SampleProfile.supersetRest ||
+        SampleProfile.supersetHistory ||
+        SampleProfile.supersetTimed:
+      await settings.setWeightUnit(WeightUnit.kg);
+      await settings.setDistanceUnit(DistanceUnit.km);
+      await _seedSupersets(db, profile);
     case SampleProfile.base ||
         SampleProfile.log ||
         SampleProfile.logChanged ||
@@ -309,6 +351,129 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
       await _Seeder(db).run(profile);
   }
   await _seedTutorial(db, profile);
+}
+
+/// The superset profiles (appendix 6, screens 164 to 169).
+Future<void> _seedSupersets(AppDatabase db, SampleProfile profile) async {
+  const zone = BerlinZone();
+  ZonedInstant at(int month, int day, int h, int m) =>
+      zone.fromWallClock(DateTime(2026, month, day, h, m));
+  final clock = SettableClock(profileNow(profile));
+  void now(ZonedInstant z) =>
+      clock.set(DateTime.fromMillisecondsSinceEpoch(z.utcMillis));
+  final exercises = DriftExerciseRepository(db, clock);
+  final entries = DriftEntryRepository(db, clock);
+  final categories = DriftCategoryRepository(db, clock);
+  final routines = DriftRoutineRepository(db, clock);
+  final runs = DriftRunRepository(db);
+  final cat = {
+    for (final n in ['Chest', 'Back', 'Shoulders', 'Legs', 'Abs'])
+      n: (await categories.create(n)).id,
+  };
+  Future<Exercise> make(
+    String name,
+    String category, {
+    ExerciseType type = ExerciseType.repsWeight,
+  }) => exercises.create(
+    name: name,
+    type: type,
+    categoryId: cat[category],
+    weightUnit: type == ExerciseType.repsWeight ? WeightUnit.kg : null,
+    timeGoalSeconds: type == ExerciseType.timed ? 60 : null,
+  );
+  Future<EntryDetail> sets(
+    Exercise e,
+    ZonedInstant when,
+    List<SetData> data,
+  ) async {
+    now(when);
+    late EntryDetail d;
+    for (final set in data) {
+      d = await entries.addDraftSet(
+        exerciseId: e.id,
+        set: set,
+        performedAt: when,
+      );
+    }
+    return d;
+  }
+
+  final bench = await make('Bench Press', 'Chest');
+  final pullUp = await make('Pull-Up', 'Back', type: ExerciseType.repsOnly);
+  const bench8 = SetData(reps: 8, weightKg: 60);
+  const pull8 = SetData(reps: 8);
+
+  if (profile == SampleProfile.supersetHistory) {
+    // Mon 23 Nov: an ordinary session; Thu 3 Dec, 19:40: the superset.
+    final old = await sets(bench, at(11, 23, 18, 12), [
+      for (final reps in [8, 8, 6, 6, 6]) SetData(reps: reps, weightKg: 60),
+    ]);
+    await entries.finishDraft(old.entry.id);
+    final b = await sets(bench, at(12, 3, 19, 40), [bench8, bench8, bench8]);
+    final p = await sets(pullUp, at(12, 3, 19, 41), [pull8, pull8, pull8]);
+    now(at(12, 3, 19, 44));
+    await entries.finishSupersetDrafts([b.entry.id, p.entry.id]);
+    return;
+  }
+
+  // The "last" lines of the run (board 165): a session each on 9 Oct.
+  Future<void> last(Exercise e, SetData set) async {
+    final d = await sets(e, at(10, 9, 18, 0), [set, set]);
+    await entries.finishDraft(d.entry.id);
+  }
+
+  await last(bench, bench8);
+  await last(pullUp, pull8);
+  if (profile == SampleProfile.supersetTimed) {
+    final plank = await make('Plank', 'Abs', type: ExerciseType.timed);
+    await last(plank, const SetData.timed(durationSeconds: 50));
+    final core = await routines.create(
+      name: 'Core day',
+      exerciseIds: [pullUp.id, plank.id],
+      linkedNext: {pullUp.id},
+    );
+    final start = zone.fromWallClock(sampleNow);
+    await runs.start(core.id, at: start);
+    await sets(pullUp, start, [pull8]);
+    clock.set(sampleNow);
+    return;
+  }
+  final press = await make('Overhead Press', 'Shoulders');
+  final raise = await make('Lateral Raise', 'Shoulders');
+  await last(press, const SetData(reps: 8, weightKg: 40));
+  await last(raise, const SetData(reps: 12, weightKg: 10));
+  final upper = [bench.id, pullUp.id, press.id, raise.id];
+
+  if (profile == SampleProfile.supersetFour) {
+    final squat = await make('Back Squat', 'Legs');
+    final treadmill = await exercises.create(
+      name: 'Treadmill',
+      type: ExerciseType.cardio,
+      cardioFields: const [CardioFieldSpec.preset(CardioPreset.distance)],
+    );
+    await routines.create(
+      name: 'Full body',
+      exerciseIds: [...upper, squat.id, treadmill.id],
+      linkedNext: {bench.id, pullUp.id, press.id},
+    );
+    clock.set(sampleNow);
+    return;
+  }
+  final routine = await routines.create(
+    name: 'Upper day',
+    exerciseIds: upper,
+    linkedNext: profile == SampleProfile.supersetEditNone ? {} : {bench.id},
+  );
+  if (profile == SampleProfile.supersetRun ||
+      profile == SampleProfile.supersetRest) {
+    final start = zone.fromWallClock(sampleNow);
+    await runs.start(routine.id, at: start);
+    await sets(bench, start, [bench8]);
+    if (profile == SampleProfile.supersetRest) {
+      await sets(pullUp, start, [pull8]);
+    }
+  }
+  clock.set(sampleNow);
 }
 
 /// The interval profiles (appendix 5, screens 155 to 163).

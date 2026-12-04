@@ -133,7 +133,10 @@ void main() {
       {'linked_next': 0},
     ]);
     expect(
-      {for (final r in await dump(db, 'entries', columns: ['superset_key'])) r['superset_key']},
+      {
+        for (final r in await dump(db, 'entries', columns: ['superset_key']))
+          r['superset_key'],
+      },
       {null},
     );
   });

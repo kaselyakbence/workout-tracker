@@ -6,6 +6,15 @@ Why version 3: cardio has a new shape (fields and one set of values per session 
 
 General rules (unchanged): UTF-8 JSON; weights in kilograms, lengths in centimetres, distances in metres, speeds in km/h for preset cardio fields (custom field values as typed); instants as ISO 8601 with a numeric offset; **drafts and active routine runs are never exported**.
 
+## Version 7 (sprint 8, phase Y7)
+
+The app **exports version 7** and **imports versions 1 to 7**. Version 7 is version 6 plus:
+
+- **entries:** `supersetKey`, a string shared by the entries finished together as one superset (SSET-8), or null; absent reads as null.
+- **routines:** `linkedWithNext`, a list of exercise ids of the routine, each linked to the exercise after it (SSET-1); never the routine's last exercise. Absent or empty: nothing linked.
+
+Why a new version: a version 6 app would drop the links and the keys. Files of versions 1 to 6 import with nothing linked. Fixture: `test/fixtures/backup_v7.json`.
+
 ## Version 6 (sprint 8, phase Y6)
 
 The app **exports version 6** and **imports versions 1 to 6**. Version 6 is version 5 plus:

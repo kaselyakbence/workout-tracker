@@ -16,6 +16,7 @@ import '../../domain/exercise_settings.dart';
 import '../../domain/metrics.dart';
 import '../../domain/models/models.dart';
 import '../../domain/routine_run.dart';
+import '../../domain/supersets.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_icon.dart';
@@ -113,6 +114,43 @@ class _RunBody extends ConsumerWidget {
     unawaited(context.push(Routes.exerciseInRun(item.exerciseId)));
   }
 
+  /// The pencil on a done member of a superset (SSET-9, PROPOSED, A100):
+  /// every done member of the group is reopened as a draft and the
+  /// combined Log opens on the tapped one.
+  Future<void> _reopenGroup(
+    BuildContext context,
+    WidgetRef ref,
+    List<RunItem> group,
+    RunItem item,
+  ) async {
+    final entries = ref.read(entryRepositoryProvider);
+    final open = <String>[];
+    for (final member in group) {
+      if (member.skipped) continue;
+      if (!active.done.contains(member.exerciseId)) {
+        open.add(member.exerciseId);
+        continue;
+      }
+      final entryId = RunRules.reopenEntryId(
+        member,
+        active.done,
+        doneEntryIds: active.doneEntryIds,
+        hasDraft: active.hasDraft(member.exerciseId),
+      );
+      if (entryId == null || await entries.reopen(entryId)) {
+        open.add(member.exerciseId);
+      }
+    }
+    if (!context.mounted) return;
+    unawaited(
+      context.push(
+        open.length >= 2 && open.contains(item.exerciseId)
+            ? Routes.supersetLog(open, at: item.exerciseId)
+            : Routes.exerciseInRun(item.exerciseId),
+      ),
+    );
+  }
+
   Future<void> _swap(
     BuildContext context,
     WidgetRef ref,
@@ -153,6 +191,39 @@ class _RunBody extends ConsumerWidget {
     final next = RunRules.nextUp(run, done);
     final started = ref.watch(dateFormatterProvider).time(run.startedAt);
     final runs = ref.read(runRepositoryProvider);
+    final cardio = cardioIdsOf(summaries);
+    // SSET-3: a superset is one block; a lone item (or one whose summary
+    // is missing) its own card.
+    final blocks = [
+      for (final block in SupersetLinks.runBlocks(run, cardio: cardio))
+        if (block.where((i) => summaries.containsKey(i.exerciseId)).toList()
+            case final shown when shown.isNotEmpty)
+          shown,
+    ];
+
+    Widget item(RunItem i, {required bool isNext, List<RunItem>? group}) {
+      final summary = summaries[i.exerciseId]!;
+      return _ItemCard(
+        item: i,
+        summary: summary,
+        original: summaries[i.originalExerciseId]?.exercise.name,
+        state: RunRules.state(i, done),
+        isNext: isNext,
+        grouped: group != null,
+        doneSets: active.doneSets[i.exerciseId],
+        draftSets: active.draftSets[i.exerciseId],
+        doneDuration: active.doneDurations[i.exerciseId],
+        draftDuration: active.draftDurations[i.exerciseId],
+        onOpen: () => context.push(runItemLocation(active, i, cardio: cardio)),
+        onSwap: () => unawaited(_swap(context, ref, i, summary)),
+        onReopen: () => unawaited(
+          group == null
+              ? _reopen(context, ref, i)
+              : _reopenGroup(context, ref, group, i),
+        ),
+        onSkip: (skipped) => unawaited(runs.setSkipped(i.id, skipped: skipped)),
+      );
+    }
 
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpace.xxl),
@@ -212,36 +283,37 @@ class _RunBody extends ConsumerWidget {
             ],
           ),
         ),
-        for (var i = 0; i < run.items.length; i++)
-          if (summaries[run.items[i].exerciseId] case final summary?)
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpace.screen,
-                i == 0 ? 0 : AppSpace.sm,
-                AppSpace.screen,
-                0,
-              ),
-              child: _ItemCard(
-                item: run.items[i],
-                summary: summary,
-                original:
-                    summaries[run.items[i].originalExerciseId]?.exercise.name,
-                state: RunRules.state(run.items[i], done),
-                isNext: identical(run.items[i], next),
-                doneSets: active.doneSets[run.items[i].exerciseId],
-                draftSets: active.draftSets[run.items[i].exerciseId],
-                doneDuration: active.doneDurations[run.items[i].exerciseId],
-                draftDuration: active.draftDurations[run.items[i].exerciseId],
-                onOpen: () =>
-                    context.push(Routes.exerciseInRun(run.items[i].exerciseId)),
-                onSwap: () =>
-                    unawaited(_swap(context, ref, run.items[i], summary)),
-                onReopen: () => unawaited(_reopen(context, ref, run.items[i])),
-                onSkip: (skipped) => unawaited(
-                  runs.setSkipped(run.items[i].id, skipped: skipped),
-                ),
-              ),
+        for (final (b, block) in blocks.indexed)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpace.screen,
+              b == 0 ? 0 : AppSpace.sm,
+              AppSpace.screen,
+              0,
             ),
+            child: block.length == 1
+                ? item(block.single, isNext: identical(block.single, next))
+                : _SupersetBlock(
+                    isNext: block.any((i) => identical(i, next)),
+                    onOpen: () {
+                      final toDo = SupersetLinks.toDo(block, done: done);
+                      if (toDo.isEmpty) return;
+                      unawaited(
+                        context.push(
+                          runItemLocation(
+                            active,
+                            block.firstWhere((i) => i.exerciseId == toDo.first),
+                            cardio: cardio,
+                          ),
+                        ),
+                      );
+                    },
+                    rows: [
+                      for (final i in block)
+                        item(i, isNext: false, group: block),
+                    ],
+                  ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpace.screen,
@@ -267,6 +339,7 @@ class _ItemCard extends ConsumerWidget {
     required this.original,
     required this.state,
     required this.isNext,
+    this.grouped = false,
     required this.doneSets,
     required this.draftSets,
     this.doneDuration,
@@ -282,6 +355,9 @@ class _ItemCard extends ConsumerWidget {
   final String? original;
   final RunItemState state;
   final bool isNext;
+
+  /// A member row inside a superset's block (SSET-3): no card of its own.
+  final bool grouped;
   final List<SetData>? doneSets;
   final int? draftSets;
 
@@ -344,75 +420,158 @@ class _ItemCard extends ConsumerWidget {
     final name = summary.exercise.name;
     final meta = _meta(ref);
     final swapped = original != null && state != RunItemState.done;
+    final row = Row(
+      children: [
+        _StatusDot(state: state),
+        const SizedBox(width: AppSpace.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (isNext) ...[
+                Text(
+                  Strings.nextUp.toUpperCase(),
+                  style: text.drawerSection.copyWith(color: t.primaryText),
+                ),
+                const SizedBox(height: 2),
+              ],
+              Text(
+                name,
+                style: text.rowTitle.copyWith(
+                  color: state == RunItemState.skipped ? t.muted : t.text,
+                ),
+              ),
+              if (meta.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(meta, style: text.secondary),
+              ],
+              if (swapped) ...[
+                const SizedBox(height: 2),
+                Text(Strings.insteadOf(original!), style: text.hint),
+              ],
+            ],
+          ),
+        ),
+        switch (state) {
+          RunItemState.toDo => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _IconAction(
+                icon: AppIcons.swap,
+                label: Strings.swapNamed(name),
+                onTap: onSwap,
+              ),
+              const SizedBox(width: 2),
+              _IconAction(
+                icon: AppIcons.skip,
+                label: Strings.skipNamed(name),
+                onTap: () => onSkip(true),
+              ),
+            ],
+          ),
+          RunItemState.skipped => Padding(
+            padding: const EdgeInsets.only(right: AppSpace.xxs),
+            child: _UndoPill(
+              label: Strings.undoSkipNamed(name),
+              onTap: () => onSkip(false),
+            ),
+          ),
+          // RUN-13: a pencil in place of the chevron.
+          RunItemState.done => _IconAction(
+            icon: AppIcons.pencil,
+            label: Strings.reopenNamed(name),
+            onTap: onReopen,
+          ),
+        },
+      ],
+    );
+    if (grouped) {
+      return Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onOpen,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppSize.routineRowMinHeight,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+              child: row,
+            ),
+          ),
+        ),
+      );
+    }
     return AppCard(
       minHeight: AppSize.routineRowMinHeight,
       padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
       borderColor: isNext ? t.primaryText : null,
       borderWidth: isNext ? AppSize.accentOutline : AppSize.border,
       onTap: onOpen,
-      child: Row(
+      child: row,
+    );
+  }
+}
+
+/// A superset in the routine in progress (SSET-3, board 165): one card
+/// with "SUPERSET · NEXT UP" (or "SUPERSET" when another item is next)
+/// over its members, a hairline between them, each with its own Swap and
+/// Skip. A tap on the header opens the combined Log.
+class _SupersetBlock extends StatelessWidget {
+  const _SupersetBlock({
+    required this.isNext,
+    required this.onOpen,
+    required this.rows,
+  });
+
+  final bool isNext;
+  final VoidCallback onOpen;
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final label = isNext ? t.primaryText : t.muted;
+    return AppCard(
+      padding: const EdgeInsets.only(top: 10),
+      borderColor: isNext ? t.mark : null,
+      borderWidth: isNext ? AppSize.accentOutline : AppSize.border,
+      onTap: onOpen,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StatusDot(state: state),
-          const SizedBox(width: AppSpace.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (isNext) ...[
-                  Text(
-                    Strings.nextUp.toUpperCase(),
-                    style: text.drawerSection.copyWith(color: t.primaryText),
+          Semantics(
+            header: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                children: [
+                  AppIcon(
+                    AppIcons.link,
+                    size: 14,
+                    strokeWidth: 2.4,
+                    color: isNext ? t.mark : t.muted,
                   ),
-                  const SizedBox(height: 2),
-                ],
-                Text(
-                  name,
-                  style: text.rowTitle.copyWith(
-                    color: state == RunItemState.skipped ? t.muted : t.text,
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      (isNext ? Strings.supersetNextUp : Strings.supersetLabel)
+                          .toUpperCase(),
+                      style: context.text.drawerSection.copyWith(color: label),
+                    ),
                   ),
-                ),
-                if (meta.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(meta, style: text.secondary),
                 ],
-                if (swapped) ...[
-                  const SizedBox(height: 2),
-                  Text(Strings.insteadOf(original!), style: text.hint),
-                ],
-              ],
-            ),
-          ),
-          switch (state) {
-            RunItemState.toDo => Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _IconAction(
-                  icon: AppIcons.swap,
-                  label: Strings.swapNamed(name),
-                  onTap: onSwap,
-                ),
-                const SizedBox(width: 2),
-                _IconAction(
-                  icon: AppIcons.skip,
-                  label: Strings.skipNamed(name),
-                  onTap: () => onSkip(true),
-                ),
-              ],
-            ),
-            RunItemState.skipped => Padding(
-              padding: const EdgeInsets.only(right: AppSpace.xxs),
-              child: _UndoPill(
-                label: Strings.undoSkipNamed(name),
-                onTap: () => onSkip(false),
               ),
             ),
-            // RUN-13: a pencil in place of the chevron.
-            RunItemState.done => _IconAction(
-              icon: AppIcons.pencil,
-              label: Strings.reopenNamed(name),
-              onTap: onReopen,
-            ),
-          },
+          ),
+          for (final (i, row) in rows.indexed) ...[
+            if (i > 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Container(height: AppSize.border, color: t.divider),
+              ),
+            row,
+          ],
         ],
       ),
     );

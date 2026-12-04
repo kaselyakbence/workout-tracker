@@ -50,10 +50,10 @@ void main() {
     await r.exercises.setHidden(id('Pull-Up'), hidden: true);
     await r.runs.start(upper.id, at: start);
     final run = (await r.runs.active())!.run;
-    expect([for (final i in run.items) (i.exerciseId, i.linkedNext)], [
-      (id('Bench Press'), false),
-      (id('Overhead Press'), false),
-    ]);
+    expect(
+      [for (final i in run.items) (i.exerciseId, i.linkedNext)],
+      [(id('Bench Press'), false), (id('Overhead Press'), false)],
+    );
   });
 
   test('Finish and update routine keeps the links it is given', () async {

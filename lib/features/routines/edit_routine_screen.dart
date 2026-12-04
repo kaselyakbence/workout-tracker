@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +13,7 @@ import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
 import '../../domain/models/models.dart';
+import '../../domain/supersets.dart';
 import '../../domain/validation/names.dart';
 import '../../shared/discard_changes.dart';
 import '../../shared/domain_messages.dart';
@@ -25,6 +26,7 @@ import '../../shared/widgets/dashed_button.dart';
 import 'exercise_picker_sheet.dart';
 import 'routine_providers.dart';
 import 'routine_screen.dart' show HiddenTag;
+import 'superset_widgets.dart';
 
 /// New and Edit routine (wireframe 33, ROUT-1, ROUT-3): name, the ordered
 /// exercises (drag to reorder, X to remove), "+ Add exercises" (the
@@ -68,6 +70,12 @@ class _RoutineForm extends ConsumerStatefulWidget {
 class _RoutineFormState extends ConsumerState<_RoutineForm> {
   late final _name = TextEditingController(text: widget.routine?.name);
   late final List<String> _ids = [...?widget.routine?.exerciseIds];
+
+  /// SSET-1: "linked with the next one", parallel to [_ids].
+  late List<bool> _links = SupersetLinks.flags(
+    _ids,
+    widget.routine?.linkedNext ?? const {},
+  );
   String? _nameError;
   bool _listError = false;
   bool _busy = false;
@@ -90,6 +98,7 @@ class _RoutineFormState extends ConsumerState<_RoutineForm> {
     if (picked == null || !mounted) return;
     setState(() {
       _ids.addAll(picked);
+      _links = [..._links, for (final _ in picked) false];
       _listError = false;
     });
   }
@@ -102,8 +111,37 @@ class _RoutineFormState extends ConsumerState<_RoutineForm> {
       return NameRules.normalize(_name.text).isNotEmpty || _ids.isNotEmpty;
     }
     return NameRules.normalize(_name.text) != routine.name ||
-        !listEquals(_ids, routine.exerciseIds);
+        !listEquals(_ids, routine.exerciseIds) ||
+        !setEquals(_linkedIds, routine.linkedNext);
   }
+
+  /// Which exercises may be linked: not cardio (SSET-1). An exercise not
+  /// loaded yet counts as linkable, so its link is not lost.
+  List<bool> _linkable(Map<String, ExerciseSummary> summaries) => [
+    for (final id in _ids) summaries[id]?.exercise.type != ExerciseType.cardio,
+  ];
+
+  Set<String> get _linkedIds => SupersetLinks.linkedIds(
+    _ids,
+    SupersetLinks.normalize(
+      _links,
+      _linkable(ref.read(exerciseSummariesProvider) ?? const {}),
+    ),
+  );
+
+  void _toggleLink(int i, List<bool> linkable) =>
+      setState(() => _links = SupersetLinks.toggle(i, _links, linkable));
+
+  void _move(int from, int to, List<bool> linkable) => setState(() {
+    _links = SupersetLinks.move(from, to, _links, linkable);
+    final id = _ids.removeAt(from);
+    _ids.insert(to, id);
+  });
+
+  void _remove(int i) => setState(() {
+    _links = SupersetLinks.remove(i, _links);
+    _ids.removeAt(i);
+  });
 
   Future<void> _save() async {
     if (_busy) return;
@@ -115,10 +153,20 @@ class _RoutineFormState extends ConsumerState<_RoutineForm> {
     try {
       final repo = ref.read(routineRepositoryProvider);
       final routine = widget.routine;
+      final links = _linkedIds;
       if (routine == null) {
-        await repo.create(name: _name.text, exerciseIds: _ids);
+        await repo.create(
+          name: _name.text,
+          exerciseIds: _ids,
+          linkedNext: links,
+        );
       } else {
-        await repo.update(routine.id, name: _name.text, exerciseIds: _ids);
+        await repo.update(
+          routine.id,
+          name: _name.text,
+          exerciseIds: _ids,
+          linkedNext: links,
+        );
       }
       if (mounted) context.pop();
     } catch (e) {
@@ -154,6 +202,19 @@ class _RoutineFormState extends ConsumerState<_RoutineForm> {
     final text = context.text;
     final summaries = ref.watch(exerciseSummariesProvider) ?? const {};
     final editing = widget.routine != null;
+    final linkable = _linkable(summaries);
+    final links = SupersetLinks.normalize(_links, linkable);
+    final groups = SupersetLinks.groups(links, linkable);
+    SupersetPiece pieceOf(int i) {
+      for (final (start, end) in groups) {
+        if (i == start) return SupersetPiece.first;
+        if (i == end) return SupersetPiece.last;
+        if (i > start && i < end) return SupersetPiece.middle;
+      }
+      return SupersetPiece.single;
+    }
+
+    String nameOf(int i) => summaries[_ids[i]]?.exercise.name ?? '';
     return DiscardChangesGuard(
       hasChanges: () => _hasChanges,
       message: Strings.discardRoutineChangesBody,
@@ -225,27 +286,50 @@ class _RoutineFormState extends ConsumerState<_RoutineForm> {
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
               sliver: SliverReorderableList(
                 itemCount: _ids.length,
-                onReorderItem: (from, to) => setState(() {
-                  final id = _ids.removeAt(from);
-                  _ids.insert(to, id);
-                }),
+                onReorderItem: (from, to) => _move(from, to, linkable),
                 itemBuilder: (context, i) {
                   final id = _ids[i];
                   final summary = summaries[id];
-                  return Padding(
+                  // SSET-2: the link between this item and the one above,
+                  // drawn at the top of this item (it paints over the one
+                  // above); none next to cardio.
+                  final linkedAbove = i > 0 && links[i - 1];
+                  final showLink =
+                      i > 0 &&
+                      (linkedAbove || (linkable[i - 1] && linkable[i]));
+                  return KeyedSubtree(
                     key: ValueKey(id),
-                    padding: EdgeInsets.only(top: i == 0 ? 0 : AppSpace.xs),
                     child: _ItemCard(
                       index: i,
                       count: _ids.length,
                       name: summary?.exercise.name ?? '',
                       meta: summary?.category?.name,
                       hidden: summary?.exercise.hidden ?? false,
-                      onRemove: () => setState(() => _ids.removeAt(i)),
-                      onMove: (to) => setState(() {
-                        final moved = _ids.removeAt(i);
-                        _ids.insert(to, moved);
-                      }),
+                      piece: pieceOf(i),
+                      gapAbove: i > 0 && !linkedAbove,
+                      link: !showLink
+                          ? null
+                          : SupersetLinkButton(
+                              linked: linkedAbove,
+                              enabled: SupersetLinks.canToggle(
+                                i - 1,
+                                links,
+                                linkable,
+                              ),
+                              semanticLabel: Strings.linkBetween(
+                                nameOf(i - 1),
+                                nameOf(i),
+                                linked: linkedAbove,
+                              ),
+                              onPressed: () => _toggleLink(i - 1, linkable),
+                            ),
+                      // The upper half of the filled link below this item
+                      // lies in this item's bounds (SSET-2, a 44 dp area).
+                      onLinkBelow: i + 1 < _ids.length && links[i]
+                          ? () => _toggleLink(i, linkable)
+                          : null,
+                      onRemove: () => _remove(i),
+                      onMove: (to) => _move(i, to, linkable),
                     ),
                   );
                 },
@@ -260,6 +344,14 @@ class _RoutineFormState extends ConsumerState<_RoutineForm> {
               ),
               sliver: SliverList.list(
                 children: [
+                  // SSET-2 (boards 164, 169): the note under the list.
+                  // 12 below the list (10 of padding + 2), 12 above the
+                  // button.
+                  if (_ids.length > 1) ...[
+                    const SizedBox(height: 2),
+                    Text(Strings.supersetNote, style: text.fieldNote),
+                    const SizedBox(height: AppSpace.md),
+                  ],
                   DashedButton(
                     label: Strings.addExercises,
                     onPressed: () => unawaited(_add()),
@@ -283,6 +375,13 @@ class _RoutineFormState extends ConsumerState<_RoutineForm> {
 
 /// One exercise of the routine being edited (wireframe 33): drag handle,
 /// name and category, remove. TalkBack can move it with custom actions.
+///
+/// Sprint 8 (SSET-2, boards 164, 169): [link] is the link to the item
+/// above, drawn at this item's top: in the 30 dp gap when unlinked, on
+/// the divider of a group when linked (it paints over the item above,
+/// whose bottom half-target [onLinkBelow] catches taps on its upper half).
+/// A grouped item draws its slice of the group's outline ([piece]); the
+/// first carries the SUPERSET label.
 class _ItemCard extends StatelessWidget {
   const _ItemCard({
     required this.index,
@@ -292,6 +391,10 @@ class _ItemCard extends StatelessWidget {
     required this.hidden,
     required this.onRemove,
     required this.onMove,
+    this.piece = SupersetPiece.single,
+    this.gapAbove = false,
+    this.link,
+    this.onLinkBelow,
   });
 
   final int index;
@@ -301,11 +404,180 @@ class _ItemCard extends StatelessWidget {
   final bool hidden;
   final VoidCallback onRemove;
   final ValueChanged<int> onMove;
+  final SupersetPiece piece;
+  final bool gapAbove;
+  final SupersetLinkButton? link;
+  final VoidCallback? onLinkBelow;
+
+  Widget _row(BuildContext context) {
+    final t = context.tokens;
+    final text = context.text;
+    return Row(
+      children: [
+        ReorderableDragStartListener(
+          index: index,
+          child: Semantics(
+            container: true,
+            label: Strings.reorderNamed(name),
+            child: SizedBox.square(
+              dimension: AppSize.minTouch,
+              child: Center(
+                child: AppIcon(AppIcons.grip, size: 18, color: t.muted),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpace.xxs),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(child: Text(name, style: text.rowTitle)),
+                    if (hidden) ...[
+                      const SizedBox(width: AppSpace.xs),
+                      const HiddenTag(),
+                    ],
+                  ],
+                ),
+                if (meta != null) ...[
+                  const SizedBox(height: 2),
+                  Text(meta!, style: text.secondary),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpace.xxs),
+        Semantics(
+          container: true,
+          button: true,
+          label: Strings.removeNamed(name),
+          onTap: onRemove,
+          excludeSemantics: true,
+          child: InkResponse(
+            onTap: onRemove,
+            radius: 22,
+            child: SizedBox.square(
+              dimension: AppSize.minTouch,
+              child: Center(
+                child: AppIcon(
+                  AppIcons.close,
+                  size: 16,
+                  strokeWidth: 2.2,
+                  color: t.muted,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// A lone exercise: its own card, as before.
+  Widget _single(BuildContext context) {
+    final t = context.tokens;
+    // Material, not a decorated box: the dragged copy is drawn in an
+    // overlay, and the ink of its buttons needs a Material ancestor.
+    return Material(
+      color: t.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        side: BorderSide(color: t.border),
+      ),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: AppSize.editRowMinHeight),
+        // + the 1 dp outline, painted over the padding (border-box).
+        padding: const EdgeInsets.all(
+          AppSize.border,
+        ).add(const EdgeInsets.symmetric(horizontal: AppSpace.xxs)),
+        child: _row(context),
+      ),
+    );
+  }
+
+  /// A member of a group (board 164): no card of its own; the group's
+  /// outline in the mark colour, 1.5 dp; a 1 dp divider (14 dp in) above
+  /// every member but the first; "SUPERSET" 8 dp under the first's top,
+  /// the row 2 dp under the label (margin -2).
+  Widget _member(BuildContext context) {
+    final t = context.tokens;
+    const edge = AppSize.accentOutline;
+    final first = piece == SupersetPiece.first;
+    return CustomPaint(
+      painter: SupersetFramePainter(
+        piece: piece,
+        fill: t.surface,
+        outline: t.mark,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: edge,
+            right: edge,
+            top: first ? edge : 0,
+            bottom: piece == SupersetPiece.last ? edge : 0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (first) ...[
+                const SizedBox(height: AppSpace.xs),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: SizedBox(
+                    // The label's line less the row's -2 margin.
+                    height: 13,
+                    child: OverflowBox(
+                      alignment: Alignment.topLeft,
+                      maxHeight: double.infinity,
+                      child: Text(
+                        Strings.supersetLabel.toUpperCase(),
+                        style: context.text.drawerSection.copyWith(
+                          color: t.primaryText,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ] else
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Container(height: AppSize.border, color: t.divider),
+                ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppSize.editRowMinHeight,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.xxs),
+                  child: _row(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
-    final text = context.text;
+    final link = this.link;
+    final below = onLinkBelow;
+    final card = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (gapAbove) const SizedBox(height: AppSize.linkGap),
+        if (piece.grouped) _member(context) else _single(context),
+      ],
+    );
     return Semantics(
       customSemanticsActions: {
         if (index > 0)
@@ -315,87 +587,47 @@ class _ItemCard extends StatelessWidget {
           const CustomSemanticsAction(label: Strings.moveDown): () =>
               onMove(index + 1),
       },
-      // Material, not a decorated box: the dragged copy is drawn in an
-      // overlay, and the ink of its buttons needs a Material ancestor.
-      child: Material(
-        color: t.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          side: BorderSide(color: t.border),
-        ),
-        child: Container(
-          constraints: const BoxConstraints(
-            minHeight: AppSize.editRowMinHeight,
-          ),
-          // + the 1 dp outline, painted over the padding (border-box).
-          padding: const EdgeInsets.all(
-            AppSize.border,
-          ).add(const EdgeInsets.symmetric(horizontal: AppSpace.xxs)),
-          child: Row(
-            children: [
-              ReorderableDragStartListener(
-                index: index,
-                child: Semantics(
-                  container: true,
-                  label: Strings.reorderNamed(name),
-                  child: SizedBox.square(
-                    dimension: AppSize.minTouch,
-                    child: Center(
-                      child: AppIcon(AppIcons.grip, size: 18, color: t.muted),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          card,
+          if (link != null) ...[
+            // The disc: centred in the gap, or on the group's divider.
+            Positioned(
+              left: 0,
+              right: 0,
+              top: link.linked
+                  ? (AppSize.border - AppSize.linkFilled) / 2
+                  : (AppSize.linkGap - AppSize.linkQuiet) / 2,
+              child: Center(child: ExcludeSemantics(child: link)),
+            ),
+            // Its 44 dp target, inside this item (from its top).
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: Center(child: SupersetLinkTarget(button: link)),
+            ),
+          ],
+          if (below != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Center(
+                child: ExcludeSemantics(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: below,
+                    child: const SizedBox(
+                      width: AppSize.minTouch,
+                      height: AppSize.minTouch / 2,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpace.xxs),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(child: Text(name, style: text.rowTitle)),
-                          if (hidden) ...[
-                            const SizedBox(width: AppSpace.xs),
-                            const HiddenTag(),
-                          ],
-                        ],
-                      ),
-                      if (meta != null) ...[
-                        const SizedBox(height: 2),
-                        Text(meta!, style: text.secondary),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpace.xxs),
-              Semantics(
-                container: true,
-                button: true,
-                label: Strings.removeNamed(name),
-                onTap: onRemove,
-                excludeSemantics: true,
-                child: InkResponse(
-                  onTap: onRemove,
-                  radius: 22,
-                  child: SizedBox.square(
-                    dimension: AppSize.minTouch,
-                    child: Center(
-                      child: AppIcon(
-                        AppIcons.close,
-                        size: 16,
-                        strokeWidth: 2.2,
-                        color: t.muted,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+            ),
+        ],
       ),
     );
   }

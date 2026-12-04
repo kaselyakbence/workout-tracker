@@ -513,6 +513,8 @@ abstract final class Strings {
   static String setCount(int n) => n == 1 ? '1 set' : '$n sets';
   static String deleteSet(int n) => 'Delete set $n';
   static String editSet(int n) => 'Edit set $n';
+  static String deleteSetOf(String name, int n) => 'Delete $name set $n';
+  static String editSetOf(String name, int n) => 'Edit $name set $n';
   static String saveSet(int n) => 'Save set $n';
   static const cancelEditingSet = 'Cancel editing set';
   static const notes = 'Notes';
