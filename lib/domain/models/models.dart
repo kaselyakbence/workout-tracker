@@ -54,7 +54,18 @@ enum CardioPreset {
   final double step;
 
   bool get isWholeNumber => this == heart;
+
+  /// How the preset counts (INT-6): Distance, Calories and Heart rate once
+  /// per session, the others per interval.
+  CardioScope get scope => switch (this) {
+    distance || calories || heart => CardioScope.session,
+    speed || incline || level => CardioScope.interval,
+  };
 }
+
+/// How a cardio field counts (INT-6, schema v6): entered for every
+/// interval, or once for the whole session. Stored by [name].
+enum CardioScope { interval, session }
 
 /// Whether a cardio field is a preset or a custom field (CARDIO-3). Stored
 /// by [name].
@@ -73,11 +84,19 @@ final class CardioField {
     this.name,
     this.unit,
     this.step,
+    this.customScope,
   });
 
   final String id;
   final String exerciseId;
   final CardioPreset? preset;
+
+  /// Custom only: the stored choice (INT-6); `null` reads as per interval.
+  final CardioScope? customScope;
+
+  /// How the field counts (INT-6): a preset's catalog scope, else the
+  /// custom field's choice (default per interval).
+  CardioScope get scope => preset?.scope ?? customScope ?? CardioScope.interval;
 
   /// Custom only: 1 to 30 characters, unique within the activity.
   final String? name;
@@ -106,46 +125,98 @@ final class CardioFieldSpec {
   const CardioFieldSpec.preset(CardioPreset this.preset)
     : name = null,
       unit = null,
-      step = null;
+      step = null,
+      scope = null;
 
   const CardioFieldSpec.custom({
     required String this.name,
     this.unit,
     required double this.step,
+    CardioScope this.scope = CardioScope.interval,
   }) : preset = null;
 
   final CardioPreset? preset;
   final String? name;
   final String? unit;
   final double? step;
+
+  /// Custom only (INT-6).
+  final CardioScope? scope;
 }
 
-/// One cardio session's values, without identity (CARDIO-6): a duration of
-/// at least 1 second and a value per field id (absent = no value). Preset
-/// values are in canonical units (metres, km/h, %, number, bpm, kcal).
-final class CardioData {
-  const CardioData({required this.durationSeconds, this.values = const {}});
+/// One interval of a cardio session (INT-1, schema v6): a duration of at
+/// least 1 second and a value per per-interval field id (absent = none).
+final class CardioInterval {
+  const CardioInterval({required this.durationSeconds, this.values = const {}});
 
   final int durationSeconds;
   final Map<String, double> values;
 
   @override
   bool operator ==(Object other) =>
+      other is CardioInterval &&
+      other.durationSeconds == durationSeconds &&
+      _sameValues(other.values, values);
+
+  @override
+  int get hashCode => Object.hash(durationSeconds, _valuesHash(values));
+
+  @override
+  String toString() => 'CardioInterval(${durationSeconds}s, $values)';
+}
+
+bool _sameValues(Map<String, double> a, Map<String, double> b) =>
+    a.length == b.length && b.entries.every((e) => a[e.key] == e.value);
+
+int _valuesHash(Map<String, double> values) => Object.hashAllUnordered([
+  for (final e in values.entries) Object.hash(e.key, e.value),
+]);
+
+/// One cardio session's values, without identity (CARDIO-6, INT-1): the
+/// total duration (at least 1 second), the session's own values per field
+/// id (absent = no value) and its [intervals]. Preset values are in
+/// canonical units (metres, km/h, %, number, bpm, kcal).
+///
+/// A session saved before schema v6 (or a draft not yet split) has no
+/// intervals: it reads as one interval with every value in [values]
+/// (INT-12, nothing rewritten). With intervals, [durationSeconds] is their
+/// sum and [values] holds the whole-session values (INT-5).
+final class CardioData {
+  const CardioData({
+    required this.durationSeconds,
+    this.values = const {},
+    this.intervals = const [],
+  });
+
+  /// A session of [intervals] (at least one) and its whole-session
+  /// [values]; the duration is their total.
+  CardioData.ofIntervals(this.intervals, {this.values = const {}})
+    : durationSeconds = intervals.fold(0, (t, i) => t + i.durationSeconds);
+
+  final int durationSeconds;
+  final Map<String, double> values;
+  final List<CardioInterval> intervals;
+
+  @override
+  bool operator ==(Object other) =>
       other is CardioData &&
       other.durationSeconds == durationSeconds &&
-      other.values.length == values.length &&
-      values.entries.every((e) => other.values[e.key] == e.value);
+      _sameValues(other.values, values) &&
+      other.intervals.length == intervals.length &&
+      [
+        for (var i = 0; i < intervals.length; i++)
+          other.intervals[i] == intervals[i],
+      ].every((same) => same);
 
   @override
   int get hashCode => Object.hash(
     durationSeconds,
-    Object.hashAllUnordered([
-      for (final e in values.entries) Object.hash(e.key, e.value),
-    ]),
+    _valuesHash(values),
+    Object.hashAll(intervals),
   );
 
   @override
-  String toString() => 'CardioData(${durationSeconds}s, $values)';
+  String toString() => 'CardioData(${durationSeconds}s, $values, $intervals)';
 }
 
 /// Entry lifecycle (glossary). Stored by [name]; never rename the values.
@@ -322,6 +393,7 @@ final class EntryDetail {
     required this.sets,
     this.cardioValues = const {},
     this.cardioFields = const [],
+    this.cardioIntervals = const [],
   });
 
   final Entry entry;
@@ -335,6 +407,10 @@ final class EntryDetail {
   /// (`CardioFieldOrder`); empty for strength.
   final List<CardioField> cardioFields;
 
+  /// A cardio entry's intervals in position order (INT-1, schema v6);
+  /// empty for strength and for sessions saved before v6 (INT-12).
+  final List<CardioInterval> cardioIntervals;
+
   List<SetData> get setData => [for (final s in sets) s.data];
 
   /// A cardio entry's duration and values; `null` for strength.
@@ -343,6 +419,7 @@ final class EntryDetail {
       : CardioData(
           durationSeconds: entry.durationSeconds!,
           values: cardioValues,
+          intervals: cardioIntervals,
         );
 }
 

@@ -124,6 +124,9 @@ Future<Map<String, int>> counts(AppDatabase db) async {
       'cardio_fields',
       'cardio_values',
       'routine_completions',
+      // schema v6
+      'cardio_session_intervals',
+      'cardio_interval_values',
     ])
       t: await n(t),
   };

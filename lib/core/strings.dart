@@ -504,6 +504,54 @@ abstract final class Strings {
   static const finishExercise = 'Finish exercise';
   static const finishSession = 'Finish session'; // cardio Log (29, CLN-3)
 
+  // Cardio intervals (INT-2 to INT-9, boards 155 to 163).
+  static const addInterval = 'Add interval';
+  static String saveInterval(int n) => 'Save interval $n';
+  static String intervalCount(int n) => n == 1 ? '1 interval' : '$n intervals';
+
+  /// THIS SESSION's count (boards 155 to 157): "0 intervals",
+  /// "3 intervals · 13:00".
+  static String intervalsSummary(int n, String total) =>
+      n == 0 ? intervalCount(0) : '${intervalCount(n)} · $total';
+  static const noIntervalsBody =
+      'No intervals yet. Add one for each speed or level you do. Finish '
+      'session with nothing added saves the values above as one interval.';
+
+  /// One interval row: "01:00 · Level 6".
+  static String intervalRow(String duration, List<String> values) =>
+      [duration, ...values].join(' · ');
+  static String intervalBadge(int n) => 'Interval $n';
+  static String editInterval(int n) => 'Edit interval $n';
+  static String removeInterval(int n) => 'Remove interval $n';
+  static const wholeSession = 'Whole session';
+  static const wholeSessionCaps = 'WHOLE SESSION';
+
+  /// The sheet's subtitle (board 158): "3 intervals · 13:00 total".
+  static String wholeSessionSubtitle(int n, String total) =>
+      '${intervalCount(n)} · $total total';
+  static const wholeSessionNote = 'Optional. Leave a field empty to skip it.';
+  static const saveSession = 'Save session';
+  static const intervalsRow = 'Intervals';
+  static const showIntervals = 'Show intervals';
+  static const hideIntervals = 'Hide intervals';
+
+  /// A History value that is an interval average (INT-7): "9.4 avg".
+  static String averageValue(String value) => '$value avg';
+  static const addIntervalRow = '+ Add interval';
+  static const howItCounts = 'How it counts';
+  static const perInterval = 'Per interval';
+  static const scopeNote =
+      'Per interval: you enter it for every interval. Whole session: you '
+      'enter it once, when you finish. Saved sessions keep what you entered.';
+  static const warnCheckIntervals = 'Check the intervals.';
+
+  /// WARN-7 in the Whole session sheet (board 159): "The total is far
+  /// above your usual 13 min. Check the intervals."
+  static String warnTotalLine({required bool high, required String usual}) =>
+      'The total is ${_farFrom(high)} your usual $usual. $warnCheckIntervals';
+  static String intervalDurationField(int n) => 'Interval $n, duration';
+  static String intervalField(int n, String field) => 'Interval $n, $field';
+
   // Unusual-value warnings (WARN-2, boards 114 to 119).
   static const addAnyway = 'Add anyway';
   static const finishAnyway = 'Finish anyway';

@@ -57,7 +57,7 @@ void main() {
     });
 
     test('a newer version is refused', () {
-      final json = v4Json()..['schemaVersion'] = 6;
+      final json = v4Json()..['schemaVersion'] = BackupCodec.schemaVersion + 1;
       expect(
         () => BackupCodec.decode(jsonEncode(json)),
         throwsA(isA<NewerBackupException>()),
@@ -89,7 +89,7 @@ void main() {
     test('export then decode gives the same data (round trip)', () {
       final d = BackupCodec.decode(fixtureV4());
       final text = encode(d);
-      expect(text, contains('"schemaVersion": 5'));
+      expect(text, contains('"schemaVersion": 6'));
       expect(text, contains('"runId": "$run"'));
       final again = BackupCodec.decode(text);
       expect(

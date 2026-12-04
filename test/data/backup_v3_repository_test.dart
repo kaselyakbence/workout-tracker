@@ -26,6 +26,8 @@ void main() {
       'cardio_fields': 8,
       'cardio_values': 7,
       'routine_completions': 3,
+      'cardio_session_intervals': 0,
+      'cardio_interval_values': 0,
     });
 
     final fields = await r.cardioFields.fields(stairs);

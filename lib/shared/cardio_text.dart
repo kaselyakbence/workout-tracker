@@ -7,6 +7,7 @@ import '../core/units.dart';
 import '../data/providers.dart';
 import '../domain/cardio.dart';
 import '../domain/models/models.dart';
+import '../domain/validation/cardio_rules.dart';
 
 /// How cardio fields and values read (CARDIO-3, CARDIO-14): preset names
 /// and units from [Strings], custom ones as typed, values in the shown
@@ -57,8 +58,38 @@ final class CardioText {
       );
     }
     final v = r.value;
+    if (v != null && r.average) {
+      return (label: name(f), value: average(f, v));
+    }
     return (label: name(f), value: v == null ? Strings.noValue : value(f, v));
   }
+
+  /// An interval average (INT-7): one decimal, its unit, "avg":
+  /// `9.4 avg`, `8.3 km/h avg`.
+  String average(CardioField f, double stored) {
+    final n = numbers.decimal(
+      CardioUnits.toDisplayAverage(f, stored, distance),
+    );
+    final u = unit(f);
+    return Strings.averageValue(u == null ? n : '$n $u');
+  }
+
+  /// One interval's values for its row (INT-3): `Level 6`, `Speed 8.5
+  /// km/h`, in display order.
+  List<String> intervalValues(
+    CardioInterval interval,
+    List<CardioField> fields,
+  ) => [
+    for (final f in CardioFieldOrder.sorted(fields))
+      if (interval.values[f.id] case final v?) '${name(f)} ${value(f, v)}',
+  ];
+
+  /// One interval row: `01:00 · Level 6` (INT-3).
+  String intervalRow(CardioInterval interval, List<CardioField> fields) =>
+      Strings.intervalRow(
+        CardioDuration.format(interval.durationSeconds),
+        intervalValues(interval, fields),
+      );
 }
 
 /// [CardioText] in the current locale and distance unit.

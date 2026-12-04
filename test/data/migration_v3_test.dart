@@ -131,7 +131,7 @@ void main() {
     addTearDown(db.close);
 
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 5); // and on to v5 (sprint 8)
+    expect(version.data.values.single, 6); // and on to v6 (sprint 8)
 
     for (final t in v2Tables) {
       expect(before[t], isNotEmpty, reason: 'the seed covers $t');
@@ -146,7 +146,7 @@ void main() {
     }
     final dropped = await db
         .customSelect(
-          "SELECT name FROM sqlite_master WHERE name LIKE 'cardio_interval%'",
+          "SELECT name FROM sqlite_master WHERE name IN ('cardio_intervals', 'cardio_intervals_entry')",
         )
         .get();
     expect(dropped, isEmpty);
@@ -304,7 +304,7 @@ void main() {
     final rows = await db.customSelect('SELECT COUNT(*) AS n FROM sets').get();
     expect(rows.single.data['n'], 4);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 5);
+    expect(version.data.values.single, 6); // and on to v6 (Y6)
     await db.close();
   });
 

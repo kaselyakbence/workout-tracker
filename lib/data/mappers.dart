@@ -77,6 +77,7 @@ extension CardioFieldRowMapper on CardioFieldRow {
     step: step,
     position: position,
     hidden: hidden,
+    customScope: scope,
   );
 }
 

@@ -62,6 +62,81 @@ Future<Map<String, Map<String, double>>> loadCardioValuesByEntry(
   return map;
 }
 
+/// Cardio intervals of [entryIds] (schema v6, INT-1): entry id to its
+/// intervals in position order. A session without any is absent (INT-12).
+Future<Map<String, List<CardioInterval>>> loadCardioIntervalsByEntry(
+  AppDatabase db,
+  List<String> entryIds,
+) async {
+  final rows = await selectInChunks(
+    entryIds,
+    (chunk) =>
+        (db.select(db.cardioSessionIntervals)
+              ..where((i) => i.entryId.isIn(chunk))
+              ..orderBy([
+                (i) => OrderingTerm.asc(i.entryId),
+                (i) => OrderingTerm.asc(i.position),
+              ]))
+            .get(),
+  );
+  if (rows.isEmpty) return const {};
+  final values = await selectInChunks(
+    [for (final r in rows) r.id],
+    (chunk) => (db.select(
+      db.cardioIntervalValues,
+    )..where((v) => v.intervalId.isIn(chunk))).get(),
+  );
+  final valuesById = <String, Map<String, double>>{};
+  for (final v in values) {
+    (valuesById[v.intervalId] ??= {})[v.fieldId] = v.value;
+  }
+  final map = <String, List<CardioInterval>>{};
+  for (final r in rows) {
+    (map[r.entryId] ??= []).add(
+      CardioInterval(
+        durationSeconds: r.durationSeconds,
+        values: valuesById[r.id] ?? const {},
+      ),
+    );
+  }
+  return map;
+}
+
+/// Replaces the intervals of [entryId] with [intervals] (schema v6);
+/// runs inside the caller's transaction.
+Future<void> writeCardioIntervals(
+  AppDatabase db,
+  String entryId,
+  List<CardioInterval> intervals,
+  String Function() newId,
+) async {
+  await (db.delete(
+    db.cardioSessionIntervals,
+  )..where((i) => i.entryId.equals(entryId))).go();
+  if (intervals.isEmpty) return;
+  final ids = [for (final _ in intervals) newId()];
+  await db.batch((b) {
+    b.insertAll(db.cardioSessionIntervals, [
+      for (var i = 0; i < intervals.length; i++)
+        CardioSessionIntervalsCompanion.insert(
+          id: ids[i],
+          entryId: entryId,
+          position: i + 1,
+          durationSeconds: intervals[i].durationSeconds,
+        ),
+    ]);
+    b.insertAll(db.cardioIntervalValues, [
+      for (var i = 0; i < intervals.length; i++)
+        for (final v in intervals[i].values.entries)
+          CardioIntervalValuesCompanion.insert(
+            intervalId: ids[i],
+            fieldId: v.key,
+            value: v.value,
+          ),
+    ]);
+  });
+}
+
 /// Cardio fields of [exerciseIds], hidden included, grouped by exercise in
 /// display order (`CardioFieldOrder`).
 Future<Map<String, List<CardioField>>> loadCardioFieldsByExercise(

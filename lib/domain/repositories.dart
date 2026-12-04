@@ -137,15 +137,18 @@ abstract interface class CardioFieldRepository {
     required String name,
     String? unit,
     required double step,
+    CardioScope scope = CardioScope.interval,
   });
 
-  /// Changes a custom field's name, unit and step (the Custom field sheet).
-  /// Saved values are kept as they are (never converted).
+  /// Changes a custom field's name, unit, step and (when given) scope (the
+  /// Custom field sheet). Saved values are kept as they are (never
+  /// converted or moved, INT-6).
   Future<void> updateCustom(
     String fieldId, {
     required String name,
     String? unit,
     required double step,
+    CardioScope? scope,
   });
 
   /// Hide or show any field (CARDIO-4).

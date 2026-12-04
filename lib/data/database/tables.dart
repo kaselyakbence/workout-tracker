@@ -182,6 +182,13 @@ class CardioFields extends Table {
   IntColumn get position => integer()();
   BoolColumn get hidden => boolean().withDefault(const Constant(false))();
 
+  // ---- schema v6 (sprint 8, Y6): added by the v5 to v6 migration; keep
+  // last.
+
+  /// How a custom field counts (INT-6): `interval` or `session`; `NULL`
+  /// for presets (their scope is the catalog's) and reads as `interval`.
+  TextColumn get scope => textEnum<CardioScope>().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 
@@ -214,6 +221,52 @@ class CardioValues extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {entryId, fieldId};
+}
+
+/// One interval of a cardio session (schema v6, INT-1): its position (1..n)
+/// and duration. A session saved before v6 has none and reads as one
+/// interval (INT-12). The session total stays on `entries.duration_seconds`.
+@DataClassName('CardioSessionIntervalRow')
+@TableIndex(name: 'cardio_session_intervals_entry', columns: {#entryId})
+class CardioSessionIntervals extends Table {
+  @override
+  String get tableName => 'cardio_session_intervals';
+
+  TextColumn get id => text()();
+  TextColumn get entryId =>
+      text().references(Entries, #id, onDelete: KeyAction.cascade)();
+  IntColumn get position => integer()();
+  IntColumn get durationSeconds =>
+      // ignore: recursive_getters
+      integer().check(durationSeconds.isBiggerOrEqualValue(1))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+    {entryId, position},
+  ];
+}
+
+/// One per-interval value of an interval (schema v6, INT-1). A missing row
+/// means no value.
+@DataClassName('CardioIntervalValueRow')
+class CardioIntervalValues extends Table {
+  @override
+  String get tableName => 'cardio_interval_values';
+
+  TextColumn get intervalId => text().references(
+    CardioSessionIntervals,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  TextColumn get fieldId =>
+      text().references(CardioFields, #id, onDelete: KeyAction.restrict)();
+  RealColumn get value => real()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {intervalId, fieldId};
 }
 
 /// A finished routine run with at least one exercise done (schema v3,

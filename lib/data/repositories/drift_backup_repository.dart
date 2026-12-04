@@ -47,10 +47,12 @@ class DriftBackupRepository implements BackupRepository {
     for (final s in sets) {
       setsByEntry.putIfAbsent(s.entryId, () => []).add(s.toModel().data);
     }
-    final valuesByEntry = await loadCardioValuesByEntry(_db, [
+    final cardioIds = [
       for (final e in entries)
         if (e.durationSeconds != null) e.id,
-    ]);
+    ];
+    final valuesByEntry = await loadCardioValuesByEntry(_db, cardioIds);
+    final intervalsByEntry = await loadCardioIntervalsByEntry(_db, cardioIds);
     final fields = await (_db.select(
       _db.cardioFields,
     )..orderBy([(f) => OrderingTerm.asc(f.position)])).get();
@@ -113,6 +115,7 @@ class DriftBackupRepository implements BackupRepository {
             durationSeconds: e.durationSeconds,
             values: valuesByEntry[e.id] ?? const {},
             runId: e.runId,
+            intervals: intervalsByEntry[e.id] ?? const [],
           ),
       ],
       cardioFields: [for (final f in fields) f.toModel()],
@@ -223,6 +226,7 @@ class DriftBackupRepository implements BackupRepository {
             step: Value(f.step),
             position: f.position,
             hidden: Value(f.hidden),
+            scope: Value(f.isCustom ? f.scope : null),
           ),
       ]);
       b.insertAll(_db.entries, [
@@ -316,6 +320,12 @@ class DriftBackupRepository implements BackupRepository {
             ),
       ]);
     });
+    // Cardio intervals (version 6, INT-1), after their entries.
+    for (final e in plan.entries) {
+      if (e.intervals.isNotEmpty) {
+        await writeCardioIntervals(_db, e.id, e.intervals, newId);
+      }
+    }
   });
 
   static String? _notes(String? notes) {

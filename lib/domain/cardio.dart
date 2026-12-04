@@ -1,5 +1,6 @@
 import '../core/time.dart';
 import '../core/units.dart';
+import 'cardio_intervals.dart';
 import 'graph_series.dart';
 import 'models/models.dart';
 import 'validation/cardio_rules.dart';
@@ -94,6 +95,13 @@ abstract final class CardioUnits {
     double stored,
     DistanceUnit distance,
   ) => roundHalfUp(stored / _factor(field, distance));
+
+  /// An interval average as shown (INT-7, "9.4 avg"): one decimal.
+  static double toDisplayAverage(
+    CardioField field,
+    double stored,
+    DistanceUnit distance,
+  ) => roundHalfUp(stored / _factor(field, distance), 1);
 
   static double toStored(
     CardioField field,
@@ -207,29 +215,48 @@ abstract final class CardioLog {
 /// One label/value row of a cardio session: the duration ([field] `null`,
 /// [seconds] set) or a field and its stored [value] (`null` = none).
 final class CardioRow {
-  const CardioRow.duration(int this.seconds) : field = null, value = null;
-  const CardioRow.field(CardioField this.field, this.value) : seconds = null;
+  const CardioRow.duration(int this.seconds)
+    : field = null,
+      value = null,
+      average = false;
+  const CardioRow.field(
+    CardioField this.field,
+    this.value, {
+    this.average = false,
+  }) : seconds = null;
 
   final CardioField? field;
   final int? seconds;
   final double? value;
+
+  /// The value is the duration-weighted average of several intervals
+  /// (INT-7): shown with one decimal and "avg".
+  final bool average;
 }
 
 /// The stacked rows of a session (CARDIO-7, CARDIO-8).
 abstract final class CardioRows {
-  /// Duration first, then the fields in display order. Hidden fields
-  /// appear only with a value; visible ones always, unless [withEmpty] is
-  /// off (Home, the draft banner and sheet show values only).
+  /// Duration (the total) first, then the fields in display order with
+  /// their totals and averages (INT-7). Hidden fields appear only with a
+  /// value; visible ones always, unless [withEmpty] is off (Home, the
+  /// draft banner and sheet show values only).
   static List<CardioRow> of(
     CardioData data,
     List<CardioField> fields, {
     bool withEmpty = true,
-  }) => [
-    CardioRow.duration(data.durationSeconds),
-    for (final f in CardioFieldOrder.sorted(fields))
-      if (data.values[f.id] != null || (withEmpty && !f.hidden))
-        CardioRow.field(f, data.values[f.id]),
-  ];
+  }) {
+    final values = CardioSummary.values(data, fields);
+    return [
+      CardioRow.duration(data.durationSeconds),
+      for (final f in CardioFieldOrder.sorted(fields))
+        if (values[f.id] != null || (withEmpty && !f.hidden))
+          CardioRow.field(
+            f,
+            values[f.id],
+            average: CardioSummary.isAverage(data, f),
+          ),
+    ];
+  }
 }
 
 /// A cardio graph metric (CARDIO-9): the duration or one field.
@@ -286,9 +313,13 @@ abstract final class CardioGraph {
       if (field == null) {
         value = roundHalfUp(e.entry.durationSeconds! / 60);
       } else {
-        final stored = e.cardioValues[field.id];
+        // INT-8: the History card's numbers (totals and averages).
+        final data = e.cardio!;
+        final stored = CardioSummary.values(data, e.cardioFields)[field.id];
         value = stored == null
             ? null
+            : CardioSummary.isAverage(data, field)
+            ? CardioUnits.toDisplayAverage(field, stored, distanceUnit)
             : CardioUnits.toDisplay(field, stored, distanceUnit);
       }
       if (value != null) {
@@ -324,6 +355,7 @@ final class CustomFieldEdit {
     this.unit,
     required this.step,
     this.on = true,
+    this.scope = CardioScope.interval,
   });
 
   final String? id;
@@ -332,18 +364,23 @@ final class CustomFieldEdit {
   final double step;
   final bool on;
 
+  /// How it counts (INT-6, board 163).
+  final CardioScope scope;
+
   CustomFieldEdit copyWith({
     String? name,
     String? unit,
     bool clearUnit = false,
     double? step,
     bool? on,
+    CardioScope? scope,
   }) => CustomFieldEdit(
     id: id,
     name: name ?? this.name,
     unit: clearUnit ? null : unit ?? this.unit,
     step: step ?? this.step,
     on: on ?? this.on,
+    scope: scope ?? this.scope,
   );
 }
 
@@ -371,23 +408,30 @@ final class SetPresetEnabled extends CardioFieldOp {
 }
 
 final class AddCustomField extends CardioFieldOp {
-  const AddCustomField({required this.name, this.unit, required this.step});
+  const AddCustomField({
+    required this.name,
+    this.unit,
+    required this.step,
+    this.scope = CardioScope.interval,
+  });
   final String name;
   final String? unit;
   final double step;
+  final CardioScope scope;
 
   @override
   bool operator ==(Object other) =>
       other is AddCustomField &&
       other.name == name &&
       other.unit == unit &&
-      other.step == step;
+      other.step == step &&
+      other.scope == scope;
 
   @override
-  int get hashCode => Object.hash(name, unit, step);
+  int get hashCode => Object.hash(name, unit, step, scope);
 
   @override
-  String toString() => 'AddCustomField($name, $unit, $step)';
+  String toString() => 'AddCustomField($name, $unit, $step, $scope)';
 }
 
 final class UpdateCustomField extends CardioFieldOp {
@@ -396,11 +440,13 @@ final class UpdateCustomField extends CardioFieldOp {
     required this.name,
     this.unit,
     required this.step,
+    this.scope = CardioScope.interval,
   });
   final String fieldId;
   final String name;
   final String? unit;
   final double step;
+  final CardioScope scope;
 
   @override
   bool operator ==(Object other) =>
@@ -408,13 +454,15 @@ final class UpdateCustomField extends CardioFieldOp {
       other.fieldId == fieldId &&
       other.name == name &&
       other.unit == unit &&
-      other.step == step;
+      other.step == step &&
+      other.scope == scope;
 
   @override
-  int get hashCode => Object.hash(fieldId, name, unit, step);
+  int get hashCode => Object.hash(fieldId, name, unit, step, scope);
 
   @override
-  String toString() => 'UpdateCustomField($fieldId, $name, $unit, $step)';
+  String toString() =>
+      'UpdateCustomField($fieldId, $name, $unit, $step, $scope)';
 }
 
 final class SetFieldHidden extends CardioFieldOp {
@@ -462,13 +510,15 @@ abstract final class CardioFieldEdits {
       if (stored == null) continue;
       if (stored.name != c.name ||
           stored.unit != c.unit ||
-          stored.step != c.step) {
+          stored.step != c.step ||
+          stored.scope != c.scope) {
         ops.add(
           UpdateCustomField(
             stored.id,
             name: c.name,
             unit: c.unit,
             step: c.step,
+            scope: c.scope,
           ),
         );
       }
@@ -478,7 +528,14 @@ abstract final class CardioFieldEdits {
     }
     for (final c in customs) {
       if (c.id == null && c.on) {
-        ops.add(AddCustomField(name: c.name, unit: c.unit, step: c.step));
+        ops.add(
+          AddCustomField(
+            name: c.name,
+            unit: c.unit,
+            step: c.step,
+            scope: c.scope,
+          ),
+        );
       }
     }
     return ops;
@@ -494,7 +551,12 @@ abstract final class CardioFieldEdits {
       if (presetsOn.contains(p)) CardioFieldSpec.preset(p),
     for (final c in customs)
       if (c.on)
-        CardioFieldSpec.custom(name: c.name, unit: c.unit, step: c.step),
+        CardioFieldSpec.custom(
+          name: c.name,
+          unit: c.unit,
+          step: c.step,
+          scope: c.scope,
+        ),
   ];
 }
 

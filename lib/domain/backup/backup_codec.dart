@@ -28,6 +28,7 @@ final class BackupEntry {
     this.durationSeconds,
     this.values = const {},
     this.runId,
+    this.intervals = const [],
   });
 
   final String id;
@@ -41,7 +42,12 @@ final class BackupEntry {
   final int? durationSeconds;
 
   /// Cardio only: field id to value (fields without a value are absent).
+  /// With [intervals], the whole-session values (INT-5).
   final Map<String, double> values;
+
+  /// Cardio only (version 6, INT-1): the session's intervals in order;
+  /// empty for a session saved before them (INT-12).
+  final List<CardioInterval> intervals;
 
   /// The routine run the session belongs to (version 4, HOME-1 (sprint 8));
   /// `null` = none.
@@ -64,6 +70,15 @@ final class BackupEntry {
     durationSeconds: durationSeconds,
     values: {for (final v in values.entries) fieldIds[v.key] ?? v.key: v.value},
     runId: runId,
+    intervals: [
+      for (final i in intervals)
+        CardioInterval(
+          durationSeconds: i.durationSeconds,
+          values: {
+            for (final v in i.values.entries) fieldIds[v.key] ?? v.key: v.value,
+          },
+        ),
+    ],
   );
 }
 
@@ -128,10 +143,11 @@ final class InvalidBackupException extends BackupException {
 abstract final class BackupCodec {
   static const format = 'workoutlog-backup';
 
-  /// The version this app writes. It reads 1 to 5 (EXPORT_FORMAT v4,
+  /// The version this app writes. It reads 1 to 6 (EXPORT_FORMAT v4,
   /// sprint 8: the run link and the wider rest time; v5, sprint 8 Y4:
-  /// Count, Use weight, the time goal and time sets).
-  static const schemaVersion = 5;
+  /// Count, Use weight, the time goal and time sets; v6, Y6: cardio
+  /// intervals and a custom field's scope).
+  static const schemaVersion = 6;
 
   /// Suggested file name (IO-2): `workoutlog-backup-YYYYMMDD-HHmm.json`.
   static String fileName(ZonedInstant at) {
@@ -215,6 +231,7 @@ abstract final class BackupCodec {
                   'step': _number(f.step),
                   'position': f.position,
                   'hidden': f.hidden,
+                  'scope': f.isCustom ? f.scope.name : null,
                 },
             ],
           },
@@ -235,6 +252,18 @@ abstract final class BackupCodec {
                 for (final f in ordered[e.exerciseId] ?? const <CardioField>[])
                   if (e.values[f.id] != null)
                     {'fieldId': f.id, 'value': _number(e.values[f.id])},
+              ],
+              'cardioIntervals': [
+                for (final i in e.intervals)
+                  {
+                    'durationSeconds': i.durationSeconds,
+                    'values': [
+                      for (final f
+                          in ordered[e.exerciseId] ?? const <CardioField>[])
+                        if (i.values[f.id] != null)
+                          {'fieldId': f.id, 'value': _number(i.values[f.id])},
+                    ],
+                  },
               ],
             } else
               'sets': [
@@ -342,6 +371,7 @@ class _Validator {
   bool get _v3 => version >= 3;
   bool get _v4 => version >= 4;
   bool get _v5 => version >= 5;
+  bool get _v6 => version >= 6;
 
   /// Version 4's optional `runId` (HOME-1 (sprint 8)): null or a UUID,
   /// lower-cased; ignored in older files.
@@ -559,6 +589,7 @@ class _Validator {
       final sets = <SetData>[];
       int? duration;
       var values = const <String, double>{};
+      var intervals = const <CardioInterval>[];
       if (o['intervals'] != null) {
         _fail(
           '$p.intervals',
@@ -577,8 +608,22 @@ class _Validator {
           '$p.values',
           fieldsByExercise[exerciseKey] ?? const {},
         );
-      } else if (o['durationSeconds'] != null || o['values'] != null) {
-        final key = o['durationSeconds'] != null ? 'durationSeconds' : 'values';
+        if (_v6) {
+          intervals = _intervals(
+            o['cardioIntervals'],
+            '$p.cardioIntervals',
+            fieldsByExercise[exerciseKey] ?? const {},
+            total: duration,
+          );
+        }
+      } else if (o['durationSeconds'] != null ||
+          o['values'] != null ||
+          (_v6 && o['cardioIntervals'] != null)) {
+        final key = o['durationSeconds'] != null
+            ? 'durationSeconds'
+            : o['values'] != null
+            ? 'values'
+            : 'cardioIntervals';
         _fail('$p.$key', 'must be absent for a strength exercise');
       } else if (setsJson is! List || setsJson.isEmpty) {
         _fail('$p.sets', 'must list at least one set');
@@ -648,6 +693,7 @@ class _Validator {
           durationSeconds: duration,
           values: values,
           runId: _runId(o, p),
+          intervals: intervals,
         ),
       );
     }
@@ -857,6 +903,10 @@ class _Validator {
       String? name;
       String? unit;
       double? step;
+      // Version 6 (INT-6): a custom field's scope; absent or null reads as
+      // per interval. Presets keep the catalog's and must have none.
+      CardioScope? scope;
+      final rawScope = _v6 ? f['scope'] : null;
       switch (kind) {
         case null:
           _fail('$fp.kind', 'must be preset or custom');
@@ -872,9 +922,18 @@ class _Validator {
           for (final key in ['name', 'unit', 'step']) {
             if (f[key] != null) _fail('$fp.$key', 'must be null for a preset');
           }
+          if (rawScope != null) {
+            _fail('$fp.scope', 'must be null for a preset');
+          }
         case CardioFieldKind.custom:
           if (f['presetKey'] != null) {
             _fail('$fp.presetKey', 'must be null for a custom field');
+          }
+          scope = rawScope == null
+              ? CardioScope.interval
+              : CardioScope.values.where((c) => c.name == rawScope).firstOrNull;
+          if (scope == null) {
+            _fail('$fp.scope', 'must be interval, session or null');
           }
           final rawName = f['name'];
           final rawUnit = f['unit'];
@@ -908,6 +967,7 @@ class _Validator {
           step: step,
           position: position is int ? position : 0,
           hidden: hidden,
+          customScope: scope,
         ),
       );
     }
@@ -929,6 +989,44 @@ class _Validator {
       return 1;
     }
     return v;
+  }
+
+  /// A cardio session's `cardioIntervals` (version 6, INT-1): a list
+  /// (empty for a session without intervals) whose durations add up to
+  /// the session's [total].
+  List<CardioInterval> _intervals(
+    Object? json,
+    String p,
+    Map<String, CardioField> fields, {
+    required int? total,
+  }) {
+    if (json == null) return const [];
+    if (json is! List) {
+      _fail(p, 'must be a list');
+      return const [];
+    }
+    final out = <CardioInterval>[];
+    var sum = 0;
+    for (var j = 0; j < json.length; j++) {
+      final v = json[j];
+      final ip = '$p[$j]';
+      if (v is! Map<String, Object?>) {
+        _fail(ip, 'must be an object');
+        continue;
+      }
+      final d = _duration(v['durationSeconds'], '$ip.durationSeconds');
+      sum += d;
+      out.add(
+        CardioInterval(
+          durationSeconds: d,
+          values: _values(v['values'] ?? const [], '$ip.values', fields),
+        ),
+      );
+    }
+    if (out.isNotEmpty && total != null && sum != total) {
+      _fail(p, 'durations must add up to durationSeconds');
+    }
+    return out;
   }
 
   /// A cardio session's `values` against its activity's [fields].

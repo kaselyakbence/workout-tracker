@@ -12,9 +12,9 @@ part 'app_database.g.dart';
 /// The app's SQLite database (DATA_MODEL.md).
 ///
 /// `schemaVersion` 1 is the first release (sprint 1); 2 is sprint 2; 3 is
-/// sprint 3; 4 and 5 are sprint 8 (DATA_MODEL.md, "Migrations"). Never
+/// sprint 3; 4, 5 and 6 are sprint 8 (DATA_MODEL.md, "Migrations"). Never
 /// edit a shipped version: add a new version with a step instead.
-/// `test/fixtures/schema_v1.sql` to `schema_v4.sql` are the exact shipped
+/// `test/fixtures/schema_v1.sql` to `schema_v5.sql` are the exact shipped
 /// schemas, used by the migration tests.
 @DriftDatabase(
   tables: [
@@ -34,6 +34,9 @@ part 'app_database.g.dart';
     CardioFields,
     CardioValues,
     RoutineCompletions,
+    // schema v6
+    CardioSessionIntervals,
+    CardioIntervalValues,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -50,7 +53,7 @@ class AppDatabase extends _$AppDatabase {
   bool _wasCreated = false;
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -98,7 +101,9 @@ class AppDatabase extends _$AppDatabase {
             throw CardioIntervalsNotEmptyException(n);
           }
           await m.addColumn(entries, entries.durationSeconds);
-          await m.createTable(cardioFields);
+          // Frozen as shipped (schema_v3.sql): the table class has grown
+          // since (v6's scope), and this step must not change.
+          await customStatement(_v3CardioFieldsTable);
           await m.createIndex(cardioFieldsExercise);
           await m.createTable(cardioValues);
           // Frozen as shipped (schema_v3.sql): the table class has grown
@@ -150,6 +155,19 @@ class AppDatabase extends _$AppDatabase {
           await customStatement('DROP TABLE sets');
           await customStatement('ALTER TABLE sets_v5 RENAME TO sets');
           await customStatement(_v5SetsIndex);
+        }
+        // v5 to v6 (sprint 8, phase Y6; D166, schema plan item 3), additive
+        // only: a custom field's scope (INT-6; existing custom fields count
+        // per interval) and the interval tables (INT-1). Old sessions get
+        // no intervals and read as one (INT-12): no row is rewritten.
+        if (from < 6) {
+          await m.addColumn(cardioFields, cardioFields.scope);
+          await customStatement(
+            "UPDATE cardio_fields SET scope = 'interval' WHERE kind = 'custom'",
+          );
+          await m.createTable(cardioSessionIntervals);
+          await m.createIndex(cardioSessionIntervalsEntry);
+          await m.createTable(cardioIntervalValues);
         }
       });
     },
@@ -257,6 +275,21 @@ const _v3RoutineCompletionsTable =
     'TEXT NULL REFERENCES routines (id) ON DELETE SET NULL, "routine_name" '
     'TEXT NOT NULL, "started_at" INTEGER NOT NULL, "finished_at" INTEGER NOT '
     'NULL, "utc_offset_minutes" INTEGER NOT NULL, PRIMARY KEY ("id"));';
+
+/// `cardio_fields` exactly as the shipped v3 app created it
+/// (`test/fixtures/schema_v3.sql`); the v2 to v3 step creates it from here,
+/// and the v5 to v6 step adds `scope`. Never edit.
+const _v3CardioFieldsTable =
+    'CREATE TABLE "cardio_fields" ("id" TEXT NOT NULL, "exercise_id" TEXT '
+    'NOT NULL REFERENCES exercises (id) ON DELETE RESTRICT, "kind" TEXT NOT '
+    'NULL, "preset_key" TEXT NULL, "name" TEXT NULL, "name_key" TEXT NULL, '
+    '"unit" TEXT NULL, "step" REAL NULL, "position" INTEGER NOT NULL, '
+    '"hidden" INTEGER NOT NULL DEFAULT 0 CHECK ("hidden" IN (0, 1)), PRIMARY '
+    'KEY ("id"), UNIQUE ("exercise_id", "preset_key"), UNIQUE '
+    '("exercise_id", "name_key"), CHECK ((kind = \'preset\' AND preset_key '
+    'IS NOT NULL AND name IS NULL AND name_key IS NULL AND unit IS NULL AND '
+    'step IS NULL) OR (kind = \'custom\' AND preset_key IS NULL AND name IS '
+    'NOT NULL AND name_key IS NOT NULL AND step IS NOT NULL)));';
 
 /// `sets` as the v5 app creates it (the table class of schema v5), under a
 /// temporary name for the rebuild; frozen here so the v4 to v5 step never

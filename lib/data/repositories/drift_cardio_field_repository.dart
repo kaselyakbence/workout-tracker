@@ -31,6 +31,7 @@ Future<void> insertCardioFields(
       unit: s.unit,
       step: s.step ?? 0,
       takenNameKeys: taken,
+      scope: s.scope ?? CardioScope.interval,
     );
     taken.add(NameRules.key(checked.name!));
     customs.add(checked);
@@ -56,6 +57,7 @@ Future<void> insertCardioFields(
           unit: Value(c.unit),
           step: Value(c.step),
           position: ++position,
+          scope: Value(c.scope),
         ),
     ]);
   });
@@ -169,6 +171,7 @@ final class DriftCardioFieldRepository implements CardioFieldRepository {
     required String name,
     String? unit,
     required double step,
+    CardioScope scope = CardioScope.interval,
   }) => _db.transaction(() async {
     await _requireCardio(exerciseId);
     final spec = CardioRules.custom(
@@ -176,6 +179,7 @@ final class DriftCardioFieldRepository implements CardioFieldRepository {
       unit: unit,
       step: step,
       takenNameKeys: await _takenNameKeys(exerciseId),
+      scope: scope,
     );
     final row = await _db
         .into(_f)
@@ -189,6 +193,7 @@ final class DriftCardioFieldRepository implements CardioFieldRepository {
             unit: Value(spec.unit),
             step: Value(spec.step),
             position: await _nextPosition(exerciseId),
+            scope: Value(spec.scope),
           ),
         );
     return row.toModel();
@@ -200,6 +205,7 @@ final class DriftCardioFieldRepository implements CardioFieldRepository {
     required String name,
     String? unit,
     required double step,
+    CardioScope? scope,
   }) => _db.transaction(() async {
     final field = await _requireField(fieldId);
     if (field.kind != CardioFieldKind.custom) {
@@ -217,6 +223,7 @@ final class DriftCardioFieldRepository implements CardioFieldRepository {
         nameKey: Value(NameRules.key(spec.name!)),
         unit: Value(spec.unit),
         step: Value(spec.step),
+        scope: scope == null ? const Value.absent() : Value(scope),
       ),
     );
   });
@@ -246,19 +253,37 @@ final class DriftCardioFieldRepository implements CardioFieldRepository {
           switch (op) {
             case SetPresetEnabled(:final preset, :final enabled):
               await setPresetEnabled(exerciseId, preset, enabled: enabled);
-            case AddCustomField(:final name, :final unit, :final step):
-              await addCustom(exerciseId, name: name, unit: unit, step: step);
+            case AddCustomField(
+              :final name,
+              :final unit,
+              :final step,
+              :final scope,
+            ):
+              await addCustom(
+                exerciseId,
+                name: name,
+                unit: unit,
+                step: step,
+                scope: scope,
+              );
             case UpdateCustomField(
               :final fieldId,
               :final name,
               :final unit,
               :final step,
+              :final scope,
             ):
               final field = await _requireField(fieldId);
               if (field.exerciseId != exerciseId) {
                 throw NotFoundException('cardio field', fieldId);
               }
-              await updateCustom(fieldId, name: name, unit: unit, step: step);
+              await updateCustom(
+                fieldId,
+                name: name,
+                unit: unit,
+                step: step,
+                scope: scope,
+              );
             case SetFieldHidden(:final fieldId, :final hidden):
               await setHidden(fieldId, hidden: hidden);
           }

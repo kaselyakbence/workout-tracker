@@ -30,6 +30,7 @@ abstract final class CardioRules {
     String? unit,
     required double step,
     required Set<String> takenNameKeys,
+    CardioScope scope = CardioScope.interval,
   }) {
     if (NameRules.validate(name, maxLength: customNameMaxLength) != null) {
       throw const InvalidCardioFieldException('name');
@@ -48,6 +49,7 @@ abstract final class CardioRules {
       name: NameRules.normalize(name),
       unit: u == null || u.isEmpty ? null : u,
       step: step,
+      scope: scope,
     );
   }
 
@@ -69,13 +71,30 @@ abstract final class CardioRules {
   }
 
   /// A whole session against its activity's [fields].
+  /// With intervals (INT-1), each one is at least 1 second, their total is
+  /// the session's duration and their values are checked like the
+  /// session's.
   static void checkSession(CardioData data, List<CardioField> fields) {
     checkDuration(data.durationSeconds);
     final byId = {for (final f in fields) f.id: f};
-    for (final e in data.values.entries) {
-      final field = byId[e.key];
-      if (field == null) throw const InvalidCardioValueException('field');
-      checkValue(field, e.value);
+    void checkValues(Map<String, double> values) {
+      for (final e in values.entries) {
+        final field = byId[e.key];
+        if (field == null) throw const InvalidCardioValueException('field');
+        checkValue(field, e.value);
+      }
+    }
+
+    checkValues(data.values);
+    if (data.intervals.isEmpty) return;
+    var total = 0;
+    for (final i in data.intervals) {
+      checkDuration(i.durationSeconds);
+      checkValues(i.values);
+      total += i.durationSeconds;
+    }
+    if (total != data.durationSeconds) {
+      throw const InvalidCardioValueException('total');
     }
   }
 }

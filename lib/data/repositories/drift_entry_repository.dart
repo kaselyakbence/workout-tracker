@@ -58,6 +58,7 @@ final class DriftEntryRepository implements EntryRepository {
         if (r.durationSeconds != null) r.id,
     ];
     final values = await loadCardioValuesByEntry(_db, cardioIds);
+    final intervals = await loadCardioIntervalsByEntry(_db, cardioIds);
     final fields = await loadCardioFieldsByExercise(_db, [
       for (final x in exercises.values)
         if (x.type == ExerciseType.cardio) x.id,
@@ -70,6 +71,7 @@ final class DriftEntryRepository implements EntryRepository {
           sets: sets[r.id] ?? const [],
           cardioValues: values[r.id] ?? const {},
           cardioFields: fields[r.exerciseId] ?? const [],
+          cardioIntervals: intervals[r.id] ?? const [],
         ),
     ];
   }
@@ -626,8 +628,10 @@ final class DriftEntryRepository implements EntryRepository {
     return fields[exerciseId] ?? const [];
   }
 
-  /// Writes [data] onto [entryId]: the duration and exactly its values.
+  /// Writes [data] onto [entryId]: the duration and exactly its values and
+  /// intervals (INT-1).
   Future<void> _writeCardio(String entryId, CardioData data) async {
+    await writeCardioIntervals(_db, entryId, data.intervals, newId);
     await (_db.update(_e)..where((e) => e.id.equals(entryId))).write(
       EntriesCompanion(durationSeconds: Value(data.durationSeconds)),
     );
@@ -696,9 +700,11 @@ final class DriftEntryRepository implements EntryRepository {
             .getSingleOrNull();
     if (entry == null) return null;
     final values = await loadCardioValuesByEntry(_db, [entry.id]);
+    final intervals = await loadCardioIntervalsByEntry(_db, [entry.id]);
     return CardioData(
       durationSeconds: entry.durationSeconds!,
       values: values[entry.id] ?? const {},
+      intervals: intervals[entry.id] ?? const [],
     );
   }
 

@@ -382,6 +382,7 @@ abstract final class ImportPlanner {
         step: f.step,
         position: position,
         hidden: merged || f.hidden,
+        customScope: f.customScope,
       );
       added.add(field);
       ids[f.id] = f.id;

@@ -32,6 +32,8 @@ void main() {
       'cardio_fields': 0,
       'cardio_values': 0,
       'routine_completions': 0,
+      'cardio_session_intervals': 0,
+      'cardio_interval_values': 0,
     });
     final session =
         (await r.entries.watchFinishedForExercise(bench).first).single;
@@ -71,7 +73,7 @@ void main() {
     final a = TestRepos();
     await a.backup.apply(await planFor(a, fixtureV2()));
     final text = await exportText(a);
-    expect(text, contains('"schemaVersion": 5'));
+    expect(text, contains('"schemaVersion": 6'));
     final b = TestRepos();
     await b.backup.apply(await planFor(b, text));
     expect(await counts(b.db), await counts(a.db));

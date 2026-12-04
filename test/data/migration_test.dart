@@ -110,53 +110,46 @@ void main() {
     ),
   );
 
-  test(
-    'a v1 database migrates through v2 to v3 with every row intact',
-    () async {
-      final before = <String, List<Map<String, Object?>>>{};
-      final db = openV1(seedV1, before: before);
-      addTearDown(db.close);
+  test('a v1 database migrates through v2 to v3 with every row intact', () async {
+    final before = <String, List<Map<String, Object?>>>{};
+    final db = openV1(seedV1, before: before);
+    addTearDown(db.close);
 
-      // Opening runs the migration.
-      final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 5); // and on to v5 (sprint 8)
+    // Opening runs the migration.
+    final version = await db.customSelect('PRAGMA user_version').getSingle();
+    expect(version.data.values.single, 6); // and on to v6 (sprint 8)
 
-      for (final t in v1Tables) {
-        final columns = before[t]!.first.keys.toList();
-        expect(await dump(db, t, columns: columns), before[t], reason: t);
-      }
+    for (final t in v1Tables) {
+      final columns = before[t]!.first.keys.toList();
+      expect(await dump(db, t, columns: columns), before[t], reason: t);
+    }
 
-      // New exercise columns are NULL, so every exercise behaves as in v1.
-      final extras = await dump(
-        db,
-        'exercises',
-        columns: ['rest_seconds', 'weight_unit', 'cardio_metrics'],
-      );
-      expect(extras, hasLength(3));
-      for (final e in extras) {
-        expect(e.values, everyElement(isNull));
-      }
+    // New exercise columns are NULL, so every exercise behaves as in v1.
+    final extras = await dump(
+      db,
+      'exercises',
+      columns: ['rest_seconds', 'weight_unit', 'cardio_metrics'],
+    );
+    expect(extras, hasLength(3));
+    for (final e in extras) {
+      expect(e.values, everyElement(isNull));
+    }
 
-      for (final t in [...v2Tables, ...v3Tables]) {
-        expect(await dump(db, t), isEmpty, reason: t);
-      }
-      final durations = await dump(
-        db,
-        'entries',
-        columns: ['duration_seconds'],
-      );
-      expect(durations.map((d) => d['duration_seconds']), everyElement(isNull));
-      final dropped = await db
-          .customSelect(
-            "SELECT name FROM sqlite_master WHERE name LIKE 'cardio_interval%'",
-          )
-          .get();
-      expect(dropped, isEmpty);
+    for (final t in [...v2Tables, ...v3Tables]) {
+      expect(await dump(db, t), isEmpty, reason: t);
+    }
+    final durations = await dump(db, 'entries', columns: ['duration_seconds']);
+    expect(durations.map((d) => d['duration_seconds']), everyElement(isNull));
+    final dropped = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE name IN ('cardio_intervals', 'cardio_intervals_entry')",
+        )
+        .get();
+    expect(dropped, isEmpty);
 
-      final fk = await db.customSelect('PRAGMA foreign_key_check').get();
-      expect(fk, isEmpty);
-    },
-  );
+    final fk = await db.customSelect('PRAGMA foreign_key_check').get();
+    expect(fk, isEmpty);
+  });
 
   test('after the migration the draft index and the type trigger still '
       'hold', () async {
@@ -306,7 +299,7 @@ void main() {
     );
     // (The fixture's short ids are not UUIDs, so the file is not decoded
     // here; the round trips are in backup_v2/v3_repository_test.)
-    expect(text, contains('"schemaVersion": 5'));
+    expect(text, contains('"schemaVersion": 6'));
     final back = data;
     expect(back.routines.single.name, 'Old data day');
     expect(

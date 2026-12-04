@@ -4878,6 +4878,15 @@ class $CardioFieldsTable extends CardioFields
     defaultValue: const Constant(false),
   );
   @override
+  late final GeneratedColumnWithTypeConverter<CardioScope?, String> scope =
+      GeneratedColumn<String>(
+        'scope',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<CardioScope?>($CardioFieldsTable.$converterscopen);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     exerciseId,
@@ -4889,6 +4898,7 @@ class $CardioFieldsTable extends CardioFields
     step,
     position,
     hidden,
+    scope,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5011,6 +5021,12 @@ class $CardioFieldsTable extends CardioFields
         DriftSqlType.bool,
         data['${effectivePrefix}hidden'],
       )!,
+      scope: $CardioFieldsTable.$converterscopen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}scope'],
+        ),
+      ),
     );
   }
 
@@ -5025,6 +5041,10 @@ class $CardioFieldsTable extends CardioFields
       const EnumNameConverter<CardioPreset>(CardioPreset.values);
   static JsonTypeConverter2<CardioPreset?, String?, String?>
   $converterpresetKeyn = JsonTypeConverter2.asNullable($converterpresetKey);
+  static JsonTypeConverter2<CardioScope, String, String> $converterscope =
+      const EnumNameConverter<CardioScope>(CardioScope.values);
+  static JsonTypeConverter2<CardioScope?, String?, String?> $converterscopen =
+      JsonTypeConverter2.asNullable($converterscope);
 }
 
 class CardioFieldRow extends DataClass implements Insertable<CardioFieldRow> {
@@ -5038,6 +5058,10 @@ class CardioFieldRow extends DataClass implements Insertable<CardioFieldRow> {
   final double? step;
   final int position;
   final bool hidden;
+
+  /// How a custom field counts (INT-6): `interval` or `session`; `NULL`
+  /// for presets (their scope is the catalog's) and reads as `interval`.
+  final CardioScope? scope;
   const CardioFieldRow({
     required this.id,
     required this.exerciseId,
@@ -5049,6 +5073,7 @@ class CardioFieldRow extends DataClass implements Insertable<CardioFieldRow> {
     this.step,
     required this.position,
     required this.hidden,
+    this.scope,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5079,6 +5104,11 @@ class CardioFieldRow extends DataClass implements Insertable<CardioFieldRow> {
     }
     map['position'] = Variable<int>(position);
     map['hidden'] = Variable<bool>(hidden);
+    if (!nullToAbsent || scope != null) {
+      map['scope'] = Variable<String>(
+        $CardioFieldsTable.$converterscopen.toSql(scope),
+      );
+    }
     return map;
   }
 
@@ -5098,6 +5128,9 @@ class CardioFieldRow extends DataClass implements Insertable<CardioFieldRow> {
       step: step == null && nullToAbsent ? const Value.absent() : Value(step),
       position: Value(position),
       hidden: Value(hidden),
+      scope: scope == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scope),
     );
   }
 
@@ -5121,6 +5154,9 @@ class CardioFieldRow extends DataClass implements Insertable<CardioFieldRow> {
       step: serializer.fromJson<double?>(json['step']),
       position: serializer.fromJson<int>(json['position']),
       hidden: serializer.fromJson<bool>(json['hidden']),
+      scope: $CardioFieldsTable.$converterscopen.fromJson(
+        serializer.fromJson<String?>(json['scope']),
+      ),
     );
   }
   @override
@@ -5141,6 +5177,9 @@ class CardioFieldRow extends DataClass implements Insertable<CardioFieldRow> {
       'step': serializer.toJson<double?>(step),
       'position': serializer.toJson<int>(position),
       'hidden': serializer.toJson<bool>(hidden),
+      'scope': serializer.toJson<String?>(
+        $CardioFieldsTable.$converterscopen.toJson(scope),
+      ),
     };
   }
 
@@ -5155,6 +5194,7 @@ class CardioFieldRow extends DataClass implements Insertable<CardioFieldRow> {
     Value<double?> step = const Value.absent(),
     int? position,
     bool? hidden,
+    Value<CardioScope?> scope = const Value.absent(),
   }) => CardioFieldRow(
     id: id ?? this.id,
     exerciseId: exerciseId ?? this.exerciseId,
@@ -5166,6 +5206,7 @@ class CardioFieldRow extends DataClass implements Insertable<CardioFieldRow> {
     step: step.present ? step.value : this.step,
     position: position ?? this.position,
     hidden: hidden ?? this.hidden,
+    scope: scope.present ? scope.value : this.scope,
   );
   CardioFieldRow copyWithCompanion(CardioFieldsCompanion data) {
     return CardioFieldRow(
@@ -5181,6 +5222,7 @@ class CardioFieldRow extends DataClass implements Insertable<CardioFieldRow> {
       step: data.step.present ? data.step.value : this.step,
       position: data.position.present ? data.position.value : this.position,
       hidden: data.hidden.present ? data.hidden.value : this.hidden,
+      scope: data.scope.present ? data.scope.value : this.scope,
     );
   }
 
@@ -5196,7 +5238,8 @@ class CardioFieldRow extends DataClass implements Insertable<CardioFieldRow> {
           ..write('unit: $unit, ')
           ..write('step: $step, ')
           ..write('position: $position, ')
-          ..write('hidden: $hidden')
+          ..write('hidden: $hidden, ')
+          ..write('scope: $scope')
           ..write(')'))
         .toString();
   }
@@ -5213,6 +5256,7 @@ class CardioFieldRow extends DataClass implements Insertable<CardioFieldRow> {
     step,
     position,
     hidden,
+    scope,
   );
   @override
   bool operator ==(Object other) =>
@@ -5227,7 +5271,8 @@ class CardioFieldRow extends DataClass implements Insertable<CardioFieldRow> {
           other.unit == this.unit &&
           other.step == this.step &&
           other.position == this.position &&
-          other.hidden == this.hidden);
+          other.hidden == this.hidden &&
+          other.scope == this.scope);
 }
 
 class CardioFieldsCompanion extends UpdateCompanion<CardioFieldRow> {
@@ -5241,6 +5286,7 @@ class CardioFieldsCompanion extends UpdateCompanion<CardioFieldRow> {
   final Value<double?> step;
   final Value<int> position;
   final Value<bool> hidden;
+  final Value<CardioScope?> scope;
   final Value<int> rowid;
   const CardioFieldsCompanion({
     this.id = const Value.absent(),
@@ -5253,6 +5299,7 @@ class CardioFieldsCompanion extends UpdateCompanion<CardioFieldRow> {
     this.step = const Value.absent(),
     this.position = const Value.absent(),
     this.hidden = const Value.absent(),
+    this.scope = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CardioFieldsCompanion.insert({
@@ -5266,6 +5313,7 @@ class CardioFieldsCompanion extends UpdateCompanion<CardioFieldRow> {
     this.step = const Value.absent(),
     required int position,
     this.hidden = const Value.absent(),
+    this.scope = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        exerciseId = Value(exerciseId),
@@ -5282,6 +5330,7 @@ class CardioFieldsCompanion extends UpdateCompanion<CardioFieldRow> {
     Expression<double>? step,
     Expression<int>? position,
     Expression<bool>? hidden,
+    Expression<String>? scope,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5295,6 +5344,7 @@ class CardioFieldsCompanion extends UpdateCompanion<CardioFieldRow> {
       if (step != null) 'step': step,
       if (position != null) 'position': position,
       if (hidden != null) 'hidden': hidden,
+      if (scope != null) 'scope': scope,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5310,6 +5360,7 @@ class CardioFieldsCompanion extends UpdateCompanion<CardioFieldRow> {
     Value<double?>? step,
     Value<int>? position,
     Value<bool>? hidden,
+    Value<CardioScope?>? scope,
     Value<int>? rowid,
   }) {
     return CardioFieldsCompanion(
@@ -5323,6 +5374,7 @@ class CardioFieldsCompanion extends UpdateCompanion<CardioFieldRow> {
       step: step ?? this.step,
       position: position ?? this.position,
       hidden: hidden ?? this.hidden,
+      scope: scope ?? this.scope,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5364,6 +5416,11 @@ class CardioFieldsCompanion extends UpdateCompanion<CardioFieldRow> {
     if (hidden.present) {
       map['hidden'] = Variable<bool>(hidden.value);
     }
+    if (scope.present) {
+      map['scope'] = Variable<String>(
+        $CardioFieldsTable.$converterscopen.toSql(scope.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5383,6 +5440,7 @@ class CardioFieldsCompanion extends UpdateCompanion<CardioFieldRow> {
           ..write('step: $step, ')
           ..write('position: $position, ')
           ..write('hidden: $hidden, ')
+          ..write('scope: $scope, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6146,6 +6204,618 @@ class RoutineCompletionsCompanion
   }
 }
 
+class $CardioSessionIntervalsTable extends CardioSessionIntervals
+    with TableInfo<$CardioSessionIntervalsTable, CardioSessionIntervalRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CardioSessionIntervalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entryIdMeta = const VerificationMeta(
+    'entryId',
+  );
+  @override
+  late final GeneratedColumn<String> entryId = GeneratedColumn<String>(
+    'entry_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES entries (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durationSecondsMeta = const VerificationMeta(
+    'durationSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> durationSeconds = GeneratedColumn<int>(
+    'duration_seconds',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(durationSeconds).isBiggerOrEqualValue(1),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    entryId,
+    position,
+    durationSeconds,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cardio_session_intervals';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CardioSessionIntervalRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('entry_id')) {
+      context.handle(
+        _entryIdMeta,
+        entryId.isAcceptableOrUnknown(data['entry_id']!, _entryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entryIdMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('duration_seconds')) {
+      context.handle(
+        _durationSecondsMeta,
+        durationSeconds.isAcceptableOrUnknown(
+          data['duration_seconds']!,
+          _durationSecondsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_durationSecondsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {entryId, position},
+  ];
+  @override
+  CardioSessionIntervalRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CardioSessionIntervalRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      entryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entry_id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      durationSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_seconds'],
+      )!,
+    );
+  }
+
+  @override
+  $CardioSessionIntervalsTable createAlias(String alias) {
+    return $CardioSessionIntervalsTable(attachedDatabase, alias);
+  }
+}
+
+class CardioSessionIntervalRow extends DataClass
+    implements Insertable<CardioSessionIntervalRow> {
+  final String id;
+  final String entryId;
+  final int position;
+  final int durationSeconds;
+  const CardioSessionIntervalRow({
+    required this.id,
+    required this.entryId,
+    required this.position,
+    required this.durationSeconds,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['entry_id'] = Variable<String>(entryId);
+    map['position'] = Variable<int>(position);
+    map['duration_seconds'] = Variable<int>(durationSeconds);
+    return map;
+  }
+
+  CardioSessionIntervalsCompanion toCompanion(bool nullToAbsent) {
+    return CardioSessionIntervalsCompanion(
+      id: Value(id),
+      entryId: Value(entryId),
+      position: Value(position),
+      durationSeconds: Value(durationSeconds),
+    );
+  }
+
+  factory CardioSessionIntervalRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CardioSessionIntervalRow(
+      id: serializer.fromJson<String>(json['id']),
+      entryId: serializer.fromJson<String>(json['entryId']),
+      position: serializer.fromJson<int>(json['position']),
+      durationSeconds: serializer.fromJson<int>(json['durationSeconds']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'entryId': serializer.toJson<String>(entryId),
+      'position': serializer.toJson<int>(position),
+      'durationSeconds': serializer.toJson<int>(durationSeconds),
+    };
+  }
+
+  CardioSessionIntervalRow copyWith({
+    String? id,
+    String? entryId,
+    int? position,
+    int? durationSeconds,
+  }) => CardioSessionIntervalRow(
+    id: id ?? this.id,
+    entryId: entryId ?? this.entryId,
+    position: position ?? this.position,
+    durationSeconds: durationSeconds ?? this.durationSeconds,
+  );
+  CardioSessionIntervalRow copyWithCompanion(
+    CardioSessionIntervalsCompanion data,
+  ) {
+    return CardioSessionIntervalRow(
+      id: data.id.present ? data.id.value : this.id,
+      entryId: data.entryId.present ? data.entryId.value : this.entryId,
+      position: data.position.present ? data.position.value : this.position,
+      durationSeconds: data.durationSeconds.present
+          ? data.durationSeconds.value
+          : this.durationSeconds,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CardioSessionIntervalRow(')
+          ..write('id: $id, ')
+          ..write('entryId: $entryId, ')
+          ..write('position: $position, ')
+          ..write('durationSeconds: $durationSeconds')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, entryId, position, durationSeconds);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CardioSessionIntervalRow &&
+          other.id == this.id &&
+          other.entryId == this.entryId &&
+          other.position == this.position &&
+          other.durationSeconds == this.durationSeconds);
+}
+
+class CardioSessionIntervalsCompanion
+    extends UpdateCompanion<CardioSessionIntervalRow> {
+  final Value<String> id;
+  final Value<String> entryId;
+  final Value<int> position;
+  final Value<int> durationSeconds;
+  final Value<int> rowid;
+  const CardioSessionIntervalsCompanion({
+    this.id = const Value.absent(),
+    this.entryId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CardioSessionIntervalsCompanion.insert({
+    required String id,
+    required String entryId,
+    required int position,
+    required int durationSeconds,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       entryId = Value(entryId),
+       position = Value(position),
+       durationSeconds = Value(durationSeconds);
+  static Insertable<CardioSessionIntervalRow> custom({
+    Expression<String>? id,
+    Expression<String>? entryId,
+    Expression<int>? position,
+    Expression<int>? durationSeconds,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (entryId != null) 'entry_id': entryId,
+      if (position != null) 'position': position,
+      if (durationSeconds != null) 'duration_seconds': durationSeconds,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CardioSessionIntervalsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? entryId,
+    Value<int>? position,
+    Value<int>? durationSeconds,
+    Value<int>? rowid,
+  }) {
+    return CardioSessionIntervalsCompanion(
+      id: id ?? this.id,
+      entryId: entryId ?? this.entryId,
+      position: position ?? this.position,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (entryId.present) {
+      map['entry_id'] = Variable<String>(entryId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (durationSeconds.present) {
+      map['duration_seconds'] = Variable<int>(durationSeconds.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CardioSessionIntervalsCompanion(')
+          ..write('id: $id, ')
+          ..write('entryId: $entryId, ')
+          ..write('position: $position, ')
+          ..write('durationSeconds: $durationSeconds, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CardioIntervalValuesTable extends CardioIntervalValues
+    with TableInfo<$CardioIntervalValuesTable, CardioIntervalValueRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CardioIntervalValuesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _intervalIdMeta = const VerificationMeta(
+    'intervalId',
+  );
+  @override
+  late final GeneratedColumn<String> intervalId = GeneratedColumn<String>(
+    'interval_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cardio_session_intervals (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _fieldIdMeta = const VerificationMeta(
+    'fieldId',
+  );
+  @override
+  late final GeneratedColumn<String> fieldId = GeneratedColumn<String>(
+    'field_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cardio_fields (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<double> value = GeneratedColumn<double>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [intervalId, fieldId, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cardio_interval_values';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CardioIntervalValueRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('interval_id')) {
+      context.handle(
+        _intervalIdMeta,
+        intervalId.isAcceptableOrUnknown(data['interval_id']!, _intervalIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_intervalIdMeta);
+    }
+    if (data.containsKey('field_id')) {
+      context.handle(
+        _fieldIdMeta,
+        fieldId.isAcceptableOrUnknown(data['field_id']!, _fieldIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fieldIdMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {intervalId, fieldId};
+  @override
+  CardioIntervalValueRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CardioIntervalValueRow(
+      intervalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}interval_id'],
+      )!,
+      fieldId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}field_id'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $CardioIntervalValuesTable createAlias(String alias) {
+    return $CardioIntervalValuesTable(attachedDatabase, alias);
+  }
+}
+
+class CardioIntervalValueRow extends DataClass
+    implements Insertable<CardioIntervalValueRow> {
+  final String intervalId;
+  final String fieldId;
+  final double value;
+  const CardioIntervalValueRow({
+    required this.intervalId,
+    required this.fieldId,
+    required this.value,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['interval_id'] = Variable<String>(intervalId);
+    map['field_id'] = Variable<String>(fieldId);
+    map['value'] = Variable<double>(value);
+    return map;
+  }
+
+  CardioIntervalValuesCompanion toCompanion(bool nullToAbsent) {
+    return CardioIntervalValuesCompanion(
+      intervalId: Value(intervalId),
+      fieldId: Value(fieldId),
+      value: Value(value),
+    );
+  }
+
+  factory CardioIntervalValueRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CardioIntervalValueRow(
+      intervalId: serializer.fromJson<String>(json['intervalId']),
+      fieldId: serializer.fromJson<String>(json['fieldId']),
+      value: serializer.fromJson<double>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'intervalId': serializer.toJson<String>(intervalId),
+      'fieldId': serializer.toJson<String>(fieldId),
+      'value': serializer.toJson<double>(value),
+    };
+  }
+
+  CardioIntervalValueRow copyWith({
+    String? intervalId,
+    String? fieldId,
+    double? value,
+  }) => CardioIntervalValueRow(
+    intervalId: intervalId ?? this.intervalId,
+    fieldId: fieldId ?? this.fieldId,
+    value: value ?? this.value,
+  );
+  CardioIntervalValueRow copyWithCompanion(CardioIntervalValuesCompanion data) {
+    return CardioIntervalValueRow(
+      intervalId: data.intervalId.present
+          ? data.intervalId.value
+          : this.intervalId,
+      fieldId: data.fieldId.present ? data.fieldId.value : this.fieldId,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CardioIntervalValueRow(')
+          ..write('intervalId: $intervalId, ')
+          ..write('fieldId: $fieldId, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(intervalId, fieldId, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CardioIntervalValueRow &&
+          other.intervalId == this.intervalId &&
+          other.fieldId == this.fieldId &&
+          other.value == this.value);
+}
+
+class CardioIntervalValuesCompanion
+    extends UpdateCompanion<CardioIntervalValueRow> {
+  final Value<String> intervalId;
+  final Value<String> fieldId;
+  final Value<double> value;
+  final Value<int> rowid;
+  const CardioIntervalValuesCompanion({
+    this.intervalId = const Value.absent(),
+    this.fieldId = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CardioIntervalValuesCompanion.insert({
+    required String intervalId,
+    required String fieldId,
+    required double value,
+    this.rowid = const Value.absent(),
+  }) : intervalId = Value(intervalId),
+       fieldId = Value(fieldId),
+       value = Value(value);
+  static Insertable<CardioIntervalValueRow> custom({
+    Expression<String>? intervalId,
+    Expression<String>? fieldId,
+    Expression<double>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (intervalId != null) 'interval_id': intervalId,
+      if (fieldId != null) 'field_id': fieldId,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CardioIntervalValuesCompanion copyWith({
+    Value<String>? intervalId,
+    Value<String>? fieldId,
+    Value<double>? value,
+    Value<int>? rowid,
+  }) {
+    return CardioIntervalValuesCompanion(
+      intervalId: intervalId ?? this.intervalId,
+      fieldId: fieldId ?? this.fieldId,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (intervalId.present) {
+      map['interval_id'] = Variable<String>(intervalId.value);
+    }
+    if (fieldId.present) {
+      map['field_id'] = Variable<String>(fieldId.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<double>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CardioIntervalValuesCompanion(')
+          ..write('intervalId: $intervalId, ')
+          ..write('fieldId: $fieldId, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6169,6 +6839,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CardioValuesTable cardioValues = $CardioValuesTable(this);
   late final $RoutineCompletionsTable routineCompletions =
       $RoutineCompletionsTable(this);
+  late final $CardioSessionIntervalsTable cardioSessionIntervals =
+      $CardioSessionIntervalsTable(this);
+  late final $CardioIntervalValuesTable cardioIntervalValues =
+      $CardioIntervalValuesTable(this);
   late final Index entriesStatusPerformed = Index(
     'entries_status_performed',
     'CREATE INDEX entries_status_performed ON entries (status, performed_at)',
@@ -6205,6 +6879,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'routine_completions_finished',
     'CREATE INDEX routine_completions_finished ON routine_completions (finished_at)',
   );
+  late final Index cardioSessionIntervalsEntry = Index(
+    'cardio_session_intervals_entry',
+    'CREATE INDEX cardio_session_intervals_entry ON cardio_session_intervals (entry_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6224,6 +6902,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     cardioFields,
     cardioValues,
     routineCompletions,
+    cardioSessionIntervals,
+    cardioIntervalValues,
     entriesStatusPerformed,
     entriesExercisePerformed,
     entriesOneDraftPerExercise,
@@ -6233,6 +6913,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     bodyValuesMeasurement,
     cardioFieldsExercise,
     routineCompletionsFinished,
+    cardioSessionIntervalsEntry,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -6291,6 +6972,22 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('routine_completions', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'entries',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('cardio_session_intervals', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'cardio_session_intervals',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('cardio_interval_values', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -7452,6 +8149,31 @@ final class $$EntriesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $CardioSessionIntervalsTable,
+    List<CardioSessionIntervalRow>
+  >
+  _cardioSessionIntervalsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.cardioSessionIntervals,
+        aliasName: 'entries__id__cardio_session_intervals__entry_id',
+      );
+
+  $$CardioSessionIntervalsTableProcessedTableManager
+  get cardioSessionIntervalsRefs {
+    final manager = $$CardioSessionIntervalsTableTableManager(
+      $_db,
+      $_db.cardioSessionIntervals,
+    ).filter((f) => f.entryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _cardioSessionIntervalsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$EntriesTableFilterComposer
@@ -7579,6 +8301,32 @@ class $$EntriesTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> cardioSessionIntervalsRefs(
+    Expression<bool> Function($$CardioSessionIntervalsTableFilterComposer f) f,
+  ) {
+    final $$CardioSessionIntervalsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.cardioSessionIntervals,
+          getReferencedColumn: (t) => t.entryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CardioSessionIntervalsTableFilterComposer(
+                $db: $db,
+                $table: $db.cardioSessionIntervals,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -7777,6 +8525,32 @@ class $$EntriesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> cardioSessionIntervalsRefs<T extends Object>(
+    Expression<T> Function($$CardioSessionIntervalsTableAnnotationComposer a) f,
+  ) {
+    final $$CardioSessionIntervalsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.cardioSessionIntervals,
+          getReferencedColumn: (t) => t.entryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CardioSessionIntervalsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.cardioSessionIntervals,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$EntriesTableTableManager
@@ -7796,6 +8570,7 @@ class $$EntriesTableTableManager
             bool exerciseId,
             bool workoutSetsRefs,
             bool cardioValuesRefs,
+            bool cardioSessionIntervalsRefs,
           })
         > {
   $$EntriesTableTableManager(_$AppDatabase db, $EntriesTable table)
@@ -7874,12 +8649,14 @@ class $$EntriesTableTableManager
                 exerciseId = false,
                 workoutSetsRefs = false,
                 cardioValuesRefs = false,
+                cardioSessionIntervalsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (workoutSetsRefs) db.workoutSets,
                     if (cardioValuesRefs) db.cardioValues,
+                    if (cardioSessionIntervalsRefs) db.cardioSessionIntervals,
                   ],
                   addJoins:
                       <
@@ -7957,6 +8734,27 @@ class $$EntriesTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (cardioSessionIntervalsRefs)
+                        await $_getPrefetchedData<
+                          EntryRow,
+                          $EntriesTable,
+                          CardioSessionIntervalRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$EntriesTableReferences
+                              ._cardioSessionIntervalsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$EntriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).cardioSessionIntervalsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.entryId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -7981,6 +8779,7 @@ typedef $$EntriesTableProcessedTableManager =
         bool exerciseId,
         bool workoutSetsRefs,
         bool cardioValuesRefs,
+        bool cardioSessionIntervalsRefs,
       })
     >;
 typedef $$WorkoutSetsTableCreateCompanionBuilder =
@@ -11021,6 +11820,7 @@ typedef $$CardioFieldsTableCreateCompanionBuilder =
       Value<double?> step,
       required int position,
       Value<bool> hidden,
+      Value<CardioScope?> scope,
       Value<int> rowid,
     });
 typedef $$CardioFieldsTableUpdateCompanionBuilder =
@@ -11035,6 +11835,7 @@ typedef $$CardioFieldsTableUpdateCompanionBuilder =
       Value<double?> step,
       Value<int> position,
       Value<bool> hidden,
+      Value<CardioScope?> scope,
       Value<int> rowid,
     });
 
@@ -11072,6 +11873,31 @@ final class $$CardioFieldsTableReferences
     ).filter((f) => f.fieldId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_cardioValuesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $CardioIntervalValuesTable,
+    List<CardioIntervalValueRow>
+  >
+  _cardioIntervalValuesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.cardioIntervalValues,
+        aliasName: 'cardio_fields__id__cardio_interval_values__field_id',
+      );
+
+  $$CardioIntervalValuesTableProcessedTableManager
+  get cardioIntervalValuesRefs {
+    final manager = $$CardioIntervalValuesTableTableManager(
+      $_db,
+      $_db.cardioIntervalValues,
+    ).filter((f) => f.fieldId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _cardioIntervalValuesRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -11134,6 +11960,12 @@ class $$CardioFieldsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnWithTypeConverterFilters<CardioScope?, CardioScope, String> get scope =>
+      $composableBuilder(
+        column: $table.scope,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
   $$ExercisesTableFilterComposer get exerciseId {
     final $$ExercisesTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -11173,6 +12005,31 @@ class $$CardioFieldsTableFilterComposer
           }) => $$CardioValuesTableFilterComposer(
             $db: $db,
             $table: $db.cardioValues,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> cardioIntervalValuesRefs(
+    Expression<bool> Function($$CardioIntervalValuesTableFilterComposer f) f,
+  ) {
+    final $$CardioIntervalValuesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cardioIntervalValues,
+      getReferencedColumn: (t) => t.fieldId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardioIntervalValuesTableFilterComposer(
+            $db: $db,
+            $table: $db.cardioIntervalValues,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11237,6 +12094,11 @@ class $$CardioFieldsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get scope => $composableBuilder(
+    column: $table.scope,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ExercisesTableOrderingComposer get exerciseId {
     final $$ExercisesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -11297,6 +12159,9 @@ class $$CardioFieldsTableAnnotationComposer
   GeneratedColumn<bool> get hidden =>
       $composableBuilder(column: $table.hidden, builder: (column) => column);
 
+  GeneratedColumnWithTypeConverter<CardioScope?, String> get scope =>
+      $composableBuilder(column: $table.scope, builder: (column) => column);
+
   $$ExercisesTableAnnotationComposer get exerciseId {
     final $$ExercisesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -11344,6 +12209,32 @@ class $$CardioFieldsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> cardioIntervalValuesRefs<T extends Object>(
+    Expression<T> Function($$CardioIntervalValuesTableAnnotationComposer a) f,
+  ) {
+    final $$CardioIntervalValuesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.cardioIntervalValues,
+          getReferencedColumn: (t) => t.fieldId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CardioIntervalValuesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.cardioIntervalValues,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$CardioFieldsTableTableManager
@@ -11359,7 +12250,11 @@ class $$CardioFieldsTableTableManager
           $$CardioFieldsTableUpdateCompanionBuilder,
           (CardioFieldRow, $$CardioFieldsTableReferences),
           CardioFieldRow,
-          PrefetchHooks Function({bool exerciseId, bool cardioValuesRefs})
+          PrefetchHooks Function({
+            bool exerciseId,
+            bool cardioValuesRefs,
+            bool cardioIntervalValuesRefs,
+          })
         > {
   $$CardioFieldsTableTableManager(_$AppDatabase db, $CardioFieldsTable table)
     : super(
@@ -11384,6 +12279,7 @@ class $$CardioFieldsTableTableManager
                 Value<double?> step = const Value.absent(),
                 Value<int> position = const Value.absent(),
                 Value<bool> hidden = const Value.absent(),
+                Value<CardioScope?> scope = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CardioFieldsCompanion(
                 id: id,
@@ -11396,6 +12292,7 @@ class $$CardioFieldsTableTableManager
                 step: step,
                 position: position,
                 hidden: hidden,
+                scope: scope,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -11410,6 +12307,7 @@ class $$CardioFieldsTableTableManager
                 Value<double?> step = const Value.absent(),
                 required int position,
                 Value<bool> hidden = const Value.absent(),
+                Value<CardioScope?> scope = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CardioFieldsCompanion.insert(
                 id: id,
@@ -11422,6 +12320,7 @@ class $$CardioFieldsTableTableManager
                 step: step,
                 position: position,
                 hidden: hidden,
+                scope: scope,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -11433,11 +12332,16 @@ class $$CardioFieldsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({exerciseId = false, cardioValuesRefs = false}) {
+              ({
+                exerciseId = false,
+                cardioValuesRefs = false,
+                cardioIntervalValuesRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (cardioValuesRefs) db.cardioValues,
+                    if (cardioIntervalValuesRefs) db.cardioIntervalValues,
                   ],
                   addJoins:
                       <
@@ -11496,6 +12400,27 @@ class $$CardioFieldsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (cardioIntervalValuesRefs)
+                        await $_getPrefetchedData<
+                          CardioFieldRow,
+                          $CardioFieldsTable,
+                          CardioIntervalValueRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CardioFieldsTableReferences
+                              ._cardioIntervalValuesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CardioFieldsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).cardioIntervalValuesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.fieldId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -11516,7 +12441,11 @@ typedef $$CardioFieldsTableProcessedTableManager =
       $$CardioFieldsTableUpdateCompanionBuilder,
       (CardioFieldRow, $$CardioFieldsTableReferences),
       CardioFieldRow,
-      PrefetchHooks Function({bool exerciseId, bool cardioValuesRefs})
+      PrefetchHooks Function({
+        bool exerciseId,
+        bool cardioValuesRefs,
+        bool cardioIntervalValuesRefs,
+      })
     >;
 typedef $$CardioValuesTableCreateCompanionBuilder =
     CardioValuesCompanion Function({
@@ -12262,6 +13191,828 @@ typedef $$RoutineCompletionsTableProcessedTableManager =
       RoutineCompletionRow,
       PrefetchHooks Function({bool routineId})
     >;
+typedef $$CardioSessionIntervalsTableCreateCompanionBuilder =
+    CardioSessionIntervalsCompanion Function({
+      required String id,
+      required String entryId,
+      required int position,
+      required int durationSeconds,
+      Value<int> rowid,
+    });
+typedef $$CardioSessionIntervalsTableUpdateCompanionBuilder =
+    CardioSessionIntervalsCompanion Function({
+      Value<String> id,
+      Value<String> entryId,
+      Value<int> position,
+      Value<int> durationSeconds,
+      Value<int> rowid,
+    });
+
+final class $$CardioSessionIntervalsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $CardioSessionIntervalsTable,
+          CardioSessionIntervalRow
+        > {
+  $$CardioSessionIntervalsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $EntriesTable _entryIdTable(_$AppDatabase db) =>
+      db.entries.createAlias('cardio_session_intervals__entry_id__entries__id');
+
+  $$EntriesTableProcessedTableManager get entryId {
+    final $_column = $_itemColumn<String>('entry_id')!;
+
+    final manager = $$EntriesTableTableManager(
+      $_db,
+      $_db.entries,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_entryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $CardioIntervalValuesTable,
+    List<CardioIntervalValueRow>
+  >
+  _cardioIntervalValuesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.cardioIntervalValues,
+        aliasName:
+            'cardio_session_intervals__id__cardio_interval_values__interval_id',
+      );
+
+  $$CardioIntervalValuesTableProcessedTableManager
+  get cardioIntervalValuesRefs {
+    final manager = $$CardioIntervalValuesTableTableManager(
+      $_db,
+      $_db.cardioIntervalValues,
+    ).filter((f) => f.intervalId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _cardioIntervalValuesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$CardioSessionIntervalsTableFilterComposer
+    extends Composer<_$AppDatabase, $CardioSessionIntervalsTable> {
+  $$CardioSessionIntervalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$EntriesTableFilterComposer get entryId {
+    final $$EntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> cardioIntervalValuesRefs(
+    Expression<bool> Function($$CardioIntervalValuesTableFilterComposer f) f,
+  ) {
+    final $$CardioIntervalValuesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cardioIntervalValues,
+      getReferencedColumn: (t) => t.intervalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardioIntervalValuesTableFilterComposer(
+            $db: $db,
+            $table: $db.cardioIntervalValues,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CardioSessionIntervalsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CardioSessionIntervalsTable> {
+  $$CardioSessionIntervalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$EntriesTableOrderingComposer get entryId {
+    final $$EntriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CardioSessionIntervalsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CardioSessionIntervalsTable> {
+  $$CardioSessionIntervalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => column,
+  );
+
+  $$EntriesTableAnnotationComposer get entryId {
+    final $$EntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> cardioIntervalValuesRefs<T extends Object>(
+    Expression<T> Function($$CardioIntervalValuesTableAnnotationComposer a) f,
+  ) {
+    final $$CardioIntervalValuesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.cardioIntervalValues,
+          getReferencedColumn: (t) => t.intervalId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CardioIntervalValuesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.cardioIntervalValues,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$CardioSessionIntervalsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CardioSessionIntervalsTable,
+          CardioSessionIntervalRow,
+          $$CardioSessionIntervalsTableFilterComposer,
+          $$CardioSessionIntervalsTableOrderingComposer,
+          $$CardioSessionIntervalsTableAnnotationComposer,
+          $$CardioSessionIntervalsTableCreateCompanionBuilder,
+          $$CardioSessionIntervalsTableUpdateCompanionBuilder,
+          (CardioSessionIntervalRow, $$CardioSessionIntervalsTableReferences),
+          CardioSessionIntervalRow,
+          PrefetchHooks Function({bool entryId, bool cardioIntervalValuesRefs})
+        > {
+  $$CardioSessionIntervalsTableTableManager(
+    _$AppDatabase db,
+    $CardioSessionIntervalsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CardioSessionIntervalsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$CardioSessionIntervalsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$CardioSessionIntervalsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> entryId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> durationSeconds = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CardioSessionIntervalsCompanion(
+                id: id,
+                entryId: entryId,
+                position: position,
+                durationSeconds: durationSeconds,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String entryId,
+                required int position,
+                required int durationSeconds,
+                Value<int> rowid = const Value.absent(),
+              }) => CardioSessionIntervalsCompanion.insert(
+                id: id,
+                entryId: entryId,
+                position: position,
+                durationSeconds: durationSeconds,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $CardioSessionIntervalsTable,
+                    CardioSessionIntervalRow
+                  >(table),
+                  $$CardioSessionIntervalsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({entryId = false, cardioIntervalValuesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (cardioIntervalValuesRefs) db.cardioIntervalValues,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (entryId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.entryId,
+                                    referencedTable:
+                                        $$CardioSessionIntervalsTableReferences
+                                            ._entryIdTable(db),
+                                    referencedColumn:
+                                        $$CardioSessionIntervalsTableReferences
+                                            ._entryIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (cardioIntervalValuesRefs)
+                        await $_getPrefetchedData<
+                          CardioSessionIntervalRow,
+                          $CardioSessionIntervalsTable,
+                          CardioIntervalValueRow
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$CardioSessionIntervalsTableReferences
+                                  ._cardioIntervalValuesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CardioSessionIntervalsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).cardioIntervalValuesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.intervalId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$CardioSessionIntervalsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CardioSessionIntervalsTable,
+      CardioSessionIntervalRow,
+      $$CardioSessionIntervalsTableFilterComposer,
+      $$CardioSessionIntervalsTableOrderingComposer,
+      $$CardioSessionIntervalsTableAnnotationComposer,
+      $$CardioSessionIntervalsTableCreateCompanionBuilder,
+      $$CardioSessionIntervalsTableUpdateCompanionBuilder,
+      (CardioSessionIntervalRow, $$CardioSessionIntervalsTableReferences),
+      CardioSessionIntervalRow,
+      PrefetchHooks Function({bool entryId, bool cardioIntervalValuesRefs})
+    >;
+typedef $$CardioIntervalValuesTableCreateCompanionBuilder =
+    CardioIntervalValuesCompanion Function({
+      required String intervalId,
+      required String fieldId,
+      required double value,
+      Value<int> rowid,
+    });
+typedef $$CardioIntervalValuesTableUpdateCompanionBuilder =
+    CardioIntervalValuesCompanion Function({
+      Value<String> intervalId,
+      Value<String> fieldId,
+      Value<double> value,
+      Value<int> rowid,
+    });
+
+final class $$CardioIntervalValuesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $CardioIntervalValuesTable,
+          CardioIntervalValueRow
+        > {
+  $$CardioIntervalValuesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $CardioSessionIntervalsTable _intervalIdTable(_$AppDatabase db) =>
+      db.cardioSessionIntervals.createAlias(
+        'cardio_interval_values__interval_id__cardio_session_intervals__id',
+      );
+
+  $$CardioSessionIntervalsTableProcessedTableManager get intervalId {
+    final $_column = $_itemColumn<String>('interval_id')!;
+
+    final manager = $$CardioSessionIntervalsTableTableManager(
+      $_db,
+      $_db.cardioSessionIntervals,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_intervalIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CardioFieldsTable _fieldIdTable(_$AppDatabase db) => db.cardioFields
+      .createAlias('cardio_interval_values__field_id__cardio_fields__id');
+
+  $$CardioFieldsTableProcessedTableManager get fieldId {
+    final $_column = $_itemColumn<String>('field_id')!;
+
+    final manager = $$CardioFieldsTableTableManager(
+      $_db,
+      $_db.cardioFields,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_fieldIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$CardioIntervalValuesTableFilterComposer
+    extends Composer<_$AppDatabase, $CardioIntervalValuesTable> {
+  $$CardioIntervalValuesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<double> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CardioSessionIntervalsTableFilterComposer get intervalId {
+    final $$CardioSessionIntervalsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.intervalId,
+          referencedTable: $db.cardioSessionIntervals,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CardioSessionIntervalsTableFilterComposer(
+                $db: $db,
+                $table: $db.cardioSessionIntervals,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$CardioFieldsTableFilterComposer get fieldId {
+    final $$CardioFieldsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fieldId,
+      referencedTable: $db.cardioFields,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardioFieldsTableFilterComposer(
+            $db: $db,
+            $table: $db.cardioFields,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CardioIntervalValuesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CardioIntervalValuesTable> {
+  $$CardioIntervalValuesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<double> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CardioSessionIntervalsTableOrderingComposer get intervalId {
+    final $$CardioSessionIntervalsTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.intervalId,
+          referencedTable: $db.cardioSessionIntervals,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CardioSessionIntervalsTableOrderingComposer(
+                $db: $db,
+                $table: $db.cardioSessionIntervals,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$CardioFieldsTableOrderingComposer get fieldId {
+    final $$CardioFieldsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fieldId,
+      referencedTable: $db.cardioFields,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardioFieldsTableOrderingComposer(
+            $db: $db,
+            $table: $db.cardioFields,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CardioIntervalValuesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CardioIntervalValuesTable> {
+  $$CardioIntervalValuesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<double> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  $$CardioSessionIntervalsTableAnnotationComposer get intervalId {
+    final $$CardioSessionIntervalsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.intervalId,
+          referencedTable: $db.cardioSessionIntervals,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CardioSessionIntervalsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.cardioSessionIntervals,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$CardioFieldsTableAnnotationComposer get fieldId {
+    final $$CardioFieldsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fieldId,
+      referencedTable: $db.cardioFields,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardioFieldsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cardioFields,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CardioIntervalValuesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CardioIntervalValuesTable,
+          CardioIntervalValueRow,
+          $$CardioIntervalValuesTableFilterComposer,
+          $$CardioIntervalValuesTableOrderingComposer,
+          $$CardioIntervalValuesTableAnnotationComposer,
+          $$CardioIntervalValuesTableCreateCompanionBuilder,
+          $$CardioIntervalValuesTableUpdateCompanionBuilder,
+          (CardioIntervalValueRow, $$CardioIntervalValuesTableReferences),
+          CardioIntervalValueRow,
+          PrefetchHooks Function({bool intervalId, bool fieldId})
+        > {
+  $$CardioIntervalValuesTableTableManager(
+    _$AppDatabase db,
+    $CardioIntervalValuesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CardioIntervalValuesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CardioIntervalValuesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$CardioIntervalValuesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> intervalId = const Value.absent(),
+                Value<String> fieldId = const Value.absent(),
+                Value<double> value = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CardioIntervalValuesCompanion(
+                intervalId: intervalId,
+                fieldId: fieldId,
+                value: value,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String intervalId,
+                required String fieldId,
+                required double value,
+                Value<int> rowid = const Value.absent(),
+              }) => CardioIntervalValuesCompanion.insert(
+                intervalId: intervalId,
+                fieldId: fieldId,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $CardioIntervalValuesTable,
+                    CardioIntervalValueRow
+                  >(table),
+                  $$CardioIntervalValuesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({intervalId = false, fieldId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (intervalId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.intervalId,
+                                referencedTable:
+                                    $$CardioIntervalValuesTableReferences
+                                        ._intervalIdTable(db),
+                                referencedColumn:
+                                    $$CardioIntervalValuesTableReferences
+                                        ._intervalIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (fieldId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.fieldId,
+                                referencedTable:
+                                    $$CardioIntervalValuesTableReferences
+                                        ._fieldIdTable(db),
+                                referencedColumn:
+                                    $$CardioIntervalValuesTableReferences
+                                        ._fieldIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CardioIntervalValuesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CardioIntervalValuesTable,
+      CardioIntervalValueRow,
+      $$CardioIntervalValuesTableFilterComposer,
+      $$CardioIntervalValuesTableOrderingComposer,
+      $$CardioIntervalValuesTableAnnotationComposer,
+      $$CardioIntervalValuesTableCreateCompanionBuilder,
+      $$CardioIntervalValuesTableUpdateCompanionBuilder,
+      (CardioIntervalValueRow, $$CardioIntervalValuesTableReferences),
+      CardioIntervalValueRow,
+      PrefetchHooks Function({bool intervalId, bool fieldId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12294,4 +14045,11 @@ class $AppDatabaseManager {
       $$CardioValuesTableTableManager(_db, _db.cardioValues);
   $$RoutineCompletionsTableTableManager get routineCompletions =>
       $$RoutineCompletionsTableTableManager(_db, _db.routineCompletions);
+  $$CardioSessionIntervalsTableTableManager get cardioSessionIntervals =>
+      $$CardioSessionIntervalsTableTableManager(
+        _db,
+        _db.cardioSessionIntervals,
+      );
+  $$CardioIntervalValuesTableTableManager get cardioIntervalValues =>
+      $$CardioIntervalValuesTableTableManager(_db, _db.cardioIntervalValues);
 }
