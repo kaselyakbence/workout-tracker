@@ -165,6 +165,53 @@ void main() {
     });
   });
 
+  group('firstWarning (WARN-5, WARN-8)', () {
+    final refs = {
+      UnusualKind.duration: UnusualReference.of(const [45, 50, 40])!,
+      UnusualKind.weight: UnusualReference.of(const [10, 10, 12])!,
+    };
+
+    test('Time and weight: an unusual weight is found too, with its kind', () {
+      final found = SessionEdit.firstWarning(
+        const [
+          SessionSetInput(reps: '0:45', weight: '10'),
+          SessionSetInput(reps: '0:50', weight: '100'),
+        ],
+        timeWeight,
+        WeightUnit.kg,
+        refs,
+      )!;
+      expect((found.index, found.kind), (1, UnusualKind.weight));
+      expect(found.warning.direction, UnusualDirection.high);
+    });
+
+    test('the first unusual row wins; in one row the time comes first', () {
+      final found = SessionEdit.firstWarning(
+        const [
+          SessionSetInput(reps: '0:45', weight: '10'),
+          SessionSetInput(reps: '9:00', weight: '100'),
+          SessionSetInput(reps: '9:00', weight: '10'),
+        ],
+        timeWeight,
+        WeightUnit.kg,
+        refs,
+      )!;
+      expect((found.index, found.kind), (1, UnusualKind.duration));
+    });
+
+    test('Time only never checks a weight; nothing unusual is null', () {
+      expect(
+        SessionEdit.firstWarning(
+          const [SessionSetInput(reps: '0:45', weight: '100')],
+          timeOnly,
+          WeightUnit.kg,
+          refs,
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('new row (+ Add set)', () {
     test('copies the last row, or is empty', () {
       expect(SessionEdit.newRow(const []).reps, '');

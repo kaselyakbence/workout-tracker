@@ -55,17 +55,21 @@ final bodyWeightReferenceProvider = StreamProvider.autoDispose
 /// The warning sentence of WARN-2: "That’s far above your usual 60 kg.
 /// Check the weight.", or with [setNumber] "Set 3 is far above ..."
 /// (WARN-8). Weights read in [unit], the unit the user sees (WARN-10).
+/// A cardio duration reads in whole minutes (A110); a [timeSet]'s hold
+/// in m:ss, as the Time card shows it ("your usual 0:45").
 String unusualMessage(
   UnusualWarning warning,
   UnusualKind kind, {
   required NumberFormatter numbers,
   required WeightUnit unit,
   int? setNumber,
+  bool timeSet = false,
 }) {
   final usual = switch (kind) {
     UnusualKind.weight ||
     UnusualKind.bodyWeight => numbers.usualWeight(warning.usual, unit),
     UnusualKind.reps => Strings.usualReps(warning.usual.round()),
+    UnusualKind.duration when timeSet => formatHold(warning.usual.round()),
     UnusualKind.duration => Strings.usualMinutes(
       (warning.usual / 60).round().clamp(1, 1 << 30),
     ),

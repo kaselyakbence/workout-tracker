@@ -599,7 +599,15 @@ class _LogTabState extends ConsumerState<LogTab>
         // per unusual value, the time first (WARN-5).
         for (final (kind, w) in warnings) ...[
           const SizedBox(height: AppSpace.md),
-          WarningLine(unusualMessage(w, kind, numbers: numbers, unit: unit)),
+          WarningLine(
+            unusualMessage(
+              w,
+              kind,
+              numbers: numbers,
+              unit: unit,
+              timeSet: widget.exercise.isTimed,
+            ),
+          ),
         ],
         const SizedBox(height: AppSpace.md),
         Row(

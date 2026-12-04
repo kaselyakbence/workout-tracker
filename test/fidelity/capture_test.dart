@@ -1503,6 +1503,19 @@ void main() {
       await settle(tester);
     });
 
+    // Board 136 is drawn with a hold on and no target: the card counts up
+    // under "No target" (review round after Y5).
+    testWidgets('stopwatch no target minimized ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await holdFor(tester, 'Dead Hang', 32);
+      await tester.tap(find.bySemanticsLabel(Strings.minimize));
+      await settle(tester);
+      await _shot(tester, '136r-timed-no-target-running-$th');
+      endHold(tester);
+      await settle(tester);
+    });
+
     testWidgets('timed log weighted ($th)', skip: skip != null, (tester) async {
       await openTimed(tester, 'Weighted Plank');
       await _shot(tester, '134-timed-weighted-$th');

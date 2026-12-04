@@ -146,6 +146,30 @@ void main() {
       ]);
     });
 
+    test('weight turned on later: earlier sets count as 0, then the line '
+        'rises (TIME-3 (sprint 8))', () {
+      final pushUps = [
+        entry('a', DateTime(2026, 8, 1, 10), [s(12), s(10)]),
+        entry('b', DateTime(2026, 8, 8, 10), [s(12)]),
+        entry('c', DateTime(2026, 8, 15, 10), [s(10, 10), s(8, 12.5)]),
+      ];
+      final g = GraphBuilder.build(
+        pushUps,
+        GraphMetric.maxWeight,
+        unit: WeightUnit.kg,
+        from: from,
+        to: to,
+      );
+      expect(g.points.map((p) => p.value), [0, 0, 12.5]);
+      expect(g.scale!.ticks.first, 0);
+      expect(
+        GraphMetric.forExercise(
+          exerciseOf(ExerciseType.repsOnly, useWeight: true),
+        ).first,
+        GraphMetric.maxWeight,
+      );
+    });
+
     test('the unit setting changes values, not data (GRAPH-7)', () {
       final e = [
         entry('a', DateTime(2026, 8, 1, 10), [s(5, 100)]),

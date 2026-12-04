@@ -283,6 +283,108 @@ void main() {
     expect(all!.first.weightKg, 715);
   });
 
+  /// Weighted Plank (Time and weight) with 4 sessions of 0:45 × 10 kg.
+  Future<(TestRepos, FakeClock, List<String>)> weightedPlank(
+    WidgetTester tester,
+  ) async {
+    final (r, clock) = await repos(tester);
+    final ids = (await tester.runAsync(() async {
+      final e = await r.exercises.create(
+        name: 'Weighted Plank',
+        type: ExerciseType.timed,
+        useWeight: true,
+        timeGoalSeconds: 45,
+      );
+      return [
+        e.id,
+        ...await finished(
+          r,
+          e,
+          4,
+          const SetData.timed(durationSeconds: 45, weightKg: 10),
+        ),
+      ];
+    }))!;
+    return (r, clock, ids);
+  }
+
+  testWidgets('Log of a timed exercise: the time and the weight each warn, '
+      'the time first, a hold in m:ss (WARN-5)', (tester) async {
+    final (r, clock, ids) = await weightedPlank(tester);
+    await pumpApp(
+      tester,
+      db: r.db,
+      clock: clock,
+      location: Routes.exercise(ids.first),
+    );
+    await settle(tester);
+    await tester.tap(
+      find.bySemanticsLabel(Strings.typeValue('${Strings.fieldTime} 0:45')),
+    );
+    await settle(tester);
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(fields.evaluate().length - 2), '9');
+    await tester.enterText(fields.last, '00');
+    await tester.tap(find.text(Strings.save));
+    await settle(tester);
+    await typeInto(tester, weightValue, '100');
+    final lines = tester
+        .widgetList<WarningLine>(find.byType(WarningLine))
+        .map((w) => w.message);
+    expect(lines, [
+      'That’s far above your usual 0:45. Check the duration.',
+      'That’s far above your usual 10 kg. Check the weight.',
+    ]);
+    expect(find.text(Strings.addAnyway), findsOneWidget);
+  });
+
+  testWidgets('Edit session of a timed exercise checks the weight too '
+      '(WARN-5, WARN-8)', (tester) async {
+    final (r, clock, ids) = await weightedPlank(tester);
+    await pumpApp(
+      tester,
+      db: r.db,
+      clock: clock,
+      location: Routes.editEntry(ids.last),
+    );
+    await settle(tester);
+    expect(find.byType(WarningLine), findsNothing);
+    await tester.enterText(
+      find.bySemanticsLabel(Strings.weightForSet(1)),
+      '100',
+    );
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(tester);
+    expect(
+      find.text('Set 1 is far above your usual 10 kg. Check the weight.'),
+      findsOneWidget,
+    );
+    expect(find.text(Strings.saveAnyway), findsOneWidget);
+  });
+
+  testWidgets('Body fat and other measurements are never checked (WARN-6)', (
+    tester,
+  ) async {
+    final (r, clock) = await repos(tester);
+    await tester.runAsync(() async {
+      for (var i = 0; i < 4; i++) {
+        await r.body.add(
+          BodyMeasurementInput(
+            measuredAt: at(2026, 10, 1 + i, 8),
+            weightKg: 72,
+            bodyFatPercent: 15,
+          ),
+        );
+      }
+    });
+    await pumpApp(tester, db: r.db, clock: clock, location: Routes.toolsWeight);
+    await settle(tester);
+    await typeInto(tester, RegExp(r'^Body fat.*Tap to type'), '80');
+    expect(find.byType(WarningLine), findsNothing);
+    expect(find.text(Strings.saveEntry), findsOneWidget);
+    expect(find.text(Strings.saveAnyway), findsNothing);
+  });
+
   testWidgets('Edit session: the first unusual set is named; this session '
       'is left out (board 119, WARN-8)', (tester) async {
     final (r, clock) = await repos(tester);

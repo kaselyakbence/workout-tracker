@@ -257,25 +257,21 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
   // ---- unusual values (WARN-8) ----
 
   /// The first unusual row against the exercise's other finished sessions
-  /// (this one left out, WARN-4), or `null`.
-  ///
-  /// It checks what the exercise checks first (WARN-5): the weight, the
-  /// reps (Reps only) or the time (timed).
-  ({int index, UnusualWarning warning})? _warning(EntryDetail entry) {
-    final kind = UnusualValues.kindsFor(entry.exercise).first;
-    final reference = ref
+  /// (this one left out, WARN-4), with the kind that is unusual, or
+  /// `null` (`SessionEdit.firstWarning`).
+  ({int index, UnusualWarning warning, UnusualKind kind})? _warning(
+    EntryDetail entry,
+  ) {
+    final references = ref
         .watch(
           unusualReferenceProvider((
             exerciseId: entry.exercise.id,
             excludeEntryId: entry.entry.id,
           )),
         )
-        .value?[kind];
-    return UnusualValues.firstUnusual(
-      SessionEdit.warnValues(_inputs, kind, _unit),
-      reference,
-      kind,
-    );
+        .value;
+    if (references == null) return null;
+    return SessionEdit.firstWarning(_inputs, entry.exercise, _unit, references);
   }
 
   /// A time set's hold, typed in the shared pop-up (POP-1, TIME-4 (sprint
@@ -346,7 +342,7 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
   Widget _buildForm(
     BuildContext context,
     EntryDetail entry,
-    ({int index, UnusualWarning warning})? warning,
+    ({int index, UnusualWarning warning, UnusualKind kind})? warning,
   ) {
     final text = context.text;
     final dates = ref.watch(dateFormatterProvider);
@@ -411,7 +407,7 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
             hasWeight: hasWeight,
             onTapHold: timed ? () => _typeHold(_rows[i]) : null,
             errors: _errors[_rows[i].id],
-            warned: warning?.index == i,
+            warned: warning?.index == i ? warning!.kind : null,
             onChanged: () => _changed(_rows[i]),
             onRemove: () => _removeRow(_rows[i]),
           ),
@@ -426,10 +422,11 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
             child: WarningLine(
               unusualMessage(
                 warning.warning,
-                UnusualValues.kindsFor(entry.exercise).first,
+                warning.kind,
                 numbers: ref.watch(numberFormatterProvider),
                 unit: _unit,
                 setNumber: warning.index + 1,
+                timeSet: entry.exercise.isTimed,
               ),
             ),
           ),
@@ -451,7 +448,7 @@ class _SetEditRow extends StatelessWidget {
     required this.errors,
     required this.onChanged,
     required this.onRemove,
-    this.warned = false,
+    this.warned,
     this.onTapHold,
   });
 
@@ -466,9 +463,9 @@ class _SetEditRow extends StatelessWidget {
   final VoidCallback onChanged;
   final VoidCallback onRemove;
 
-  /// This row holds the first unusual value (WARN-8): its weight field (or
-  /// reps, Reps only) is outlined in coral.
-  final bool warned;
+  /// The kind of this row's unusual value, if it is the first one (WARN-8):
+  /// that field (the weight, the reps or the time) is outlined in coral.
+  final UnusualKind? warned;
 
   String _message(SetInputErrors e) {
     if (onTapHold != null && e.reps != null) return Strings.needOneSecond;
@@ -502,7 +499,7 @@ class _SetEditRow extends StatelessWidget {
                     decimal: false,
                     onTap: onTapHold,
                     hasError: e?.reps != null,
-                    warned: warned && (onTapHold != null || !hasWeight),
+                    warned: warned != null && warned != UnusualKind.weight,
                     onChanged: (_) => onChanged(),
                   ),
                 ),
@@ -514,7 +511,7 @@ class _SetEditRow extends StatelessWidget {
                       semanticLabel: Strings.weightForSet(number),
                       decimal: true,
                       hasError: e?.weight != null,
-                      warned: warned && onTapHold == null,
+                      warned: warned == UnusualKind.weight,
                       onChanged: (_) => onChanged(),
                     ),
                   ),

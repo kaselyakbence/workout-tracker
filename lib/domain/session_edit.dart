@@ -149,6 +149,31 @@ abstract final class SessionEdit {
         },
   ];
 
+  /// The first unusual set of the form (WARN-8), each of the exercise's
+  /// kinds against its own reference (WARN-5: a timed exercise with a
+  /// weight checks the time and the weight). The first unusual row wins;
+  /// within a row the kinds go in [UnusualValues.kindsFor] order (the time
+  /// first). `null` when nothing is unusual.
+  static ({int index, UnusualWarning warning, UnusualKind kind})? firstWarning(
+    List<SessionSetInput> rows,
+    Exercise exercise,
+    WeightUnit unit,
+    Map<UnusualKind, UnusualReference> references,
+  ) {
+    ({int index, UnusualWarning warning, UnusualKind kind})? first;
+    for (final kind in UnusualValues.kindsFor(exercise)) {
+      final found = UnusualValues.firstUnusual(
+        warnValues(rows, kind, unit),
+        references[kind],
+        kind,
+      );
+      if (found != null && (first == null || found.index < first.index)) {
+        first = (index: found.index, warning: found.warning, kind: kind);
+      }
+    }
+    return first;
+  }
+
   /// A new row for "+ Add set": a copy of the last row's values, so a
   /// similar set is quick to add (as the Log steppers keep their values,
   /// LOG-3); empty when there are no rows.
