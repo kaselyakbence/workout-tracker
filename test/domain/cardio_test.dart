@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/cardio.dart';
+import 'package:workoutlog/domain/graph_series.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/validation/number_input.dart';
 
@@ -576,6 +577,43 @@ void main() {
         distanceUnit: DistanceUnit.km,
       );
       expect([for (final p in s.points) p.value], [5, 6, 5]);
+    });
+
+    test('a session with intervals: Level weighted by duration, Calories '
+        'summed, Duration the total (INT-8, board 161b)', () {
+      final calories = preset(CardioPreset.calories);
+      final base = session('i', dates[4], 13 * 60);
+      final split = EntryDetail(
+        entry: base.entry,
+        exercise: base.exercise,
+        sets: const [],
+        cardioFields: [level, calories],
+        cardioIntervals: const [
+          CardioInterval(
+            durationSeconds: 60,
+            values: {'level': 6, 'calories': 10},
+          ),
+          CardioInterval(
+            durationSeconds: 120,
+            values: {'level': 8, 'calories': 20},
+          ),
+          CardioInterval(
+            durationSeconds: 600,
+            values: {'level': 10, 'calories': 112},
+          ),
+        ],
+      );
+      GraphSeries graph(CardioMetric m) => CardioGraph.build(
+        [split],
+        m,
+        from: dates[4],
+        to: dates[4],
+        distanceUnit: DistanceUnit.km,
+      );
+      expect(graph(const CardioMetric.duration()).points.single.value, 13);
+      // (60 × 6 + 120 × 8 + 600 × 10) / 780 = 9.38…, one decimal.
+      expect(graph(CardioMetric.field(level)).points.single.value, 9.4);
+      expect(graph(CardioMetric.field(calories)).points.single.value, 142);
     });
 
     test('distance in the display unit', () {

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/domain/rest_timer.dart';
+import 'package:workoutlog/features/logging/rest_timer_controller.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_button.dart';
 import 'package:workoutlog/shared/widgets/warning_line.dart';
@@ -94,6 +97,25 @@ CardioInterval iv(int seconds, Map<String, double> values) =>
     CardioInterval(durationSeconds: seconds, values: values);
 
 void main() {
+  testWidgets('no rest timer: Add interval and Finish session never start '
+      'one, even with auto-start on (INT-11)', (tester) async {
+    final env = await open(
+      tester,
+      fields: const [CardioFieldSpec.preset(CardioPreset.level)],
+      setup: (r, _, _) => r.settings.setAutoStartRestTimer(true),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.text(Strings.addInterval)),
+    );
+    RestTimerStatus status() => container.read(restTimerProvider).status;
+    await tapText(tester, Strings.addInterval);
+    await tapText(tester, Strings.addInterval);
+    expect(status(), RestTimerStatus.idle);
+    await tapText(tester, Strings.finishSession);
+    expect(status(), RestTimerStatus.idle);
+    expect(await finished(tester, env), hasLength(2));
+  });
+
   testWidgets('Add interval, edit it with Save interval N, remove it; the '
       'draft holds the list (boards 155 to 157, INT-2, INT-3, INT-10)', (
     tester,

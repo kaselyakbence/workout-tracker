@@ -1,5 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/core/time.dart';
+import 'package:workoutlog/domain/calendar_rules.dart';
+import 'package:workoutlog/domain/home_summary.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/domain/streaks.dart';
 
 import '../helpers/test_db.dart';
 
@@ -96,6 +100,32 @@ void main() {
         .watchSupersetPartners(id('Bench Press'))
         .first;
     expect(partners[drafts.first]!.toSet(), {'Pull-Up', 'Row'});
+  });
+
+  test('a finished superset counts like ordinary sessions on Home, the '
+      'Calendar, the streak and records (SSET-8: unchanged)', () async {
+    for (final n in ['Bench Press', 'Pull-Up']) {
+      await r.entries.addDraftSet(
+        exerciseId: id(n),
+        set: set,
+        performedAt: start,
+      );
+    }
+    await r.entries.finishSupersetDrafts([
+      for (final n in ['Bench Press', 'Pull-Up'])
+        (await r.entries.draftFor(id(n)))!.entry.id,
+    ]);
+    final workout = await r.entries.watchLatestWorkout().first;
+    expect(workout, hasLength(2));
+    final today = LocalDate(2026, 10, 12);
+    expect(HomeSummary.from(workout, today)!.totals.sets, 2);
+    final day = CalendarRules.daySummary(today, workout, completions: []);
+    expect((day.exerciseCount, day.setCount), (2, 2));
+    expect(Workouts.spans(await r.statistics.finishedInstants()), [
+      (first: today, last: today),
+    ]);
+    final sets = await r.entries.watchFinishedStrengthSets().first;
+    expect(sets, hasLength(2));
   });
 
   test('a superset of one gets no key; ordinary sessions have no '

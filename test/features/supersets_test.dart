@@ -5,6 +5,7 @@ import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/rest_timer.dart';
+import 'package:workoutlog/features/hold/hold_controller.dart';
 import 'package:workoutlog/features/logging/rest_timer_controller.dart';
 import 'package:workoutlog/features/routines/superset_log_screen.dart';
 import 'package:workoutlog/features/routines/superset_widgets.dart';
@@ -24,8 +25,8 @@ typedef Env = ({
 
 final _now = DateTime(2026, 10, 12, 17);
 
-/// Bench (rest 1:30), Pull (rest 2:00), Press, Raise, Squat and Treadmill
-/// (cardio); routine "Upper" = Bench, Pull, Press with [linked].
+/// Bench (rest 1:30), Pull (rest 2:00), Press, Raise, Squat, Treadmill
+/// (cardio) and Plank (Time, goal 1:00); routine "Upper" = Bench, Pull, Press with [linked].
 Future<Env> open(
   WidgetTester tester, {
   required String Function(Env e) route,
@@ -49,6 +50,11 @@ Future<Env> open(
     ids['Treadmill'] = (await r.exercises.create(
       name: 'Treadmill',
       type: ExerciseType.cardio,
+    )).id;
+    ids['Plank'] = (await r.exercises.create(
+      name: 'Plank',
+      type: ExerciseType.timed,
+      timeGoalSeconds: 60,
     )).id;
     // An earlier session each, so the steppers open on 8 reps.
     clock.set(DateTime(2026, 10, 9, 19));
@@ -218,6 +224,69 @@ void main() {
       await tester.tap(find.text(Strings.addSet).hitTestable());
       await settle(tester);
       expect(env.container.read(restTimerProvider).isTicking(now), isFalse);
+    });
+
+    testWidgets('the pencil on a done member reopens the whole group and '
+        'opens the combined Log (SSET-9, PROPOSED)', (tester) async {
+      final env = await open(
+        tester,
+        startRun: true,
+        route: (e) => Routes.supersetLog([e.ids['Bench']!, e.ids['Pull']!]),
+      );
+      final timer = env.container.read(restTimerProvider.notifier);
+      await tester.tap(find.text(Strings.addSet).hitTestable());
+      await settle(tester);
+      await tester.tap(find.text(Strings.addSet).hitTestable());
+      await settle(tester);
+      timer.reset();
+      await tester.tap(find.text(Strings.finishSuperset));
+      await settle(tester);
+      timer.reset();
+      env.container.read(routerProvider).go(Routes.routineRun);
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.reopenNamed('Pull')));
+      await settle(tester);
+      expect(find.byType(SupersetLogScreen), findsOneWidget);
+      for (final n in ['Bench', 'Pull']) {
+        final d = await db(tester, () => env.r.entries.draftFor(env.ids[n]!));
+        expect(d?.sets, hasLength(1), reason: n);
+      }
+    });
+
+    testWidgets('a timed member: the finished hold is its set and the Log '
+        'moves on to the next member (SSET-7)', (tester) async {
+      final env = await open(
+        tester,
+        startRun: true,
+        routine: const ['Plank', 'Bench'],
+        linked: const {'Plank'},
+        route: (e) => Routes.supersetLog([
+          e.ids['Plank']!,
+          e.ids['Bench']!,
+        ], at: e.ids['Plank']),
+      );
+      expect(find.text(Strings.fieldTime).hitTestable(), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(Strings.startStopwatch));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      for (var i = 0; i < 30; i++) {
+        env.clock.advance(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.tap(find.bySemanticsLabel(Strings.stop));
+      await tester.pump();
+      await tester.tap(find.text(Strings.addHold('0:30')));
+      await settle(tester);
+      final plank = await db(
+        tester,
+        () => env.r.entries.draftFor(env.ids['Plank']!),
+      );
+      expect(plank?.setData.single.durationSeconds, 30);
+      // On to Bench: its Log is the one shown now.
+      expect(find.text(Strings.fieldTime).hitTestable(), findsNothing);
+      expect(find.text(Strings.addSet).hitTestable(), findsOneWidget);
+      env.container.read(holdProvider.notifier).discard();
+      env.container.read(restTimerProvider.notifier).reset();
     });
 
     testWidgets('the pencil on another member switches to it', (tester) async {
