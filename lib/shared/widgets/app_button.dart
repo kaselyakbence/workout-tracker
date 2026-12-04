@@ -17,6 +17,10 @@ enum AppButtonKind {
   /// Accent outline and accent text ("Finish exercise"); `border` outline and
   /// `muted` text when disabled.
   accentOutline,
+
+  /// The unusual-value button (WARN-2): a 1.5 dp `warning` outline on the
+  /// `warningTint` fill with a `warning` 16/w700 label ("Add anyway").
+  warning,
 }
 
 /// Wireframe buttons: primary (accent fill, 16/w700), secondary
@@ -129,6 +133,12 @@ class AppButton extends StatelessWidget {
         enabled ? t.primaryText : t.border,
         text.button,
       ),
+      AppButtonKind.warning => (
+        t.warningTint,
+        t.warning,
+        t.warning,
+        text.button,
+      ),
       AppButtonKind.danger || AppButtonKind.dangerConfirm => (
         Colors.transparent,
         enabled ? t.dangerText : t.muted,
@@ -142,7 +152,12 @@ class AppButton extends StatelessWidget {
     };
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
-      side: border == null ? BorderSide.none : BorderSide(color: border),
+      side: border == null
+          ? BorderSide.none
+          : BorderSide(
+              color: border,
+              width: kind == AppButtonKind.warning ? AppSize.warningOutline : 1,
+            ),
     );
 
     Widget content = Text(

@@ -14,6 +14,7 @@ class SetNumberField extends StatelessWidget {
     required this.semanticLabel,
     required this.decimal,
     this.hasError = false,
+    this.warned = false,
     this.onChanged,
   });
 
@@ -23,6 +24,10 @@ class SetNumberField extends StatelessWidget {
   /// Weight (decimal keyboard) rather than reps (whole numbers).
   final bool decimal;
   final bool hasError;
+
+  /// An unusual value (WARN-2, board 119): a 2 dp `warning` outline and
+  /// `warning` text. An error outline wins.
+  final bool warned;
   final ValueChanged<String>? onChanged;
 
   static const height = 46.0;
@@ -30,7 +35,10 @@ class SetNumberField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final style = context.text.monoInput;
+    final warn = warned && !hasError;
+    final style = context.text.monoInput.copyWith(
+      color: warn ? t.warning : null,
+    );
     OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.iconButton),
       borderSide: BorderSide(color: c, width: w),
@@ -58,9 +66,15 @@ class SetNumberField extends StatelessWidget {
             horizontal: AppSpace.xxs,
             vertical: vertical,
           ),
-          border: border(hasError ? t.dangerText : t.border2),
-          enabledBorder: border(hasError ? t.dangerText : t.border2),
-          focusedBorder: border(hasError ? t.dangerText : t.primaryText, 1.5),
+          border: warn
+              ? border(t.warning, AppSize.warnedField)
+              : border(hasError ? t.dangerText : t.border2),
+          enabledBorder: warn
+              ? border(t.warning, AppSize.warnedField)
+              : border(hasError ? t.dangerText : t.border2),
+          focusedBorder: warn
+              ? border(t.warning, AppSize.warnedField)
+              : border(hasError ? t.dangerText : t.primaryText, 1.5),
         ),
       ),
     );

@@ -14,6 +14,7 @@ import '../../../domain/body_metrics.dart';
 import '../../../domain/errors.dart';
 import '../../../domain/log_rules.dart';
 import '../../../domain/models/models.dart';
+import '../../../domain/unusual_values.dart';
 import '../../../domain/validation/number_input.dart';
 import '../../../domain/validation/set_rules.dart';
 import '../../../shared/entry_time_pickers.dart';
@@ -25,6 +26,8 @@ import '../../../shared/widgets/notes_field.dart';
 import '../../../shared/widgets/number_entry_dialog.dart';
 import '../../../shared/widgets/pill_chip.dart';
 import '../../../shared/widgets/stepper_card.dart';
+import '../../../shared/widgets/warning_line.dart';
+import '../../warnings/unusual_warnings.dart';
 
 /// One extra measurement field (BODY-3). [original] and [originalText]
 /// keep an untouched value exact when an entry is re-saved (UNIT-6).
@@ -56,7 +59,7 @@ class _Extra {
 /// date and time, Weight and Body fat steppers, extra measurements and
 /// notes. The screen around it calls [MeasurementFormState.save].
 class MeasurementForm extends ConsumerStatefulWidget {
-  const MeasurementForm({super.key, this.existing, this.latest});
+  const MeasurementForm({super.key, this.existing, this.latest, this.warning});
 
   /// The entry being edited (BODY-6), or `null` for a new one.
   final BodyMeasurement? existing;
@@ -64,6 +67,11 @@ class MeasurementForm extends ConsumerStatefulWidget {
   /// The latest saved entry: a new entry starts from its weight and body
   /// fat (BODY-2).
   final BodyMeasurement? latest;
+
+  /// Receives the body weight warning (WARN-6) after each frame, for the
+  /// screen's Save button (Save anyway, WARN-2). The form draws the card
+  /// and the line itself.
+  final ValueNotifier<UnusualWarning?>? warning;
 
   @override
   ConsumerState<MeasurementForm> createState() => MeasurementFormState();
@@ -298,6 +306,21 @@ class MeasurementFormState extends ConsumerState<MeasurementForm> {
         ? Strings.noValue
         : numbers.decimal(_bodyFat!);
     final added = {for (final x in _extras) x.kind};
+    // WARN-6: against the last 5 entries, this one left out when editing.
+    final warning = _weightKg <= 0
+        ? null
+        : UnusualValues.check(
+            _weightKg,
+            ref.watch(bodyWeightReferenceProvider(widget.existing?.id)).value,
+            UnusualKind.bodyWeight,
+          );
+    final out = widget.warning;
+    if (out != null && out.value != warning) {
+      // After the frame: the button belongs to the screen around the form.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) out.value = warning;
+      });
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -321,6 +344,7 @@ class MeasurementFormState extends ConsumerState<MeasurementForm> {
                   value: weightText,
                   valueSize: 40,
                   dimmed: _weightKg <= 0,
+                  warned: warning != null,
                   onDecrease: _weightKg > 0 ? () => _stepWeight(-1) : null,
                   onIncrease: () => _stepWeight(1),
                   onTapValue: _typeWeight,
@@ -351,6 +375,18 @@ class MeasurementFormState extends ConsumerState<MeasurementForm> {
             ],
           ),
         ),
+        // Board 118: the line 12 under the cards.
+        if (warning != null) ...[
+          const SizedBox(height: AppSpace.md),
+          WarningLine(
+            unusualMessage(
+              warning,
+              UnusualKind.bodyWeight,
+              numbers: numbers,
+              unit: unit,
+            ),
+          ),
+        ],
         const SizedBox(height: AppSpace.xl),
         Text(Strings.addMeasurement, style: text.sectionLabel),
         const SizedBox(height: AppSpace.xs),

@@ -53,6 +53,9 @@ abstract final class AppIcons {
   static const note = AppIconData(['M5 4h14v12H9l-4 4V4z']);
   static const plus = AppIconData(['M12 5v14M5 12h14'], strokeWidth: 2.2);
   static const minus = AppIconData(['M5 12h14'], strokeWidth: 2.2);
+
+  /// The unusual-value warning line (boards 114 to 119).
+  static const alert = AppIconData(['M12 4l9 16H3z M12 10v4 M12 17h.01']);
   static const barbell = AppIconData(['M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10']);
   static const home = AppIconData(['M4 11l8-7 8 7M6 10v10h12V10']);
   static const tools = AppIconData([

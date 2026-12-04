@@ -29,6 +29,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.dangerText,
     required this.dangerLine,
     required this.scrim,
+    required this.warning,
+    required this.warningTint,
   });
 
   /// Page background.
@@ -79,6 +81,16 @@ class AppTokens extends ThemeExtension<AppTokens> {
   final Color dangerLine;
   final Color scrim;
 
+  /// The unusual-value coral (WARN-3): the warned field's outline and value,
+  /// the warning line and the outlined button's border and label. One
+  /// value per mode, the same in every theme, separate from [primary].
+  final Color warning;
+
+  /// The fill of the warning button: [bg] mixed 12% with [warning] in dark
+  /// mode, [surface] mixed 10% with it in light mode (WARN-3, boards 120
+  /// to 127).
+  final Color warningTint;
+
   /// The twelve palette roles by their DESIGN_TOKENS names, in that order.
   Map<String, Color> get roles => {
     'bg': bg,
@@ -122,6 +134,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
   static const _lightDangerText = Color(0xFFB3261E);
   static const _lightDangerLine = Color(0xFFE2B5B0);
   static const _lightScrim = Color(0x66000000); // 0.40
+  static const _darkWarning = Color(0xFFD9847C);
+  static const _lightWarning = Color(0xFFB03A32);
 
   static const cobaltLight = AppTokens(
     bg: Color(0xFFE9EDF2),
@@ -139,6 +153,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
     dangerText: _lightDangerText,
     dangerLine: _lightDangerLine,
     scrim: _lightScrim,
+    warning: _lightWarning,
+    warningTint: Color(0xFFF0E6E7),
   );
 
   static const cobaltDark = AppTokens(
@@ -157,6 +173,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
     dangerText: _darkDangerText,
     dangerLine: _darkDangerLine,
     scrim: _darkScrim,
+    warning: _darkWarning,
+    warningTint: Color(0xFF272125),
   );
 
   static const blushLight = AppTokens(
@@ -175,6 +193,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
     dangerText: _lightDangerText,
     dangerLine: _lightDangerLine,
     scrim: _lightScrim,
+    warning: _lightWarning,
+    warningTint: Color(0xFFF4E4DB),
   );
 
   static const blushDark = AppTokens(
@@ -193,6 +213,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
     dangerText: _darkDangerText,
     dangerLine: _darkDangerLine,
     scrim: _darkScrim,
+    warning: _darkWarning,
+    warningTint: Color(0xFF362A2A),
   );
 
   static const forestLight = AppTokens(
@@ -211,6 +233,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
     dangerText: _lightDangerText,
     dangerLine: _lightDangerLine,
     scrim: _lightScrim,
+    warning: _lightWarning,
+    warningTint: Color(0xFFEEE4E1),
   );
 
   static const forestDark = AppTokens(
@@ -229,6 +253,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
     dangerText: _darkDangerText,
     dangerLine: _darkDangerLine,
     scrim: _darkScrim,
+    warning: _darkWarning,
+    warningTint: Color(0xFF2A221F),
   );
 
   static const neonLight = AppTokens(
@@ -247,6 +273,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
     dangerText: _lightDangerText,
     dangerLine: _lightDangerLine,
     scrim: _lightScrim,
+    warning: _lightWarning,
+    warningTint: Color(0xFFF7EBEA),
   );
 
   /// The original look (THEME-14): lime on near-black.
@@ -266,6 +294,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
     dangerText: _darkDangerText,
     dangerLine: _darkDangerLine,
     scrim: _darkScrim,
+    warning: _darkWarning,
+    warningTint: Color(0xFF261D1E),
   );
 
   @override
@@ -285,6 +315,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? dangerText,
     Color? dangerLine,
     Color? scrim,
+    Color? warning,
+    Color? warningTint,
   }) {
     return AppTokens(
       bg: bg ?? this.bg,
@@ -302,6 +334,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
       dangerText: dangerText ?? this.dangerText,
       dangerLine: dangerLine ?? this.dangerLine,
       scrim: scrim ?? this.scrim,
+      warning: warning ?? this.warning,
+      warningTint: warningTint ?? this.warningTint,
     );
   }
 
@@ -325,6 +359,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
       dangerText: l(dangerText, other.dangerText),
       dangerLine: l(dangerLine, other.dangerLine),
       scrim: l(scrim, other.scrim),
+      warning: l(warning, other.warning),
+      warningTint: l(warningTint, other.warningTint),
     );
   }
 }
@@ -426,6 +462,14 @@ abstract final class AppSize {
   /// border takes layout space, so widgets whose outline is painted over
   /// their padding (Material shapes, input borders) add it to the padding.
   static const double border = 1;
+
+  /// The unusual-value outlines (WARN-2): the warned field card's (its
+  /// padding drops by 1 to keep the size) and the warning button's.
+  static const double warnedField = 2;
+  static const double warningOutline = 1.5;
+
+  /// The warning line's alert icon (boards 114 to 119).
+  static const double warningIcon = 20;
 
   static const double minTouch = 44;
 

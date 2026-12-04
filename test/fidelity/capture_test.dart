@@ -126,7 +126,8 @@ Future<AppDatabase> _open(
   FakeAppIconSwitcher? icons,
   FakeTimerNotifier? notifier,
 }) async {
-  final bannerDp = banner ?? (_banner > 0 ? _banner : null);
+  // CAPTURE_BANNER wins, so a variant run covers every capture.
+  final bannerDp = _banner > 0 ? _banner : banner;
   tester.view.physicalSize = Size(_width * _scale, 844 * _scale);
   tester.view.devicePixelRatio = _scale;
   if (_inset > 0) {
@@ -1284,6 +1285,102 @@ void main() {
       await tester.drag(find.byType(Scrollable).last, const Offset(0, -700));
       await settle(tester);
       await _shot(tester, '01s8b-home-latesave-end-$th');
+    });
+
+    // Sprint 8, Y3: unusual-value warnings (boards 114 to 119, profile
+    // `unusual`, sprint 8 appendix 2).
+    Future<void> typeValue(WidgetTester tester, Pattern label, String v) async {
+      await tester.tap(find.bySemanticsLabel(label));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField).last, v);
+      await tester.tap(find.text(Strings.save));
+      await settle(tester);
+    }
+
+    final weightValue = RegExp(r'^Weight.*Tap to type');
+
+    testWidgets('warn log weight ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.unusual,
+        theme,
+        (db) async => Routes.exercise(await _exerciseId(db, 'Bench Press')),
+        banner: 56,
+      );
+      await typeValue(tester, weightValue, '620');
+      await _shot(tester, '114-warn-weight-high-$th');
+      await typeValue(tester, weightValue, '6');
+      await _shot(tester, '116-warn-weight-low-$th');
+      await typeValue(tester, weightValue, '100');
+      await _shot(tester, '114b-warn-cleared-100-$th');
+    });
+
+    testWidgets('warn log reps ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.unusual,
+        theme,
+        (db) async => Routes.exercise(await _exerciseId(db, 'Push-Up')),
+        banner: 56,
+      );
+      await typeValue(tester, RegExp(r'^Reps \d+\. Tap'), '80');
+      await _shot(tester, '115-warn-reps-$th');
+    });
+
+    testWidgets('warn cardio duration ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.unusual,
+        theme,
+        (db) async => Routes.exercise(await _exerciseId(db, 'Treadmill')),
+        banner: 56,
+      );
+      await tester.tap(find.text(Strings.fieldDuration).first);
+      await settle(tester);
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(fields.evaluate().length - 2), '180');
+      await tester.enterText(fields.last, '00');
+      await tester.tap(find.text(Strings.save));
+      await settle(tester);
+      await _shot(tester, '117a-cardio-180-before-finish-$th');
+      await tester.tap(find.text(Strings.finishSession));
+      await settle(tester);
+      await _shot(tester, '117-warn-cardio-duration-$th');
+    });
+
+    testWidgets('warn body weight ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.unusual,
+        theme,
+        (_) async => Routes.toolsWeight,
+        banner: 56,
+      );
+      await typeValue(tester, weightValue, '715');
+      await _shot(tester, '118-warn-body-weight-$th');
+    });
+
+    testWidgets('warn edit session ($th)', skip: skip != null, (tester) async {
+      await _open(tester, SampleProfile.unusual, theme, (db) async {
+        final bench = await _exerciseId(db, 'Bench Press');
+        final newest =
+            await (db.select(db.entries)
+                  ..where((e) => e.exerciseId.equals(bench))
+                  ..where((e) => e.finishedAt.isNotNull())
+                  ..orderBy([(e) => OrderingTerm.desc(e.performedAt)])
+                  ..limit(1))
+                .getSingle();
+        return Routes.editEntry(newest.id);
+      });
+      await tester.enterText(
+        find.bySemanticsLabel(Strings.weightForSet(3)),
+        '600',
+      );
+      FocusManager.instance.primaryFocus?.unfocus();
+      await settle(tester);
+      await _shot(tester, '119-warn-edit-session-$th');
     });
 
     testWidgets('home, unfinished sheet, discard ($th)', skip: skip != null, (

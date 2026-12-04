@@ -12,6 +12,7 @@ import '../../data/providers.dart';
 import '../../domain/exercise_settings.dart';
 import '../../domain/models/models.dart';
 import '../../domain/session_edit.dart';
+import '../../domain/unusual_values.dart';
 import '../../domain/validation/number_input.dart';
 import '../../shared/discard_changes.dart';
 import '../../shared/entry_time_pickers.dart';
@@ -24,7 +25,9 @@ import '../../shared/widgets/date_time_chips.dart';
 import '../../shared/widgets/icon_square_button.dart';
 import '../../shared/widgets/set_number_field.dart';
 import '../../shared/widgets/set_row.dart';
+import '../../shared/widgets/warning_line.dart';
 import '../cardio/edit_cardio_session.dart';
+import '../warnings/unusual_warnings.dart';
 
 /// Edit session (wireframe 25, PRODUCT_SPEC HIST-2 to HIST-6): the date and
 /// time, one editable row per set, "+ Add set", Save changes and Delete
@@ -245,6 +248,28 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
     Navigator.of(context).pop();
   }
 
+  // ---- unusual values (WARN-8) ----
+
+  /// The first unusual row against the exercise's other finished sessions
+  /// (this one left out, WARN-4), or `null`.
+  ({int index, UnusualWarning warning})? _warning(EntryDetail entry) {
+    final kind = UnusualValues.kindFor(entry.exercise.type);
+    if (kind == null) return null;
+    final reference = ref
+        .watch(
+          unusualReferenceProvider((
+            exerciseId: entry.exercise.id,
+            excludeEntryId: entry.entry.id,
+          )),
+        )
+        .value;
+    return UnusualValues.firstUnusual(
+      SessionEdit.warnValues(_inputs, entry.exercise.type, _unit),
+      reference,
+      kind,
+    );
+  }
+
   // ---- UI ----
 
   @override
@@ -254,6 +279,7 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
     if (entry != null && entry.cardio != null) {
       return EditCardioSessionForm(entry: entry);
     }
+    final warning = entry == null ? null : _warning(entry);
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, _) {
@@ -269,8 +295,13 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
             ? null
             : BottomActionBar(
                 children: [
-                  AppButton.primary(
-                    label: Strings.saveChanges,
+                  AppButton(
+                    kind: warning == null
+                        ? AppButtonKind.primary
+                        : AppButtonKind.warning,
+                    label: warning == null
+                        ? Strings.saveChanges
+                        : Strings.saveAnyway,
                     onPressed: _busy ? null : _save,
                   ),
                   const SizedBox(height: AppSpace.sm),
@@ -284,12 +315,16 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
               ),
         body: !_loaded || entry == null
             ? const SizedBox.shrink()
-            : _buildForm(context, entry),
+            : _buildForm(context, entry, warning),
       ),
     );
   }
 
-  Widget _buildForm(BuildContext context, EntryDetail entry) {
+  Widget _buildForm(
+    BuildContext context,
+    EntryDetail entry,
+    ({int index, UnusualWarning warning})? warning,
+  ) {
     final text = context.text;
     final dates = ref.watch(dateFormatterProvider);
     final hasWeight = entry.exercise.type.hasWeight;
@@ -348,8 +383,27 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
             row: _rows[i],
             hasWeight: hasWeight,
             errors: _errors[_rows[i].id],
+            warned: warning?.index == i,
             onChanged: () => _changed(_rows[i]),
             onRemove: () => _removeRow(_rows[i]),
+          ),
+        // Board 119: a hairline closes the rows, then the line (4 + 12
+        // below it) names the first unusual set.
+        if (warning != null)
+          Container(
+            padding: const EdgeInsets.only(top: AppSpace.xxs + AppSpace.md),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: context.tokens.divider)),
+            ),
+            child: WarningLine(
+              unusualMessage(
+                warning.warning,
+                UnusualValues.kindFor(entry.exercise.type)!,
+                numbers: ref.watch(numberFormatterProvider),
+                unit: _unit,
+                setNumber: warning.index + 1,
+              ),
+            ),
           ),
         const SizedBox(height: AppSpace.sm),
         DashedButton(label: Strings.addSetRow, onPressed: _addRow),
@@ -369,6 +423,7 @@ class _SetEditRow extends StatelessWidget {
     required this.errors,
     required this.onChanged,
     required this.onRemove,
+    this.warned = false,
   });
 
   final int number;
@@ -377,6 +432,10 @@ class _SetEditRow extends StatelessWidget {
   final SetInputErrors? errors;
   final VoidCallback onChanged;
   final VoidCallback onRemove;
+
+  /// This row holds the first unusual value (WARN-8): its weight field (or
+  /// reps, Reps only) is outlined in coral.
+  final bool warned;
 
   static String _message(SetInputErrors e) {
     if (e.reps == NumberInputError.tooSmall) return Strings.needOneRep;
@@ -406,6 +465,7 @@ class _SetEditRow extends StatelessWidget {
                     semanticLabel: Strings.repsForSet(number),
                     decimal: false,
                     hasError: e?.reps != null,
+                    warned: warned && !hasWeight,
                     onChanged: (_) => onChanged(),
                   ),
                 ),
@@ -417,6 +477,7 @@ class _SetEditRow extends StatelessWidget {
                       semanticLabel: Strings.weightForSet(number),
                       decimal: true,
                       hasError: e?.weight != null,
+                      warned: warned,
                       onChanged: (_) => onChanged(),
                     ),
                   ),

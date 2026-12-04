@@ -17,6 +17,7 @@ import '../../domain/log_rules.dart';
 import '../../domain/models/models.dart';
 import '../../domain/repositories.dart';
 import '../../domain/typed_time.dart';
+import '../../domain/unusual_values.dart';
 import '../../shared/cardio_text.dart';
 import '../../shared/date_time_modal.dart';
 import '../../shared/widgets/app_button.dart';
@@ -26,7 +27,9 @@ import '../../shared/widgets/date_time_button.dart';
 import '../../shared/widgets/notes_field.dart';
 import '../../shared/widgets/stepper_card.dart';
 import '../../shared/widgets/typed_time_dialog.dart';
+import '../../shared/widgets/warning_line.dart';
 import '../routines/run_flow.dart';
+import '../warnings/unusual_warnings.dart';
 import 'cardio_providers.dart';
 import 'cardio_value_dialog.dart';
 
@@ -68,6 +71,33 @@ class CardioLogController extends ChangeNotifier {
   /// cannot log the session twice.
   bool _finishing = false;
 
+  /// The activity's unusual-value reference (WARN-4: the median total
+  /// duration of its last finished sessions); kept current by the screen.
+  UnusualReference? reference;
+
+  /// Finish was tapped on an unusual total: the line and Finish anyway
+  /// show until the duration is usual again (WARN-7).
+  bool _finishWarned = false;
+
+  UnusualWarning? get _durationWarning => UnusualValues.check(
+    values.durationSeconds.toDouble(),
+    reference,
+    UnusualKind.duration,
+  );
+
+  /// The warning on the Log after Finish session (board 117), or `null`.
+  UnusualWarning? get finishWarning => _finishWarned ? _durationWarning : null;
+
+  /// Finish session tapped (WARN-7): `true` to finish now; `false` when the
+  /// total is unusual and this tap only showed the warning (the next one,
+  /// Finish anyway, finishes).
+  bool confirmFinish() {
+    if (_finishWarned || _durationWarning == null) return true;
+    _finishWarned = true;
+    notifyListeners();
+    return false;
+  }
+
   Future<void> _load() async {
     final draft = await _entries.draftFor(exerciseId);
     final last = await _entries.lastFinishedCardio(exerciseId);
@@ -92,6 +122,8 @@ class CardioLogController extends ChangeNotifier {
   /// Applies [change] to the current values and saves them (CARDIO-7).
   void update(CardioData Function(CardioData v) change) {
     values = change(values);
+    // WARN-2: back to a usual value, the line and Finish anyway go.
+    if (_finishWarned && _durationWarning == null) _finishWarned = false;
     notifyListeners();
     _save();
   }
@@ -260,6 +292,18 @@ class CardioLogTab extends ConsumerWidget {
           ),
           children: [
             _DurationCard(controller: controller),
+            // WARN-7 (board 117): the line under the Duration card.
+            if (controller.finishWarning case final warning?) ...[
+              const SizedBox(height: AppSpace.md),
+              WarningLine(
+                unusualMessage(
+                  warning,
+                  UnusualKind.duration,
+                  numbers: ref.watch(numberFormatterProvider),
+                  unit: ref.watch(currentSettingsProvider).weightUnit,
+                ),
+              ),
+            ],
             for (var i = 0; i < visible.length; i += 2) ...[
               const SizedBox(height: AppSpace.md),
               IntrinsicHeight(
@@ -322,12 +366,18 @@ class _DurationCard extends StatelessWidget {
     final text = context.text;
     final seconds = controller.values.durationSeconds;
     final shown = CardioDuration.format(seconds);
+    // WARN-2: a 2 dp coral outline, the padding 1 less to keep the size.
+    final warned = controller.finishWarning != null;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: warned
+          ? const EdgeInsets.symmetric(horizontal: 13, vertical: 11)
+          : const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: BorderRadius.circular(AppRadius.tile),
-        border: Border.all(color: t.border),
+        border: warned
+            ? Border.all(color: t.warning, width: AppSize.warnedField)
+            : Border.all(color: t.border),
       ),
       child: Row(
         children: [
@@ -353,7 +403,11 @@ class _DurationCard extends StatelessWidget {
                         maxLines: 1,
                         style: text.stepperValue.copyWith(
                           fontSize: _valueSize,
-                          color: seconds == 0 ? t.border2 : t.text,
+                          color: warned
+                              ? t.warning
+                              : seconds == 0
+                              ? t.border2
+                              : t.text,
                         ),
                       ),
                     ),
@@ -539,8 +593,12 @@ class CardioBottomBar extends ConsumerWidget {
               children: [
                 Expanded(
                   child: AppButton(
-                    kind: AppButtonKind.accentOutline,
-                    label: Strings.finishSession,
+                    kind: controller.finishWarning == null
+                        ? AppButtonKind.accentOutline
+                        : AppButtonKind.warning,
+                    label: controller.finishWarning == null
+                        ? Strings.finishSession
+                        : Strings.finishAnyway,
                     onPressed: controller.canFinish
                         ? () => _finish(context, ref)
                         : null,
@@ -565,6 +623,7 @@ class CardioBottomBar extends ConsumerWidget {
 
   Future<void> _finish(BuildContext context, WidgetRef ref) async {
     final router = GoRouter.of(context);
+    if (!controller.confirmFinish()) return;
     final id = await controller.saveForFinish();
     if (id == null) return;
     // Every way of finishing goes through finishEntry (streak banner).

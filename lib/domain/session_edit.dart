@@ -96,6 +96,28 @@ abstract final class SessionEdit {
         : SessionEditResult._(rowErrors: errors);
   }
 
+  /// The value each row is checked on for an unusual value (WARN-5,
+  /// WARN-8): its weight in kg for a weighted exercise (an untouched row
+  /// keeps its stored kg), its reps for a Reps only one; `null` for a
+  /// field that is not a valid number yet.
+  static List<double?> warnValues(
+    List<SessionSetInput> rows,
+    ExerciseType type,
+    WeightUnit unit,
+  ) => [
+    for (final row in rows)
+      if (!type.hasWeight)
+        NumberInput.parseInt(row.reps, min: 1).value?.toDouble()
+      else if (row.original?.weightKg != null &&
+          row.weight.trim() == row.originalWeight)
+        row.original!.weightKg
+      else
+        switch (NumberInput.parseDecimal(row.weight).value) {
+          final typed? => LogRules.typedWeightKg(typed, unit),
+          null => null,
+        },
+  ];
+
   /// A new row for "+ Add set": a copy of the last row's values, so a
   /// similar set is quick to add (as the Log steppers keep their values,
   /// LOG-3); empty when there are no rows.

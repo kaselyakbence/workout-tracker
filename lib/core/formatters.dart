@@ -25,6 +25,13 @@ final class NumberFormatter {
   String weight(double kg, WeightUnit unit) =>
       decimal(ExerciseWeights.shown(kg, unit));
 
+  /// The usual weight an unusual-value warning names (WARN-2, WARN-10):
+  /// the reference in the unit the user sees, rounded for reading to at
+  /// most one decimal, with its unit: `60 kg`, `132.3 lb`.
+  String usualWeight(double kg, WeightUnit unit) =>
+      '${decimal(roundHalfUp(UnitConverter.kgToDisplay(kg, unit), 1))} '
+      '${Strings.unitLabel(unit)}';
+
   /// A body weight in the display unit, up to 2 decimals (UNIT-4; FIX-28
   /// does not apply to body weight, Q36).
   String bodyWeight(double kg, WeightUnit unit) =>

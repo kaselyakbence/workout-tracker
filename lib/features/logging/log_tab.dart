@@ -19,6 +19,7 @@ import '../../domain/hints.dart';
 import '../../domain/log_rules.dart';
 import '../../domain/models/models.dart';
 import '../../domain/timer_alerts.dart';
+import '../../domain/unusual_values.dart';
 import '../../shared/date_time_modal.dart';
 import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/animated_rows.dart';
@@ -30,8 +31,10 @@ import '../../shared/widgets/number_entry_dialog.dart';
 import '../../shared/widgets/set_row.dart';
 import '../../shared/widgets/stepper_card.dart';
 import '../../shared/widgets/unit_switch.dart';
+import '../../shared/widgets/warning_line.dart';
 import '../hints/hint_visit.dart';
 import '../routines/run_flow.dart';
+import '../warnings/unusual_warnings.dart';
 import 'exercise_rest_time.dart';
 import 'log_hints.dart';
 import 'log_providers.dart';
@@ -340,10 +343,33 @@ class _LogTabState extends ConsumerState<LogTab>
     final hasWeight = widget.exercise.type.hasWeight;
     final hint = _hint(sets.length);
 
+    // WARN-1, WARN-5: the weight of a Reps and weight exercise, the reps of
+    // a Reps only one, against the last finished sessions (live; never
+    // blocking, WARN-2).
+    final warnKind = UnusualValues.kindFor(widget.exercise.type);
+    final reference = ref
+        .watch(
+          unusualReferenceProvider((
+            exerciseId: _exerciseId,
+            excludeEntryId: null,
+          )),
+        )
+        .value;
+    final warning = warnKind == null
+        ? null
+        : UnusualValues.check(
+            warnKind == UnusualKind.reps
+                ? values.reps.toDouble()
+                : values.weightKg,
+            reference,
+            warnKind,
+          );
+
     final reps = StepperCard(
       label: Strings.fieldReps,
       value: '${values.reps}',
       dimmed: values.reps == 0,
+      warned: warning != null && warnKind == UnusualKind.reps,
       decreaseLabel: Strings.decreaseReps,
       increaseLabel: Strings.increaseReps,
       valueSemanticLabel: Strings.typeValue(
@@ -366,6 +392,7 @@ class _LogTabState extends ConsumerState<LogTab>
       ),
       value: weightText,
       dimmed: values.weightKg == 0 && values.reps == 0,
+      warned: warning != null && warnKind == UnusualKind.weight,
       decreaseLabel: Strings.decreaseWeight,
       increaseLabel: Strings.increaseWeight,
       valueSemanticLabel: Strings.typeValue(
@@ -407,12 +434,25 @@ class _LogTabState extends ConsumerState<LogTab>
           )
         else
           reps,
+        // WARN-2 (boards 114 to 116): the line 12 below the cards, the
+        // button 12 below it, outlined in coral and relabelled.
+        if (warning != null) ...[
+          const SizedBox(height: AppSpace.md),
+          WarningLine(
+            unusualMessage(warning, warnKind!, numbers: numbers, unit: unit),
+          ),
+        ],
         const SizedBox(height: AppSpace.md),
         Row(
           children: [
             Expanded(
-              child: AppButton.primary(
-                label: editing == null
+              child: AppButton(
+                kind: warning == null
+                    ? AppButtonKind.primary
+                    : AppButtonKind.warning,
+                label: warning != null
+                    ? (editing == null ? Strings.addAnyway : Strings.saveAnyway)
+                    : editing == null
                     ? Strings.addSet
                     : Strings.saveSet(editing.position),
                 expand: true,

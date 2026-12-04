@@ -127,6 +127,16 @@ enum SampleProfile {
   /// finished at 19:30. Dated Sun 11 Oct, yesterday for the fixed Clock
   /// (the appendix's own Clock is Tue 1 Dec; shifted as Q75 did). kg, km.
   homeLateSave,
+
+  /// Screens 114 to 119 (sprint 8 appendix 2, WARN-1 to WARN-10), in kg
+  /// and km: Bench Press with 5 finished sessions (heaviest 60, 57.5, 60,
+  /// 62.5, 60 kg) and a draft of 3 sets, Push-Up (Reps only, best 12, 10,
+  /// 12, 14, 12) with a draft of 3, Treadmill (5 sessions of about 30
+  /// minutes; Distance, Speed, Incline as board 117 draws them) and body
+  /// weights 72, 72.5, 71.8, 72.3, 72. The newest Bench Press session (Fri
+  /// 9 Oct, 11:56; the appendix's 21 Nov moved before the fixed Clock, as
+  /// Q75) has 8, 8, 6, 6 reps at 60 kg for the Edit session board (119).
+  unusual,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -211,6 +221,10 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
       await settings.setWeightUnit(WeightUnit.kg);
       await settings.setDistanceUnit(DistanceUnit.km);
       await _seedHomeLateSave(db);
+    case SampleProfile.unusual:
+      await settings.setWeightUnit(WeightUnit.kg);
+      await settings.setDistanceUnit(DistanceUnit.km);
+      await _seedUnusual(db);
     case SampleProfile.base ||
         SampleProfile.log ||
         SampleProfile.logChanged ||
@@ -312,6 +326,129 @@ Future<void> _seedHomeLateSave(AppDatabase db) async {
   );
   await entries.finishDraft(d.entry.id);
   await runs.finish(at: at(19, 30));
+}
+
+/// [SampleProfile.unusual]: the warning boards' history (appendix 2).
+Future<void> _seedUnusual(AppDatabase db) async {
+  const zone = BerlinZone();
+  ZonedInstant at(int day, [int h = 17, int m = 0]) =>
+      zone.fromWallClock(DateTime(2026, 10, day, h, m));
+  final clock = SettableClock(sampleNow);
+  final exercises = DriftExerciseRepository(db, clock);
+  final entries = DriftEntryRepository(db, clock);
+  final categories = DriftCategoryRepository(db, clock);
+  final chest = await categories.create('Chest');
+
+  /// A finished session of [exerciseId] on [when] with [sets].
+  Future<void> session(
+    String exerciseId,
+    ZonedInstant when,
+    List<SetData> sets,
+  ) async {
+    clock.set(DateTime.fromMillisecondsSinceEpoch(when.utcMillis));
+    late EntryDetail d;
+    for (final set in sets) {
+      d = await entries.addDraftSet(
+        exerciseId: exerciseId,
+        set: set,
+        performedAt: when,
+      );
+    }
+    await entries.finishDraft(d.entry.id);
+  }
+
+  final bench = await exercises.create(
+    name: 'Bench Press',
+    categoryId: chest.id,
+    weightUnit: WeightUnit.kg,
+  );
+  // Oldest first; the newest (9 Oct) is the Edit session board's.
+  const heaviest = [60.0, 62.5, 60.0, 57.5];
+  for (var i = 0; i < heaviest.length; i++) {
+    await session(bench.id, at(1 + 2 * i), [
+      for (final reps in [8, 8, 6]) SetData(reps: reps, weightKg: heaviest[i]),
+    ]);
+  }
+  await session(bench.id, at(9, 11, 56), [
+    for (final reps in [8, 8, 6, 6]) SetData(reps: reps, weightKg: 60),
+  ]);
+
+  final pushUp = await exercises.create(
+    name: 'Push-Up',
+    type: ExerciseType.repsOnly,
+    categoryId: chest.id,
+  );
+  const best = [12, 14, 12, 10, 12];
+  for (var i = 0; i < best.length; i++) {
+    await session(pushUp.id, at(1 + 2 * i, 18), [
+      SetData(reps: best[i]),
+      SetData(reps: best[i] - 2),
+    ]);
+  }
+
+  // Today's drafts (boards 114 to 116: THIS SESSION with 3 sets).
+  clock.set(sampleNow.subtract(const Duration(minutes: 20)));
+  final today = zone.fromWallClock(
+    sampleNow.subtract(const Duration(minutes: 20)),
+  );
+  for (final reps in [8, 8, 6]) {
+    await entries.addDraftSet(
+      exerciseId: bench.id,
+      set: SetData(reps: reps, weightKg: 60),
+      performedAt: today,
+    );
+  }
+  for (final reps in [12, 12, 10]) {
+    await entries.addDraftSet(
+      exerciseId: pushUp.id,
+      set: SetData(reps: reps),
+      performedAt: today,
+    );
+  }
+
+  final tread = await exercises.create(
+    name: 'Treadmill',
+    type: ExerciseType.cardio,
+    cardioFields: const [
+      CardioFieldSpec.preset(CardioPreset.distance),
+      CardioFieldSpec.preset(CardioPreset.speed),
+      CardioFieldSpec.preset(CardioPreset.incline),
+    ],
+  );
+  final fields = await DriftCardioFieldRepository(db).fields(tread.id);
+  const minutes = [30, 28, 32, 30, 31];
+  for (var i = 0; i < minutes.length; i++) {
+    final when = at(2 + 2 * i, 7);
+    clock.set(DateTime.fromMillisecondsSinceEpoch(when.utcMillis));
+    final d = await entries.saveCardioDraft(
+      exerciseId: tread.id,
+      data: CardioData(
+        durationSeconds: minutes[i] * 60,
+        values: {
+          for (final f in fields)
+            f.id: switch (f.preset) {
+              CardioPreset.distance => 5000,
+              CardioPreset.speed => 10,
+              _ => 1,
+            },
+        },
+      ),
+      performedAt: when,
+    );
+    await entries.finishDraft(d.entry.id);
+  }
+
+  final body = DriftBodyMeasurementRepository(db);
+  const weights = [72.0, 72.3, 71.8, 72.5, 72.0];
+  for (var i = 0; i < weights.length; i++) {
+    await body.add(
+      BodyMeasurementInput(
+        measuredAt: at(3 + 2 * i, 7, 30),
+        weightKg: weights[i],
+        bodyFatPercent: 11,
+      ),
+    );
+  }
 }
 
 /// The per-install keys of each profile (appendices 4 and 5).

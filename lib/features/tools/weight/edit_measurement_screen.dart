@@ -7,6 +7,7 @@ import '../../../app/theme/app_tokens.dart';
 import '../../../core/strings.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/models.dart';
+import '../../../domain/unusual_values.dart';
 import '../../../shared/discard_changes.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/bottom_action_bar.dart';
@@ -34,6 +35,15 @@ class EditMeasurementScreen extends ConsumerStatefulWidget {
 class _EditMeasurementScreenState extends ConsumerState<EditMeasurementScreen> {
   final _form = GlobalKey<MeasurementFormState>();
   bool _busy = false;
+
+  /// The form's body weight warning: Save anyway (WARN-2, WARN-6).
+  final _warning = ValueNotifier<UnusualWarning?>(null);
+
+  @override
+  void dispose() {
+    _warning.dispose();
+    super.dispose();
+  }
 
   Future<void> _save() async {
     setState(() => _busy = true);
@@ -76,9 +86,17 @@ class _EditMeasurementScreenState extends ConsumerState<EditMeasurementScreen> {
             ? null
             : BottomActionBar(
                 children: [
-                  AppButton.primary(
-                    label: Strings.saveChanges,
-                    onPressed: _busy ? null : _save,
+                  ValueListenableBuilder(
+                    valueListenable: _warning,
+                    builder: (context, warning, _) => AppButton(
+                      kind: warning == null
+                          ? AppButtonKind.primary
+                          : AppButtonKind.warning,
+                      label: warning == null
+                          ? Strings.saveChanges
+                          : Strings.saveAnyway,
+                      onPressed: _busy ? null : _save,
+                    ),
                   ),
                   const SizedBox(height: AppSpace.sm),
                   AppButton(
@@ -98,7 +116,13 @@ class _EditMeasurementScreenState extends ConsumerState<EditMeasurementScreen> {
                   AppSpace.screen,
                   AppSpace.screen,
                 ),
-                children: [MeasurementForm(key: _form, existing: entry)],
+                children: [
+                  MeasurementForm(
+                    key: _form,
+                    existing: entry,
+                    warning: _warning,
+                  ),
+                ],
               ),
       ),
     );

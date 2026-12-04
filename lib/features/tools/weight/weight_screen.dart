@@ -14,6 +14,7 @@ import '../../../data/providers.dart';
 import '../../../domain/body_format.dart';
 import '../../../domain/body_metrics.dart';
 import '../../../domain/models/models.dart';
+import '../../../domain/unusual_values.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_icon.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -49,6 +50,9 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
   var _form = GlobalKey<MeasurementFormState>();
   bool _saving = false;
 
+  /// The form's body weight warning (WARN-6): Save anyway (board 118).
+  final _warning = ValueNotifier<UnusualWarning?>(null);
+
   // What the current form was started from: the save count and the newest
   // entry's id. A new form (a new key) replaces it when either changes.
   var _saves = 0;
@@ -57,6 +61,7 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
   @override
   void dispose() {
     _pages.dispose();
+    _warning.dispose();
     super.dispose();
   }
 
@@ -107,12 +112,20 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
                     ? 0
                     : AppSpace.xxl + MediaQuery.viewPaddingOf(context).bottom,
               ),
-              child: AppButton.primary(
-                label: Strings.saveEntry,
-                height: AppSize.emptyButtonHeight,
-                radius: AppRadius.tile,
-                expand: true,
-                onPressed: _saving ? null : _save,
+              child: ValueListenableBuilder(
+                valueListenable: _warning,
+                builder: (context, warning, _) => AppButton(
+                  kind: warning == null
+                      ? AppButtonKind.primary
+                      : AppButtonKind.warning,
+                  label: warning == null
+                      ? Strings.saveEntry
+                      : Strings.saveAnyway,
+                  height: AppSize.emptyButtonHeight,
+                  radius: AppRadius.tile,
+                  expand: true,
+                  onPressed: _saving ? null : _save,
+                ),
               ),
             )
           : null,
@@ -156,6 +169,7 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
                             latest: measurements.isEmpty
                                 ? null
                                 : measurements.first,
+                            warning: _warning,
                           ),
                         ],
                       ),

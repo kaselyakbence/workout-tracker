@@ -21,6 +21,7 @@ class StepperCard extends StatelessWidget {
     this.valueSize = 44,
     this.valuePadding = const EdgeInsets.fromLTRB(0, 8, 0, 12),
     this.headerTrailing,
+    this.warned = false,
   });
 
   final String label;
@@ -46,6 +47,10 @@ class StepperCard extends StatelessWidget {
   /// -8, with 40-wide targets; ours are 44, so the right pill keeps its
   /// place). The label and value sit where they do without it.
   final Widget? headerTrailing;
+
+  /// An unusual value (WARN-2): a 2 dp `warning` outline (the padding drops
+  /// by 1, so the card keeps its size) and the value in `warning`.
+  final bool warned;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +92,11 @@ class StepperCard extends StatelessWidget {
                   maxLines: 1,
                   style: text.stepperValue.copyWith(
                     fontSize: valueSize,
-                    color: dimmed ? t.border2 : t.text,
+                    color: warned
+                        ? t.warning
+                        : dimmed
+                        ? t.border2
+                        : t.text,
                   ),
                 ),
               ),
@@ -119,11 +128,13 @@ class StepperCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: BorderRadius.circular(AppRadius.tile),
-        border: Border.all(color: t.border),
+        border: warned
+            ? Border.all(color: t.warning, width: AppSize.warnedField)
+            : Border.all(color: t.border),
       ),
       child: Stack(
         children: [
-          Padding(padding: const EdgeInsets.all(14), child: column),
+          Padding(padding: EdgeInsets.all(warned ? 13 : 14), child: column),
           if (trailing != null)
             Positioned(
               top: 0,

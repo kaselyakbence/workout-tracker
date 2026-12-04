@@ -12,6 +12,7 @@ import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/icon_square_button.dart';
 import '../../shared/widgets/segmented_tabs.dart';
 import '../routines/run_title.dart';
+import '../warnings/unusual_warnings.dart';
 import 'cardio_graph_tab.dart';
 import 'cardio_history_tab.dart';
 import 'cardio_log_tab.dart';
@@ -52,6 +53,15 @@ class _CardioDetailScreenState extends ConsumerState<CardioDetailScreen> {
   void initState() {
     super.initState();
     _log = cardioLogController(ref, widget.exerciseId);
+    // WARN-7: the Log checks the total against this activity's sessions.
+    ref.listenManual(
+      unusualReferenceProvider((
+        exerciseId: widget.exerciseId,
+        excludeEntryId: null,
+      )),
+      (_, next) => _log.reference = next.value,
+      fireImmediately: true,
+    );
   }
 
   @override

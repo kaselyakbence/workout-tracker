@@ -126,6 +126,43 @@ void main() {
     });
   });
 
+  group('warnValues (WARN-5, WARN-8)', () {
+    test('weights in kg; an untouched row keeps its stored kg', () {
+      const rows = [
+        SessionSetInput(
+          reps: '8',
+          weight: '132.3',
+          original: SetData(reps: 8, weightKg: 60),
+          originalWeight: '132.3',
+        ),
+        SessionSetInput(reps: '8', weight: '1320'),
+        SessionSetInput(reps: '8', weight: 'x'),
+        SessionSetInput(reps: '8'),
+      ];
+      final values = SessionEdit.warnValues(
+        rows,
+        ExerciseType.repsWeight,
+        WeightUnit.lb,
+      );
+      expect(values[0], 60);
+      expect(values[1], closeTo(598.7, 0.1));
+      expect(values.sublist(2), [null, null]);
+    });
+
+    test('Reps only checks the reps', () {
+      final values = SessionEdit.warnValues(
+        const [
+          SessionSetInput(reps: '12'),
+          SessionSetInput(reps: '0'),
+          SessionSetInput(reps: ''),
+        ],
+        ExerciseType.repsOnly,
+        WeightUnit.kg,
+      );
+      expect(values, [12, null, null]);
+    });
+  });
+
   group('new row (+ Add set)', () {
     test('copies the last row, or is empty', () {
       expect(SessionEdit.newRow(const []).reps, '');

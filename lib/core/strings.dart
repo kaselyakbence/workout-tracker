@@ -459,6 +459,34 @@ abstract final class Strings {
       'Finish exercise.';
   static const finishExercise = 'Finish exercise';
   static const finishSession = 'Finish session'; // cardio Log (29, CLN-3)
+
+  // Unusual-value warnings (WARN-2, boards 114 to 119).
+  static const addAnyway = 'Add anyway';
+  static const finishAnyway = 'Finish anyway';
+  static const saveAnyway = 'Save anyway';
+  static const warnCheckWeight = 'Check the weight.';
+  static const warnCheckReps = 'Check the reps.';
+  static const warnCheckDuration = 'Check the duration.';
+  static String _farFrom(bool high) => high ? 'far above' : 'far below';
+
+  /// "That’s far above your usual 60 kg. Check the weight." [usual] is
+  /// the reference with its unit ("60 kg", "12 reps", "30 min").
+  static String warnLine({
+    required bool high,
+    required String usual,
+    required String check,
+  }) => 'That’s ${_farFrom(high)} your usual $usual. $check';
+
+  /// Edit session (WARN-8): "Set 3 is far above your usual 60 kg. Check
+  /// the weight."
+  static String warnSetLine(
+    int set, {
+    required bool high,
+    required String usual,
+    required String check,
+  }) => 'Set $set is ${_farFrom(high)} your usual $usual. $check';
+  static String usualReps(int n) => n == 1 ? '1 rep' : '$n reps';
+  static String usualMinutes(int n) => '$n min';
   static const needOneRep = 'Enter at least 1 rep.';
   static const noFutureTimes = "Future times can't be chosen.";
   static String dateChip(String date) => 'Date, $date';
