@@ -46,13 +46,19 @@ final allExerciseRecordsProvider =
       ];
     });
 
+/// One exercise's new records in a finish.
+typedef NewRecordsPart = ({Exercise exercise, List<PersonalRecord> records});
+
 /// The new records of one finish, waiting for the celebration to end
-/// (PR-5). [seq] tells two equal finishes apart.
+/// (PR-5). [seq] tells two equal finishes apart. Finish superset (SSET-7)
+/// offers one sheet for the whole group: the first exercise with new
+/// records is [exercise], the others are in [more].
 typedef NewRecords = ({
   int seq,
   Exercise exercise,
   ZonedInstant performedAt,
   List<PersonalRecord> records,
+  List<NewRecordsPart> more,
 });
 
 /// The finish whose new-record sheet is still to show; the celebration
@@ -70,20 +76,39 @@ class NewRecordsController extends Notifier<NewRecords?> {
 
   /// Queues the sheet for [found] (finishing [detail]), leaving out what
   /// the run [runId] already announced (RUN-15).
-  void offer(EntryDetail detail, List<PersonalRecord> found, String? runId) {
+  void offer(EntryDetail detail, List<PersonalRecord> found, String? runId) =>
+      offerAll([(detail, found)], runId);
+
+  /// One sheet for several exercises finished together (SSET-7), in the
+  /// order given.
+  void offerAll(
+    List<(EntryDetail, List<PersonalRecord>)> found,
+    String? runId,
+  ) {
     _memory = _memory.forRun(runId);
-    final fresh = _memory.fresh([for (final r in found) r.announced]).toSet();
-    final records = [
-      for (final r in found)
-        if (fresh.contains(r.announced)) r,
-    ];
-    if (records.isEmpty) return;
-    _memory = _memory.remember([for (final r in records) r.announced]);
+    final parts = <(EntryDetail, List<PersonalRecord>)>[];
+    for (final (detail, records) in found) {
+      final fresh = _memory.fresh([
+        for (final r in records) r.announced,
+      ]).toSet();
+      final kept = [
+        for (final r in records)
+          if (fresh.contains(r.announced)) r,
+      ];
+      if (kept.isEmpty) continue;
+      _memory = _memory.remember([for (final r in kept) r.announced]);
+      parts.add((detail, kept));
+    }
+    if (parts.isEmpty) return;
+    final (first, records) = parts.first;
     state = (
       seq: (state?.seq ?? 0) + 1,
-      exercise: detail.exercise,
-      performedAt: detail.entry.performedAt,
+      exercise: first.exercise,
+      performedAt: first.entry.performedAt,
       records: records,
+      more: [
+        for (final (d, r) in parts.skip(1)) (exercise: d.exercise, records: r),
+      ],
     );
   }
 

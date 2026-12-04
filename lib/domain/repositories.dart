@@ -196,6 +196,16 @@ abstract interface class EntryRepository {
   /// `performedAt` (LOG-6, DRAFT-6 "Save as finished").
   Future<void> finishDraft(String entryId);
 
+  /// Finish superset (SSET-7): finishes the drafts [entryIds] in one
+  /// transaction, each as [finishDraft] does; with two or more they share
+  /// a new superset key (SSET-8).
+  Future<void> finishSupersetDrafts(List<String> entryIds);
+
+  /// For each finished session of [exerciseId] done as a superset, the
+  /// names of the other exercises with the same key (SSET-8), in the
+  /// order they were done. Re-emits after writes to the entries.
+  Stream<Map<String, List<String>>> watchSupersetPartners(String exerciseId);
+
   /// Turns the finished entry [entryId] back into a draft with its sets
   /// (sprint 7, RUN-14): `finishedAt` is cleared and `createdAt` moves to
   /// now, so draft expiry counts from the reopen (Q78b); `performedAt` is

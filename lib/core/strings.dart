@@ -336,9 +336,7 @@ abstract final class Strings {
   static const linkedTapToUnlink = 'Linked. Tap to unlink';
   static const linkDisabled = 'Can’t link';
   static String linkBetween(String a, String b, {required bool linked}) =>
-      linked
-      ? '$linkedTapToUnlink: $a and $b'
-      : '$linkAsSuperset: $a and $b';
+      linked ? '$linkedTapToUnlink: $a and $b' : '$linkAsSuperset: $a and $b';
   static String supersetWith(List<String> names) =>
       'Superset with ${names.join(', ')}';
   static String supersetRound(int n) => 'Round $n';

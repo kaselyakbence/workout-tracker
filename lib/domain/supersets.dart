@@ -44,14 +44,8 @@ abstract final class SupersetLinks {
   }
 
   /// The group of the item at [i], or null when it is in none.
-  static SupersetSpan? groupOf(
-    int i,
-    List<bool> linked,
-    List<bool> linkable,
-  ) => groups(
-    linked,
-    linkable,
-  ).where((g) => g.$1 <= i && i <= g.$2).firstOrNull;
+  static SupersetSpan? groupOf(int i, List<bool> linked, List<bool> linkable) =>
+      groups(linked, linkable).where((g) => g.$1 <= i && i <= g.$2).firstOrNull;
 
   static int _size(int i, List<bool> linked, List<bool> linkable) {
     final g = groupOf(i, linked, linkable);
@@ -93,10 +87,7 @@ abstract final class SupersetLinks {
   /// of it stay linked, and a group of two is dissolved (SSET-2).
   static List<bool> remove(int i, List<bool> linked) => [
     for (var k = 0; k < linked.length; k++)
-      if (k == i - 1)
-        linked[k] && linked[i]
-      else if (k != i)
-        linked[k],
+      if (k == i - 1) linked[k] && linked[i] else if (k != i) linked[k],
   ];
 
   /// A drag from [from] to [to] (the index in the list after the move).

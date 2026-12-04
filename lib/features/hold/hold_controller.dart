@@ -62,6 +62,7 @@ class HoldController extends Notifier<Hold?> {
     double? weightKg,
     int? lastSetSeconds,
     ZonedInstant? performedAt,
+    int? restSeconds,
   }) {
     if (state != null) return;
     ref.read(restTimerProvider.notifier).reset();
@@ -74,6 +75,7 @@ class HoldController extends Notifier<Hold?> {
         weightKg: weightKg,
         lastSetSeconds: lastSetSeconds,
         performedAt: performedAt,
+        restSeconds: restSeconds,
       ),
     );
   }
@@ -108,7 +110,8 @@ class HoldController extends Notifier<Hold?> {
     final entries = ref.read(entryRepositoryProvider);
     final exercises = ref.read(exerciseRepositoryProvider);
     final autoStart = ref.read(currentSettingsProvider).autoStartRestTimer;
-    final rest = ref.read(exerciseRestSecondsProvider(id));
+    // SSET-6: in a superset the hold says which rest to start.
+    final rest = hold.restSeconds ?? ref.read(exerciseRestSecondsProvider(id));
     final timer = ref.read(restTimerProvider.notifier);
     final now = ZonedInstant.fromDateTime(ref.read(clockProvider).now());
     _set(null);

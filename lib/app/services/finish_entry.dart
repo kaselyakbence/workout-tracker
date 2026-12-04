@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
 import '../../domain/finish_motion.dart';
+import '../../domain/models/models.dart';
 import '../../domain/records.dart';
 import '../../domain/routine_run.dart';
 import '../../features/records/record_providers.dart';
@@ -39,4 +40,40 @@ Future<void> finishEntry(WidgetRef ref, String entryId) async {
     entryId,
   );
   if (found.isNotEmpty) records.offer(detail, found, active?.run.id);
+}
+
+/// Finish superset (SSET-7): finishes the member drafts [entryIds] at once,
+/// each as a normal finished exercise, in one transaction that gives them
+/// one superset key (SSET-8). The celebration plays once (the routine one
+/// when this ended the run, ANIM-2) and one records sheet offers the new
+/// records of every member (PR-5).
+Future<void> finishSuperset(WidgetRef ref, List<String> entryIds) async {
+  if (entryIds.isEmpty) return;
+  final entries = ref.read(entryRepositoryProvider);
+  final runs = ref.read(runRepositoryProvider);
+  final celebration = ref.read(finishCelebrationProvider.notifier);
+  final records = ref.read(newRecordsProvider.notifier);
+  final details = [for (final id in entryIds) ?await entries.byId(id)];
+  await entries.finishSupersetDrafts(entryIds);
+  final active = await runs.active();
+  final last =
+      active != null &&
+      details.any(
+        (d) =>
+            RunRules.finishesRun(active.run, d.entry.exerciseId, active.done),
+      );
+  last
+      ? celebration.play(FinishKind.routine, routineName: active.routineName)
+      : celebration.play(FinishKind.exercise);
+  final found = <(EntryDetail, List<PersonalRecord>)>[];
+  for (final d in details) {
+    if (RecordRules.kindsFor(d.exercise).isEmpty) continue;
+    final news = RecordRules.newAt(
+      d.exercise,
+      await entries.finishedForExercise(d.entry.exerciseId),
+      d.entry.id,
+    );
+    if (news.isNotEmpty) found.add((d, news));
+  }
+  if (found.isNotEmpty) records.offerAll(found, active?.run.id);
 }

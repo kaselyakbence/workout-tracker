@@ -57,6 +57,7 @@ void main() {
         lastSetSeconds: 41,
         performedAt: const ZonedInstant(123456, 120),
         stoppedAtMillis: at(50),
+        restSeconds: 105, // SSET-6
       );
       expect(Hold.fromJson(full.toJson()), full);
       final bare = hold(goal: 0);

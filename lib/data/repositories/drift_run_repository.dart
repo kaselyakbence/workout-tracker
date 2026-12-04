@@ -167,14 +167,10 @@ class DriftRunRepository implements RunRepository {
           hidden: {for (final h in hidden) h.id},
         );
         // SSET-1: the routine's links, broken across a left-out exercise.
-        final links = SupersetLinks.startFlags(
-          all,
-          {
-            for (final r in rows)
-              if (r.linkedNext) r.exerciseId,
-          },
-          kept: ids.toSet(),
-        );
+        final links = SupersetLinks.startFlags(all, {
+          for (final r in rows)
+            if (r.linkedNext) r.exerciseId,
+        }, kept: ids.toSet());
         if (ids.isEmpty) {
           throw const InvalidRoutineException('every exercise is hidden');
         }

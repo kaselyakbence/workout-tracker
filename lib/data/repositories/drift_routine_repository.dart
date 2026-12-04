@@ -106,8 +106,7 @@ class DriftRoutineRepository implements RoutineRepository {
             exerciseId: exerciseIds[k],
             // A flag on the last item links nothing (SSET-1).
             linkedNext: Value(
-              k + 1 < exerciseIds.length &&
-                  linkedNext.contains(exerciseIds[k]),
+              k + 1 < exerciseIds.length && linkedNext.contains(exerciseIds[k]),
             ),
           ),
       ]),

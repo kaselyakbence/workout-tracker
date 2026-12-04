@@ -9,6 +9,8 @@ import '../../core/motion.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
 import '../../domain/exercise_settings.dart';
+import '../../domain/models/models.dart';
+import '../../domain/records.dart';
 import '../../shared/widgets/app_bottom_sheet.dart';
 import '../../shared/widgets/app_icon.dart';
 import 'record_details_sheet.dart';
@@ -53,9 +55,30 @@ class NewRecordSheet extends ConsumerWidget {
     final text = context.text;
     final numbers = ref.watch(numberFormatterProvider);
     final dates = ref.watch(dateFormatterProvider);
-    final unit = records.exercise.effectiveWeightUnit(
-      ref.watch(currentSettingsProvider),
-    );
+    final settings = ref.watch(currentSettingsProvider);
+    // SSET-7: a superset's records in one sheet, each exercise under its
+    // name (not wireframed).
+    final parts = <NewRecordsPart>[
+      (exercise: records.exercise, records: records.records),
+      ...records.more,
+    ];
+    final several = parts.length > 1;
+    Widget rowOf(Exercise exercise, PersonalRecord r) {
+      final unit = exercise.effectiveWeightUnit(settings);
+      return _RecordRow(
+        label: recordKindLabel(r.kind),
+        value: recordValueText(numbers, r.kind, r.best, unit),
+        was: recordValueText(numbers, r.kind, r.was, unit),
+        // PR-5: a row opens the details sheet (PR-9) in this sheet's
+        // place, on the same navigator (above the banner).
+        onTap: () {
+          final navigator = Navigator.of(context);
+          navigator.pop();
+          showRecordDetails(navigator.context, exercise);
+        },
+      );
+    }
+
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -70,26 +93,30 @@ class NewRecordSheet extends ConsumerWidget {
         const SizedBox(height: AppSpace.xxs),
         Text(
           Strings.recordSubtitle(
-            records.exercise.name,
+            several ? Strings.supersetLabel : records.exercise.name,
             dates.entryDate(records.performedAt.localDate),
           ),
           style: text.inlineMuted,
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 14),
-        for (final r in records.records)
-          _RecordRow(
-            label: recordKindLabel(r.kind),
-            value: recordValueText(numbers, r.kind, r.best, unit),
-            was: recordValueText(numbers, r.kind, r.was, unit),
-            // PR-5: a row opens the details sheet (PR-9) in this sheet's
-            // place, on the same navigator (above the banner).
-            onTap: () {
-              final navigator = Navigator.of(context);
-              navigator.pop();
-              showRecordDetails(navigator.context, records.exercise);
-            },
-          ),
+        for (final part in parts) ...[
+          if (several)
+            Padding(
+              padding: const EdgeInsets.only(
+                top: AppSpace.sm,
+                bottom: AppSpace.xs,
+              ),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  part.exercise.name.toUpperCase(),
+                  style: text.sectionLabel,
+                ),
+              ),
+            ),
+          for (final r in part.records) rowOf(part.exercise, r),
+        ],
       ],
     );
     if (!reduced) return content;

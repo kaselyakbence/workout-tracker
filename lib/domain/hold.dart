@@ -20,6 +20,7 @@ final class Hold {
     this.lastSetSeconds,
     this.performedAt,
     this.stoppedAtMillis,
+    this.restSeconds,
   });
 
   final String exerciseId;
@@ -44,6 +45,11 @@ final class Hold {
 
   /// When Stop was tapped; null while it runs.
   final int? stoppedAtMillis;
+
+  /// The rest Add starts in a superset (SSET-6): 0 for a member that is
+  /// not the round's last, the group's longest rest for the last; null =
+  /// the exercise's own rest, as outside a superset.
+  final int? restSeconds;
 
   bool get isRunning => stoppedAtMillis == null;
 
@@ -78,6 +84,7 @@ final class Hold {
     lastSetSeconds: lastSetSeconds,
     performedAt: performedAt,
     stoppedAtMillis: stoppedAtMillis ?? this.stoppedAtMillis,
+    restSeconds: restSeconds,
   );
 
   Map<String, Object?> toJson() => {
@@ -90,6 +97,7 @@ final class Hold {
     if (performedAt case final p?) 'performedAt': p.utcMillis,
     if (performedAt case final p?) 'offset': p.offsetMinutes,
     if (stoppedAtMillis != null) 'stoppedAt': stoppedAtMillis,
+    if (restSeconds != null) 'rest': restSeconds,
   };
 
   /// Throws on a malformed map; [tryParse] is the forgiving entry point.
@@ -106,6 +114,7 @@ final class Hold {
           ? null
           : ZonedInstant(performed, json['offset']! as int),
       stoppedAtMillis: json['stoppedAt'] as int?,
+      restSeconds: json['rest'] as int?,
     );
   }
 
@@ -131,7 +140,8 @@ final class Hold {
       other.weightKg == weightKg &&
       other.lastSetSeconds == lastSetSeconds &&
       other.performedAt == performedAt &&
-      other.stoppedAtMillis == stoppedAtMillis;
+      other.stoppedAtMillis == stoppedAtMillis &&
+      other.restSeconds == restSeconds;
 
   @override
   int get hashCode => Object.hash(
@@ -143,6 +153,7 @@ final class Hold {
     lastSetSeconds,
     performedAt,
     stoppedAtMillis,
+    restSeconds,
   );
 
   @override

@@ -251,7 +251,10 @@ final class DriftEntryRepository implements EntryRepository {
       });
 
   @override
-  Future<void> finishDraft(String entryId) => _db.transaction(() async {
+  Future<void> finishDraft(String entryId) =>
+      _db.transaction(() => _finish(entryId));
+
+  Future<void> _finish(String entryId, {String? supersetKey}) async {
     final row = await _requireEntry(entryId, EntryStatus.draft);
     await (_db.update(_e)..where((e) => e.id.equals(entryId))).write(
       EntriesCompanion(
@@ -263,8 +266,43 @@ final class DriftEntryRepository implements EntryRepository {
         runId: row.runId == null
             ? Value(await _activeRunWith(row.exerciseId))
             : const Value.absent(),
+        supersetKey: supersetKey == null
+            ? const Value.absent()
+            : Value(supersetKey),
       ),
     );
+  }
+
+  @override
+  Future<void> finishSupersetDrafts(List<String> entryIds) =>
+      _db.transaction(() async {
+        final key = entryIds.length >= 2 ? newId() : null;
+        for (final id in entryIds) {
+          await _finish(id, supersetKey: key);
+        }
+      });
+
+  @override
+  Stream<Map<String, List<String>>> watchSupersetPartners(
+    String exerciseId,
+  ) => _db.watchTables([_e, _db.exercises], () async {
+    final rows = await _db
+        .customSelect(
+          'SELECT a.id AS entry, x.name AS name FROM entries a '
+          'JOIN entries b ON b.superset_key = a.superset_key AND b.id <> a.id '
+          'JOIN exercises x ON x.id = b.exercise_id '
+          'WHERE a.exercise_id = ? AND a.superset_key IS NOT NULL '
+          "AND b.status = 'finished' "
+          'ORDER BY b.performed_at, b.created_at',
+          variables: [Variable.withString(exerciseId)],
+          readsFrom: {_e, _db.exercises},
+        )
+        .get();
+    final out = <String, List<String>>{};
+    for (final r in rows) {
+      (out[r.read<String>('entry')] ??= []).add(r.read<String>('name'));
+    }
+    return out;
   });
 
   /// The active routine run's id when [exerciseId] is one of its items
