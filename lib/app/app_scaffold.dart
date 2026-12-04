@@ -26,6 +26,10 @@ enum AppBarLeading {
   /// Close X (edit screens).
   close,
 
+  /// A chevron down that returns to the screen below while the work goes
+  /// on (the stopwatch, TIME-6 (sprint 8)); a hard right does the same.
+  minimize,
+
   /// An empty 44 dp slot and no hard right (the first-run Welcome, 59:
   /// system Back leaves the flow, or the app on a first run).
   none,
@@ -256,6 +260,13 @@ class _TopBar extends StatelessWidget {
         20.0,
         2.2,
         leadingSemanticLabel ?? Strings.a11yClose,
+        onBack,
+      ),
+      AppBarLeading.minimize => (
+        AppIcons.chevronDown,
+        22.0,
+        2.2,
+        leadingSemanticLabel ?? Strings.minimize,
         onBack,
       ),
       AppBarLeading.none => throw StateError('handled above'),

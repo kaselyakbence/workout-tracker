@@ -14,6 +14,7 @@ import '../app/providers.dart';
 import '../app/router.dart';
 import '../app/routes.dart';
 import '../app/theme/app_tokens.dart';
+import '../core/clock.dart';
 import '../data/database/app_database.dart';
 import '../data/providers.dart';
 import '../data/repositories/drift_settings_repository.dart';
@@ -67,7 +68,8 @@ Future<void> main() async {
   final rest = {...launch.queryParameters}
     ..remove('profile')
     ..remove('theme')
-    ..remove('palette');
+    ..remove('palette')
+    ..remove('clock');
   final path = await _resolveNamed(db, launch.path);
   final start = rest.isEmpty || path.isEmpty
       ? path
@@ -79,7 +81,14 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
-        clockProvider.overrideWithValue(DebugClock(sampleNow)),
+        // `&clock=real` runs on the phone's clock (notifications whose
+        // time is weeks old are dropped by Android, Y5); the sample data
+        // stays where it is.
+        clockProvider.overrideWithValue(
+          launch.queryParameters['clock'] == 'real'
+              ? const SystemClock()
+              : DebugClock(sampleNow),
+        ),
         appLocaleProvider.overrideWithValue('en_GB'),
         initialSettingsProvider.overrideWithValue(await settingsRepo.load()),
         initialLocationProvider.overrideWithValue(

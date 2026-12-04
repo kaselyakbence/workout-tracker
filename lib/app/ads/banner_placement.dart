@@ -9,7 +9,8 @@ import '../routes.dart';
 /// parameter), so a flag covers every id.
 abstract final class BannerPlacement {
   /// The first-run flow (Welcome, Units, Start, preset packs in first
-  /// run) and the full-screen sample ad (SUP-2).
+  /// run), the full-screen sample ad (SUP-2) and the stopwatch (TIME-6
+  /// (sprint 8)).
   static const hidden = {
     Routes.firstRun,
     Routes.firstRunLook,
@@ -17,6 +18,7 @@ abstract final class BannerPlacement {
     Routes.firstRunStart,
     Routes.firstRunPresets,
     Routes.sampleAd,
+    Routes.stopwatch,
   };
 
   static const _id = ':id';

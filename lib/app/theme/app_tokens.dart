@@ -381,6 +381,11 @@ abstract final class AppSpace {
 
 /// Corner radii from the wireframe markup. Theme-independent.
 abstract final class AppRadius {
+  /// The stopwatch (boards 139 to 144, sprint 8): Stop and the result
+  /// view's Add buttons.
+  static const double stopButton = 22;
+  static const double holdChoice = 20;
+
   static const double handle = 2;
 
   /// A page bar segment (NAV-23).
@@ -473,6 +478,18 @@ abstract final class AppSize {
   /// padding drops by 1 to keep the size) and the warning button's.
   static const double warnedField = 2;
   static const double warningOutline = 1.5;
+
+  /// The stopwatch (boards 139 to 144, sprint 8): the ring while it runs
+  /// and in the result view, its stroke, Stop, the Add buttons and their
+  /// outline, and the Time card's 34 dp play/stop disc (133, 135).
+  static const double holdRing = 320;
+  static const double holdResultRing = 280;
+  static const double holdRingStroke = 16;
+  static const double stopButton = 76;
+  static const double holdChoice = 68;
+  static const double holdChoiceOutline = 1.5;
+  static const double holdDisc = 34;
+  static const double holdDiscOutline = 1.5;
 
   /// The warning line's alert icon (boards 114 to 119).
   static const double warningIcon = 20;

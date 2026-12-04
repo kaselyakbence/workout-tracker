@@ -6,6 +6,7 @@ import '../core/motion.dart';
 import '../core/strings.dart';
 import '../data/providers.dart';
 import '../domain/settings/appearance.dart';
+import '../features/hold/hold_watcher.dart';
 import 'ads/banner_slot.dart';
 import 'finish_celebration.dart';
 import 'motion.dart';
@@ -39,33 +40,37 @@ class WorkoutLogApp extends ConsumerWidget {
     return DraftExpiryWatcher(
       child: StreakReminderWatcher(
         child: TimerAlertsWatcher(
-          child: MaterialApp.router(
-            title: Strings.appName,
-            debugShowCheckedModeBanner: false,
-            theme: themes.light,
-            darkTheme: themes.dark,
-            themeMode: switch (mode) {
-              ModeSetting.dark => ThemeMode.dark,
-              ModeSetting.light => ThemeMode.light,
-              ModeSetting.system => ThemeMode.system,
-            },
-            // ANIM-5: a theme or mode change cross-fades the colours (the
-            // tokens lerp), instantly with reduced motion.
-            themeAnimationDuration: AppMotion.orNone(
-              AppMotion.themeChange,
-              reduced: reduced,
-            ),
-            themeAnimationCurve: AppMotion.loop.curve,
-            routerConfig: ref.watch(routerProvider),
-            // The banner slot sits below the navigator (ADS-6, ADS-10); the
-            // finish celebrations above it (ANIM-1, ANIM-2).
-            builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-              value: systemBarsStyle(context.tokens),
-              child: BannerSlotHost(
-                child: FinishCelebrationLayer(
-                  child: child ?? const SizedBox.shrink(),
-                ),
+          // TIME-12, TIME-13 (sprint 8): the stopwatch's notifications.
+          child: HoldWatcher(
+            child: MaterialApp.router(
+              title: Strings.appName,
+              debugShowCheckedModeBanner: false,
+              theme: themes.light,
+              darkTheme: themes.dark,
+              themeMode: switch (mode) {
+                ModeSetting.dark => ThemeMode.dark,
+                ModeSetting.light => ThemeMode.light,
+                ModeSetting.system => ThemeMode.system,
+              },
+              // ANIM-5: a theme or mode change cross-fades the colours (the
+              // tokens lerp), instantly with reduced motion.
+              themeAnimationDuration: AppMotion.orNone(
+                AppMotion.themeChange,
+                reduced: reduced,
               ),
+              themeAnimationCurve: AppMotion.loop.curve,
+              routerConfig: ref.watch(routerProvider),
+              // The banner slot sits below the navigator (ADS-6, ADS-10); the
+              // finish celebrations above it (ANIM-1, ANIM-2).
+              builder: (context, child) =>
+                  AnnotatedRegion<SystemUiOverlayStyle>(
+                    value: systemBarsStyle(context.tokens),
+                    child: BannerSlotHost(
+                      child: FinishCelebrationLayer(
+                        child: child ?? const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
             ),
           ),
         ),

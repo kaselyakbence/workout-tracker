@@ -5,7 +5,9 @@ import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/domain/ads.dart';
+import 'package:workoutlog/domain/hold.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/features/hold/hold_controller.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_button.dart';
 import 'package:workoutlog/shared/widgets/app_fab.dart';
@@ -309,6 +311,58 @@ void main() {
         await open(tester, (_) => location, viewInset, banner: banner);
         expectListsAboveBar(tester, inset, name);
         expectFixedButtonsAboveBar(tester, inset, name);
+      });
+    }
+
+    // TIME-6 (sprint 8): the stopwatch has no banner, so Stop and the
+    // result view's Discard end above the navigation bar alone.
+    for (final stopped in [false, true]) {
+      final state = stopped ? 'result view' : 'running';
+      testWidgets('Stopwatch ($state): its buttons sit above the bar ($nav)', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(390 * 3, height * 3);
+        tester.view.devicePixelRatio = 3;
+        final padding = FakeViewPadding(top: 24 * 3, bottom: viewInset * 3);
+        tester.view.padding = padding;
+        tester.view.viewPadding = padding;
+        addTearDown(tester.view.reset);
+        final r = await seed(tester);
+        final start = r.clock.now().millisecondsSinceEpoch - 32000;
+        await tester.runAsync(
+          () => r.install.setRunningHold(
+            Hold(
+              exerciseId: ids['bench']!,
+              startedAtMillis: start,
+              goalSeconds: 60,
+              setNumber: 1,
+              stoppedAtMillis: stopped ? start + 28000 : null,
+            ).encode(),
+          ),
+        );
+        final container = await pumpApp(
+          tester,
+          db: r.db,
+          clock: r.clock,
+          location: Routes.stopwatch,
+          ads: banner == null
+              ? null
+              : FakeAdsGateway(
+                  banners: [
+                    BannerReady(heightDp: banner, creative: AdCreative.first),
+                  ],
+                ),
+        );
+        await settle(tester);
+        expect(find.byKey(const ValueKey('bannerSlot')), findsNothing);
+        final last = find.text(stopped ? Strings.discard : Strings.stop);
+        expect(last, findsOneWidget);
+        expect(
+          tester.getRect(last).bottom,
+          lessThanOrEqualTo(height - viewInset + 0.01),
+        );
+        container.read(holdProvider.notifier).discard();
+        await settle(tester);
       });
     }
 

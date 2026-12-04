@@ -1,6 +1,7 @@
-rest_done.wav
+rest_done.wav (three sine-wave beeps) and hold_beep.wav (one 110 ms
+1 kHz sine beep, sprint 8)
 
-Generated for this project (three sine-wave beeps, synthesized with the
+Generated for this project (synthesized with the
 Python standard library). No third-party material. Released under CC0 1.0
 Universal (public domain dedication):
 https://creativecommons.org/publicdomain/zero/1.0/

@@ -17,6 +17,7 @@ import '../../core/units.dart';
 import '../../data/providers.dart';
 import '../../domain/exercise_settings.dart';
 import '../../domain/hints.dart';
+import '../../domain/hold.dart';
 import '../../domain/log_rules.dart';
 import '../../domain/models/models.dart';
 import '../../domain/timer_alerts.dart';
@@ -36,6 +37,9 @@ import '../../shared/widgets/typed_time_dialog.dart';
 import '../../shared/widgets/unit_switch.dart';
 import '../../shared/widgets/warning_line.dart';
 import '../hints/hint_visit.dart';
+import '../hold/hold_card_button.dart';
+import '../hold/hold_clock.dart';
+import '../hold/hold_controller.dart';
 import '../routines/run_flow.dart';
 import '../warnings/unusual_warnings.dart';
 import 'exercise_rest_time.dart';
@@ -86,6 +90,10 @@ class _LogTabState extends ConsumerState<LogTab>
   /// Whether this visit has shown the tab with no sets, so the first set
   /// added slides in too (ANIM-6); sets already there when it opens don't.
   var _sawNoSets = false;
+
+  /// This exercise's hold just ended: the next set the draft gains (Add on
+  /// the stopwatch, TIME-10) pre-fills the steppers again (LOG-3a).
+  var _holdEnded = false;
 
   String get _exerciseId => widget.exercise.id;
 
@@ -171,8 +179,11 @@ class _LogTabState extends ConsumerState<LogTab>
 
   /// Applies [change] to the *current* values, so several taps within one
   /// frame all count.
-  void _update(StepperValues Function(StepperValues v) change) =>
-      setState(() => _values = change(_values!));
+  void _update(StepperValues Function(StepperValues v) change) {
+    setState(() => _values = change(_values!));
+    // TIME-10: Add on the stopwatch saves the Weight card's value.
+    ref.read(holdProvider.notifier).setWeight(_exerciseId, _values!.weightKg);
+  }
 
   Future<void> _typeReps(StepperValues v) async {
     final value = await showNumberEntryDialog(
@@ -287,6 +298,60 @@ class _LogTabState extends ConsumerState<LogTab>
     _hold = LogRules.holdGoal(widget.exercise);
   });
 
+  // ---- the stopwatch (TIME-5 to TIME-11 (sprint 8)) ----
+
+  /// The play button: starts a hold on the Time card's value (the goal)
+  /// and opens the stopwatch. "Last set" is the session's last set, else
+  /// the last finished session's (A120).
+  void _startHold(EntryDetail? draft) {
+    final sets = draft?.setData ?? const <SetData>[];
+    final last = sets.isNotEmpty ? sets.last : _lastSession.lastOrNull;
+    ref
+        .read(holdProvider.notifier)
+        .start(
+          exerciseId: _exerciseId,
+          goalSeconds: _hold,
+          setNumber: sets.length + 1,
+          weightKg: widget.exercise.useWeight ? _values!.weightKg : null,
+          lastSetSeconds: last?.durationSeconds,
+          performedAt: draft == null ? _pickedAt : null,
+        );
+    unawaited(context.push<void>(Routes.stopwatch));
+  }
+
+  /// The filled stop on the card: stops the hold and shows the result.
+  void _stopHold() {
+    ref.read(holdProvider.notifier).stop();
+    _openStopwatch();
+  }
+
+  void _openStopwatch() => unawaited(context.push<void>(Routes.stopwatch));
+
+  /// The Time card while this exercise's hold is on (board 135): the time
+  /// held in the mark colour, "of 1:00", −/+ faded, the stop button.
+  Widget _runningTime(Hold hold) => HoldClock(
+    hold: hold,
+    builder: (context, elapsed) {
+      final shown = formatHold(elapsed);
+      return StepperCard(
+        label: Strings.fieldTime,
+        value: shown,
+        valueColor: context.tokens.mark,
+        subline: hold.hasGoal
+            ? Strings.holdOf(formatHold(hold.goalSeconds))
+            : Strings.noTarget,
+        stepsFaded: true,
+        headerTrailing: HoldCardButton(running: true, onPressed: _stopHold),
+        decreaseLabel: Strings.decreaseTime,
+        increaseLabel: Strings.increaseTime,
+        valueSemanticLabel: Strings.holdElapsed(shown),
+        onDecrease: null,
+        onIncrease: null,
+        onTapValue: _openStopwatch,
+      );
+    },
+  );
+
   /// What Add set says when there is nothing to save (LOG-4).
   String get _needMore =>
       widget.exercise.isTimed ? Strings.needOneSecond : Strings.needOneRep;
@@ -378,6 +443,27 @@ class _LogTabState extends ConsumerState<LogTab>
     final hasWeight = widget.exercise.useWeight;
     final timed = widget.exercise.isTimed;
     final hint = _hint(sets.length);
+    final anyHold = ref.watch(holdProvider);
+    final hold = anyHold?.exerciseId == _exerciseId ? anyHold : null;
+    ref
+      ..listen(holdProvider, (before, after) {
+        if (before?.exerciseId == _exerciseId && after == null) {
+          _holdEnded = true;
+        }
+      })
+      ..listen(draftProvider(_exerciseId), (before, after) {
+        final grew =
+            (after.value?.sets.length ?? 0) > (before?.value?.sets.length ?? 0);
+        if (_holdEnded && grew && after.value != null) {
+          _holdEnded = false;
+          setState(
+            () => _values = LogRules.prefill(
+              lastSession: _lastSession,
+              current: after.value!.setData,
+            ),
+          );
+        }
+      });
 
     // WARN-1, WARN-5: the weight of a weighted exercise, the reps of a Reps
     // only one, the time (then the weight) of a timed one, against the last
@@ -399,11 +485,12 @@ class _LogTabState extends ConsumerState<LogTab>
       _ => values.weightKg,
     };
     final warnings = <(UnusualKind, UnusualWarning)>[
-      for (final kind in UnusualValues.kindsFor(widget.exercise))
-        if (!(kind == UnusualKind.duration && _hold == 0))
-          if (UnusualValues.check(valueOf(kind), references[kind], kind)
-              case final w?)
-            (kind, w),
+      if (hold == null)
+        for (final kind in UnusualValues.kindsFor(widget.exercise))
+          if (!(kind == UnusualKind.duration && _hold == 0))
+            if (UnusualValues.check(valueOf(kind), references[kind], kind)
+                case final w?)
+              (kind, w),
     ];
     bool warned(UnusualKind kind) => warnings.any((w) => w.$1 == kind);
     final warning = warnings.firstOrNull;
@@ -475,8 +562,16 @@ class _LogTabState extends ConsumerState<LogTab>
           ? null
           : () => setState(() => _hold = LogRules.stepHold(_hold, 1)),
       onTapValue: _typeHold,
+      // TIME-5: the play button; off while a set is edited or another
+      // exercise's hold is on (one hold at a time, A119).
+      headerTrailing: HoldCardButton(
+        running: false,
+        onPressed: anyHold == null && editing == null
+            ? () => _startHold(draft)
+            : null,
+      ),
     );
-    final count = timed ? time : reps;
+    final count = timed ? (hold == null ? time : _runningTime(hold)) : reps;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -520,7 +615,10 @@ class _LogTabState extends ConsumerState<LogTab>
                     ? Strings.addSet
                     : Strings.saveSet(editing.position),
                 expand: true,
-                onPressed: editing == null
+                // Board 135: no Add set while the hold is on (TIME-5).
+                onPressed: hold != null
+                    ? null
+                    : editing == null
                     ? () => _addSet(draft)
                     : () => _saveEdit(editing.id),
               ),

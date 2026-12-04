@@ -16,6 +16,7 @@ import '../features/first_run/units_screen.dart';
 import '../features/first_run/welcome_screen.dart';
 import '../features/history/edit_session_screen.dart';
 import '../features/history/history_focus.dart';
+import '../features/hold/stopwatch_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/presets/preset_packs_screen.dart';
 import '../features/records/records_screen.dart';
@@ -278,6 +279,12 @@ final appRoutes = <RouteBase>[
     path: Routes.sampleAd,
     type: PageType.detail,
     builder: (_, _) => const SampleRewardedAdScreen(),
+  ),
+  // TIME-6 (sprint 8): pushed over the Log; no banner (BannerPlacement).
+  AppRoute(
+    path: Routes.stopwatch,
+    type: PageType.detail,
+    builder: (_, _) => const StopwatchScreen(),
   ),
   // A sub-screen since sprint 4 (NAV-19, NAV-20, NAV-26): the drawer
   // pushes it over the pager, its back arrow returns there.

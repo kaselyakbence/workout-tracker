@@ -402,6 +402,13 @@ abstract interface class InstallStateRepository {
 
   /// SUP-4: one sample ad completed [today] (one transaction).
   Future<void> recordRewardedCompletion(LocalDate today);
+
+  /// TIME-13 (sprint 8, A97): the hold on the stopwatch, encoded
+  /// (`Hold.encode`), so a killed app shows it again; null when none.
+  Future<String?> runningHold();
+
+  /// Stores the hold (null clears it). Per install, never exported.
+  Future<void> setRunningHold(String? encoded);
 }
 
 /// Backup export and import (IO-2..7, EXPORT_FORMAT).

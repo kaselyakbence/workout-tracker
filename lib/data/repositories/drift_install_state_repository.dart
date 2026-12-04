@@ -43,6 +43,9 @@ final class DriftInstallStateRepository implements InstallStateRepository {
   /// The notification permission was refused from the switch (REM-7).
   static const remindersDeniedKey = 'streakRemindersDenied';
 
+  /// The hold on the stopwatch (TIME-13, sprint 8); missing means none.
+  static const runningHoldKey = 'runningHold';
+
   Future<String?> _get(String key) async => (await (_db.select(
     _db.settings,
   )..where((s) => s.key.equals(key))).getSingleOrNull())?.value;
@@ -148,6 +151,17 @@ final class DriftInstallStateRepository implements InstallStateRepository {
 
   @override
   Future<void> setIconNoticeSeen() => _put(iconNoticeSeenKey, 'true');
+
+  @override
+  Future<String?> runningHold() => _get(runningHoldKey);
+
+  @override
+  Future<void> setRunningHold(String? encoded) async {
+    if (encoded != null) return _put(runningHoldKey, encoded);
+    await (_db.delete(
+      _db.settings,
+    )..where((s) => s.key.equals(runningHoldKey))).go();
+  }
 
   Future<ReminderState> _reminders() async => (
     enabled: await _get(streakRemindersKey) == 'true',

@@ -356,7 +356,8 @@ void main() {
   });
 
   group('the placement list (ADS-12)', () {
-    test('hides exactly the first-run flow and the sample ad', () {
+    test('hides exactly the first-run flow, the sample ad and the '
+        'stopwatch (TIME-6)', () {
       expect(BannerPlacement.hidden, {
         Routes.firstRun,
         Routes.firstRunLook,
@@ -364,6 +365,7 @@ void main() {
         Routes.firstRunStart,
         Routes.firstRunPresets,
         Routes.sampleAd,
+        Routes.stopwatch,
       });
       for (final path in BannerPlacement.hidden) {
         expect(BannerPlacement.showsBanner(path), isFalse, reason: path);

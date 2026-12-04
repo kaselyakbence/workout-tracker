@@ -23,6 +23,8 @@ class StepperCard extends StatelessWidget {
     this.headerTrailing,
     this.warned = false,
     this.subline,
+    this.valueColor,
+    this.stepsFaded = false,
   });
 
   final String label;
@@ -53,10 +55,24 @@ class StepperCard extends StatelessWidget {
   /// by 1, so the card keeps its size) and the value in `warning`.
   final bool warned;
 
+  /// The value's colour instead of `text` (the Time card while a hold
+  /// runs: the mark colour, board 135). [warned] and [dimmed] win.
+  final Color? valueColor;
+
+  /// The −/+ buttons drawn at 35 % and inert (board 135: a hold runs).
+  final bool stepsFaded;
+
   /// A line under the value (the Time card, boards 133, 136: 16 high,
   /// centred, 12 above the buttons; "No target" for 0:00, else empty). The
   /// value then has no space below it.
   final String? subline;
+
+  Widget _faded(Widget steps) => stepsFaded
+      ? Opacity(
+          opacity: 0.35,
+          child: IgnorePointer(child: ExcludeSemantics(child: steps)),
+        )
+      : steps;
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +120,7 @@ class StepperCard extends StatelessWidget {
                         ? t.warning
                         : dimmed
                         ? t.border2
-                        : t.text,
+                        : valueColor ?? t.text,
                   ),
                 ),
               ),
@@ -124,24 +140,26 @@ class StepperCard extends StatelessWidget {
               ),
             ),
           ),
-        Row(
-          children: [
-            Expanded(
-              child: _StepButton(
-                icon: AppIcons.minus,
-                label: decreaseLabel,
-                onPressed: onDecrease,
+        _faded(
+          Row(
+            children: [
+              Expanded(
+                child: _StepButton(
+                  icon: AppIcons.minus,
+                  label: decreaseLabel,
+                  onPressed: onDecrease,
+                ),
               ),
-            ),
-            const SizedBox(width: AppSpace.xs),
-            Expanded(
-              child: _StepButton(
-                icon: AppIcons.plus,
-                label: increaseLabel,
-                onPressed: onIncrease,
+              const SizedBox(width: AppSpace.xs),
+              Expanded(
+                child: _StepButton(
+                  icon: AppIcons.plus,
+                  label: increaseLabel,
+                  onPressed: onIncrease,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

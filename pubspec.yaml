@@ -71,6 +71,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/sounds/rest_done.wav
+    - assets/sounds/hold_beep.wav
   fonts:
     - family: Manrope
       fonts:

@@ -456,6 +456,30 @@ abstract final class Strings {
       'Used as the stopwatch target. 0:00 means no target.';
   static const decreaseTime = 'Decrease time';
   static const increaseTime = 'Increase time';
+
+  // The stopwatch (TIME-5 to TIME-12 (sprint 8), boards 133 to 144)
+  static const startStopwatch = 'Start stopwatch';
+  static const stopStopwatch = 'Stop stopwatch';
+  static const minimize = 'Minimize';
+  static const stop = 'Stop';
+  static String holdOf(String goal) => 'of $goal';
+  static const goalReached = 'Goal reached';
+  static const ringIsOneMinute = 'The ring is one minute';
+  static const lastSet = 'Last set';
+  static String holdSet(int n) => 'Set $n';
+  static String holdSetWeight(int n, String weight) => 'Set $n · $weight';
+  static const youHeld = 'YOU HELD';
+  static String holdGoalOver(String goal, String over) => 'Goal $goal · +$over';
+  static String holdGoalShort(String goal, String short) =>
+      'Goal $goal · $short short';
+  static String addHold(String time) => 'Add $time';
+  static const yourGoal = 'your goal';
+  static const whatYouHeld = 'what you held';
+  static String holdElapsed(String time) => 'Held $time';
+  static String holdNotificationTitle(String exercise) => exercise;
+  static String holdGoalTitle(String exercise, String goal) =>
+      '$exercise: goal reached $goal';
+  static const holdGoalBody = 'Keep holding or tap Stop';
   static String fieldWeight(WeightUnit unit) => 'Weight (${unitLabel(unit)})';
   static const decreaseReps = 'Decrease reps';
   static const increaseReps = 'Increase reps';

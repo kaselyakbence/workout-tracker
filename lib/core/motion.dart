@@ -99,6 +99,10 @@ abstract final class AppMotion {
   static const recordFlash = Duration(milliseconds: 1800);
   static const recordFlashFade = Duration(milliseconds: 600);
 
+  // TIME-6 (sprint 8): the stopwatch's ring glides to each new second
+  // over [holdRing], evenly ([MotionCurve.linear]); reduced motion steps.
+  static const holdRing = Duration(seconds: 1);
+
   /// [duration], or none when the phone asks for reduced motion (the
   /// system "remove animations" setting, ANIM-10).
   static Duration orNone(Duration duration, {required bool reduced}) =>
@@ -115,6 +119,9 @@ final class MotionCurve {
   final double b;
   final double c;
   final double d;
+
+  /// Even speed (the stopwatch ring).
+  static const linear = MotionCurve(0, 0, 1, 1);
 
   /// Flutter's `Curves.easeOut` and `Curves.easeInOut`.
   static const easeOut = MotionCurve(0, 0, 0.58, 1);

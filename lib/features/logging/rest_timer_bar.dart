@@ -12,6 +12,7 @@ import '../../domain/typed_time.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/icon_square_button.dart';
 import '../../shared/widgets/typed_time_dialog.dart';
+import '../hold/hold_controller.dart';
 import 'exercise_rest_time.dart';
 import 'rest_timer_controller.dart';
 
@@ -101,10 +102,17 @@ class _RestTimerBarState extends ConsumerState<RestTimerBar> {
       await writer.set(widget.exerciseId, seconds);
     }
 
-    void toggle() => timer.toggle(
-      restSeconds: ref.read(exerciseRestSecondsProvider(widget.exerciseId)),
-      exerciseId: widget.exerciseId,
-    );
+    // TIME-11 (sprint 8): a hold never runs together with the rest timer,
+    // so its play is off while one runs (A121).
+    final holdRuns = ref.watch(holdProvider)?.isRunning ?? false;
+    final VoidCallback? toggle = holdRuns
+        ? null
+        : () => timer.toggle(
+            restSeconds: ref.read(
+              exerciseRestSecondsProvider(widget.exerciseId),
+            ),
+            exerciseId: widget.exerciseId,
+          );
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -155,6 +163,7 @@ class _RestTimerBarState extends ConsumerState<RestTimerBar> {
         Semantics(
           button: true,
           label: ticking ? Strings.pauseRestTimer : Strings.startRestTimer,
+          enabled: toggle != null,
           onTap: toggle,
           excludeSemantics: true,
           child: Material(
@@ -169,7 +178,7 @@ class _RestTimerBarState extends ConsumerState<RestTimerBar> {
                   child: AppIcon(
                     ticking ? AppIcons.pause : AppIcons.play,
                     size: 20,
-                    color: t.text,
+                    color: toggle == null ? t.muted : t.text,
                   ),
                 ),
               ),

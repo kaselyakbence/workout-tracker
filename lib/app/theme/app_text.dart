@@ -76,6 +76,15 @@ class AppText extends ThemeExtension<AppText> {
     required this.themeTileName,
     required this.timeField,
     required this.timeColon,
+    required this.stopwatchTime,
+    required this.stopwatchHeld,
+    required this.holdTitle,
+    required this.holdOf,
+    required this.holdOvertime,
+    required this.holdNote,
+    required this.stopButton,
+    required this.holdResultLine,
+    required this.holdDiscard,
   });
 
   factory AppText.from(AppTokens t) {
@@ -167,6 +176,15 @@ class AppText extends ThemeExtension<AppText> {
       themeTileName: ui(12, FontWeight.w500, t.text),
       timeField: mono(28, t.text),
       timeColon: ui(28, bold, t.text),
+      stopwatchTime: mono(84, t.text).copyWith(height: 1),
+      stopwatchHeld: mono(72, t.text).copyWith(height: 1.1),
+      holdTitle: ui(18, bold, t.text, height: 22 / 18),
+      holdOf: ui(20, regular, t.muted),
+      holdOvertime: ui(22, bold, t.mark),
+      holdNote: ui(16, semi, t.muted),
+      stopButton: ui(22, bold, t.onPrimary),
+      holdResultLine: ui(15, regular, t.muted),
+      holdDiscard: ui(15, bold, t.muted),
     );
   }
 
@@ -332,6 +350,33 @@ class AppText extends ThemeExtension<AppText> {
   /// The first-set hint's text (H1, 14, line-height 1.5).
   final TextStyle hintLead;
 
+  /// The stopwatch's time (boards 139, 140: mono 84, line-height 1).
+  final TextStyle stopwatchTime;
+
+  /// The result view's time held (boards 141 to 143: mono 72, 1.1).
+  final TextStyle stopwatchHeld;
+
+  /// The stopwatch header's exercise (18 bold, line-height 22).
+  final TextStyle holdTitle;
+
+  /// "of 1:00" and "No target" under the stopwatch's time (20).
+  final TextStyle holdOf;
+
+  /// "+0:02" past the goal (board 140: 22 bold, the mark colour).
+  final TextStyle holdOvertime;
+
+  /// "Goal reached" under the ring (16 semibold).
+  final TextStyle holdNote;
+
+  /// The stopwatch's Stop (22 bold on the fill).
+  final TextStyle stopButton;
+
+  /// "Goal 1:00 · +0:02" in the result view (15).
+  final TextStyle holdResultLine;
+
+  /// The result view's Discard (15 bold).
+  final TextStyle holdDiscard;
+
   @override
   AppText copyWith() => this;
 
@@ -397,6 +442,15 @@ class AppText extends ThemeExtension<AppText> {
       themeTileName: l(themeTileName, other.themeTileName),
       timeField: l(timeField, other.timeField),
       timeColon: l(timeColon, other.timeColon),
+      stopwatchTime: l(stopwatchTime, other.stopwatchTime),
+      stopwatchHeld: l(stopwatchHeld, other.stopwatchHeld),
+      holdTitle: l(holdTitle, other.holdTitle),
+      holdOf: l(holdOf, other.holdOf),
+      holdOvertime: l(holdOvertime, other.holdOvertime),
+      holdNote: l(holdNote, other.holdNote),
+      stopButton: l(stopButton, other.stopButton),
+      holdResultLine: l(holdResultLine, other.holdResultLine),
+      holdDiscard: l(holdDiscard, other.holdDiscard),
     );
   }
 }

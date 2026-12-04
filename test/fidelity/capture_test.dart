@@ -29,6 +29,7 @@ import 'package:workoutlog/domain/finish_motion.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/presets.dart';
 import 'package:workoutlog/domain/settings/appearance.dart';
+import 'package:workoutlog/features/hold/hold_controller.dart';
 import 'package:workoutlog/features/logging/rest_timer_controller.dart';
 import 'package:workoutlog/features/routines/exercise_picker_sheet.dart';
 import 'package:workoutlog/features/settings/reminders_card.dart';
@@ -125,6 +126,7 @@ Future<AppDatabase> _open(
   List<RewardedOutcome> rewarded = const [RewardEarned()],
   FakeAppIconSwitcher? icons,
   FakeTimerNotifier? notifier,
+  FakeClock? clock,
 }) async {
   // CAPTURE_BANNER wins, so a variant run covers every capture.
   final bannerDp = _banner > 0 ? _banner : banner;
@@ -151,7 +153,7 @@ Future<AppDatabase> _open(
   await pumpApp(
     tester,
     db: db,
-    clock: FakeClock(sampleNow),
+    clock: clock ?? FakeClock(sampleNow),
     location: route,
     legalNotice: legalNotice,
     icons: icons,
@@ -1411,6 +1413,94 @@ void main() {
       await tester.tap(find.text(Strings.tabGraph));
       await settle(tester);
       await _shot(tester, '09s8-timed-graph-$th');
+    });
+
+    // Sprint 8, Y5: the stopwatch (boards 135, 139 to 144), started with
+    // the play button and held to the board's time on a moving clock.
+    Future<FakeClock> holdFor(
+      WidgetTester tester,
+      String name,
+      int seconds, {
+      bool stop = false,
+    }) async {
+      final clock = FakeClock(sampleNow);
+      await _open(
+        tester,
+        SampleProfile.timed,
+        theme,
+        (db) async => Routes.exercise(await _exerciseId(db, name)),
+        banner: 56,
+        clock: clock,
+      );
+      await tester.tap(find.bySemanticsLabel(Strings.startStopwatch));
+      await settle(tester);
+      for (var i = 0; i < seconds; i++) {
+        clock.advance(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+      }
+      if (stop) await tester.tap(find.bySemanticsLabel(Strings.stop));
+      await settle(tester);
+      return clock;
+    }
+
+    /// Ends the hold, so no timer is left pending.
+    void endHold(WidgetTester tester) => ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    ).read(holdProvider.notifier).discard();
+
+    testWidgets('stopwatch running ($th)', skip: skip != null, (tester) async {
+      await holdFor(tester, 'Plank', 32);
+      await _shot(tester, '139-stopwatch-running-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.minimize));
+      await settle(tester);
+      await _shot(tester, '135p-timed-running-plank-$th');
+      endHold(tester);
+      await settle(tester);
+    });
+
+    testWidgets('stopwatch weighted ($th)', skip: skip != null, (tester) async {
+      await holdFor(tester, 'Weighted Plank', 32);
+      await tester.tap(find.bySemanticsLabel(Strings.minimize));
+      await settle(tester);
+      await _shot(tester, '135-timed-weighted-running-$th');
+      endHold(tester);
+      await settle(tester);
+    });
+
+    testWidgets('stopwatch overtime ($th)', skip: skip != null, (tester) async {
+      await holdFor(tester, 'Weighted Plank', 62);
+      await _shot(tester, '140-stopwatch-overtime-$th');
+      endHold(tester);
+      await settle(tester);
+    });
+
+    for (final (board, seconds) in const [
+      ('141-result-near', 62),
+      ('142-result-long', 67),
+      ('143-result-early', 28),
+    ]) {
+      testWidgets('stopwatch $board ($th)', skip: skip != null, (tester) async {
+        await holdFor(tester, 'Plank', seconds, stop: true);
+        await _shot(tester, '$board-$th');
+        endHold(tester);
+        await settle(tester);
+      });
+    }
+
+    testWidgets('stopwatch no target ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      final clock = await holdFor(tester, 'Dead Hang', 32);
+      await _shot(tester, '144-stopwatch-no-target-$th');
+      for (var i = 0; i < 9; i++) {
+        clock.advance(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.tap(find.bySemanticsLabel(Strings.stop));
+      await settle(tester);
+      await _shot(tester, '144r-result-no-target-$th');
+      endHold(tester);
+      await settle(tester);
     });
 
     testWidgets('timed log weighted ($th)', skip: skip != null, (tester) async {

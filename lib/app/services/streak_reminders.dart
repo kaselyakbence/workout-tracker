@@ -54,11 +54,7 @@ final class LocalStreakReminderNotifier implements StreakReminderNotifier {
     // planned again on the next launch.
     try {
       if (!_ready) {
-        await _plugin.initialize(
-          settings: const InitializationSettings(
-            android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-          ),
-        );
+        await initNotificationPlugin(_plugin);
         _ready = true;
       }
       for (final p in await _plugin.pendingNotificationRequests()) {

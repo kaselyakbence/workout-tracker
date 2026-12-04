@@ -26,6 +26,10 @@ abstract final class Routes {
   /// The mock's full-screen sample ad (SUP-2), pushed by the ads gateway;
   /// it pops with a `RewardedOutcome`.
   static const sampleAd = '/sample-ad';
+
+  /// The full-screen stopwatch (TIME-6 (sprint 8)): one hold for the
+  /// whole app, so no id.
+  static const stopwatch = '/stopwatch';
   static const routines = '/routines';
 
   /// Load presets (63), from Settings > Data or an empty page (PRE-11).

@@ -200,6 +200,14 @@ abstract final class AppIcons {
   ], strokeWidth: 2.2);
   static const clock = AppIconData(['M12 8v4l3 2'], circles: [(12, 12, 8)]);
 
+  /// The stopwatch (boards 133 to 144, sprint 8): Stop's filled square,
+  /// and the "Last set" clock (a 9 radius circle).
+  static const stopSquare = AppIconData(['M7 7h10v10H7z'], filled: true);
+  static const lastSetClock = AppIconData(
+    ['M12 8v4l3 2'],
+    circles: [(12, 12, 9)],
+  );
+
   /// The date/time button's calendar-clock, in three layers drawn on top of
   /// each other ([CalendarClockIcon]): the calendar, a filled disc that
   /// masks the calendar's corner, and the clock.
