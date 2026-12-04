@@ -81,6 +81,7 @@ class _EditCardioFormState extends ConsumerState<_EditCardioForm> {
           unit: f.unit,
           step: f.step ?? 1,
           on: !f.hidden,
+          scope: f.scope,
         ),
   ];
   String? _error;

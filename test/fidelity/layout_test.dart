@@ -43,7 +43,6 @@ import 'package:workoutlog/shared/widgets/date_time_chips.dart';
 import 'package:workoutlog/shared/widgets/empty_state.dart';
 import 'package:workoutlog/shared/widgets/hint_card.dart';
 import 'package:workoutlog/shared/widgets/lolli_chart.dart';
-import 'package:workoutlog/shared/widgets/notes_field.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
 import 'package:workoutlog/shared/widgets/routine_line.dart';
 import 'package:workoutlog/shared/widgets/set_row.dart';
@@ -1189,63 +1188,60 @@ void _cardioLayout() {
     expect(fab.bottom, closeTo(844 - 28, 0.5));
   });
 
-  testWidgets('Cardio activity, Log (29)', (tester) async {
+  testWidgets('Cardio activity, Log (155)', (tester) async {
     await _open(
       tester,
       SampleProfile.base,
       (db) async => Routes.cardioActivity(await _exercise(db, 'Stairmaster')),
     );
-    // Tabs under the 64 header; content padding 14.
-    final duration = find
-        .ancestor(of: find.text('Duration'), matching: find.byType(Container))
-        .last;
-    final card = tester.getRect(duration);
-    expect(card.top, closeTo(64 + 54 + 14, 1));
-    expect(card.left, 20);
-    expect(card.width, 350);
-    // Padding 12/14 + border; mono 38 value 2 under the label.
-    final label = tester.getRect(find.text('Duration'));
-    expect(label.top - card.top, closeTo(13, 0.5));
-    expect(label.left - card.left, closeTo(15, 0.5));
-    final value = tester.getRect(find.text('25:00'));
-    expect(value.top - label.bottom, closeTo(2, 1));
-    // Minus/plus: 52 × 48, 8 apart, at the card's inner right.
-    final plus = tester.getRect(
-      find.bySemanticsLabel(Strings.increaseDuration),
-    );
-    final minus = tester.getRect(
-      find.bySemanticsLabel(Strings.decreaseDuration),
-    );
-    expect(plus.size, const Size(52, 48));
-    expect(minus.size, const Size(52, 48));
-    expect(plus.left - minus.right, closeTo(8, 0.5));
-    expect(plus.right, closeTo(370 - 15, 0.5));
-    // Field cards: two columns of 169, 12 apart, 12 below.
-    final level = tester.getRect(find.byType(StepperCard).at(0));
-    final calories = tester.getRect(find.byType(StepperCard).at(1));
-    final floors = tester.getRect(find.byType(StepperCard).at(2));
-    expect(level.top - card.bottom, closeTo(12, 0.5));
-    expect(level.width, closeTo(169, 0.5));
-    expect(calories.left - level.right, closeTo(12, 0.5));
-    expect(floors.top - level.bottom, closeTo(12, 0.5));
+    // Since Y6 (board 155): Duration and the per-interval fields (Level,
+    // Floors) as stepper cards in two columns of 169, 12 apart, under the
+    // 64 header and the tabs; content padding 14. Calories is whole
+    // session (INT-6): not a card.
+    final cards = find.byType(StepperCard);
+    expect(cards, findsNWidgets(3));
+    final duration = tester.getRect(cards.at(0));
+    final level = tester.getRect(cards.at(1));
+    final floors = tester.getRect(cards.at(2));
+    expect(duration.top, closeTo(64 + 54 + 14, 1));
+    expect(duration.left, 20);
+    expect(duration.width, closeTo(169, 0.5));
+    expect(level.top, duration.top);
+    expect(level.left - duration.right, closeTo(12, 0.5));
+    expect(floors.top - duration.bottom, closeTo(12, 0.5));
     expect(floors.left, 20);
-    // Notes 48 high, 12 below.
-    final notes = tester.getRect(find.byType(NotesField));
-    expect(notes.top - floors.bottom, closeTo(12, 0.5));
-    expect(notes.height, closeTo(48, 0.5));
-    // Bottom bar: padding 12/20 (+ border); Finish flexible, the date/time
-    // button 54 × 54, 10 apart.
+    // Add interval 54 high, 12 below the cards; the date/time button
+    // 54 x 54, 10 apart, at the right.
+    final add = tester.getRect(
+      find.widgetWithText(AppButton, Strings.addInterval),
+    );
+    final dt = tester.getRect(find.byType(DateTimeButton));
+    expect(add.top - floors.bottom, closeTo(12, 0.5));
+    expect(add.height, closeTo(54, 0.5));
+    expect(add.left, 20);
+    expect(dt.size, const Size(54, 54));
+    expect(dt.right, 370);
+    expect(dt.left - add.right, closeTo(10, 0.5));
+    // THIS SESSION: a 44 row 4 below, the note button overlapping the
+    // padding by 8; the empty text 18 below the row.
+    final note = tester.getRect(find.bySemanticsLabel(Strings.addNote));
+    expect(note.top - add.bottom, closeTo(4, 0.5));
+    expect(note.height, closeTo(44, 0.5));
+    expect(note.right, closeTo(378, 0.5));
+    final empty = tester.getRect(find.text(Strings.noIntervalsBody));
+    expect(empty.top - note.bottom, closeTo(18, 1.5));
+    expect(empty.left, closeTo(24, 0.5));
+    // Bottom bar: padding 12/20 (+ border); Finish session alone, full
+    // width.
     final bar = tester.getRect(find.byType(BottomActionBar));
     expect(bar.bottom, 844);
     expect(bar.height, closeTo(1 + 12 + 54 + 20, 0.5));
     final finish = tester.getRect(
       find.widgetWithText(AppButton, Strings.finishSession),
     );
-    final dt = tester.getRect(find.byType(DateTimeButton));
-    expect(dt.size, const Size(54, 54));
-    expect(dt.right, 370);
-    expect(dt.left - finish.right, closeTo(10, 0.5));
     expect(finish.left, 20);
+    expect(finish.width, 350);
+    expect(find.byType(DateTimeButton), findsOneWidget);
   });
 
   testWidgets('Cardio activity, History (29)', (tester) async {
@@ -1319,9 +1315,15 @@ void _cardioLayout() {
     final save = tester.getRect(
       find.widgetWithText(AppButton, Strings.save).last,
     );
-    expect(cancel.top - stepHint.bottom, closeTo(22, 0.5));
+    // How it counts (board 163, INT-6): 16 below the hint, the segment 6
+    // below it, its note 6 below; Cancel and Save 16 below, 10 apart.
+    final scope = text(Strings.howItCounts);
+    expect(scope.top - stepHint.bottom, closeTo(16, 0.5));
+    final scopeNote = text(Strings.scopeNote);
+    expect(scopeNote.top - scope.bottom, closeTo(6 + 54 + 6, 0.5));
+    expect(cancel.top - scopeNote.bottom, closeTo(16, 0.5));
     expect(cancel.height, closeTo(54, 0.5));
-    expect(save.left - cancel.right, closeTo(12, 0.5));
+    expect(save.left - cancel.right, closeTo(10, 0.5));
     expect(cancel.width, closeTo(save.width, 0.5));
     // Divider 20 + 1 + 14, then Hide field 52; its note 8 below; padding 28.
     final hide = tester.getRect(

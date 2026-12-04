@@ -49,6 +49,9 @@ abstract final class AppIcons {
   /// The category filter pill's chevron (wireframe 3, sprint 3).
   static const chevronDown = AppIconData(['M6 9l6 6 6-6'], strokeWidth: 2.2);
 
+  /// The open Intervals row's chevron (board 161, INT-7).
+  static const chevronUp = AppIconData(['M6 15l6-6 6 6']);
+
   /// The Log's note button (wireframe 7, LOG-1 (sprint 5)).
   static const note = AppIconData(['M5 4h14v12H9l-4 4V4z']);
   static const plus = AppIconData(['M12 5v14M5 12h14'], strokeWidth: 2.2);

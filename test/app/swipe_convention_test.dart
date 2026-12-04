@@ -601,14 +601,17 @@ void main() {
 
       unawaited(router.push(Routes.editEntry(env.ids['cardioEntry']!)));
       await settle(tester);
-      await tester.enterText(find.widgetWithText(TextField, '25:00'), '30:00');
-      await tester.pump();
+      // Since Y6 the session has interval rows (INT-9): a new row is a change.
+      await tester.tap(find.text(Strings.addIntervalRow));
+      await settle(tester);
+      final second = find.bySemanticsLabel(Strings.intervalDurationField(2));
+      expect(second, findsOneWidget);
       await hardRight(tester);
       expect(find.text(Strings.discardChangesTitle), findsOneWidget);
       await tester.tap(find.text(Strings.keepEditing));
       await tester.pumpAndSettle();
       expect(find.text(Strings.titleEditSession), findsOneWidget);
-      expect(find.widgetWithText(TextField, '30:00'), findsOneWidget);
+      expect(second, findsOneWidget);
       final entry = await db(
         tester,
         () => env.r.entries.watchFinishedForExercise(id).first,

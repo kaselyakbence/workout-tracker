@@ -11,7 +11,6 @@ import 'package:workoutlog/features/exercises/category_filter.dart';
 import 'package:workoutlog/features/routines/exercise_picker_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_button.dart';
-import 'package:workoutlog/shared/widgets/notes_field.dart';
 import 'package:workoutlog/shared/widgets/stat_tile.dart';
 import 'package:workoutlog/shared/widgets/typed_time_dialog.dart';
 
@@ -95,6 +94,20 @@ Future<Env> open(
 Future<Map<String, String>> fieldIds(TestRepos r, Exercise x) async => {
   for (final f in await r.cardioFields.fields(x.id))
     f.preset?.name ?? f.name!: f.id,
+};
+
+/// A text field of the whole session sheet (INT-5, board 158).
+Finder sheetField(int i) => find
+    .descendant(
+      of: find.byType(AppBottomSheet),
+      matching: find.byType(TextField),
+    )
+    .at(i);
+
+/// Every value a session holds: its intervals' and its whole-session ones.
+Set<double> allValues(EntryDetail e) => {
+  for (final i in e.cardioIntervals) ...i.values.values,
+  ...e.cardioValues.values,
 };
 
 Future<void> go(WidgetTester tester, Env env, String location) async {
@@ -256,10 +269,10 @@ void main() {
     expect(find.text('Duration'), findsWidgets);
     expect(find.text('25:00'), findsOneWidget);
     expect(find.text('Level'), findsOneWidget);
-    expect(find.text('Calories (kcal)'), findsOneWidget);
+    // Calories counts for the whole session (INT-6): not a Log card.
+    expect(find.text('Calories (kcal)'), findsNothing);
     expect(find.text('Floors (floors)'), findsOneWidget);
     expect(find.text('8'), findsOneWidget);
-    expect(find.text('280'), findsOneWidget);
     expect(find.text('52'), findsOneWidget);
     // No rest timer, no Add set.
     expect(find.text(Strings.addSet), findsNothing);
@@ -269,6 +282,12 @@ void main() {
 
     await tester.tap(find.text(Strings.finishSession));
     await settle(tester);
+    // Nothing added: the cards are the one interval; Calories in the sheet
+    // (INT-4, INT-5).
+    expect(find.text(Strings.wholeSession), findsOneWidget);
+    await tester.enterText(sheetField(0), '280');
+    await tester.tap(find.text(Strings.saveSession));
+    await settle(tester);
     expect(location(env), Routes.home);
     final history = await db(
       tester,
@@ -276,7 +295,9 @@ void main() {
     );
     expect(history, hasLength(2));
     expect(history.first.entry.durationSeconds, 1500);
-    expect(history.first.cardioValues.values.toSet(), {8, 280, 52});
+    expect(history.first.cardioIntervals, hasLength(1));
+    expect(history.first.cardioIntervals.single.values.values.toSet(), {8, 52});
+    expect(history.first.cardioValues.values.toSet(), {280});
     // Home: one exercise, no sets; the card's label/value rows.
     expect(find.text('Stairmaster'), findsOneWidget);
     expect(find.text('Calories'), findsOneWidget);
@@ -291,9 +312,11 @@ void main() {
       tester,
       route: (e) => Routes.cardioActivity(e.stairs.id),
     );
-    final finish = find.text(Strings.finishSession);
-    await tester.tap(finish);
-    await tester.tap(finish, warnIfMissed: false);
+    await tester.tap(find.text(Strings.finishSession));
+    await settle(tester);
+    final save = find.text(Strings.saveSession);
+    await tester.tap(save);
+    await tester.tap(save, warnIfMissed: false);
     await settle(tester);
     final history = await db(
       tester,
@@ -441,8 +464,17 @@ void main() {
     await tapLabel(tester, Strings.editSession);
     expect(find.text(Strings.titleEditSession), findsOneWidget);
     expect(find.text('Calories (kcal)'), findsOneWidget);
-    final duration = find.widgetWithText(TextField, '25:00');
-    await tester.enterText(duration, '30:00');
+    // An old session reads as one interval (INT-12); its duration opens the
+    // typed-time pop-up (POP-5).
+    await tapLabel(tester, Strings.intervalDurationField(1));
+    final time = find.descendant(
+      of: find.byType(TypedTimeDialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(time.at(0), '30');
+    await tester.enterText(time.at(1), '0');
+    await tester.tap(find.text(Strings.save));
+    await settle(tester);
     await tester.tap(find.text(Strings.saveChanges));
     await settle(tester);
     var history = await db(
@@ -450,7 +482,7 @@ void main() {
       () => env.r.entries.watchFinishedForExercise(env.stairs.id).first,
     );
     expect(history.single.entry.durationSeconds, 1800);
-    expect(history.single.cardioValues.values.toSet(), {8, 280, 52});
+    expect(allValues(history.single), {8, 280, 52});
     expect(find.text('30:00'), findsOneWidget);
 
     await tapLabel(tester, Strings.editSession);
@@ -651,15 +683,20 @@ void main() {
       tester,
       route: (e) => Routes.cardioActivity(e.stairs.id),
     );
+    // Since Y6 the note is behind the THIS SESSION row's button (board 155).
+    await tapLabel(tester, Strings.addNote);
     await tester.enterText(
       find.descendant(
-        of: find.byType(NotesField),
+        of: find.byType(AppBottomSheet),
         matching: find.byType(TextField),
       ),
       'Felt strong',
     );
-    await tester.pump();
+    await tester.tap(find.text(Strings.save));
+    await settle(tester);
     await tester.tap(find.text(Strings.finishSession));
+    await settle(tester);
+    await tester.tap(find.text(Strings.saveSession));
     await settle(tester);
     expect(location(env), Routes.home);
     final history = await db(
@@ -717,9 +754,10 @@ void main() {
     expect(byKey['Floors']!.unit, 'fl');
     expect(byKey['Floors']!.step, 5);
     expect(byKey['Watts']!.hidden, isFalse);
-    // Back on the Log screen: Level gone, Heart rate and Watts there.
+    // Back on the Log screen: Level gone, Watts there; Heart rate counts for
+    // the whole session (INT-6), so it is not a Log card.
     expect(find.text('Level'), findsNothing);
-    expect(find.text('Heart rate (bpm)'), findsOneWidget);
+    expect(find.text('Heart rate (bpm)'), findsNothing);
     expect(find.text('Watts'), findsOneWidget);
     expect(find.text('Floors (fl)'), findsOneWidget);
 
@@ -878,6 +916,8 @@ void main() {
     expect(active!.draftDurations, {env.stairs.id: 1560});
 
     await tester.tap(find.text(Strings.finishSession));
+    await settle(tester);
+    await tester.tap(find.text(Strings.saveSession));
     await settle(tester);
     // D44: the next item to do is Bench Press (before it in the run).
     expect(location(env), Routes.exerciseInRun(env.bench.id));

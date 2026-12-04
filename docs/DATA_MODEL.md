@@ -508,6 +508,20 @@ A **time set** has `reps NULL` and `duration_seconds` 1 to 3599, with or without
 
 From `test/fixtures/schema_v4.sql` (frozen before the step, its own commit): every v4 row intact (sets compared by id: the rebuilt table has new rowids); `use_weight` by type; no goal; the new CHECKs (reps or a time, never both or neither; goal 0 to 3599); deleting an entry still deletes its sets; a fresh v5 database has the same structure as a migrated one; a migrated file reopens without migrating again. The v1 to v4 migration tests now end at v5.
 
+### v5 to v6 (sprint 8, phase Y6; INT-1, INT-6, INT-10, INT-12)
+
+Cardio intervals, in the same one-transaction `onUpgrade` after the earlier steps. Nothing is rewritten (INT-12).
+
+1. `ALTER TABLE cardio_fields ADD COLUMN scope TEXT NULL` (`interval` or `session`), then `UPDATE cardio_fields SET scope = 'interval' WHERE kind = 'custom'`. A preset's scope is fixed and derived (`CardioPreset.scope`: Distance, Calories, Heart rate are `session`, the others `interval`), so presets keep null; a custom field reads null as `interval`.
+2. `CREATE TABLE cardio_session_intervals` (`id` text primary key, `entry_id` → `entries` ON DELETE CASCADE, `position` ≥ 0, `duration_seconds` ≥ 1, `UNIQUE (entry_id, position)`) and `CREATE INDEX cardio_session_intervals_entry`.
+3. `CREATE TABLE cardio_interval_values` (`interval_id` → `cardio_session_intervals` ON DELETE CASCADE, `field_id` → `cardio_fields` ON DELETE RESTRICT, `value` real; primary key both).
+
+Meaning: `entries.duration_seconds` stays the session's total (the sum of its intervals when it has any); `cardio_values` holds the whole-session values, and for a session without interval rows (every session saved before v6, and an unsplit draft, A131) all its values. A session without interval rows reads as **one interval** (`CardioData.intervals`, `CardioSummary.intervalsOf`). Totals and duration-weighted averages are derived (`CardioSummary`, INT-7). A draft with a list stores its intervals the same way (INT-10).
+
+### Migration tests for v6 (sprint 8: `migration_v6_test.dart`)
+
+From `test/fixtures/schema_v5.sql` (frozen before the step, its own commit): every v5 row intact; custom fields get `interval`, presets null; old cardio sessions keep their values and get no interval rows; deleting an entry deletes its intervals and their values; a fresh v6 database has the same structure as a migrated one. The v1 to v5 migration tests now end at v6.
+
 ### Migration tests for v4 (sprint 4, only if a migration is added)
 
 - v3 database with data migrates to v4 with all rows intact.

@@ -64,6 +64,7 @@ String unusualMessage(
   required WeightUnit unit,
   int? setNumber,
   bool timeSet = false,
+  bool cardioTotal = false,
 }) {
   final usual = switch (kind) {
     UnusualKind.weight ||
@@ -80,6 +81,8 @@ String unusualMessage(
     UnusualKind.duration => Strings.warnCheckDuration,
   };
   final high = warning.direction == UnusualDirection.high;
+  // WARN-7 in the Whole session sheet (board 159).
+  if (cardioTotal) return Strings.warnTotalLine(high: high, usual: usual);
   return setNumber == null
       ? Strings.warnLine(high: high, usual: usual, check: check)
       : Strings.warnSetLine(setNumber, high: high, usual: usual, check: check);

@@ -87,7 +87,7 @@ Future<void> main() async {
         clockProvider.overrideWithValue(
           launch.queryParameters['clock'] == 'real'
               ? const SystemClock()
-              : DebugClock(sampleNow),
+              : DebugClock(profileNow(profile)),
         ),
         appLocaleProvider.overrideWithValue('en_GB'),
         initialSettingsProvider.overrideWithValue(await settingsRepo.load()),

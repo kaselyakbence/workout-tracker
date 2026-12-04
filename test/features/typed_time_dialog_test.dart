@@ -190,7 +190,10 @@ void main() {
       location: Routes.exercise(x.id),
     );
     await settle(tester);
-    await tester.tap(find.text(Strings.fieldDuration).first);
+    // Since Y6 the Duration card is a stepper card: its number opens it.
+    await tester.tap(
+      find.bySemanticsLabel(Strings.typeValue('Duration 00:00')),
+    );
     await settle(tester);
     expect(find.text(Strings.durationNote), findsOneWidget);
     expect(tester.widget<TextField>(field(0)).controller!.text, '0');

@@ -253,6 +253,11 @@ void main() {
       await tester.tap(find.text(Strings.addCustomField));
       await settle(tester);
       expect(find.text(Strings.customFieldTitle), findsOneWidget);
+      // Since Y6 (How it counts) the sheet scrolls to its buttons here.
+      await tester.ensureVisible(
+        find.widgetWithText(AppButton, Strings.save).last,
+      );
+      await tester.pumpAndSettle();
       expect(saveBottom(), lessThanOrEqualTo(height - inset - 28 + 0.01));
     });
 

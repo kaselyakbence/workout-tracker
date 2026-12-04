@@ -28,6 +28,8 @@ final class DriftEntryRepository implements EntryRepository {
     _e,
     _s,
     _db.cardioValues,
+    _db.cardioSessionIntervals,
+    _db.cardioIntervalValues,
     _db.cardioFields,
     _db.exercises,
   ];

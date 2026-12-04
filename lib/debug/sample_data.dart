@@ -148,10 +148,42 @@ enum SampleProfile {
   /// sessions each, for the Edit exercise boards and TIME-3 (Push-Up's
   /// weight turned on in a test).
   timed,
+
+  /// Screens 155 to 163 (sprint 8 appendix 5, INT-1 to INT-12), in kg and
+  /// km, on the appendix's own Clock ([intervalsNow], Thu 3 Dec 2026,
+  /// 19:45): Stairmaster (Level per interval; Calories and the custom
+  /// Floors whole session) with an old session on Sun 11 Oct, 18:05
+  /// (25:00, Level 8, 280 kcal, 52 floors; no intervals) and three older
+  /// ones of about 13 minutes (the WARN-7 reference: usual 13 min). Today's
+  /// session (19:40) is a draft: [intervalsEmpty] with the cards at 01:00
+  /// and Level 6 and nothing added (155), [intervalsOne] with 01:00 · Level
+  /// 6 added (156), [intervalsThree] with the Stairmaster example (157,
+  /// 158) and [intervalsLong] with the last interval at 100:00 (159);
+  /// [intervalsHistory] has it finished with 142 kcal and 38 floors (160
+  /// to 163).
+  intervalsEmpty,
+  intervalsOne,
+  intervalsThree,
+  intervalsLong,
+  intervalsHistory,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
 final sampleNow = DateTime(2026, 10, 12, 17);
+
+/// The interval profiles' own Clock (appendix 5): Thu 3 Dec 2026, 19:45.
+final intervalsNow = DateTime(2026, 12, 3, 19, 45);
+
+/// The fixed "now" a profile is drawn at: [intervalsNow] for the interval
+/// profiles, else [sampleNow].
+DateTime profileNow(SampleProfile profile) => switch (profile) {
+  SampleProfile.intervalsEmpty ||
+  SampleProfile.intervalsOne ||
+  SampleProfile.intervalsThree ||
+  SampleProfile.intervalsLong ||
+  SampleProfile.intervalsHistory => intervalsNow,
+  _ => sampleNow,
+};
 
 /// Europe/Berlin rules (CET/CEST), so sample instants carry the offsets the
 /// wireframe data implies regardless of the host machine's zone.
@@ -240,6 +272,14 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
       await settings.setWeightUnit(WeightUnit.kg);
       await settings.setDistanceUnit(DistanceUnit.km);
       await _seedTimed(db);
+    case SampleProfile.intervalsEmpty ||
+        SampleProfile.intervalsOne ||
+        SampleProfile.intervalsThree ||
+        SampleProfile.intervalsLong ||
+        SampleProfile.intervalsHistory:
+      await settings.setWeightUnit(WeightUnit.kg);
+      await settings.setDistanceUnit(DistanceUnit.km);
+      await _seedIntervals(db, profile);
     case SampleProfile.base ||
         SampleProfile.log ||
         SampleProfile.logChanged ||
@@ -269,6 +309,98 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
       await _Seeder(db).run(profile);
   }
   await _seedTutorial(db, profile);
+}
+
+/// The interval profiles (appendix 5, screens 155 to 163).
+Future<void> _seedIntervals(AppDatabase db, SampleProfile profile) async {
+  const zone = BerlinZone();
+  ZonedInstant at(int month, int day, int h, int m) =>
+      zone.fromWallClock(DateTime(2026, month, day, h, m));
+  final clock = SettableClock(intervalsNow);
+  void now(ZonedInstant z) =>
+      clock.set(DateTime.fromMillisecondsSinceEpoch(z.utcMillis));
+  final exercises = DriftExerciseRepository(db, clock);
+  final entries = DriftEntryRepository(db, clock);
+  final fields = DriftCardioFieldRepository(db);
+  final stairs = await exercises.create(
+    name: 'Stairmaster',
+    type: ExerciseType.cardio,
+    cardioFields: const [
+      CardioFieldSpec.preset(CardioPreset.level),
+      CardioFieldSpec.preset(CardioPreset.calories),
+      CardioFieldSpec.custom(
+        name: 'Floors',
+        unit: 'floors',
+        step: 1,
+        scope: CardioScope.session,
+      ),
+    ],
+  );
+  final f = {
+    for (final x in await fields.fields(stairs.id))
+      x.preset?.name ?? x.name!: x.id,
+  };
+  final level = f['level']!;
+  final kcal = f['calories']!;
+  final floors = f['Floors']!;
+  Future<EntryDetail> save(ZonedInstant when, CardioData data) {
+    now(when);
+    return entries.saveCardioDraft(
+      exerciseId: stairs.id,
+      data: data,
+      performedAt: when,
+    );
+  }
+
+  CardioInterval iv(int minutes, double lvl) =>
+      CardioInterval(durationSeconds: minutes * 60, values: {level: lvl});
+
+  // The WARN-7 reference: 13, 13, 12 minutes, then the old 25:00 session.
+  for (final (m, d, minutes, lvl) in const [
+    (9, 21, 13, 8.0),
+    (9, 28, 12, 8.0),
+    (10, 1, 13, 9.0),
+  ]) {
+    final e = await save(
+      at(m, d, 18, 5),
+      CardioData.ofIntervals(
+        [iv(minutes, lvl)],
+        values: {kcal: 140, floors: 36},
+      ),
+    );
+    await entries.finishDraft(e.entry.id);
+  }
+  final old = await save(
+    at(10, 11, 18, 5),
+    CardioData(
+      durationSeconds: 1500,
+      values: {level: 8, kcal: 280, floors: 52},
+    ),
+  );
+  await entries.finishDraft(old.entry.id);
+
+  final today = at(12, 3, 19, 40);
+  final example = [iv(1, 6), iv(2, 8), iv(10, 10)];
+  switch (profile) {
+    case SampleProfile.intervalsEmpty:
+      await save(today, CardioData(durationSeconds: 60, values: {level: 6}));
+    case SampleProfile.intervalsOne:
+      await save(today, CardioData.ofIntervals([iv(1, 6)]));
+    case SampleProfile.intervalsThree:
+      await save(today, CardioData.ofIntervals(example));
+    case SampleProfile.intervalsLong:
+      await save(
+        today,
+        CardioData.ofIntervals([iv(1, 6), iv(2, 8), iv(100, 10)]),
+      );
+    default:
+      final e = await save(
+        today,
+        CardioData.ofIntervals(example, values: {kcal: 142, floors: 38}),
+      );
+      now(at(12, 3, 19, 55));
+      await entries.finishDraft(e.entry.id);
+  }
 }
 
 /// [SampleProfile.homeLateSave]: the N58 data through the real

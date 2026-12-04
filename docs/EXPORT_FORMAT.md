@@ -6,6 +6,15 @@ Why version 3: cardio has a new shape (fields and one set of values per session 
 
 General rules (unchanged): UTF-8 JSON; weights in kilograms, lengths in centimetres, distances in metres, speeds in km/h for preset cardio fields (custom field values as typed); instants as ISO 8601 with a numeric offset; **drafts and active routine runs are never exported**.
 
+## Version 6 (sprint 8, phase Y6)
+
+The app **exports version 6** and **imports versions 1 to 6**. Version 6 is version 5 plus:
+
+- **cardioFields:** a custom field has `scope`, `"interval"` or `"session"` (INT-6); a preset's is null (its scope is fixed); null or absent on a custom field reads as `"interval"`.
+- **entries (cardio):** `cardioIntervals`, a list in order of `{"durationSeconds": 60, "values": [{"fieldId": "...", "value": 6}]}` (each duration at least 1 second, each field one of the activity's); when the list is not empty its durations must add up to the entry's `durationSeconds`. `cardioValues` holds the whole-session values (all values for a session without intervals). An empty or absent list is a session without intervals (INT-12: read as one interval).
+
+Why a new version: a version 5 app would ignore the intervals and lose the per-interval values. Files of versions 1 to 5 import as before (custom fields per interval, sessions without intervals). Fixture: `test/fixtures/backup_v6.json`.
+
 ## Version 5 (sprint 8, phase Y4)
 
 The app **exports version 5** and **imports versions 1 to 5**. Version 5 is version 4 plus:

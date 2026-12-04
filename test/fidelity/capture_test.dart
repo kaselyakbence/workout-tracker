@@ -34,6 +34,7 @@ import 'package:workoutlog/features/logging/rest_timer_controller.dart';
 import 'package:workoutlog/features/routines/exercise_picker_sheet.dart';
 import 'package:workoutlog/features/settings/reminders_card.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
+import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_switch.dart';
 import 'package:workoutlog/shared/widgets/date_time_button.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
@@ -1394,6 +1395,102 @@ void main() {
       (db) async => Routes.exercise(await _exerciseId(db, name)),
       banner: 56,
     );
+
+    // Sprint 8, Y6: cardio intervals (boards 155 to 163; the interval
+    // profiles, on their own Clock, Thu 3 Dec 2026, 19:45).
+    Future<AppDatabase> openIntervals(
+      WidgetTester tester,
+      SampleProfile profile,
+      Future<String> Function(AppDatabase db) location,
+    ) => _open(
+      tester,
+      profile,
+      theme,
+      location,
+      banner: 56,
+      clock: FakeClock(intervalsNow),
+    );
+    Future<String> stairs(AppDatabase db) async =>
+        Routes.exercise(await _exerciseId(db, 'Stairmaster'));
+    Future<void> typeWholeSession(WidgetTester tester) async {
+      final fields = find.descendant(
+        of: find.byType(AppBottomSheet),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.at(0), '142');
+      await tester.enterText(fields.at(1), '38');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await settle(tester);
+    }
+
+    testWidgets('intervals log ($th)', skip: skip != null, (tester) async {
+      await openIntervals(tester, SampleProfile.intervalsEmpty, stairs);
+      await _shot(tester, '155-intervals-empty-$th');
+    });
+
+    testWidgets('intervals one ($th)', skip: skip != null, (tester) async {
+      await openIntervals(tester, SampleProfile.intervalsOne, stairs);
+      await _shot(tester, '156-intervals-one-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.editInterval(1)));
+      await settle(tester);
+      await _shot(tester, '156b-intervals-editing-$th');
+    });
+
+    testWidgets('intervals three and sheet ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await openIntervals(tester, SampleProfile.intervalsThree, stairs);
+      await _shot(tester, '157-intervals-three-$th');
+      await tester.tap(find.text(Strings.finishSession));
+      await settle(tester);
+      await typeWholeSession(tester);
+      await _shot(tester, '158-whole-session-$th');
+    });
+
+    testWidgets('intervals unusual total ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await openIntervals(tester, SampleProfile.intervalsLong, stairs);
+      await tester.tap(find.text(Strings.finishSession));
+      await settle(tester);
+      await typeWholeSession(tester);
+      await _shot(tester, '159-whole-session-warning-$th');
+    });
+
+    testWidgets('intervals history and edit ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await openIntervals(tester, SampleProfile.intervalsHistory, stairs);
+      await tester.tap(find.text(Strings.tabHistory));
+      await settle(tester);
+      await _shot(tester, '160-intervals-history-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.intervalsRowLabel(3)));
+      await settle(tester);
+      await _shot(tester, '161-intervals-history-open-$th');
+      await tester.tap(find.text(Strings.tabGraph));
+      await settle(tester);
+      await _shot(tester, '161b-intervals-graph-$th');
+      await tester.tap(find.text(Strings.tabHistory));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.editSession).first);
+      await settle(tester);
+      await _shot(tester, '162-intervals-edit-$th');
+    });
+
+    testWidgets('intervals custom field scope ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await openIntervals(
+        tester,
+        SampleProfile.intervalsHistory,
+        (db) async => Routes.editCardio(await _exerciseId(db, 'Stairmaster')),
+      );
+      await tester.tap(
+        find.bySemanticsLabel(Strings.editCustomField('Floors')),
+      );
+      await settle(tester);
+      await _shot(tester, '163-custom-field-scope-$th');
+    });
 
     testWidgets('timed log plank ($th)', skip: skip != null, (tester) async {
       await openTimed(tester, 'Plank');

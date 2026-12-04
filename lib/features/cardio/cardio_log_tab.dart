@@ -13,6 +13,7 @@ import '../../core/strings.dart';
 import '../../core/time.dart';
 import '../../data/providers.dart';
 import '../../domain/cardio.dart';
+import '../../domain/cardio_intervals.dart';
 import '../../domain/log_rules.dart';
 import '../../domain/models/models.dart';
 import '../../domain/repositories.dart';
@@ -20,28 +21,32 @@ import '../../domain/typed_time.dart';
 import '../../domain/unusual_values.dart';
 import '../../shared/cardio_text.dart';
 import '../../shared/date_time_modal.dart';
+import '../../shared/widgets/animated_rows.dart';
 import '../../shared/widgets/app_button.dart';
-import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/date_time_button.dart';
-import '../../shared/widgets/notes_field.dart';
+import '../../shared/widgets/set_row.dart';
 import '../../shared/widgets/stepper_card.dart';
 import '../../shared/widgets/typed_time_dialog.dart';
 import '../../shared/widgets/warning_line.dart';
+import '../logging/note_button.dart';
+import '../logging/note_sheet.dart';
 import '../routines/run_flow.dart';
 import '../warnings/unusual_warnings.dart';
 import 'cardio_providers.dart';
 import 'cardio_value_dialog.dart';
+import 'whole_session_sheet.dart';
 
-/// The cardio Log screen's state (CARDIO-5 to CARDIO-7), shared by the Log
-/// tab and its bottom bar.
+/// The cardio Log screen's state (CARDIO-5 to CARDIO-7, INT-2 to INT-5,
+/// INT-10), shared by the Log tab and its bottom bar.
 ///
-/// The values open as the draft, else the last finished session (prefill,
-/// CARDIO-6). Every change is written to the activity's draft while the
-/// duration is at least 1 second (CARDIO-7); bringing it back to 0 deletes
-/// the draft (DECISIONS T8). Writes run one after another and always save
-/// the latest values, so fast taps coalesce.
-/// (React analogy: a small store passed to two components.)
+/// The cards hold the interval being entered ([card]); Add interval puts
+/// it in [intervals] and keeps the cards as they are, so the next one is
+/// prefilled from it (INT-3). The draft is written on every change: the
+/// intervals added so far, or, before the first one, the cards while their
+/// duration is at least 1 second (CARDIO-7); with neither it is deleted.
+/// Writes run one after another and always save the latest state, so fast
+/// taps coalesce. (React analogy: a small store passed to two components.)
 class CardioLogController extends ChangeNotifier {
   CardioLogController(this.exerciseId, this._entries, this._fields, this._now) {
     unawaited(_load());
@@ -53,7 +58,29 @@ class CardioLogController extends ChangeNotifier {
   final ZonedInstant Function() _now;
 
   bool loaded = false;
-  CardioData values = const CardioData(durationSeconds: 0);
+
+  /// The activity's fields as last read (hidden included).
+  List<CardioField> fields = const [];
+
+  /// The interval on the cards.
+  CardioInterval card = const CardioInterval(durationSeconds: 0);
+
+  /// The intervals added so far (INT-3).
+  List<CardioInterval> intervals = const [];
+
+  /// One stable key per interval, for the rows' animation.
+  List<int> intervalKeys = const [];
+  int _nextKey = 0;
+
+  /// The interval loaded into the cards by its pencil; the button reads
+  /// Save interval N (INT-3).
+  int? editingIndex;
+
+  /// Whole-session values a draft already holds (kept for the sheet).
+  Map<String, double> sessionValues = const {};
+
+  /// The session note (LOG-1 (sprint 5)); written with the draft.
+  String? notes;
 
   /// The draft as last read or written; `null` without one.
   EntryDetail? draft;
@@ -61,38 +88,44 @@ class CardioLogController extends ChangeNotifier {
   /// The time picked before a draft exists; `null` while unchanged, so the
   /// first save stamps the draft with "now" (A58, as LOG-12).
   ZonedInstant? pickedAt;
-  final notes = TextEditingController();
 
   Future<void> _writes = Future.value();
-  Timer? _notesDebounce;
   bool _disposed = false;
 
-  /// Set by Finish exercise: nothing more is written, so a second tap
-  /// cannot log the session twice.
+  /// Set by Finish: nothing more is written, so a second tap cannot log
+  /// the session twice.
   bool _finishing = false;
 
   /// The activity's unusual-value reference (WARN-4: the median total
   /// duration of its last finished sessions); kept current by the screen.
   UnusualReference? reference;
 
-  /// Finish was tapped on an unusual total: the line and Finish anyway
-  /// show until the duration is usual again (WARN-7).
+  /// Finish was tapped on an unusual total without the sheet: the line
+  /// and Finish anyway show until the total is usual again (WARN-7).
   bool _finishWarned = false;
 
-  UnusualWarning? get _durationWarning => UnusualValues.check(
-    values.durationSeconds.toDouble(),
+  /// The total WARN-7 checks (INT-4: the list, or the cards without one).
+  int get finishTotal => CardioIntervalLog.finishTotal(intervals, card);
+
+  /// The unusual total, or `null` (WARN-7: the total, never one interval).
+  UnusualWarning? get totalWarning => UnusualValues.check(
+    finishTotal.toDouble(),
     reference,
     UnusualKind.duration,
   );
 
   /// The warning on the Log after Finish session (board 117), or `null`.
-  UnusualWarning? get finishWarning => _finishWarned ? _durationWarning : null;
+  UnusualWarning? get finishWarning => _finishWarned ? totalWarning : null;
 
-  /// Finish session tapped (WARN-7): `true` to finish now; `false` when the
-  /// total is unusual and this tap only showed the warning (the next one,
-  /// Finish anyway, finishes).
+  /// The fields of the whole-session sheet (INT-5); none skips it.
+  List<CardioField> get sessionFields =>
+      CardioIntervalLog.sessionFields(fields);
+
+  /// Finish session tapped without the sheet (WARN-7): `true` to finish
+  /// now; `false` when the total is unusual and this tap only showed the
+  /// warning (the next one, Finish anyway, finishes).
   bool confirmFinish() {
-    if (_finishWarned || _durationWarning == null) return true;
+    if (_finishWarned || totalWarning == null) return true;
     _finishWarned = true;
     notifyListeners();
     return false;
@@ -103,14 +136,22 @@ class CardioLogController extends ChangeNotifier {
     final last = await _entries.lastFinishedCardio(exerciseId);
     final fields = await _fields.fields(exerciseId);
     if (_disposed) return;
+    this.fields = fields;
     this.draft = draft;
-    values = CardioLog.prefill(
-      fields: fields,
-      draft: draft?.cardio,
-      last: last,
-    );
-    notes.text = draft?.entry.notes ?? '';
+    final data = draft?.cardio;
+    card = CardioIntervalLog.prefill(fields: fields, draft: data, last: last);
+    intervals = CardioIntervalLog.draftIntervals(data);
+    intervalKeys = [for (final _ in intervals) _nextKey++];
+    sessionValues = CardioIntervalLog.draftSessionValues(data, fields);
+    notes = draft?.entry.notes;
     loaded = true;
+    notifyListeners();
+  }
+
+  /// The fields changed (Edit cardio activity): the cards follow.
+  void fieldsChanged(List<CardioField> next) {
+    if (!loaded) return;
+    fields = next;
     notifyListeners();
   }
 
@@ -119,28 +160,72 @@ class CardioLogController extends ChangeNotifier {
     if (!_disposed) super.notifyListeners();
   }
 
-  /// Applies [change] to the current values and saves them (CARDIO-7).
-  void update(CardioData Function(CardioData v) change) {
-    values = change(values);
-    // WARN-2: back to a usual value, the line and Finish anyway go.
-    if (_finishWarned && _durationWarning == null) _finishWarned = false;
-    notifyListeners();
-    _save();
+  /// Applies [change] to the cards and saves (CARDIO-7).
+  void updateCard(CardioInterval Function(CardioInterval c) change) {
+    card = change(card);
+    _changed();
   }
 
-  void setValue(String fieldId, double? stored) => update(
-    (v) => CardioData(
-      durationSeconds: v.durationSeconds,
+  void setValue(String fieldId, double? stored) => updateCard(
+    (c) => CardioInterval(
+      durationSeconds: c.durationSeconds,
       values: {
-        for (final e in v.values.entries)
+        for (final e in c.values.entries)
           if (e.key != fieldId) e.key: e.value,
         fieldId: ?stored,
       },
     ),
   );
 
-  void setDuration(int seconds) =>
-      update((v) => CardioData(durationSeconds: seconds, values: v.values));
+  void setDuration(int seconds) => updateCard(
+    (c) => CardioInterval(durationSeconds: seconds, values: c.values),
+  );
+
+  void _changed() {
+    // WARN-2: back to a usual total, the line and Finish anyway go.
+    if (_finishWarned && totalWarning == null) _finishWarned = false;
+    notifyListeners();
+    _save();
+  }
+
+  bool get canAdd =>
+      loaded &&
+      !_finishing &&
+      CardioIntervalLog.canAdd(intervals, card, replacing: editingIndex);
+
+  /// Add interval, or Save interval N while one is edited (INT-3). The
+  /// cards keep their values: the next interval is prefilled from them.
+  void addInterval() {
+    if (!canAdd) return;
+    final interval = CardioIntervalLog.toInterval(card, fields);
+    final i = editingIndex;
+    if (i == null) {
+      intervals = [...intervals, interval];
+      intervalKeys = [...intervalKeys, _nextKey++];
+    } else {
+      intervals = [...intervals]..[i] = interval;
+      editingIndex = null;
+    }
+    _changed();
+  }
+
+  /// The pencil: the interval goes into the cards (INT-3).
+  void editInterval(int index) {
+    if (index >= intervals.length) return;
+    editingIndex = index;
+    card = intervals[index];
+    notifyListeners();
+  }
+
+  /// The ×: the interval is removed (INT-3).
+  void removeInterval(int index) {
+    if (index >= intervals.length) return;
+    intervals = [...intervals]..removeAt(index);
+    intervalKeys = [...intervalKeys]..removeAt(index);
+    final e = editingIndex;
+    if (e != null) editingIndex = e == index ? null : (e > index ? e - 1 : e);
+    _changed();
+  }
 
   void _save() {
     if (_finishing) return;
@@ -148,8 +233,16 @@ class CardioLogController extends ChangeNotifier {
   }
 
   Future<void> _write() async {
-    final fields = await _fields.fields(exerciseId);
-    final data = CardioLog.toSave(values, fields);
+    final data = CardioIntervalLog.toSave(
+      intervals: intervals,
+      card: card,
+      sessionValues: sessionValues,
+      fields: fields,
+    );
+    await _writeData(data);
+  }
+
+  Future<void> _writeData(CardioData? data) async {
     if (data == null) {
       final existing = await _entries.draftFor(exerciseId);
       if (existing != null) await _entries.discardDraft(existing.entry.id);
@@ -159,25 +252,25 @@ class CardioLogController extends ChangeNotifier {
         exerciseId: exerciseId,
         data: data,
         performedAt: draft?.entry.performedAt ?? pickedAt ?? _now(),
-        notes: notes.text,
+        notes: notes,
       );
     }
     notifyListeners();
   }
 
-  /// Notes go to the draft (debounced); without one, they create it when
-  /// the duration allows (every change is saved, CARDIO-7).
-  void notesChanged() {
-    _notesDebounce?.cancel();
-    _notesDebounce = Timer(const Duration(milliseconds: 400), _flushNotes);
-  }
-
-  void _flushNotes() {
+  /// The note button (LOG-1 (sprint 5)): the note goes to the draft, or
+  /// waits for the first save when there is none yet.
+  Future<void> editNote(BuildContext context) async {
+    final note = await showNoteSheet(context, note: notes);
+    if (note == null) return;
+    final t = note.trim();
+    notes = t.isEmpty ? null : t;
+    notifyListeners();
     final d = draft;
     if (d == null) {
       _save();
     } else {
-      final text = notes.text;
+      final text = note;
       _writes = _writes
           .then((_) => _entries.setDraftNotes(d.entry.id, text))
           .catchError((Object _) {});
@@ -226,45 +319,37 @@ class CardioLogController extends ChangeNotifier {
     pickedAt: pickedAt,
   );
 
+  /// INT-4: a list, or a duration on the cards.
   bool get canFinish =>
-      loaded && !_finishing && CardioLog.canFinish(values.durationSeconds);
+      loaded &&
+      !_finishing &&
+      CardioIntervalLog.toFinish(intervals, card, fields) != null;
 
-  /// Saves the current values as the draft and returns its id for Finish
-  /// exercise; `null` under one second.
-  Future<String?> saveForFinish() async {
-    _notesDebounce?.cancel();
-    if (!canFinish) return null;
-    _save();
+  /// Saves the finished session as the draft (the intervals of INT-4 and
+  /// [wholeSession], the sheet's values) and returns its id for Finish;
+  /// `null` when there is nothing to finish.
+  Future<String?> saveForFinish(Map<String, double> wholeSession) async {
+    final list = CardioIntervalLog.toFinish(intervals, card, fields);
+    if (!loaded || _finishing || list == null) return null;
     _finishing = true;
     notifyListeners();
+    final data = CardioIntervalLog.finished(list, wholeSession);
+    _writes = _writes.then((_) => _writeData(data)).catchError((Object _) {});
     await _writes;
-    final d = draft;
-    if (d != null && d.entry.notes != _normalized(notes.text)) {
-      await _entries.setDraftNotes(d.entry.id, notes.text);
-    }
-    return d?.entry.id;
-  }
-
-  static String? _normalized(String text) {
-    final t = text.trim();
-    return t.isEmpty ? null : t;
+    return draft?.entry.id;
   }
 
   @override
   void dispose() {
-    if (_notesDebounce?.isActive ?? false) {
-      _notesDebounce!.cancel();
-      _flushNotes();
-    }
     _disposed = true;
-    notes.dispose();
     super.dispose();
   }
 }
 
-/// The cardio Log tab (wireframe 29, CARDIO-5): the Duration card, one
-/// stepper card per visible field in two columns, and the notes field.
-/// No rest timer, no Add button, no set list.
+/// The cardio Log tab (boards 155 to 157, INT-2, INT-3): a card for the
+/// Duration and for each per-interval field, two to a row; Add interval
+/// with the date button; THIS SESSION with the count and total, the note
+/// button, and the interval rows. No rest timer (INT-11).
 class CardioLogTab extends ConsumerWidget {
   const CardioLogTab({super.key, required this.controller});
 
@@ -272,17 +357,33 @@ class CardioLogTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fields = ref.watch(cardioFieldsProvider(controller.exerciseId)).value;
+    // Edit cardio activity changes the cards (fields turned on or off).
+    ref.listen(
+      cardioFieldsProvider(controller.exerciseId),
+      (_, next) => controller.fieldsChanged(next.value ?? const []),
+    );
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
-        if (!controller.loaded || fields == null) {
-          return const SizedBox.shrink();
-        }
-        final visible = [
-          for (final f in fields)
-            if (!f.hidden) f,
+        if (!controller.loaded) return const SizedBox.shrink();
+        final t = context.tokens;
+        final text = context.text;
+        final cardio = ref.watch(cardioTextProvider);
+        final cards = <Widget>[
+          _DurationCard(controller: controller),
+          for (final f in CardioIntervalLog.cardFields(controller.fields))
+            _FieldCard(field: f, controller: controller),
         ];
+        final intervals = controller.intervals;
+        final editing = controller.editingIndex;
+        final dates = ref.watch(dateFormatterProvider);
+        final changedAt = controller.changedAt;
+        final changedText = changedAt == null
+            ? null
+            : dates.dayMonthTime(
+                changedAt,
+                force24h: MediaQuery.alwaysUse24HourFormatOf(context),
+              );
         return ListView(
           padding: const EdgeInsets.fromLTRB(
             AppSpace.screen,
@@ -291,8 +392,24 @@ class CardioLogTab extends ConsumerWidget {
             AppSpace.xxl,
           ),
           children: [
-            _DurationCard(controller: controller),
-            // WARN-7 (board 117): the line under the Duration card.
+            for (var i = 0; i < cards.length; i += 2) ...[
+              if (i > 0) const SizedBox(height: AppSpace.md),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: cards[i]),
+                    const SizedBox(width: AppSpace.md),
+                    Expanded(
+                      child: i + 1 < cards.length
+                          ? cards[i + 1]
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            // WARN-7 (board 117): the line under the cards.
             if (controller.finishWarning case final warning?) ...[
               const SizedBox(height: AppSpace.md),
               WarningLine(
@@ -304,36 +421,107 @@ class CardioLogTab extends ConsumerWidget {
                 ),
               ),
             ],
-            for (var i = 0; i < visible.length; i += 2) ...[
-              const SizedBox(height: AppSpace.md),
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: _FieldCard(
-                        field: visible[i],
-                        controller: controller,
-                      ),
+            const SizedBox(height: AppSpace.md),
+            Row(
+              children: [
+                Expanded(
+                  child: AppButton.primary(
+                    label: editing == null
+                        ? Strings.addInterval
+                        : Strings.saveInterval(editing + 1),
+                    onPressed: controller.canAdd
+                        ? controller.addInterval
+                        : null,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                DateTimeButton(
+                  changed: changedText != null,
+                  semanticLabel: Strings.changeDateTime,
+                  semanticValue: changedText == null
+                      ? null
+                      : Strings.sessionTimeChanged(changedText),
+                  onPressed: () => controller.openDateTime(context),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.xxs),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: AppSize.minTouch),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Flexible(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              (changedText == null
+                                      ? Strings.thisSession
+                                      : Strings.thisSessionAt(changedText))
+                                  .toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.sectionLabel,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          Strings.intervalsSummary(
+                            intervals.length,
+                            CardioDuration.format(
+                              CardioIntervalLog.total(intervals),
+                            ),
+                          ),
+                          style: text.hint,
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: AppSpace.md),
-                    Expanded(
-                      child: i + 1 < visible.length
-                          ? _FieldCard(
-                              field: visible[i + 1],
-                              controller: controller,
-                            )
-                          : const SizedBox.shrink(),
+                  ),
+                  // Markup: margin-right -8, so the icon lines up with the
+                  // rows' buttons.
+                  Transform.translate(
+                    offset: const Offset(AppSpace.xs, 0),
+                    child: NoteButton(
+                      hasNote: controller.notes != null,
+                      onPressed: () => controller.editNote(context),
                     ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+            if (intervals.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 18, 4, 0),
+                child: Text(
+                  Strings.noIntervalsBody,
+                  style: text.paragraph.copyWith(color: t.muted),
+                ),
+              )
+            else
+              AnimatedRows(
+                // Each item carries its own interval: a removed row is
+                // still drawn while it collapses, after the list shrank.
+                items: [
+                  for (var i = 0; i < intervals.length; i++)
+                    (i: i, key: controller.intervalKeys[i], iv: intervals[i]),
+                ],
+                keyOf: (r) => r.key,
+                builder: (context, r, arriving) => SetRow(
+                  number: r.i + 1,
+                  text: cardio.intervalRow(r.iv, controller.fields),
+                  editing: r.i == editing,
+                  editLabel: Strings.editInterval(r.i + 1),
+                  onEdit: () => controller.editInterval(r.i),
+                  removeLabel: Strings.removeInterval(r.i + 1),
+                  onRemove: () => controller.removeInterval(r.i),
+                  arriving: arriving,
                 ),
               ),
-            ],
-            const SizedBox(height: AppSpace.md),
-            NotesField(
-              controller: controller.notes,
-              onChanged: (_) => controller.notesChanged(),
-            ),
           ],
         );
       },
@@ -341,20 +529,22 @@ class CardioLogTab extends ConsumerWidget {
   }
 }
 
-/// The compact Duration card (wireframe 29): "Duration" over the mono 38
-/// value at the left, minus/plus (52 × 48, one minute) at the right.
+/// The value size on the interval cards (boards 155 to 157).
+const _valueSize = 36.0;
+
+/// The Duration card (board 155): a stepper card, minus and plus by one
+/// minute, the value typed in the pop-up (POP-5).
 class _DurationCard extends StatelessWidget {
   const _DurationCard({required this.controller});
 
   final CardioLogController controller;
 
-  /// POP-5 (board 153): the typed-time pop-up, minutes above 59.
   Future<void> _type(BuildContext context) async {
     final seconds = await showTypedTimeDialog(
       context: context,
       title: Strings.fieldDuration,
       note: Strings.durationNote,
-      initialSeconds: controller.values.durationSeconds,
+      initialSeconds: controller.card.durationSeconds,
       kind: TypedTimeKind.duration,
     );
     if (seconds != null) controller.setDuration(seconds);
@@ -362,137 +552,39 @@ class _DurationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
-    final text = context.text;
-    final seconds = controller.values.durationSeconds;
+    final seconds = controller.card.durationSeconds;
     final shown = CardioDuration.format(seconds);
-    // WARN-2: a 2 dp coral outline, the padding 1 less to keep the size.
-    final warned = controller.finishWarning != null;
-    return Container(
-      padding: warned
-          ? const EdgeInsets.symmetric(horizontal: 13, vertical: 11)
-          : const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: t.surface,
-        borderRadius: BorderRadius.circular(AppRadius.tile),
-        border: warned
-            ? Border.all(color: t.warning, width: AppSize.warnedField)
-            : Border.all(color: t.border),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              button: true,
-              label: Strings.typeValue('${Strings.fieldDuration} $shown'),
-              onTap: () => _type(context),
-              excludeSemantics: true,
-              child: InkWell(
-                onTap: () => _type(context),
-                borderRadius: BorderRadius.circular(AppRadius.iconButton),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(Strings.fieldDuration, style: text.fieldLabel),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        shown,
-                        maxLines: 1,
-                        style: text.stepperValue.copyWith(
-                          fontSize: _valueSize,
-                          color: warned
-                              ? t.warning
-                              : seconds == 0
-                              ? t.border2
-                              : t.text,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpace.xs),
-          _OutlinedStep(
-            icon: AppIcons.minus,
-            label: Strings.decreaseDuration,
-            onPressed: () => controller.update(
-              (v) => CardioData(
-                durationSeconds: CardioDuration.step(v.durationSeconds, -1),
-                values: v.values,
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpace.xs),
-          _OutlinedStep(
-            icon: AppIcons.plus,
-            label: Strings.increaseDuration,
-            onPressed: () => controller.update(
-              (v) => CardioData(
-                durationSeconds: CardioDuration.step(v.durationSeconds, 1),
-                values: v.values,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Wireframe 29's value size on the cardio cards.
-const _valueSize = 38.0;
-
-/// A 52 × 48 outlined step button (the Duration card).
-class _OutlinedStep extends StatelessWidget {
-  const _OutlinedStep({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final AppIconData icon;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadius.iconButton),
-      side: BorderSide(color: t.border2),
-    );
-    return Semantics(
-      container: true,
-      button: true,
-      label: label,
-      onTap: onPressed,
-      excludeSemantics: true,
-      child: Material(
-        color: Colors.transparent,
-        shape: shape,
-        child: InkWell(
-          customBorder: shape,
-          onTap: onPressed,
-          child: SizedBox(
-            width: 52,
-            height: 48,
-            child: Center(
-              child: AppIcon(icon, size: 20, strokeWidth: 2.2, color: t.text),
-            ),
-          ),
+    // WARN-2: the card holds the total while the list is empty.
+    final warned =
+        controller.finishWarning != null && controller.intervals.isEmpty;
+    return StepperCard(
+      label: Strings.fieldDuration,
+      value: shown,
+      valueSize: _valueSize,
+      dimmed: seconds == 0,
+      warned: warned,
+      decreaseLabel: Strings.decreaseDuration,
+      increaseLabel: Strings.increaseDuration,
+      valueSemanticLabel: Strings.typeValue('${Strings.fieldDuration} $shown'),
+      onDecrease: () => controller.updateCard(
+        (c) => CardioInterval(
+          durationSeconds: CardioDuration.step(c.durationSeconds, -1),
+          values: c.values,
         ),
       ),
+      onIncrease: () => controller.updateCard(
+        (c) => CardioInterval(
+          durationSeconds: CardioDuration.step(c.durationSeconds, 1),
+          values: c.values,
+        ),
+      ),
+      onTapValue: () => _type(context),
     );
   }
 }
 
-/// One field's stepper card (wireframe 29): "Calories (kcal)", the value
-/// (`–` when empty) and minus/plus by the field's step.
+/// One per-interval field's card (board 155): "Level", the value (`–`
+/// when empty) and minus/plus by the field's step.
 class _FieldCard extends ConsumerWidget {
   const _FieldCard({required this.field, required this.controller});
 
@@ -500,7 +592,7 @@ class _FieldCard extends ConsumerWidget {
   final CardioLogController controller;
 
   Future<void> _type(BuildContext context, CardioText cardio) async {
-    final stored = controller.values.values[field.id];
+    final stored = controller.card.values[field.id];
     final typed = await showCardioValueDialog<({double? value})>(
       context: context,
       title: cardio.label(field),
@@ -529,7 +621,7 @@ class _FieldCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cardio = ref.watch(cardioTextProvider);
-    final stored = controller.values.values[field.id];
+    final stored = controller.card.values[field.id];
     final shown = stored == null
         ? Strings.noValue
         : cardio.number(field, stored);
@@ -538,7 +630,7 @@ class _FieldCard extends ConsumerWidget {
       field.id,
       CardioLog.stepValue(
         field,
-        controller.values.values[field.id],
+        controller.card.values[field.id],
         delta,
         cardio.distance,
       ),
@@ -547,7 +639,6 @@ class _FieldCard extends ConsumerWidget {
       label: cardio.label(field),
       value: shown,
       valueSize: _valueSize,
-      valuePadding: const EdgeInsets.fromLTRB(0, 6, 0, 10),
       dimmed: stored == null,
       decreaseLabel: Strings.decreaseField(name),
       increaseLabel: Strings.increaseField(name),
@@ -559,9 +650,8 @@ class _FieldCard extends ConsumerWidget {
   }
 }
 
-/// The cardio bottom bar (wireframe 29, CARDIO-5): Finish exercise and
-/// the date/time button. Opened from a run it starts with the
-/// previous/next strip and Finish goes on to the next item (CARDIO-12).
+/// The cardio bottom bar (boards 155 to 157): Finish session. Opened from
+/// a run, Finish goes on to the next item (CARDIO-12).
 class CardioBottomBar extends ConsumerWidget {
   const CardioBottomBar({
     super.key,
@@ -576,55 +666,55 @@ class CardioBottomBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return ListenableBuilder(
       listenable: controller,
-      builder: (context, _) {
-        final dates = ref.watch(dateFormatterProvider);
-        final changedAt = controller.changedAt;
-        final changedText = changedAt == null
-            ? null
-            : dates.dayMonthTime(
-                changedAt,
-                force24h: MediaQuery.alwaysUse24HourFormatOf(context),
-              );
-        return BottomActionBar(
-          top: 12,
-          bottom: 20,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: AppButton(
-                    kind: controller.finishWarning == null
-                        ? AppButtonKind.accentOutline
-                        : AppButtonKind.warning,
-                    label: controller.finishWarning == null
-                        ? Strings.finishSession
-                        : Strings.finishAnyway,
-                    onPressed: controller.canFinish
-                        ? () => _finish(context, ref)
-                        : null,
-                  ),
-                ),
-                const SizedBox(width: AppSpace.sm),
-                DateTimeButton(
-                  changed: changedText != null,
-                  semanticLabel: Strings.changeDateTime,
-                  semanticValue: changedText == null
-                      ? null
-                      : Strings.sessionTimeChanged(changedText),
-                  onPressed: () => controller.openDateTime(context),
-                ),
-              ],
-            ),
-          ],
-        );
-      },
+      builder: (context, _) => BottomActionBar(
+        top: 12,
+        bottom: 20,
+        children: [
+          AppButton(
+            kind: controller.finishWarning == null
+                ? AppButtonKind.accentOutline
+                : AppButtonKind.warning,
+            label: controller.finishWarning == null
+                ? Strings.finishSession
+                : Strings.finishAnyway,
+            onPressed: controller.canFinish
+                ? () => _finish(context, ref)
+                : null,
+          ),
+        ],
+      ),
     );
   }
 
+  /// INT-4, INT-5, WARN-7: with whole-session fields the sheet asks for
+  /// them (and carries the warning); without, an unusual total warns on
+  /// the Log first.
   Future<void> _finish(BuildContext context, WidgetRef ref) async {
     final router = GoRouter.of(context);
-    if (!controller.confirmFinish()) return;
-    final id = await controller.saveForFinish();
+    final Map<String, double> wholeSession;
+    final sessionFields = controller.sessionFields;
+    if (sessionFields.isEmpty) {
+      if (!controller.confirmFinish()) return;
+      wholeSession = controller.sessionValues;
+    } else {
+      final list = CardioIntervalLog.toFinish(
+        controller.intervals,
+        controller.card,
+        controller.fields,
+      );
+      if (list == null) return;
+      final values = await showWholeSessionSheet(
+        context,
+        fields: sessionFields,
+        intervals: list.length,
+        totalSeconds: CardioIntervalLog.total(list),
+        initial: controller.sessionValues,
+        warning: controller.totalWarning,
+      );
+      if (values == null) return;
+      wholeSession = values;
+    }
+    final id = await controller.saveForFinish(wholeSession);
     if (id == null) return;
     // Every way of finishing goes through finishEntry (streak banner).
     await finishEntry(ref, id);

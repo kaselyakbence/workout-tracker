@@ -61,6 +61,7 @@ class _CustomFieldBodyState extends State<_CustomFieldBody> {
   late final _name = TextEditingController(text: widget.initial?.name);
   late final _unit = TextEditingController(text: widget.initial?.unit);
   late double _step = widget.initial?.step ?? 1;
+  late CardioScope _scope = widget.initial?.scope ?? CardioScope.interval;
   String? _nameError;
   String? _unitError;
 
@@ -77,6 +78,7 @@ class _CustomFieldBodyState extends State<_CustomFieldBody> {
     unit: spec.unit,
     step: spec.step!,
     on: widget.initial?.on ?? true,
+    scope: _scope,
   );
 
   void _save() {
@@ -166,7 +168,23 @@ class _CustomFieldBodyState extends State<_CustomFieldBody> {
         ),
         const SizedBox(height: 6),
         Text(Strings.customStepHint, style: text.hint),
-        const SizedBox(height: 22),
+        // INT-6 (board 163): how the field counts.
+        const SizedBox(height: AppSpace.lg),
+        Text(Strings.howItCounts, style: text.fieldLabel),
+        const SizedBox(height: 6),
+        SegmentedTabs<CardioScope>(
+          track: SegmentedTrack.sunken,
+          segments: const [
+            (value: CardioScope.interval, label: Strings.perInterval),
+            (value: CardioScope.session, label: Strings.wholeSession),
+          ],
+          selected: _scope,
+          onChanged: (s) => setState(() => _scope = s),
+        ),
+        const SizedBox(height: 6),
+        Text(Strings.scopeNote, style: text.fieldNote),
+        // Board 163: the buttons 16 below the note, 10 apart.
+        const SizedBox(height: AppSpace.lg),
         Row(
           children: [
             Expanded(
@@ -175,7 +193,7 @@ class _CustomFieldBodyState extends State<_CustomFieldBody> {
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),
-            const SizedBox(width: AppSpace.md),
+            const SizedBox(width: 10),
             Expanded(
               child: AppButton.primary(label: Strings.save, onPressed: _save),
             ),

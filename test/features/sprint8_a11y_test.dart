@@ -83,7 +83,37 @@ void main() {
           ),
         );
       }
+      // Y6: Stairmaster (Level per interval, Calories and Floors whole
+      // session) with a finished session of three intervals.
+      final stairs = await r.exercises.create(
+        name: 'Stairmaster',
+        type: ExerciseType.cardio,
+        cardioFields: const [
+          CardioFieldSpec.preset(CardioPreset.level),
+          CardioFieldSpec.preset(CardioPreset.calories),
+          CardioFieldSpec.custom(
+            name: 'Floors',
+            unit: 'floors',
+            step: 1,
+            scope: CardioScope.session,
+          ),
+        ],
+      );
+      final level = (await r.cardioFields.fields(
+        stairs.id,
+      )).firstWhere((f) => f.preset == CardioPreset.level).id;
+      final cardio = await r.entries.saveCardioDraft(
+        exerciseId: stairs.id,
+        data: CardioData.ofIntervals([
+          for (final (m, l) in const [(1, 6.0), (2, 8.0), (10, 10.0)])
+            CardioInterval(durationSeconds: m * 60, values: {level: l}),
+        ]),
+        performedAt: at(2026, 10, 11, 18),
+      );
+      await r.entries.finishDraft(cardio.entry.id);
       return {
+        'stairs': stairs.id,
+        'stairsEntry': cardio.entry.id,
         'bench': bench.id,
         'benchEntry': last!,
         'push': push.id,
@@ -184,6 +214,55 @@ void main() {
           find.text(Strings.useWeightJustOnHint(WeightUnit.kg)),
           findsOneWidget,
         );
+      },
+    ),
+    (
+      'Cardio Log with intervals',
+      (ids) => Routes.exercise(ids['stairs']!),
+      (t) async {
+        await t.tap(find.text(Strings.addInterval));
+        await settle(t);
+        await t.tap(find.bySemanticsLabel(Strings.editInterval(1)));
+        await settle(t);
+        expect(find.text(Strings.saveInterval(1)), findsOneWidget);
+      },
+    ),
+    (
+      'Whole session sheet',
+      (ids) => Routes.exercise(ids['stairs']!),
+      (t) async {
+        await t.tap(find.text(Strings.addInterval));
+        await settle(t);
+        await t.tap(find.text(Strings.finishSession));
+        await settle(t);
+        expect(find.text(Strings.saveSession), findsOneWidget);
+      },
+    ),
+    (
+      'Cardio History with the intervals open',
+      (ids) => Routes.exercise(ids['stairs']!),
+      (t) async {
+        await t.tap(find.text(Strings.tabHistory));
+        await settle(t);
+        await t.tap(find.bySemanticsLabel(Strings.intervalsRowLabel(3)));
+        await settle(t);
+        expect(find.text('01:00 · Level 6'), findsOneWidget);
+      },
+    ),
+    (
+      'Edit cardio session with intervals',
+      (ids) => Routes.editEntry(ids['stairsEntry']!),
+      (t) async {
+        expect(find.text(Strings.addIntervalRow), findsOneWidget);
+      },
+    ),
+    (
+      'Custom field, How it counts',
+      (ids) => Routes.editCardio(ids['stairs']!),
+      (t) async {
+        await t.tap(find.bySemanticsLabel(Strings.editCustomField('Floors')));
+        await settle(t);
+        expect(find.text(Strings.howItCounts), findsOneWidget);
       },
     ),
     (

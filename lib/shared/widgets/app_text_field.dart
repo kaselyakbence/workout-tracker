@@ -25,6 +25,7 @@ class AppTextField extends StatelessWidget {
     this.textInputAction = TextInputAction.done,
     this.keyboardType,
     this.inputFormatters,
+    this.style,
   });
 
   final String label;
@@ -40,6 +41,10 @@ class AppTextField extends StatelessWidget {
   final TextInputAction textInputAction;
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
+
+  /// The input's text style; `input` by default (mono 18 for the Whole
+  /// session sheet's numbers, board 158).
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +68,7 @@ class AppTextField extends StatelessWidget {
           textCapitalization: keyboardType == null
               ? TextCapitalization.sentences
               : TextCapitalization.none,
-          style: text.input,
+          style: style ?? text.input,
           decoration: InputDecoration(
             hintText: placeholder,
             fillColor: sunken ? t.bg : t.surface,

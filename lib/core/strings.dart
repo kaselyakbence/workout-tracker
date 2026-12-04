@@ -532,12 +532,14 @@ abstract final class Strings {
   static const wholeSessionNote = 'Optional. Leave a field empty to skip it.';
   static const saveSession = 'Save session';
   static const intervalsRow = 'Intervals';
+  static String intervalsRowLabel(int n) => 'Intervals, $n';
   static const showIntervals = 'Show intervals';
   static const hideIntervals = 'Hide intervals';
 
   /// A History value that is an interval average (INT-7): "9.4 avg".
   static String averageValue(String value) => '$value avg';
   static const addIntervalRow = '+ Add interval';
+  static const needOneInterval = 'Add at least one interval.';
   static const howItCounts = 'How it counts';
   static const perInterval = 'Per interval';
   static const scopeNote =

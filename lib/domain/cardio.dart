@@ -570,39 +570,13 @@ typedef CardioFieldInput = ({
   double? stored,
 });
 
-/// Outcome of [CardioSessionEdit.validate]: [data] when everything is
-/// valid.
-typedef CardioSessionEditResult = ({
-  CardioData? data,
-  NumberInputError? durationError,
-  Map<String, NumberInputError> fieldErrors,
-});
-
-/// Rules of Edit session for a cardio entry (CARDIO-8; not wireframed):
-/// a duration of at least 1 second (CARDIO-6) and each field as on the Log
-/// screen; an empty field has no value.
+/// Rules of Edit session for a cardio entry (CARDIO-8, INT-9, board 162).
 abstract final class CardioSessionEdit {
-  /// The fields Edit session offers, in display order: every visible
-  /// field, and a hidden one only while the session has a value for it
-  /// (CARDIO-4: hiding keeps saved values, which stay editable).
-  static List<CardioField> fieldsShown(
-    List<CardioField> fields,
-    Map<String, double> values,
-  ) => [
-    for (final f in CardioFieldOrder.sorted(fields))
-      if (!f.hidden || values[f.id] != null) f,
-  ];
-
-  static CardioSessionEditResult validate({
-    required String durationText,
-    required List<CardioFieldInput> fields,
-    required DistanceUnit distanceUnit,
-  }) {
-    final parsed = CardioDuration.parse(durationText);
-    var durationError = parsed.error;
-    if (durationError == null && parsed.value! < 1) {
-      durationError = NumberInputError.tooSmall;
-    }
+  /// Typed values of [fields] in stored units, and the errors by field id.
+  /// An untouched value keeps its exact stored number (UNIT-7); an empty
+  /// one has no value.
+  static ({Map<String, double> values, Map<String, NumberInputError> errors})
+  parseInputs(List<CardioFieldInput> fields, DistanceUnit distanceUnit) {
     final errors = <String, NumberInputError>{};
     final values = <String, double>{};
     for (final f in fields) {
@@ -621,13 +595,94 @@ abstract final class CardioSessionEdit {
         );
       }
     }
-    final ok = durationError == null && errors.isEmpty;
+    return (values: values, errors: errors);
+  }
+
+  /// The interval columns (INT-9): the visible per-interval fields, and
+  /// any other field one of the session's intervals has a value for (a
+  /// hidden field, or one whose scope changed since, INT-6).
+  static List<CardioField> intervalFields(
+    List<CardioField> fields,
+    CardioData data,
+  ) {
+    final used = {
+      for (final i in CardioSummary.intervalsOf(data, fields)) ...i.values.keys,
+    };
+    return [
+      for (final f in CardioFieldOrder.sorted(fields))
+        if ((!f.hidden && f.scope == CardioScope.interval) ||
+            used.contains(f.id))
+          f,
+    ];
+  }
+
+  /// The WHOLE SESSION group (INT-9): the visible whole-session fields,
+  /// and any other field the session holds a whole-session value for.
+  static List<CardioField> sessionFields(
+    List<CardioField> fields,
+    CardioData data,
+  ) {
+    final used = CardioSummary.sessionValuesOf(data, fields);
+    return [
+      for (final f in CardioFieldOrder.sorted(fields))
+        if ((!f.hidden && f.scope == CardioScope.session) ||
+            used.containsKey(f.id))
+          f,
+    ];
+  }
+
+  /// The edited session (INT-9): every interval at least 1 second, the
+  /// total within 24 hours, at least one interval, and each value as on
+  /// the Log. [data] is set when everything is valid.
+  static CardioIntervalEditResult validate({
+    required List<CardioIntervalInput> intervals,
+    required List<CardioFieldInput> session,
+    required DistanceUnit distanceUnit,
+  }) {
+    final durationErrors = <int, NumberInputError>{};
+    final valueErrors = <int, Map<String, NumberInputError>>{};
+    final out = <CardioInterval>[];
+    var total = 0;
+    for (var i = 0; i < intervals.length; i++) {
+      final row = intervals[i];
+      if (row.seconds < 1) durationErrors[i] = NumberInputError.tooSmall;
+      final parsed = parseInputs(row.fields, distanceUnit);
+      if (parsed.errors.isNotEmpty) valueErrors[i] = parsed.errors;
+      total += row.seconds;
+      out.add(
+        CardioInterval(durationSeconds: row.seconds, values: parsed.values),
+      );
+    }
+    final whole = parseInputs(session, distanceUnit);
+    final tooLong = total > CardioRules.maxDurationSeconds;
+    final ok =
+        intervals.isNotEmpty &&
+        !tooLong &&
+        durationErrors.isEmpty &&
+        valueErrors.isEmpty &&
+        whole.errors.isEmpty;
     return (
-      data: ok
-          ? CardioData(durationSeconds: parsed.value!, values: values)
-          : null,
-      durationError: durationError,
-      fieldErrors: errors,
+      data: ok ? CardioData.ofIntervals(out, values: whole.values) : null,
+      noIntervals: intervals.isEmpty,
+      tooLong: tooLong,
+      durationErrors: durationErrors,
+      valueErrors: valueErrors,
+      sessionErrors: whole.errors,
     );
   }
 }
+
+/// One interval row of Edit session as typed: its duration (set through
+/// the typed-time pop-up) and its value inputs.
+typedef CardioIntervalInput = ({int seconds, List<CardioFieldInput> fields});
+
+/// Outcome of [CardioSessionEdit.validate]: [data] when everything is
+/// valid; errors by row index and field id.
+typedef CardioIntervalEditResult = ({
+  CardioData? data,
+  bool noIntervals,
+  bool tooLong,
+  Map<int, NumberInputError> durationErrors,
+  Map<int, Map<String, NumberInputError>> valueErrors,
+  Map<String, NumberInputError> sessionErrors,
+});

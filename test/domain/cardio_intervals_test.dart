@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/core/units.dart';
+import 'package:workoutlog/domain/cardio.dart';
 import 'package:workoutlog/domain/cardio_intervals.dart';
 import 'package:workoutlog/domain/errors.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/validation/cardio_rules.dart';
+import 'package:workoutlog/domain/validation/number_input.dart';
 
 CardioField preset(CardioPreset p, {bool hidden = false}) => CardioField(
   id: p.name,
@@ -291,6 +294,96 @@ void main() {
         ),
         throwsA(isA<InvalidCardioValueException>()),
       );
+    });
+  });
+
+  group('CardioSessionEdit with intervals (INT-9)', () {
+    CardioFieldInput input(
+      CardioField f,
+      String text, {
+      String? initial,
+      double? stored,
+    }) => (field: f, text: text, initialText: initial ?? text, stored: stored);
+
+    test('columns: per-interval fields; WHOLE SESSION: the others', () {
+      expect(CardioSessionEdit.intervalFields(fields, stairs), [level]);
+      expect(CardioSessionEdit.sessionFields(fields, stairs), [
+        calories,
+        floors,
+      ]);
+    });
+
+    test('a hidden field or a changed scope with a value stays editable', () {
+      final hiddenSpeed = preset(CardioPreset.speed, hidden: true);
+      final data = CardioData.ofIntervals([
+        iv(60, {'speed': 8, 'floors': 3}),
+      ]);
+      expect(CardioSessionEdit.intervalFields([...fields, hiddenSpeed], data), [
+        hiddenSpeed,
+        level,
+        floors,
+      ]);
+    });
+
+    test('an old session edits as one interval', () {
+      const old = CardioData(
+        durationSeconds: 1500,
+        values: {'level': 8, 'calories': 280, 'floors': 52},
+      );
+      expect(CardioSessionEdit.intervalFields(fields, old), [level]);
+      expect(CardioSessionEdit.sessionFields(fields, old), [calories, floors]);
+    });
+
+    test('valid rows give the session; untouched values stay exact', () {
+      final r = CardioSessionEdit.validate(
+        intervals: [
+          (seconds: 60, fields: [input(level, '6', stored: 6)]),
+          (seconds: 120, fields: [input(level, '9', initial: '8', stored: 8)]),
+        ],
+        session: [
+          input(calories, '142', stored: 142),
+          input(floors, '', initial: '38', stored: 38),
+        ],
+        distanceUnit: DistanceUnit.km,
+      );
+      expect(
+        r.data,
+        CardioData.ofIntervals(
+          [
+            iv(60, {'level': 6}),
+            iv(120, {'level': 9}),
+          ],
+          values: {'calories': 142},
+        ),
+      );
+    });
+
+    test('errors: a row under 1 s, a bad value, no rows, over 24 h', () {
+      final r = CardioSessionEdit.validate(
+        intervals: [
+          (seconds: 0, fields: [input(level, 'x', initial: '6')]),
+        ],
+        session: const [],
+        distanceUnit: DistanceUnit.km,
+      );
+      expect(r.data, isNull);
+      expect(r.durationErrors, {0: NumberInputError.tooSmall});
+      expect(r.valueErrors[0]!.keys, ['level']);
+      final none = CardioSessionEdit.validate(
+        intervals: const [],
+        session: const [],
+        distanceUnit: DistanceUnit.km,
+      );
+      expect((none.data, none.noIntervals), (null, true));
+      final long = CardioSessionEdit.validate(
+        intervals: [
+          (seconds: CardioRules.maxDurationSeconds, fields: const []),
+          (seconds: 1, fields: const []),
+        ],
+        session: const [],
+        distanceUnit: DistanceUnit.km,
+      );
+      expect((long.data, long.tooLong), (null, true));
     });
   });
 }
