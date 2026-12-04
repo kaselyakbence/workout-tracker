@@ -116,7 +116,7 @@ void main() {
     addTearDown(db.close);
 
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 6);
+    expect(version.data.values.single, 7); // and on to v7 (Y7)
     for (final t in tables) {
       expect(before[t], isNotEmpty, reason: 'the seed covers $t');
       final columns = before[t]!.first.keys.toList();
@@ -227,7 +227,7 @@ void main() {
         .get();
     expect(rows.single.data['n'], 4);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 6);
+    expect(version.data.values.single, 7); // and on to v7 (Y7)
     await db.close();
   });
 }

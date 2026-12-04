@@ -266,6 +266,11 @@ abstract final class ImportPlanner {
           name: name,
           createdAtMillis: r.createdAtMillis,
           exerciseIds: exerciseIds,
+          linkedNext: {
+            for (final id in r.linkedNext)
+              if (exerciseIds.contains(exerciseMap[id] ?? id))
+                exerciseMap[id] ?? id,
+          },
         ),
       );
     }

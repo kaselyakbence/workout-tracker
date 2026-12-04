@@ -6,6 +6,7 @@ import '../../domain/errors.dart';
 import '../../domain/models/models.dart';
 import '../../domain/repositories.dart';
 import '../../domain/routine_run.dart';
+import '../../domain/supersets.dart';
 import '../database/app_database.dart';
 import '../mappers.dart';
 import 'drift_routine_completion_repository.dart';
@@ -52,6 +53,7 @@ class DriftRunRepository implements RunRepository {
             originalExerciseId: i.originalExerciseId,
             source: i.source,
             skipped: i.skipped,
+            linkedNext: i.linkedNext,
           ),
       ],
     );
@@ -164,6 +166,15 @@ class DriftRunRepository implements RunRepository {
           all,
           hidden: {for (final h in hidden) h.id},
         );
+        // SSET-1: the routine's links, broken across a left-out exercise.
+        final links = SupersetLinks.startFlags(
+          all,
+          {
+            for (final r in rows)
+              if (r.linkedNext) r.exerciseId,
+          },
+          kept: ids.toSet(),
+        );
         if (ids.isEmpty) {
           throw const InvalidRoutineException('every exercise is hidden');
         }
@@ -187,6 +198,7 @@ class DriftRunRepository implements RunRepository {
               originalExerciseId: null,
               source: RunItemSource.routine,
               skipped: false,
+              linkedNext: links[k],
             ),
         ];
         await _db.batch(
@@ -198,6 +210,7 @@ class DriftRunRepository implements RunRepository {
                 position: i.position,
                 exerciseId: i.exerciseId,
                 source: i.source,
+                linkedNext: Value(i.linkedNext),
               ),
           ]),
         );
@@ -284,6 +297,7 @@ class DriftRunRepository implements RunRepository {
   Future<RoutineCompletion?> finish({
     required ZonedInstant at,
     List<String>? updateRoutineTo,
+    Set<String> updateLinks = const {},
   }) => _db.transaction(() async {
     final current = await active();
     if (current == null) return null;
@@ -315,6 +329,7 @@ class DriftRunRepository implements RunRepository {
               routineId: routineId,
               position: k + 1,
               exerciseId: updateRoutineTo[k],
+              linkedNext: Value(updateLinks.contains(updateRoutineTo[k])),
             ),
         ]),
       );

@@ -360,6 +360,7 @@ final class Entry {
     required this.finishedAtMillis,
     this.durationSeconds,
     this.runId,
+    this.supersetKey,
   });
 
   final String id;
@@ -379,6 +380,10 @@ final class Entry {
   /// The routine run this session belongs to (HOME-1 (sprint 8), schema
   /// v4); `null` = none. Workouts group by it (`WorkoutGrouper`).
   final String? runId;
+
+  /// Shared by the sessions finished together as one superset (SSET-8,
+  /// schema v7); `null` = none.
+  final String? supersetKey;
 
   bool get isDraft => status == EntryStatus.draft;
 }
@@ -530,6 +535,7 @@ final class Routine {
     required this.name,
     required this.createdAtMillis,
     required this.exerciseIds,
+    this.linkedNext = const {},
   });
 
   final String id;
@@ -538,6 +544,10 @@ final class Routine {
 
   /// In routine order; each exercise at most once; at least one.
   final List<String> exerciseIds;
+
+  /// The exercises linked with the next one as a superset (SSET-1, schema
+  /// v7); the groups are derived (`SupersetLinks`).
+  final Set<String> linkedNext;
 }
 
 /// Where a run item came from (ROUT-8).
@@ -553,6 +563,7 @@ final class RunItem {
     required this.originalExerciseId,
     required this.source,
     required this.skipped,
+    this.linkedNext = false,
   });
 
   final String id;
@@ -565,6 +576,10 @@ final class RunItem {
   final String? originalExerciseId;
   final RunItemSource source;
   final bool skipped;
+
+  /// Linked with the next item as a superset (SSET-1), copied from the
+  /// routine when the run starts.
+  final bool linkedNext;
 
   bool get swapped => originalExerciseId != null;
 }

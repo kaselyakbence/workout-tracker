@@ -12,9 +12,9 @@ part 'app_database.g.dart';
 /// The app's SQLite database (DATA_MODEL.md).
 ///
 /// `schemaVersion` 1 is the first release (sprint 1); 2 is sprint 2; 3 is
-/// sprint 3; 4, 5 and 6 are sprint 8 (DATA_MODEL.md, "Migrations"). Never
+/// sprint 3; 4 to 7 are sprint 8 (DATA_MODEL.md, "Migrations"). Never
 /// edit a shipped version: add a new version with a step instead.
-/// `test/fixtures/schema_v1.sql` to `schema_v5.sql` are the exact shipped
+/// `test/fixtures/schema_v1.sql` to `schema_v6.sql` are the exact shipped
 /// schemas, used by the migration tests.
 @DriftDatabase(
   tables: [
@@ -53,7 +53,7 @@ class AppDatabase extends _$AppDatabase {
   bool _wasCreated = false;
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -86,9 +86,11 @@ class AppDatabase extends _$AppDatabase {
           await customStatement(_v2CardioIntervalsTable);
           await customStatement(_v2CardioIntervalsIndex);
           await m.createTable(routines);
-          await m.createTable(routineItems);
+          // Frozen as shipped (schema_v2.sql): the table classes have
+          // grown since (v7).
+          await customStatement(_v2RoutineItemsTable);
           await m.createTable(routineRuns);
-          await m.createTable(routineRunItems);
+          await customStatement(_v2RoutineRunItemsTable);
         }
         // v2 to v3 (sprint 3): one new column, three new tables, and the
         // never-used `cardio_intervals` dropped only if it is empty.
@@ -168,6 +170,14 @@ class AppDatabase extends _$AppDatabase {
           await m.createTable(cardioSessionIntervals);
           await m.createIndex(cardioSessionIntervalsEntry);
           await m.createTable(cardioIntervalValues);
+        }
+        // v6 to v7 (sprint 8, Y7), additive only: superset links on routine
+        // and run items (SSET-1) and the shared key of a superset's member
+        // sessions (SSET-8). Nothing is rewritten: nothing is linked.
+        if (from < 7) {
+          await m.addColumn(routineItems, routineItems.linkedNext);
+          await m.addColumn(routineRunItems, routineRunItems.linkedNext);
+          await m.addColumn(entries, entries.supersetKey);
         }
       });
     },
@@ -266,6 +276,24 @@ const _v4LinkPastCompletions = '''
   WHERE run_id IS NULL
     AND EXISTS (SELECT 1 FROM entries e WHERE e.run_id = routine_completions.id)
 ''';
+
+/// `routine_items` and `routine_run_items` exactly as the shipped v2 app
+/// created them (`test/fixtures/schema_v2.sql`); the v1 to v2 step creates
+/// them from here, and the v6 to v7 step adds `linked_next`. Never edit.
+const _v2RoutineItemsTable =
+    'CREATE TABLE "routine_items" ("id" TEXT NOT NULL, "routine_id" TEXT NOT '
+    'NULL REFERENCES routines (id) ON DELETE CASCADE, "position" INTEGER NOT '
+    'NULL, "exercise_id" TEXT NOT NULL REFERENCES exercises (id) ON DELETE '
+    'RESTRICT, PRIMARY KEY ("id"), UNIQUE ("routine_id", "position"), UNIQUE '
+    '("routine_id", "exercise_id"));';
+const _v2RoutineRunItemsTable =
+    'CREATE TABLE "routine_run_items" ("id" TEXT NOT NULL, "run_id" TEXT NOT '
+    'NULL REFERENCES routine_runs (id) ON DELETE CASCADE, "position" INTEGER '
+    'NOT NULL, "exercise_id" TEXT NOT NULL REFERENCES exercises (id) ON '
+    'DELETE RESTRICT, "original_exercise_id" TEXT NULL REFERENCES exercises '
+    '(id) ON DELETE RESTRICT, "source" TEXT NOT NULL, "skipped" INTEGER NOT '
+    'NULL DEFAULT 0 CHECK ("skipped" IN (0, 1)), PRIMARY KEY ("id"), UNIQUE '
+    '("run_id", "position"), UNIQUE ("run_id", "exercise_id"));';
 
 /// `routine_completions` exactly as the shipped v3 app created it
 /// (`test/fixtures/schema_v3.sql`); the v2 to v3 step creates it from here,

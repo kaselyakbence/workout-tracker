@@ -29,6 +29,7 @@ final class BackupEntry {
     this.values = const {},
     this.runId,
     this.intervals = const [],
+    this.supersetKey,
   });
 
   final String id;
@@ -53,6 +54,10 @@ final class BackupEntry {
   /// `null` = none.
   final String? runId;
 
+  /// Shared by the sessions of one superset (version 7, SSET-8); `null` =
+  /// none.
+  final String? supersetKey;
+
   bool get isCardio => durationSeconds != null;
 
   /// The entry moved to [exerciseId], with value keys mapped through
@@ -70,6 +75,7 @@ final class BackupEntry {
     durationSeconds: durationSeconds,
     values: {for (final v in values.entries) fieldIds[v.key] ?? v.key: v.value},
     runId: runId,
+    supersetKey: supersetKey,
     intervals: [
       for (final i in intervals)
         CardioInterval(
@@ -147,7 +153,7 @@ abstract final class BackupCodec {
   /// sprint 8: the run link and the wider rest time; v5, sprint 8 Y4:
   /// Count, Use weight, the time goal and time sets; v6, Y6: cardio
   /// intervals and a custom field's scope).
-  static const schemaVersion = 6;
+  static const schemaVersion = 7;
 
   /// Suggested file name (IO-2): `workoutlog-backup-YYYYMMDD-HHmm.json`.
   static String fileName(ZonedInstant at) {
@@ -245,6 +251,7 @@ abstract final class BackupCodec {
             'finishedAt': IsoTime.format(e.finishedAt),
             'notes': e.notes,
             'runId': e.runId,
+            'supersetKey': e.supersetKey,
             if (e.isCardio) ...{
               'durationSeconds': e.durationSeconds,
               // In the activity's field order, so files diff cleanly.
@@ -301,6 +308,12 @@ abstract final class BackupCodec {
             'name': r.name,
             'createdAt': created(r.createdAtMillis),
             'exerciseIds': r.exerciseIds,
+            // In routine order (SSET-1): the exercises linked with the
+            // next one.
+            'linkedWithNext': [
+              for (final id in r.exerciseIds)
+                if (r.linkedNext.contains(id)) id,
+            ],
           },
       ],
       'routineCompletions': [
@@ -363,7 +376,9 @@ class _Validator {
   /// their fields and routine completions; version 4 adds the run link
   /// (`runId` on entries and completions) and rest times 0 to 3599 s;
   /// version 5 the type `timed`, `useWeight`, `timeGoalSeconds` and time
-  /// sets (`durationSeconds` in the place of `reps`). Absent fields are
+  /// sets (`durationSeconds` in the place of `reps`); version 6 cardio
+  /// intervals and field scopes; version 7 superset links on routines
+  /// (`linkedWithNext`) and `supersetKey` on entries. Absent fields are
   /// ignored.
   final int version;
 
@@ -372,6 +387,20 @@ class _Validator {
   bool get _v4 => version >= 4;
   bool get _v5 => version >= 5;
   bool get _v6 => version >= 6;
+  bool get _v7 => version >= 7;
+
+  /// Version 7's optional `supersetKey` (SSET-8): null or a UUID,
+  /// lower-cased; ignored in older files.
+  String? _supersetKey(Map<String, Object?> o, String p) {
+    if (!_v7) return null;
+    final k = o['supersetKey'];
+    if (k == null) return null;
+    if (k is! String || !_uuid.hasMatch(k)) {
+      _fail('$p.supersetKey', 'must be null or a UUID');
+      return null;
+    }
+    return k.toLowerCase();
+  }
 
   /// Version 4's optional `runId` (HOME-1 (sprint 8)): null or a UUID,
   /// lower-cased; ignored in older files.
@@ -694,6 +723,7 @@ class _Validator {
           values: values,
           runId: _runId(o, p),
           intervals: intervals,
+          supersetKey: _supersetKey(o, p),
         ),
       );
     }
@@ -1145,12 +1175,35 @@ class _Validator {
           }
         }
       }
+      // Version 7 (SSET-1): exercises of this routine, never the last
+      // (a link joins an exercise with the next one).
+      final linked = <String>{};
+      final rawLinks = _v7 ? o['linkedWithNext'] : null;
+      if (rawLinks != null) {
+        if (rawLinks is! List) {
+          _fail('$p.linkedWithNext', 'must be a list of exercise ids');
+        } else {
+          for (final x in rawLinks) {
+            final key = x is String ? x.toLowerCase() : null;
+            final at = key == null ? -1 : exercises.indexOf(key);
+            if (at < 0 || at == exercises.length - 1) {
+              _fail(
+                '$p.linkedWithNext',
+                'must only name exercises of the routine but its last',
+              );
+            } else {
+              linked.add(key!);
+            }
+          }
+        }
+      }
       out.add(
         Routine(
           id: id,
           name: _name(o, p, NameRules.routineMaxLength),
           createdAtMillis: _time(o, 'createdAt', p).utcMillis,
           exerciseIds: exercises,
+          linkedNext: linked,
         ),
       );
     }

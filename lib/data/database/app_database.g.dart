@@ -1294,6 +1294,17 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _supersetKeyMeta = const VerificationMeta(
+    'supersetKey',
+  );
+  @override
+  late final GeneratedColumn<String> supersetKey = GeneratedColumn<String>(
+    'superset_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1306,6 +1317,7 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRow> {
     finishedAt,
     durationSeconds,
     runId,
+    supersetKey,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1389,6 +1401,15 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRow> {
         runId.isAcceptableOrUnknown(data['run_id']!, _runIdMeta),
       );
     }
+    if (data.containsKey('superset_key')) {
+      context.handle(
+        _supersetKeyMeta,
+        supersetKey.isAcceptableOrUnknown(
+          data['superset_key']!,
+          _supersetKeyMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1440,6 +1461,10 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRow> {
         DriftSqlType.string,
         data['${effectivePrefix}run_id'],
       ),
+      supersetKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}superset_key'],
+      ),
     );
   }
 
@@ -1471,6 +1496,10 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   /// run row is deleted at Finish, and [RoutineCompletions.runId] keeps
   /// the same id.
   final String? runId;
+
+  /// One id shared by the member sessions of one run of a superset
+  /// (SSET-8), for History's "Superset with ..."; `NULL` = none.
+  final String? supersetKey;
   const EntryRow({
     required this.id,
     required this.exerciseId,
@@ -1482,6 +1511,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     this.finishedAt,
     this.durationSeconds,
     this.runId,
+    this.supersetKey,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1508,6 +1538,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     if (!nullToAbsent || runId != null) {
       map['run_id'] = Variable<String>(runId);
     }
+    if (!nullToAbsent || supersetKey != null) {
+      map['superset_key'] = Variable<String>(supersetKey);
+    }
     return map;
   }
 
@@ -1531,6 +1564,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       runId: runId == null && nullToAbsent
           ? const Value.absent()
           : Value(runId),
+      supersetKey: supersetKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(supersetKey),
     );
   }
 
@@ -1552,6 +1588,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       finishedAt: serializer.fromJson<int?>(json['finishedAt']),
       durationSeconds: serializer.fromJson<int?>(json['durationSeconds']),
       runId: serializer.fromJson<String?>(json['runId']),
+      supersetKey: serializer.fromJson<String?>(json['supersetKey']),
     );
   }
   @override
@@ -1570,6 +1607,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       'finishedAt': serializer.toJson<int?>(finishedAt),
       'durationSeconds': serializer.toJson<int?>(durationSeconds),
       'runId': serializer.toJson<String?>(runId),
+      'supersetKey': serializer.toJson<String?>(supersetKey),
     };
   }
 
@@ -1584,6 +1622,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     Value<int?> finishedAt = const Value.absent(),
     Value<int?> durationSeconds = const Value.absent(),
     Value<String?> runId = const Value.absent(),
+    Value<String?> supersetKey = const Value.absent(),
   }) => EntryRow(
     id: id ?? this.id,
     exerciseId: exerciseId ?? this.exerciseId,
@@ -1597,6 +1636,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
         ? durationSeconds.value
         : this.durationSeconds,
     runId: runId.present ? runId.value : this.runId,
+    supersetKey: supersetKey.present ? supersetKey.value : this.supersetKey,
   );
   EntryRow copyWithCompanion(EntriesCompanion data) {
     return EntryRow(
@@ -1620,6 +1660,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           ? data.durationSeconds.value
           : this.durationSeconds,
       runId: data.runId.present ? data.runId.value : this.runId,
+      supersetKey: data.supersetKey.present
+          ? data.supersetKey.value
+          : this.supersetKey,
     );
   }
 
@@ -1635,7 +1678,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           ..write('createdAt: $createdAt, ')
           ..write('finishedAt: $finishedAt, ')
           ..write('durationSeconds: $durationSeconds, ')
-          ..write('runId: $runId')
+          ..write('runId: $runId, ')
+          ..write('supersetKey: $supersetKey')
           ..write(')'))
         .toString();
   }
@@ -1652,6 +1696,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     finishedAt,
     durationSeconds,
     runId,
+    supersetKey,
   );
   @override
   bool operator ==(Object other) =>
@@ -1666,7 +1711,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           other.createdAt == this.createdAt &&
           other.finishedAt == this.finishedAt &&
           other.durationSeconds == this.durationSeconds &&
-          other.runId == this.runId);
+          other.runId == this.runId &&
+          other.supersetKey == this.supersetKey);
 }
 
 class EntriesCompanion extends UpdateCompanion<EntryRow> {
@@ -1680,6 +1726,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
   final Value<int?> finishedAt;
   final Value<int?> durationSeconds;
   final Value<String?> runId;
+  final Value<String?> supersetKey;
   final Value<int> rowid;
   const EntriesCompanion({
     this.id = const Value.absent(),
@@ -1692,6 +1739,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
     this.finishedAt = const Value.absent(),
     this.durationSeconds = const Value.absent(),
     this.runId = const Value.absent(),
+    this.supersetKey = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   EntriesCompanion.insert({
@@ -1705,6 +1753,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
     this.finishedAt = const Value.absent(),
     this.durationSeconds = const Value.absent(),
     this.runId = const Value.absent(),
+    this.supersetKey = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        exerciseId = Value(exerciseId),
@@ -1723,6 +1772,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
     Expression<int>? finishedAt,
     Expression<int>? durationSeconds,
     Expression<String>? runId,
+    Expression<String>? supersetKey,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1736,6 +1786,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
       if (finishedAt != null) 'finished_at': finishedAt,
       if (durationSeconds != null) 'duration_seconds': durationSeconds,
       if (runId != null) 'run_id': runId,
+      if (supersetKey != null) 'superset_key': supersetKey,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1751,6 +1802,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
     Value<int?>? finishedAt,
     Value<int?>? durationSeconds,
     Value<String?>? runId,
+    Value<String?>? supersetKey,
     Value<int>? rowid,
   }) {
     return EntriesCompanion(
@@ -1764,6 +1816,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
       finishedAt: finishedAt ?? this.finishedAt,
       durationSeconds: durationSeconds ?? this.durationSeconds,
       runId: runId ?? this.runId,
+      supersetKey: supersetKey ?? this.supersetKey,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1803,6 +1856,9 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
     if (runId.present) {
       map['run_id'] = Variable<String>(runId.value);
     }
+    if (supersetKey.present) {
+      map['superset_key'] = Variable<String>(supersetKey.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1822,6 +1878,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
           ..write('finishedAt: $finishedAt, ')
           ..write('durationSeconds: $durationSeconds, ')
           ..write('runId: $runId, ')
+          ..write('supersetKey: $supersetKey, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3679,8 +3736,29 @@ class $RoutineItemsTable extends RoutineItems
       'REFERENCES exercises (id) ON DELETE RESTRICT',
     ),
   );
+  static const VerificationMeta _linkedNextMeta = const VerificationMeta(
+    'linkedNext',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, routineId, position, exerciseId];
+  late final GeneratedColumn<bool> linkedNext = GeneratedColumn<bool>(
+    'linked_next',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("linked_next" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    routineId,
+    position,
+    exerciseId,
+    linkedNext,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3722,6 +3800,12 @@ class $RoutineItemsTable extends RoutineItems
     } else if (isInserting) {
       context.missing(_exerciseIdMeta);
     }
+    if (data.containsKey('linked_next')) {
+      context.handle(
+        _linkedNextMeta,
+        linkedNext.isAcceptableOrUnknown(data['linked_next']!, _linkedNextMeta),
+      );
+    }
     return context;
   }
 
@@ -3752,6 +3836,10 @@ class $RoutineItemsTable extends RoutineItems
         DriftSqlType.string,
         data['${effectivePrefix}exercise_id'],
       )!,
+      linkedNext: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}linked_next'],
+      )!,
     );
   }
 
@@ -3766,11 +3854,15 @@ class RoutineItemRow extends DataClass implements Insertable<RoutineItemRow> {
   final String routineId;
   final int position;
   final String exerciseId;
+
+  /// Linked with the next item as a superset (SSET-1).
+  final bool linkedNext;
   const RoutineItemRow({
     required this.id,
     required this.routineId,
     required this.position,
     required this.exerciseId,
+    required this.linkedNext,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3779,6 +3871,7 @@ class RoutineItemRow extends DataClass implements Insertable<RoutineItemRow> {
     map['routine_id'] = Variable<String>(routineId);
     map['position'] = Variable<int>(position);
     map['exercise_id'] = Variable<String>(exerciseId);
+    map['linked_next'] = Variable<bool>(linkedNext);
     return map;
   }
 
@@ -3788,6 +3881,7 @@ class RoutineItemRow extends DataClass implements Insertable<RoutineItemRow> {
       routineId: Value(routineId),
       position: Value(position),
       exerciseId: Value(exerciseId),
+      linkedNext: Value(linkedNext),
     );
   }
 
@@ -3801,6 +3895,7 @@ class RoutineItemRow extends DataClass implements Insertable<RoutineItemRow> {
       routineId: serializer.fromJson<String>(json['routineId']),
       position: serializer.fromJson<int>(json['position']),
       exerciseId: serializer.fromJson<String>(json['exerciseId']),
+      linkedNext: serializer.fromJson<bool>(json['linkedNext']),
     );
   }
   @override
@@ -3811,6 +3906,7 @@ class RoutineItemRow extends DataClass implements Insertable<RoutineItemRow> {
       'routineId': serializer.toJson<String>(routineId),
       'position': serializer.toJson<int>(position),
       'exerciseId': serializer.toJson<String>(exerciseId),
+      'linkedNext': serializer.toJson<bool>(linkedNext),
     };
   }
 
@@ -3819,11 +3915,13 @@ class RoutineItemRow extends DataClass implements Insertable<RoutineItemRow> {
     String? routineId,
     int? position,
     String? exerciseId,
+    bool? linkedNext,
   }) => RoutineItemRow(
     id: id ?? this.id,
     routineId: routineId ?? this.routineId,
     position: position ?? this.position,
     exerciseId: exerciseId ?? this.exerciseId,
+    linkedNext: linkedNext ?? this.linkedNext,
   );
   RoutineItemRow copyWithCompanion(RoutineItemsCompanion data) {
     return RoutineItemRow(
@@ -3833,6 +3931,9 @@ class RoutineItemRow extends DataClass implements Insertable<RoutineItemRow> {
       exerciseId: data.exerciseId.present
           ? data.exerciseId.value
           : this.exerciseId,
+      linkedNext: data.linkedNext.present
+          ? data.linkedNext.value
+          : this.linkedNext,
     );
   }
 
@@ -3842,13 +3943,15 @@ class RoutineItemRow extends DataClass implements Insertable<RoutineItemRow> {
           ..write('id: $id, ')
           ..write('routineId: $routineId, ')
           ..write('position: $position, ')
-          ..write('exerciseId: $exerciseId')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('linkedNext: $linkedNext')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, routineId, position, exerciseId);
+  int get hashCode =>
+      Object.hash(id, routineId, position, exerciseId, linkedNext);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3856,7 +3959,8 @@ class RoutineItemRow extends DataClass implements Insertable<RoutineItemRow> {
           other.id == this.id &&
           other.routineId == this.routineId &&
           other.position == this.position &&
-          other.exerciseId == this.exerciseId);
+          other.exerciseId == this.exerciseId &&
+          other.linkedNext == this.linkedNext);
 }
 
 class RoutineItemsCompanion extends UpdateCompanion<RoutineItemRow> {
@@ -3864,12 +3968,14 @@ class RoutineItemsCompanion extends UpdateCompanion<RoutineItemRow> {
   final Value<String> routineId;
   final Value<int> position;
   final Value<String> exerciseId;
+  final Value<bool> linkedNext;
   final Value<int> rowid;
   const RoutineItemsCompanion({
     this.id = const Value.absent(),
     this.routineId = const Value.absent(),
     this.position = const Value.absent(),
     this.exerciseId = const Value.absent(),
+    this.linkedNext = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RoutineItemsCompanion.insert({
@@ -3877,6 +3983,7 @@ class RoutineItemsCompanion extends UpdateCompanion<RoutineItemRow> {
     required String routineId,
     required int position,
     required String exerciseId,
+    this.linkedNext = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        routineId = Value(routineId),
@@ -3887,6 +3994,7 @@ class RoutineItemsCompanion extends UpdateCompanion<RoutineItemRow> {
     Expression<String>? routineId,
     Expression<int>? position,
     Expression<String>? exerciseId,
+    Expression<bool>? linkedNext,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3894,6 +4002,7 @@ class RoutineItemsCompanion extends UpdateCompanion<RoutineItemRow> {
       if (routineId != null) 'routine_id': routineId,
       if (position != null) 'position': position,
       if (exerciseId != null) 'exercise_id': exerciseId,
+      if (linkedNext != null) 'linked_next': linkedNext,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3903,6 +4012,7 @@ class RoutineItemsCompanion extends UpdateCompanion<RoutineItemRow> {
     Value<String>? routineId,
     Value<int>? position,
     Value<String>? exerciseId,
+    Value<bool>? linkedNext,
     Value<int>? rowid,
   }) {
     return RoutineItemsCompanion(
@@ -3910,6 +4020,7 @@ class RoutineItemsCompanion extends UpdateCompanion<RoutineItemRow> {
       routineId: routineId ?? this.routineId,
       position: position ?? this.position,
       exerciseId: exerciseId ?? this.exerciseId,
+      linkedNext: linkedNext ?? this.linkedNext,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3929,6 +4040,9 @@ class RoutineItemsCompanion extends UpdateCompanion<RoutineItemRow> {
     if (exerciseId.present) {
       map['exercise_id'] = Variable<String>(exerciseId.value);
     }
+    if (linkedNext.present) {
+      map['linked_next'] = Variable<bool>(linkedNext.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3942,6 +4056,7 @@ class RoutineItemsCompanion extends UpdateCompanion<RoutineItemRow> {
           ..write('routineId: $routineId, ')
           ..write('position: $position, ')
           ..write('exerciseId: $exerciseId, ')
+          ..write('linkedNext: $linkedNext, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4362,6 +4477,21 @@ class $RoutineRunItemsTable extends RoutineRunItems
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _linkedNextMeta = const VerificationMeta(
+    'linkedNext',
+  );
+  @override
+  late final GeneratedColumn<bool> linkedNext = GeneratedColumn<bool>(
+    'linked_next',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("linked_next" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4371,6 +4501,7 @@ class $RoutineRunItemsTable extends RoutineRunItems
     originalExerciseId,
     source,
     skipped,
+    linkedNext,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4428,6 +4559,12 @@ class $RoutineRunItemsTable extends RoutineRunItems
         skipped.isAcceptableOrUnknown(data['skipped']!, _skippedMeta),
       );
     }
+    if (data.containsKey('linked_next')) {
+      context.handle(
+        _linkedNextMeta,
+        linkedNext.isAcceptableOrUnknown(data['linked_next']!, _linkedNextMeta),
+      );
+    }
     return context;
   }
 
@@ -4472,6 +4609,10 @@ class $RoutineRunItemsTable extends RoutineRunItems
         DriftSqlType.bool,
         data['${effectivePrefix}skipped'],
       )!,
+      linkedNext: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}linked_next'],
+      )!,
     );
   }
 
@@ -4493,6 +4634,10 @@ class RoutineRunItemRow extends DataClass
   final String? originalExerciseId;
   final RunItemSource source;
   final bool skipped;
+
+  /// Linked with the next item as a superset (SSET-1), copied from the
+  /// routine when the run starts.
+  final bool linkedNext;
   const RoutineRunItemRow({
     required this.id,
     required this.runId,
@@ -4501,6 +4646,7 @@ class RoutineRunItemRow extends DataClass
     this.originalExerciseId,
     required this.source,
     required this.skipped,
+    required this.linkedNext,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4518,6 +4664,7 @@ class RoutineRunItemRow extends DataClass
       );
     }
     map['skipped'] = Variable<bool>(skipped);
+    map['linked_next'] = Variable<bool>(linkedNext);
     return map;
   }
 
@@ -4532,6 +4679,7 @@ class RoutineRunItemRow extends DataClass
           : Value(originalExerciseId),
       source: Value(source),
       skipped: Value(skipped),
+      linkedNext: Value(linkedNext),
     );
   }
 
@@ -4552,6 +4700,7 @@ class RoutineRunItemRow extends DataClass
         serializer.fromJson<String>(json['source']),
       ),
       skipped: serializer.fromJson<bool>(json['skipped']),
+      linkedNext: serializer.fromJson<bool>(json['linkedNext']),
     );
   }
   @override
@@ -4567,6 +4716,7 @@ class RoutineRunItemRow extends DataClass
         $RoutineRunItemsTable.$convertersource.toJson(source),
       ),
       'skipped': serializer.toJson<bool>(skipped),
+      'linkedNext': serializer.toJson<bool>(linkedNext),
     };
   }
 
@@ -4578,6 +4728,7 @@ class RoutineRunItemRow extends DataClass
     Value<String?> originalExerciseId = const Value.absent(),
     RunItemSource? source,
     bool? skipped,
+    bool? linkedNext,
   }) => RoutineRunItemRow(
     id: id ?? this.id,
     runId: runId ?? this.runId,
@@ -4588,6 +4739,7 @@ class RoutineRunItemRow extends DataClass
         : this.originalExerciseId,
     source: source ?? this.source,
     skipped: skipped ?? this.skipped,
+    linkedNext: linkedNext ?? this.linkedNext,
   );
   RoutineRunItemRow copyWithCompanion(RoutineRunItemsCompanion data) {
     return RoutineRunItemRow(
@@ -4602,6 +4754,9 @@ class RoutineRunItemRow extends DataClass
           : this.originalExerciseId,
       source: data.source.present ? data.source.value : this.source,
       skipped: data.skipped.present ? data.skipped.value : this.skipped,
+      linkedNext: data.linkedNext.present
+          ? data.linkedNext.value
+          : this.linkedNext,
     );
   }
 
@@ -4614,7 +4769,8 @@ class RoutineRunItemRow extends DataClass
           ..write('exerciseId: $exerciseId, ')
           ..write('originalExerciseId: $originalExerciseId, ')
           ..write('source: $source, ')
-          ..write('skipped: $skipped')
+          ..write('skipped: $skipped, ')
+          ..write('linkedNext: $linkedNext')
           ..write(')'))
         .toString();
   }
@@ -4628,6 +4784,7 @@ class RoutineRunItemRow extends DataClass
     originalExerciseId,
     source,
     skipped,
+    linkedNext,
   );
   @override
   bool operator ==(Object other) =>
@@ -4639,7 +4796,8 @@ class RoutineRunItemRow extends DataClass
           other.exerciseId == this.exerciseId &&
           other.originalExerciseId == this.originalExerciseId &&
           other.source == this.source &&
-          other.skipped == this.skipped);
+          other.skipped == this.skipped &&
+          other.linkedNext == this.linkedNext);
 }
 
 class RoutineRunItemsCompanion extends UpdateCompanion<RoutineRunItemRow> {
@@ -4650,6 +4808,7 @@ class RoutineRunItemsCompanion extends UpdateCompanion<RoutineRunItemRow> {
   final Value<String?> originalExerciseId;
   final Value<RunItemSource> source;
   final Value<bool> skipped;
+  final Value<bool> linkedNext;
   final Value<int> rowid;
   const RoutineRunItemsCompanion({
     this.id = const Value.absent(),
@@ -4659,6 +4818,7 @@ class RoutineRunItemsCompanion extends UpdateCompanion<RoutineRunItemRow> {
     this.originalExerciseId = const Value.absent(),
     this.source = const Value.absent(),
     this.skipped = const Value.absent(),
+    this.linkedNext = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RoutineRunItemsCompanion.insert({
@@ -4669,6 +4829,7 @@ class RoutineRunItemsCompanion extends UpdateCompanion<RoutineRunItemRow> {
     this.originalExerciseId = const Value.absent(),
     required RunItemSource source,
     this.skipped = const Value.absent(),
+    this.linkedNext = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        runId = Value(runId),
@@ -4683,6 +4844,7 @@ class RoutineRunItemsCompanion extends UpdateCompanion<RoutineRunItemRow> {
     Expression<String>? originalExerciseId,
     Expression<String>? source,
     Expression<bool>? skipped,
+    Expression<bool>? linkedNext,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4694,6 +4856,7 @@ class RoutineRunItemsCompanion extends UpdateCompanion<RoutineRunItemRow> {
         'original_exercise_id': originalExerciseId,
       if (source != null) 'source': source,
       if (skipped != null) 'skipped': skipped,
+      if (linkedNext != null) 'linked_next': linkedNext,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4706,6 +4869,7 @@ class RoutineRunItemsCompanion extends UpdateCompanion<RoutineRunItemRow> {
     Value<String?>? originalExerciseId,
     Value<RunItemSource>? source,
     Value<bool>? skipped,
+    Value<bool>? linkedNext,
     Value<int>? rowid,
   }) {
     return RoutineRunItemsCompanion(
@@ -4716,6 +4880,7 @@ class RoutineRunItemsCompanion extends UpdateCompanion<RoutineRunItemRow> {
       originalExerciseId: originalExerciseId ?? this.originalExerciseId,
       source: source ?? this.source,
       skipped: skipped ?? this.skipped,
+      linkedNext: linkedNext ?? this.linkedNext,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4746,6 +4911,9 @@ class RoutineRunItemsCompanion extends UpdateCompanion<RoutineRunItemRow> {
     if (skipped.present) {
       map['skipped'] = Variable<bool>(skipped.value);
     }
+    if (linkedNext.present) {
+      map['linked_next'] = Variable<bool>(linkedNext.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4762,6 +4930,7 @@ class RoutineRunItemsCompanion extends UpdateCompanion<RoutineRunItemRow> {
           ..write('originalExerciseId: $originalExerciseId, ')
           ..write('source: $source, ')
           ..write('skipped: $skipped, ')
+          ..write('linkedNext: $linkedNext, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8076,6 +8245,7 @@ typedef $$EntriesTableCreateCompanionBuilder =
       Value<int?> finishedAt,
       Value<int?> durationSeconds,
       Value<String?> runId,
+      Value<String?> supersetKey,
       Value<int> rowid,
     });
 typedef $$EntriesTableUpdateCompanionBuilder =
@@ -8090,6 +8260,7 @@ typedef $$EntriesTableUpdateCompanionBuilder =
       Value<int?> finishedAt,
       Value<int?> durationSeconds,
       Value<String?> runId,
+      Value<String?> supersetKey,
       Value<int> rowid,
     });
 
@@ -8228,6 +8399,11 @@ class $$EntriesTableFilterComposer
 
   ColumnFilters<String> get runId => $composableBuilder(
     column: $table.runId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get supersetKey => $composableBuilder(
+    column: $table.supersetKey,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8385,6 +8561,11 @@ class $$EntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get supersetKey => $composableBuilder(
+    column: $table.supersetKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ExercisesTableOrderingComposer get exerciseId {
     final $$ExercisesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -8452,6 +8633,11 @@ class $$EntriesTableAnnotationComposer
 
   GeneratedColumn<String> get runId =>
       $composableBuilder(column: $table.runId, builder: (column) => column);
+
+  GeneratedColumn<String> get supersetKey => $composableBuilder(
+    column: $table.supersetKey,
+    builder: (column) => column,
+  );
 
   $$ExercisesTableAnnotationComposer get exerciseId {
     final $$ExercisesTableAnnotationComposer composer = $composerBuilder(
@@ -8596,6 +8782,7 @@ class $$EntriesTableTableManager
                 Value<int?> finishedAt = const Value.absent(),
                 Value<int?> durationSeconds = const Value.absent(),
                 Value<String?> runId = const Value.absent(),
+                Value<String?> supersetKey = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion(
                 id: id,
@@ -8608,6 +8795,7 @@ class $$EntriesTableTableManager
                 finishedAt: finishedAt,
                 durationSeconds: durationSeconds,
                 runId: runId,
+                supersetKey: supersetKey,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -8622,6 +8810,7 @@ class $$EntriesTableTableManager
                 Value<int?> finishedAt = const Value.absent(),
                 Value<int?> durationSeconds = const Value.absent(),
                 Value<String?> runId = const Value.absent(),
+                Value<String?> supersetKey = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion.insert(
                 id: id,
@@ -8634,6 +8823,7 @@ class $$EntriesTableTableManager
                 finishedAt: finishedAt,
                 durationSeconds: durationSeconds,
                 runId: runId,
+                supersetKey: supersetKey,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -10474,6 +10664,7 @@ typedef $$RoutineItemsTableCreateCompanionBuilder =
       required String routineId,
       required int position,
       required String exerciseId,
+      Value<bool> linkedNext,
       Value<int> rowid,
     });
 typedef $$RoutineItemsTableUpdateCompanionBuilder =
@@ -10482,6 +10673,7 @@ typedef $$RoutineItemsTableUpdateCompanionBuilder =
       Value<String> routineId,
       Value<int> position,
       Value<String> exerciseId,
+      Value<bool> linkedNext,
       Value<int> rowid,
     });
 
@@ -10540,6 +10732,11 @@ class $$RoutineItemsTableFilterComposer
 
   ColumnFilters<int> get position => $composableBuilder(
     column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get linkedNext => $composableBuilder(
+    column: $table.linkedNext,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10609,6 +10806,11 @@ class $$RoutineItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get linkedNext => $composableBuilder(
+    column: $table.linkedNext,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$RoutinesTableOrderingComposer get routineId {
     final $$RoutinesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -10670,6 +10872,11 @@ class $$RoutineItemsTableAnnotationComposer
 
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<bool> get linkedNext => $composableBuilder(
+    column: $table.linkedNext,
+    builder: (column) => column,
+  );
 
   $$RoutinesTableAnnotationComposer get routineId {
     final $$RoutinesTableAnnotationComposer composer = $composerBuilder(
@@ -10750,12 +10957,14 @@ class $$RoutineItemsTableTableManager
                 Value<String> routineId = const Value.absent(),
                 Value<int> position = const Value.absent(),
                 Value<String> exerciseId = const Value.absent(),
+                Value<bool> linkedNext = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RoutineItemsCompanion(
                 id: id,
                 routineId: routineId,
                 position: position,
                 exerciseId: exerciseId,
+                linkedNext: linkedNext,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10764,12 +10973,14 @@ class $$RoutineItemsTableTableManager
                 required String routineId,
                 required int position,
                 required String exerciseId,
+                Value<bool> linkedNext = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RoutineItemsCompanion.insert(
                 id: id,
                 routineId: routineId,
                 position: position,
                 exerciseId: exerciseId,
+                linkedNext: linkedNext,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -11258,6 +11469,7 @@ typedef $$RoutineRunItemsTableCreateCompanionBuilder =
       Value<String?> originalExerciseId,
       required RunItemSource source,
       Value<bool> skipped,
+      Value<bool> linkedNext,
       Value<int> rowid,
     });
 typedef $$RoutineRunItemsTableUpdateCompanionBuilder =
@@ -11269,6 +11481,7 @@ typedef $$RoutineRunItemsTableUpdateCompanionBuilder =
       Value<String?> originalExerciseId,
       Value<RunItemSource> source,
       Value<bool> skipped,
+      Value<bool> linkedNext,
       Value<int> rowid,
     });
 
@@ -11365,6 +11578,11 @@ class $$RoutineRunItemsTableFilterComposer
 
   ColumnFilters<bool> get skipped => $composableBuilder(
     column: $table.skipped,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get linkedNext => $composableBuilder(
+    column: $table.linkedNext,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11467,6 +11685,11 @@ class $$RoutineRunItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get linkedNext => $composableBuilder(
+    column: $table.linkedNext,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$RoutineRunsTableOrderingComposer get runId {
     final $$RoutineRunsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -11557,6 +11780,11 @@ class $$RoutineRunItemsTableAnnotationComposer
 
   GeneratedColumn<bool> get skipped =>
       $composableBuilder(column: $table.skipped, builder: (column) => column);
+
+  GeneratedColumn<bool> get linkedNext => $composableBuilder(
+    column: $table.linkedNext,
+    builder: (column) => column,
+  );
 
   $$RoutineRunsTableAnnotationComposer get runId {
     final $$RoutineRunsTableAnnotationComposer composer = $composerBuilder(
@@ -11669,6 +11897,7 @@ class $$RoutineRunItemsTableTableManager
                 Value<String?> originalExerciseId = const Value.absent(),
                 Value<RunItemSource> source = const Value.absent(),
                 Value<bool> skipped = const Value.absent(),
+                Value<bool> linkedNext = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RoutineRunItemsCompanion(
                 id: id,
@@ -11678,6 +11907,7 @@ class $$RoutineRunItemsTableTableManager
                 originalExerciseId: originalExerciseId,
                 source: source,
                 skipped: skipped,
+                linkedNext: linkedNext,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -11689,6 +11919,7 @@ class $$RoutineRunItemsTableTableManager
                 Value<String?> originalExerciseId = const Value.absent(),
                 required RunItemSource source,
                 Value<bool> skipped = const Value.absent(),
+                Value<bool> linkedNext = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RoutineRunItemsCompanion.insert(
                 id: id,
@@ -11698,6 +11929,7 @@ class $$RoutineRunItemsTableTableManager
                 originalExerciseId: originalExerciseId,
                 source: source,
                 skipped: skipped,
+                linkedNext: linkedNext,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

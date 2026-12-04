@@ -131,7 +131,7 @@ void main() {
     addTearDown(db.close);
 
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 6); // and on to v6 (sprint 8)
+    expect(version.data.values.single, 7); // and on to v7 (sprint 8)
 
     for (final t in v2Tables) {
       expect(before[t], isNotEmpty, reason: 'the seed covers $t');
@@ -304,7 +304,7 @@ void main() {
     final rows = await db.customSelect('SELECT COUNT(*) AS n FROM sets').get();
     expect(rows.single.data['n'], 4);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 6); // and on to v6 (Y6)
+    expect(version.data.values.single, 7); // and on to v7 (Y7)
     await db.close();
   });
 

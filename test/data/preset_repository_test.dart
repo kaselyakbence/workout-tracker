@@ -17,6 +17,7 @@ final class _FailingRoutines implements RoutineRepository {
   Future<Routine> create({
     required String name,
     required List<String> exerciseIds,
+    Set<String> linkedNext = const {},
   }) => throw StateError('disk full');
 
   @override

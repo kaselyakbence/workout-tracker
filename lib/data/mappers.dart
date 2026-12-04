@@ -35,6 +35,7 @@ extension EntryRowMapper on EntryRow {
     finishedAtMillis: finishedAt,
     durationSeconds: durationSeconds,
     runId: runId,
+    supersetKey: supersetKey,
   );
 }
 

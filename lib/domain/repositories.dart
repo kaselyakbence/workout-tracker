@@ -443,9 +443,11 @@ abstract interface class RoutineRepository {
 
   /// Creates a routine (ROUT-1): a unique name (1 to 40 characters,
   /// case-insensitive) and at least one exercise, each at most once.
+  /// [linkedNext]: the exercises linked with the next one (SSET-1).
   Future<Routine> create({
     required String name,
     required List<String> exerciseIds,
+    Set<String> linkedNext = const {},
   });
 
   /// Renames and replaces the ordered exercise list.
@@ -453,6 +455,7 @@ abstract interface class RoutineRepository {
     String id, {
     required String name,
     required List<String> exerciseIds,
+    Set<String> linkedNext = const {},
   });
 
   /// Hard delete (ROUT-3, A26): exercises and history are untouched.
@@ -487,9 +490,11 @@ abstract interface class RunRepository {
   /// list is replaced in the same transaction (if the routine still
   /// exists). When at least one exercise is done, a routine completion is
   /// recorded with the routine's current name (ROUT-16) and returned.
+  /// [updateLinks]: the superset links of the updated list (SSET-1).
   Future<RoutineCompletion?> finish({
     required ZonedInstant at,
     List<String>? updateRoutineTo,
+    Set<String> updateLinks = const {},
   });
 
   /// Discard workout (ROUT-17): deletes the run only if nothing in it is

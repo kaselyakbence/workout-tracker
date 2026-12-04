@@ -73,7 +73,7 @@ void main() {
     final a = TestRepos();
     await a.backup.apply(await planFor(a, fixtureV2()));
     final text = await exportText(a);
-    expect(text, contains('"schemaVersion": 6'));
+    expect(text, contains('"schemaVersion": 7'));
     final b = TestRepos();
     await b.backup.apply(await planFor(b, text));
     expect(await counts(b.db), await counts(a.db));

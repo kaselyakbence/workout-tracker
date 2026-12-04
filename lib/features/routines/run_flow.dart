@@ -8,6 +8,7 @@ import '../../data/providers.dart';
 import '../../domain/errors.dart';
 import '../../domain/models/models.dart';
 import '../../domain/routine_run.dart';
+import '../../domain/supersets.dart';
 import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/confirm_dialog.dart';
@@ -174,7 +175,16 @@ Future<void> finishWorkout(
   );
   switch (choice) {
     case _Finish.update:
-      await runs.finish(at: zonedNow(ref), updateRoutineTo: updated);
+      await runs.finish(
+        at: zonedNow(ref),
+        updateRoutineTo: updated,
+        // SSET-1: linked neighbours that both stay keep their link.
+        updateLinks: SupersetLinks.keptLinks(
+          [for (final i in active.run.items) i.exerciseId],
+          [for (final i in active.run.items) i.linkedNext],
+          kept: updated,
+        ),
+      );
     case _Finish.keep:
       await runs.finish(at: zonedNow(ref));
     case null:

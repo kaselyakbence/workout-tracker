@@ -325,6 +325,30 @@ abstract final class Strings {
       '$done of $total done${skipped > 0 ? ' · $skipped skipped' : ''}';
   static String runStarted(String time) => 'Started $time';
   static const nextUp = 'Next up';
+
+  // ---- supersets (sprint 8, SSET-1 to SSET-9) ----
+  static const supersetLabel = 'Superset';
+  static const supersetNextUp = 'Superset · Next up';
+  static const supersetNote =
+      'Tap the link between two exercises to do them back to back as a '
+      'superset. Up to 4 in a group. Cardio can’t be linked.';
+  static const linkAsSuperset = 'Link as superset';
+  static const linkedTapToUnlink = 'Linked. Tap to unlink';
+  static const linkDisabled = 'Can’t link';
+  static String linkBetween(String a, String b, {required bool linked}) =>
+      linked
+      ? '$linkedTapToUnlink: $a and $b'
+      : '$linkAsSuperset: $a and $b';
+  static String supersetWith(List<String> names) =>
+      'Superset with ${names.join(', ')}';
+  static String supersetRound(int n) => 'Round $n';
+  static String roundHeader(int n) => 'Round $n';
+  static String restStartsAfter(String name) => 'Rest starts after $name';
+  static const upNext = 'Up next';
+  static const finishSuperset = 'Finish superset';
+  static const supersetMembers = 'Exercises of the superset';
+  static String openSuperset(List<String> names) =>
+      'Superset: ${names.join(', ')}';
   static String insteadOf(String name) => 'Instead of $name';
   static const skippedState = 'Skipped';
   static const undo = 'Undo';

@@ -29,8 +29,10 @@ class DriftRoutineRepository implements RoutineRepository {
       _i,
     )..orderBy([(i) => OrderingTerm.asc(i.position)])).get();
     final byRoutine = <String, List<String>>{};
+    final linked = <String, Set<String>>{};
     for (final i in items) {
       (byRoutine[i.routineId] ??= []).add(i.exerciseId);
+      if (i.linkedNext) (linked[i.routineId] ??= {}).add(i.exerciseId);
     }
     return [
       for (final r in rows)
@@ -39,6 +41,7 @@ class DriftRoutineRepository implements RoutineRepository {
           name: r.name,
           createdAtMillis: r.createdAt,
           exerciseIds: byRoutine[r.id] ?? const [],
+          linkedNext: linked[r.id] ?? const {},
         ),
     ];
   }
@@ -87,7 +90,11 @@ class DriftRoutineRepository implements RoutineRepository {
     }
   }
 
-  Future<void> _writeItems(String routineId, List<String> exerciseIds) async {
+  Future<void> _writeItems(
+    String routineId,
+    List<String> exerciseIds,
+    Set<String> linkedNext,
+  ) async {
     await (_db.delete(_i)..where((i) => i.routineId.equals(routineId))).go();
     await _db.batch(
       (b) => b.insertAll(_i, [
@@ -97,6 +104,11 @@ class DriftRoutineRepository implements RoutineRepository {
             routineId: routineId,
             position: k + 1,
             exerciseId: exerciseIds[k],
+            // A flag on the last item links nothing (SSET-1).
+            linkedNext: Value(
+              k + 1 < exerciseIds.length &&
+                  linkedNext.contains(exerciseIds[k]),
+            ),
           ),
       ]),
     );
@@ -106,6 +118,7 @@ class DriftRoutineRepository implements RoutineRepository {
   Future<Routine> create({
     required String name,
     required List<String> exerciseIds,
+    Set<String> linkedNext = const {},
   }) => _db.transaction(() async {
     final normalized = await _checkName(name);
     await _checkExercises(exerciseIds);
@@ -121,12 +134,16 @@ class DriftRoutineRepository implements RoutineRepository {
             createdAt: createdAt,
           ),
         );
-    await _writeItems(id, exerciseIds);
+    await _writeItems(id, exerciseIds, linkedNext);
     return Routine(
       id: id,
       name: normalized,
       createdAtMillis: createdAt,
       exerciseIds: List.unmodifiable(exerciseIds),
+      linkedNext: {
+        for (var k = 0; k + 1 < exerciseIds.length; k++)
+          if (linkedNext.contains(exerciseIds[k])) exerciseIds[k],
+      },
     );
   });
 
@@ -135,6 +152,7 @@ class DriftRoutineRepository implements RoutineRepository {
     String id, {
     required String name,
     required List<String> exerciseIds,
+    Set<String> linkedNext = const {},
   }) => _db.transaction(() async {
     final normalized = await _checkName(name, exceptId: id);
     await _checkExercises(exerciseIds);
@@ -145,7 +163,7 @@ class DriftRoutineRepository implements RoutineRepository {
       ),
     );
     if (updated == 0) throw NotFoundException('routine', id);
-    await _writeItems(id, exerciseIds);
+    await _writeItems(id, exerciseIds, linkedNext);
   });
 
   @override

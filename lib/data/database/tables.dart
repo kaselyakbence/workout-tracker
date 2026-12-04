@@ -122,6 +122,12 @@ class Entries extends Table {
   /// the same id.
   TextColumn get runId => text().nullable()();
 
+  // ---- schema v7 (sprint 8): added by the v6 to v7 migration; keep last.
+
+  /// One id shared by the member sessions of one run of a superset
+  /// (SSET-8), for History's "Superset with ..."; `NULL` = none.
+  TextColumn get supersetKey => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -320,6 +326,11 @@ class RoutineItems extends Table {
   TextColumn get exerciseId =>
       text().references(Exercises, #id, onDelete: KeyAction.restrict)();
 
+  // ---- schema v7 (sprint 8): added by the v6 to v7 migration; keep last.
+
+  /// Linked with the next item as a superset (SSET-1).
+  BoolColumn get linkedNext => boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 
@@ -363,6 +374,12 @@ class RoutineRunItems extends Table {
   )();
   TextColumn get source => textEnum<RunItemSource>()();
   BoolColumn get skipped => boolean().withDefault(const Constant(false))();
+
+  // ---- schema v7 (sprint 8): added by the v6 to v7 migration; keep last.
+
+  /// Linked with the next item as a superset (SSET-1), copied from the
+  /// routine when the run starts.
+  BoolColumn get linkedNext => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
