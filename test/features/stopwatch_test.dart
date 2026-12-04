@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
@@ -8,6 +9,7 @@ import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/ads.dart';
 import 'package:workoutlog/domain/hold.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/domain/settings/appearance.dart';
 import 'package:workoutlog/features/hold/hold_controller.dart';
 import 'package:workoutlog/features/hold/stopwatch_screen.dart';
 import 'package:workoutlog/features/logging/rest_timer_controller.dart';
@@ -41,6 +43,8 @@ void main() {
     String? stored,
     String? location,
     FakeAdsGateway? ads,
+    ThemeId theme = ThemeId.cobalt,
+    ModeSetting mode = ModeSetting.dark,
   }) async {
     useTallView(tester);
     final clock = FakeClock(DateTime(2026, 10, 12, 17));
@@ -51,6 +55,8 @@ void main() {
     final exercise = (await tester.runAsync(() async {
       await r.settings.setWeightUnit(WeightUnit.kg);
       await r.settings.setAutoStartRestTimer(autoStart);
+      await r.settings.setThemeId(theme);
+      await r.settings.setMode(mode);
       final e = await r.exercises.create(
         name: weighted ? 'Weighted Plank' : 'Plank',
         type: ExerciseType.timed,
@@ -289,6 +295,26 @@ void main() {
     tidy(env);
   });
 
+  testWidgets('at 1.3x the note under the ring is not cut (Y8)', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final env = await open(tester, goal: 0);
+    await startHold(tester);
+    final finder = onWatch(find.text(Strings.ringIsOneMinute));
+    final paragraph = tester.renderObject<RenderParagraph>(finder);
+    final painter = TextPainter(
+      text: paragraph.text,
+      textDirection: TextDirection.ltr,
+      textScaler: paragraph.textScaler,
+    )..layout(maxWidth: paragraph.size.width);
+    expect(paragraph.size.height, greaterThanOrEqualTo(painter.height));
+    painter.dispose();
+    tidy(env);
+    await settle(tester);
+  });
+
   testWidgets('starting a hold cancels a running rest timer (TIME-11)', (
     tester,
   ) async {
@@ -443,31 +469,38 @@ void main() {
     await settle(tester);
   });
 
-  testWidgets('accessibility: the play and stop buttons, Stop, the Add '
-      'buttons and Discard (44 dp, labelled, contrast)', (tester) async {
-    final handle = tester.ensureSemantics();
-    Future<void> check() async {
-      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(textContrastGuideline));
-      await expectLater(tester, meetsGuideline(activatableButtonGuideline));
-    }
+  for (final theme in ThemeId.values) {
+    for (final mode in [ModeSetting.dark, ModeSetting.light]) {
+      final look = '${theme.name} ${mode.name}';
+      testWidgets('accessibility: the play and stop buttons, Stop, the Add '
+          'buttons and Discard (44 dp, labelled, contrast; $look)', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        Future<void> check() async {
+          await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
+          await expectLater(tester, meetsGuideline(activatableButtonGuideline));
+        }
 
-    final env = await open(tester);
-    expect(play(), findsOneWidget);
-    await check();
-    await startHold(tester);
-    await wait(tester, env.clock, 62);
-    await check();
-    await tester.tap(find.bySemanticsLabel(Strings.minimize));
-    await settle(tester);
-    expect(find.bySemanticsLabel(Strings.stopStopwatch), findsOneWidget);
-    await check();
-    await tester.tap(find.bySemanticsLabel(Strings.stopStopwatch));
-    await settle(tester);
-    await check();
-    tidy(env);
-    await settle(tester);
-    handle.dispose();
-  });
+        final env = await open(tester, theme: theme, mode: mode);
+        expect(play(), findsOneWidget);
+        await check();
+        await startHold(tester);
+        await wait(tester, env.clock, 62);
+        await check();
+        await tester.tap(find.bySemanticsLabel(Strings.minimize));
+        await settle(tester);
+        expect(find.bySemanticsLabel(Strings.stopStopwatch), findsOneWidget);
+        await check();
+        await tester.tap(find.bySemanticsLabel(Strings.stopStopwatch));
+        await settle(tester);
+        await check();
+        tidy(env);
+        await settle(tester);
+        handle.dispose();
+      });
+    }
+  }
 }

@@ -1247,10 +1247,18 @@ void main() {
         await settle(tester);
       }
 
-      await tester.tap(find.text(Strings.fieldDuration).first);
+      await tester.tap(
+        find.bySemanticsLabel(
+          RegExp('^${Strings.fieldDuration} .*Tap to type'),
+        ),
+      );
       await settle(tester);
       await typeDuration('25', '00');
-      await tester.tap(find.text(Strings.fieldDuration).first);
+      await tester.tap(
+        find.bySemanticsLabel(
+          RegExp('^${Strings.fieldDuration} .*Tap to type'),
+        ),
+      );
       keyboard(tester);
       await settle(tester);
       await _shot(tester, '153-cardio-duration-dialog-$th');
@@ -1269,6 +1277,11 @@ void main() {
         theme,
         (db) async => Routes.editExercise(await _benchAt145(db)),
       );
+      // At 1.3x the row sits below the fold (Count and Use weight, Y4).
+      await tester.ensureVisible(
+        find.text(Strings.fieldRestTime, skipOffstage: false),
+      );
+      await settle(tester);
       await tester.tap(find.bySemanticsLabel(Strings.restTimeTap('01:45')));
       keyboard(tester);
       await settle(tester);
@@ -1340,7 +1353,11 @@ void main() {
         (db) async => Routes.exercise(await _exerciseId(db, 'Treadmill')),
         banner: 56,
       );
-      await tester.tap(find.text(Strings.fieldDuration).first);
+      await tester.tap(
+        find.bySemanticsLabel(
+          RegExp('^${Strings.fieldDuration} .*Tap to type'),
+        ),
+      );
       await settle(tester);
       final fields = find.byType(TextField);
       await tester.enterText(fields.at(fields.evaluate().length - 2), '180');

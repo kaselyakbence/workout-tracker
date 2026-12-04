@@ -238,12 +238,20 @@ class _RunningView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 14),
+                    // The board's 20 px box (an empty note keeps its place),
+                    // scaled with the font. The 16 px line is taller than
+                    // that: it overflows visibly, as in the board's CSS,
+                    // instead of being clipped (Y8).
                     SizedBox(
-                      height: 20,
-                      child: Text(
-                        note,
-                        textAlign: TextAlign.center,
-                        style: text.holdNote,
+                      height: MediaQuery.textScalerOf(context).scale(20),
+                      child: OverflowBox(
+                        maxHeight: double.infinity,
+                        alignment: Alignment.topCenter,
+                        child: Text(
+                          note,
+                          textAlign: TextAlign.center,
+                          style: text.holdNote,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),
