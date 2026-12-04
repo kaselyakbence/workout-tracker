@@ -19,12 +19,14 @@ LOG QUICKLY
 • Big steppers for reps and weight, one tap to add a set
 • Sets are saved as you go, so nothing is lost if you leave mid-exercise
 • Built-in rest timer with an alert when rest is over
+• Timed exercises such as plank or dead hang, with a full-screen stopwatch
+• A warning when a number looks like a typo, such as 600 kg instead of 60 kg
 • Add a note to any session
 • Weights in kg or lb, set per exercise
 
 SEE YOUR PROGRESS
 • History of every session for each exercise
-• Graphs of max weight, volume and max reps over any date range
+• Graphs of max weight, volume, max reps or longest hold over any date range
 • A calendar of the days you trained
 • Statistics for the last 4 weeks, 3 months, 12 months or all time: workouts, sets, reps, weight lifted and your most trained exercises
 • Personal records for every exercise, with a note when you set a new one
@@ -33,12 +35,14 @@ SEE YOUR PROGRESS
 ROUTINES
 • Build routines such as Push day, Pull day or Leg day
 • Run one and see what is done, skipped and next up
+• Link exercises into supersets and do them back to back
 • Swap or skip an exercise for today without changing the routine
 • Go back to an exercise you already finished and add to it
 
 CARDIO
 • Log treadmill, outdoor runs, bike, rowing, elliptical, stairs or your own activity
 • Choose the fields each activity tracks, such as distance, speed, incline, level, calories or floors, or add your own
+• Split a session into intervals, each with its own speed or level
 • Graphs for every field
 
 BODY WEIGHT
