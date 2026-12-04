@@ -21,6 +21,7 @@ import 'package:workoutlog/domain/backup/backup_codec.dart';
 import 'package:workoutlog/domain/backup/import_plan.dart';
 import 'package:workoutlog/domain/settings/appearance.dart';
 import 'package:workoutlog/features/exercises/category_filter.dart';
+import 'package:workoutlog/features/exercises/use_weight_row.dart';
 import 'package:workoutlog/features/exercises/weight_unit_picker.dart';
 import 'package:workoutlog/features/history/exercise_history_tab.dart';
 import 'package:workoutlog/features/home/draft_banner_card.dart';
@@ -647,7 +648,11 @@ void main() {
     // adds up down this screen (DECISIONS, S5; for the S9 audit).
     Rect at(Finder f) => tester.getRect(f);
     final unitLabel = at(find.text(Strings.fieldWeightUnit));
-    final typeNote = at(find.text(Strings.typeLockedHint));
+    // Sprint 8 (board 147): Count locked, then Weight with Use weight.
+    final countNote = at(find.text(Strings.countLockedHint));
+    final weightLabel = at(find.text(Strings.fieldWeightPlain));
+    final useWeight = at(find.byType(UseWeightRow));
+    final typeNote = at(find.text(Strings.useWeightOnHint));
     final picker = at(find.byType(WeightUnitPicker));
     final unitNote = at(find.text(Strings.editExerciseUnitHint));
     final restLabel = at(find.text(Strings.fieldRestTime));
@@ -659,8 +664,14 @@ void main() {
           )
           .first,
     );
-    final category = at(find.text(Strings.fieldCategoryOptional));
-    final rename = at(_inkWell(Strings.rename));
+    expect(
+      at(find.byType(LockedCountField)).height,
+      closeTo(AppSize.inputHeight, 0.5),
+    );
+    expect(weightLabel.top - countNote.bottom, closeTo(18, 0.5));
+    expect(useWeight.top - weightLabel.bottom, closeTo(6, 0.5));
+    expect(useWeight.height, closeTo(56, 0.5));
+    expect(typeNote.top - useWeight.bottom, closeTo(6, 0.5));
     expect(unitLabel.top - typeNote.bottom, closeTo(18, 0.5));
     expect(picker.top - unitLabel.bottom, closeTo(6, 0.5));
     expect(picker.height, closeTo(54, 0.5));
@@ -668,9 +679,25 @@ void main() {
     expect(restLabel.top - unitNote.bottom, closeTo(18, 0.5));
     expect(restCard.top - restLabel.bottom, closeTo(6, 0.5));
     expect(restCard.height, closeTo(124, 0.5));
+    // Since sprint 8 the Category section is below the fold: scroll to it
+    // and measure it against the rest card there.
+    await tester.ensureVisible(
+      find.text(Strings.fieldCategoryOptional, skipOffstage: false),
+    );
+    await tester.pumpAndSettle();
+    final restCardNow = at(
+      find
+          .ancestor(
+            of: find.text(Strings.restThisExercise),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    final category = at(find.text(Strings.fieldCategoryOptional));
+    final rename = at(_inkWell(Strings.rename));
     // Sprint 3 (wireframe 26): the label row is the 44-high Rename target,
     // 14 below; the label is centred in it; chips overlap it by 2.
-    expect(rename.top - restCard.bottom, closeTo(14, 0.5));
+    expect(rename.top - restCardNow.bottom, closeTo(14, 0.5));
     expect(rename.height, closeTo(44, 0.5));
     expect(rename.right, closeTo(378, 0.5));
     expect(category.center.dy, closeTo(rename.center.dy, 0.5));

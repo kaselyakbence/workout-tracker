@@ -8,6 +8,7 @@ import '../models/models.dart';
 import '../settings/app_settings.dart';
 import '../settings/appearance.dart';
 import '../validation/cardio_rules.dart';
+import '../validation/exercise_rules.dart';
 import '../validation/names.dart';
 import '../validation/number_input.dart';
 import '../validation/set_rules.dart';
@@ -127,9 +128,10 @@ final class InvalidBackupException extends BackupException {
 abstract final class BackupCodec {
   static const format = 'workoutlog-backup';
 
-  /// The version this app writes. It reads 1, 2, 3 and 4 (EXPORT_FORMAT
-  /// v4, sprint 8: the run link and the wider rest time).
-  static const schemaVersion = 4;
+  /// The version this app writes. It reads 1 to 5 (EXPORT_FORMAT v4,
+  /// sprint 8: the run link and the wider rest time; v5, sprint 8 Y4:
+  /// Count, Use weight, the time goal and time sets).
+  static const schemaVersion = 5;
 
   /// Suggested file name (IO-2): `workoutlog-backup-YYYYMMDD-HHmm.json`.
   static String fileName(ZonedInstant at) {
@@ -200,6 +202,8 @@ abstract final class BackupCodec {
             'createdAt': created(x.createdAtMillis),
             'restSeconds': x.restSeconds,
             'weightUnit': x.weightUnit?.name,
+            'useWeight': x.useWeight,
+            'timeGoalSeconds': x.timeGoalSeconds,
             'cardioFields': [
               for (final f in ordered[x.id] ?? const <CardioField>[])
                 {
@@ -235,7 +239,10 @@ abstract final class BackupCodec {
             } else
               'sets': [
                 for (final s in e.sets)
-                  {'reps': s.reps, 'weightKg': _number(s.weightKg)},
+                  if (s.durationSeconds case final d?)
+                    {'durationSeconds': d, 'weightKg': _number(s.weightKg)}
+                  else
+                    {'reps': s.reps, 'weightKg': _number(s.weightKg)},
               ],
           },
       ],
@@ -322,16 +329,19 @@ abstract final class BackupCodec {
 class _Validator {
   _Validator(this.version);
 
-  /// The file's `schemaVersion` (1 to 4). Version 1 has no per-exercise
+  /// The file's `schemaVersion` (1 to 5). Version 1 has no per-exercise
   /// settings and no routines; from version 3 there are cardio activities,
   /// their fields and routine completions; version 4 adds the run link
-  /// (`runId` on entries and completions) and rest times 0 to 3599 s.
-  /// Absent fields are ignored.
+  /// (`runId` on entries and completions) and rest times 0 to 3599 s;
+  /// version 5 the type `timed`, `useWeight`, `timeGoalSeconds` and time
+  /// sets (`durationSeconds` in the place of `reps`). Absent fields are
+  /// ignored.
   final int version;
 
   bool get _v2 => version >= 2;
   bool get _v3 => version >= 3;
   bool get _v4 => version >= 4;
+  bool get _v5 => version >= 5;
 
   /// Version 4's optional `runId` (HOME-1 (sprint 8)): null or a UUID,
   /// lower-cased; ignored in older files.
@@ -474,12 +484,19 @@ class _Validator {
       final id = _id(o, p, exerciseIds);
       final typeName = o['type'];
       final type = ExerciseType.values
-          .where((t) => t.name == typeName && (_v3 || t != ExerciseType.cardio))
+          .where(
+            (t) =>
+                t.name == typeName &&
+                (_v3 || t != ExerciseType.cardio) &&
+                (_v5 || t != ExerciseType.timed),
+          )
           .firstOrNull;
       if (type == null) {
         _fail(
           '$p.type',
-          _v3
+          _v5
+              ? 'must be repsWeight, repsOnly, timed or cardio'
+              : _v3
               ? 'must be repsWeight, repsOnly or cardio'
               : typeName == ExerciseType.cardio.name && _v2
               // EXPORT_FORMAT v3 step 2: the sprint 2 app never wrote
@@ -506,11 +523,14 @@ class _Validator {
         fieldsByExercise[id] = {for (final f in own) f.id: f};
       }
       exerciseTypes[id] = type ?? ExerciseType.repsWeight;
+      final count = _count(o, p, type ?? ExerciseType.repsWeight);
       exercises.add(
         Exercise(
           id: id,
           name: _name(o, p, NameRules.exerciseMaxLength),
           type: type ?? ExerciseType.repsWeight,
+          useWeight: count.useWeight,
+          timeGoalSeconds: count.goal,
           categoryId: categoryId is String && !cardio
               ? categoryId.toLowerCase()
               : null,
@@ -570,19 +590,48 @@ class _Validator {
             _fail(sp, 'must be an object');
             continue;
           }
-          final reps = s['reps'];
-          if (reps is! int || reps < 1 || reps > NumberInput.maxValue) {
-            _fail('$sp.reps', 'must be a whole number from 1 to 9999');
-          }
           final weight = _number(
             s['weightKg'],
             '$sp.weightKg',
             max: SetRules.maxWeightKg,
           );
-          if (type == ExerciseType.repsOnly && weight != null) {
+          // Version 5 (TIME-4 (sprint 8)): a timed exercise's sets hold a
+          // time and no reps.
+          if (type == ExerciseType.timed) {
+            if (s['reps'] != null) {
+              _fail('$sp.reps', 'must be absent for a timed exercise');
+            }
+            final d = s['durationSeconds'];
+            if (d is! int || d < 1 || d > SetRules.maxDurationSeconds) {
+              _fail(
+                '$sp.durationSeconds',
+                'must be a whole number from 1 to '
+                    '${SetRules.maxDurationSeconds}',
+              );
+            }
+            sets.add(
+              SetData.timed(
+                durationSeconds: d is int ? d : 1,
+                weightKg: weight,
+              ),
+            );
+            continue;
+          }
+          if (s['durationSeconds'] != null) {
+            _fail('$sp.durationSeconds', 'must be absent for a reps exercise');
+          }
+          final reps = s['reps'];
+          if (reps is! int || reps < 1 || reps > NumberInput.maxValue) {
+            _fail('$sp.reps', 'must be a whole number from 1 to 9999');
+          }
+          // Before version 5 the type decided the weight; since then Use
+          // weight can change, so any reps set may have one (TIME-3).
+          if (!_v5 && type == ExerciseType.repsOnly && weight != null) {
             _fail('$sp.weightKg', 'must be null for a reps-only exercise');
           }
-          if (type == ExerciseType.repsWeight && s['weightKg'] == null) {
+          if (!_v5 &&
+              type == ExerciseType.repsWeight &&
+              s['weightKg'] == null) {
             _fail('$sp.weightKg', 'is required for a reps & weight exercise');
           }
           sets.add(SetData(reps: reps is int ? reps : 1, weightKg: weight));
@@ -687,6 +736,45 @@ class _Validator {
       exportedAt: IsoTime.parse(json['exportedAt']),
       settings: _settings(json['settings']),
     );
+  }
+
+  /// Version 5 exercise fields (TIME-1, TIME-2, TIME-4 (sprint 8)):
+  /// `useWeight` (a boolean; absent means the type's sprint 7 meaning, so
+  /// older files read as before) and `timeGoalSeconds` (null, or 0 to 3599
+  /// for a timed exercise).
+  ({bool useWeight, int? goal}) _count(
+    Map<String, Object?> o,
+    String p,
+    ExerciseType type,
+  ) {
+    final byType = type == ExerciseType.repsWeight;
+    if (!_v5) return (useWeight: byType, goal: null);
+    var useWeight = byType;
+    final w = o['useWeight'];
+    if (w != null) {
+      if (w is! bool) {
+        _fail('$p.useWeight', 'must be true or false');
+      } else if (w && type == ExerciseType.cardio) {
+        _fail('$p.useWeight', 'must be false for a cardio activity');
+      } else {
+        useWeight = w;
+      }
+    }
+    int? goal;
+    final g = o['timeGoalSeconds'];
+    if (g != null) {
+      if (g is! int || g < 0 || g > ExerciseRules.maxTimeGoalSeconds) {
+        _fail(
+          '$p.timeGoalSeconds',
+          'must be null or 0 to ${ExerciseRules.maxTimeGoalSeconds} seconds',
+        );
+      } else if (type != ExerciseType.timed) {
+        _fail('$p.timeGoalSeconds', 'must be null for this exercise type');
+      } else {
+        goal = g;
+      }
+    }
+    return (useWeight: useWeight, goal: goal);
   }
 
   /// Version 2 exercise fields (EXPORT_FORMAT v2): `restSeconds` (15..600 or

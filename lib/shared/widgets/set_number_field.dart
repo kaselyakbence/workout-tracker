@@ -16,6 +16,7 @@ class SetNumberField extends StatelessWidget {
     this.hasError = false,
     this.warned = false,
     this.onChanged,
+    this.onTap,
   });
 
   final TextEditingController controller;
@@ -29,6 +30,10 @@ class SetNumberField extends StatelessWidget {
   /// `warning` text. An error outline wins.
   final bool warned;
   final ValueChanged<String>? onChanged;
+
+  /// Makes the field read-only: a tap calls this instead of typing (a time
+  /// set's hold, set through the typed-time pop-up, TIME-4 (sprint 8)).
+  final VoidCallback? onTap;
 
   static const height = 46.0;
 
@@ -45,12 +50,17 @@ class SetNumberField extends StatelessWidget {
     );
     // Centre the text line vertically in the 46 dp box.
     final vertical = (height - style.fontSize! * style.height!) / 2;
+    final onTap = this.onTap;
     return Semantics(
       label: semanticLabel,
-      textField: true,
+      textField: onTap == null,
+      button: onTap != null,
+      onTap: onTap,
       child: TextField(
         controller: controller,
         onChanged: onChanged,
+        readOnly: onTap != null,
+        onTap: onTap,
         textAlign: TextAlign.center,
         style: style,
         keyboardType: TextInputType.numberWithOptions(decimal: decimal),

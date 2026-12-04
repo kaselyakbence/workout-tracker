@@ -2,6 +2,7 @@ import '../core/time.dart';
 import '../core/units.dart';
 import 'log_rules.dart';
 import 'models/models.dart';
+import 'unusual_values.dart';
 import 'validation/number_input.dart';
 
 /// One set row of the Edit session form (HIST-2) as the user typed it.
@@ -56,12 +57,24 @@ final class SessionEditResult {
 
 /// Rules of the Edit session form (HIST-2, HIST-3, HIST-5, UNIT-5).
 abstract final class SessionEdit {
+  static final _hold = RegExp(r'^(\d+):([0-5]\d)$');
+
+  /// A time set's text (`0:45`, as `formatHold` writes it and the
+  /// typed-time pop-up sets it) in seconds; `null` when it is not one.
+  static int? holdSeconds(String text) {
+    final m = _hold.firstMatch(text.trim());
+    if (m == null) return null;
+    return int.parse(m.group(1)!) * 60 + int.parse(m.group(2)!);
+  }
+
   /// Validates [rows] like the Log screen (LOG-2, LOG-4): reps are whole
-  /// numbers ≥ 1, weights (for `repsWeight`) 0..9999 in the display [unit]
-  /// with up to 2 decimals.
+  /// numbers ≥ 1 (a timed exercise's rows hold a time of at least 0:01 in
+  /// the reps field, TIME-4 (sprint 8)), weights (with Use weight on)
+  /// 0..9999 in the display [unit] with up to 2 decimals. With Use weight
+  /// off a row keeps the weight it was saved with (TIME-3: hidden, kept).
   static SessionEditResult validate(
     List<SessionSetInput> rows,
-    ExerciseType type,
+    Exercise exercise,
     WeightUnit unit,
   ) {
     if (rows.isEmpty) return const SessionEditResult._(noSets: true);
@@ -69,10 +82,22 @@ abstract final class SessionEdit {
     final errors = <SetInputErrors>[];
     var valid = true;
     for (final row in rows) {
-      final reps = NumberInput.parseInt(row.reps, min: 1);
+      final ParsedNumber<int> reps;
+      if (exercise.isTimed) {
+        final seconds = holdSeconds(row.reps);
+        reps = seconds == null
+            ? (value: null, error: NumberInputError.empty)
+            : seconds < 1
+            ? (value: null, error: NumberInputError.tooSmall)
+            : (value: seconds, error: null);
+      } else {
+        reps = NumberInput.parseInt(row.reps, min: 1);
+      }
       NumberInputError? weightError;
       double? weightKg;
-      if (type.hasWeight) {
+      if (!exercise.useWeight) {
+        weightKg = row.original?.weightKg;
+      } else {
         final original = row.original?.weightKg;
         if (original != null && row.weight.trim() == row.originalWeight) {
           weightKg = original;
@@ -88,7 +113,11 @@ abstract final class SessionEdit {
       if (reps.error != null || weightError != null) {
         valid = false;
       } else {
-        sets.add(SetData(reps: reps.value!, weightKg: weightKg));
+        sets.add(
+          exercise.isTimed
+              ? SetData.timed(durationSeconds: reps.value!, weightKg: weightKg)
+              : SetData(reps: reps.value!, weightKg: weightKg),
+        );
       }
     }
     return valid
@@ -96,17 +125,19 @@ abstract final class SessionEdit {
         : SessionEditResult._(rowErrors: errors);
   }
 
-  /// The value each row is checked on for an unusual value (WARN-5,
-  /// WARN-8): its weight in kg for a weighted exercise (an untouched row
-  /// keeps its stored kg), its reps for a Reps only one; `null` for a
-  /// field that is not a valid number yet.
+  /// The value each row is checked on for an unusual value of [kind]
+  /// (WARN-5, WARN-8): its weight in kg (an untouched row keeps its stored
+  /// kg), its reps, or its time in seconds; `null` for a field that is not
+  /// a valid number yet.
   static List<double?> warnValues(
     List<SessionSetInput> rows,
-    ExerciseType type,
+    UnusualKind kind,
     WeightUnit unit,
   ) => [
     for (final row in rows)
-      if (!type.hasWeight)
+      if (kind == UnusualKind.duration)
+        holdSeconds(row.reps)?.toDouble()
+      else if (kind != UnusualKind.weight)
         NumberInput.parseInt(row.reps, min: 1).value?.toDouble()
       else if (row.original?.weightKg != null &&
           row.weight.trim() == row.originalWeight)

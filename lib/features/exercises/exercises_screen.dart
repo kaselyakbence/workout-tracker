@@ -202,7 +202,7 @@ class _ExerciseRow extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  numbers.topSet(top.reps, top.weightKg, unit),
+                  numbers.topSet(top, unit, useWeight: item.exercise.useWeight),
                   style: text.mono,
                 ),
                 const SizedBox(height: 3),

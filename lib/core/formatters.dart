@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import '../domain/models/models.dart';
 import 'strings.dart';
 import 'time.dart';
 import 'units.dart';
@@ -68,19 +69,28 @@ final class NumberFormatter {
     return body;
   }
 
-  /// A set as `8 reps × 88 lb`, or `12 reps` without a weight (FMT-2).
-  String set(int reps, double? weightKg, WeightUnit unit) {
-    final r = Strings.reps(reps);
-    if (weightKg == null) return r;
-    return '$r ${Strings.times} ${weight(weightKg, unit)} '
+  /// A set as `8 reps × 88 lb`, or `12 reps` without a weight (FMT-2); a
+  /// time set as `0:45` or `0:45 × 10 kg` (TIME-4, TIME-14 (sprint 8)).
+  /// The weight shows only while the exercise uses weight and the set has
+  /// one: turning weight off hides saved weights, and sets from before it
+  /// was turned on still read as reps only (TIME-3).
+  String set(SetData set, WeightUnit unit, {required bool useWeight}) {
+    final head = set.durationSeconds == null
+        ? Strings.reps(set.reps)
+        : formatHold(set.durationSeconds!);
+    final w = set.weightKg;
+    if (!useWeight || w == null) return head;
+    return '$head ${Strings.times} ${weight(w, unit)} '
         '${Strings.unitLabel(unit)}';
   }
 
   /// Top set on the Exercises list: `8 × 11 lb`, or `12 reps` without a
-  /// weight (wireframe 3).
-  String topSet(int reps, double? weightKg, WeightUnit unit) {
-    if (weightKg == null) return Strings.reps(reps);
-    return '$reps ${Strings.times} ${weight(weightKg, unit)} '
+  /// weight (wireframe 3); a time set as [set] shows it.
+  String topSet(SetData set, WeightUnit unit, {required bool useWeight}) {
+    final w = set.weightKg;
+    if (set.isTimed) return this.set(set, unit, useWeight: useWeight);
+    if (!useWeight || w == null) return Strings.reps(set.reps);
+    return '${set.reps} ${Strings.times} ${weight(w, unit)} '
         '${Strings.unitLabel(unit)}';
   }
 
@@ -88,17 +98,23 @@ final class NumberFormatter {
   String recordWeight(double kg, int reps, WeightUnit unit) =>
       '${weight(kg, unit)} ${Strings.unitLabel(unit)} ${Strings.times} $reps';
 
+  /// A heaviest-weight record of a time set: `10 kg × 0:45` (PR-15).
+  String recordWeightHeld(double kg, int seconds, WeightUnit unit) =>
+      '${weight(kg, unit)} ${Strings.unitLabel(unit)} ${Strings.times} '
+      '${formatHold(seconds)}';
+
   /// A set volume in the exercise's unit: the reps times the weight as
   /// shown, so it agrees with the set text (`500 kg`, PR-11).
   String setVolume(int reps, double kg, WeightUnit unit) =>
       '${decimal(reps * ExerciseWeights.shown(kg, unit))} '
       '${Strings.unitLabel(unit)}';
+}
 
-  /// Compact set `8 × 88` (FMT-2), or `12` without a weight.
-  String setCompact(int reps, double? weightKg, WeightUnit unit) {
-    if (weightKg == null) return '$reps';
-    return '$reps ${Strings.times} ${weight(weightKg, unit)}';
-  }
+/// A hold as `0:45`, `1:00` or `12:30` (TIME-4 (sprint 8)): minutes
+/// without a leading zero, then two-digit seconds.
+String formatHold(int totalSeconds) {
+  final s = totalSeconds < 0 ? 0 : totalSeconds;
+  return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 }
 
 /// `MM:SS` for a duration in whole seconds (rest timer, SET-3).

@@ -10,6 +10,7 @@ import '../../app/services/finish_entry.dart';
 import '../../app/services/timer_alerts_watcher.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
+import '../../core/formatters.dart';
 import '../../core/strings.dart';
 import '../../core/time.dart';
 import '../../core/units.dart';
@@ -19,6 +20,7 @@ import '../../domain/hints.dart';
 import '../../domain/log_rules.dart';
 import '../../domain/models/models.dart';
 import '../../domain/timer_alerts.dart';
+import '../../domain/typed_time.dart';
 import '../../domain/unusual_values.dart';
 import '../../shared/date_time_modal.dart';
 import '../../shared/entry_time_pickers.dart';
@@ -30,6 +32,7 @@ import '../../shared/widgets/date_time_button.dart';
 import '../../shared/widgets/number_entry_dialog.dart';
 import '../../shared/widgets/set_row.dart';
 import '../../shared/widgets/stepper_card.dart';
+import '../../shared/widgets/typed_time_dialog.dart';
 import '../../shared/widgets/unit_switch.dart';
 import '../../shared/widgets/warning_line.dart';
 import '../hints/hint_visit.dart';
@@ -60,6 +63,11 @@ class LogTab extends ConsumerStatefulWidget {
 class _LogTabState extends ConsumerState<LogTab>
     with HintVisitState<LogTab, Hint> {
   StepperValues? _values;
+
+  /// The Time card's value in seconds, a timed exercise only (TIME-4
+  /// (sprint 8)): the goal, 0 = no target; a set's time while it is
+  /// edited.
+  late int _hold = LogRules.holdGoal(widget.exercise);
 
   /// The sets of the most recent finished session, for the set-by-set
   /// pre-fill (LOG-3'). Loaded once when the tab opens.
@@ -218,10 +226,17 @@ class _LogTabState extends ConsumerState<LogTab>
 
   Future<void> _addSet(EntryDetail? draft) async {
     // Read the current values, not a build-time copy (fast taps).
-    final set = LogRules.setToAdd(_values!, widget.exercise.type);
+    final set = LogRules.setToAdd(_values!, widget.exercise, seconds: _hold);
     if (set == null) {
-      _snack(Strings.needOneRep);
+      _snack(_needMore);
       return;
+    }
+    // TIME-4 (sprint 8): the Time card's value is the goal the next visit
+    // starts from.
+    if (widget.exercise.isTimed && _hold != widget.exercise.timeGoalSeconds) {
+      await ref
+          .read(exerciseRepositoryProvider)
+          .setTimeGoal(_exerciseId, _hold);
     }
     await ref
         .read(entryRepositoryProvider)
@@ -256,17 +271,37 @@ class _LogTabState extends ConsumerState<LogTab>
 
   // ---- editing a draft set (FIX-33) ----
 
-  /// Loads [set] into the steppers and highlights its row (FIX-33b).
+  /// Loads [set] into the steppers and highlights its row (FIX-33b); a
+  /// time set's hold goes into the Time card.
   void _startEdit(WorkoutSet set) => setState(() {
     _editingSetId = set.id;
     _values = LogRules.valuesOf(set.data);
+    _hold = set.durationSeconds ?? _hold;
   });
 
-  /// Back to adding: the steppers show the next set again (LOG-3').
+  /// Back to adding: the steppers show the next set again (LOG-3'), and
+  /// the Time card its goal.
   void _endEdit(List<SetData> current) => setState(() {
     _editingSetId = null;
     _values = LogRules.prefill(lastSession: _lastSession, current: current);
+    _hold = LogRules.holdGoal(widget.exercise);
   });
+
+  /// What Add set says when there is nothing to save (LOG-4).
+  String get _needMore =>
+      widget.exercise.isTimed ? Strings.needOneSecond : Strings.needOneRep;
+
+  /// The Time card's value, typed in the shared pop-up (POP-3).
+  Future<void> _typeHold() async {
+    final seconds = await showTypedTimeDialog(
+      context: context,
+      title: Strings.fieldTime,
+      note: Strings.timeGoalNote,
+      initialSeconds: _hold,
+      kind: TypedTimeKind.goal,
+    );
+    if (seconds != null && mounted) setState(() => _hold = seconds);
+  }
 
   void _cancelEdit() =>
       _endEdit(ref.read(draftProvider(_exerciseId)).value?.setData ?? const []);
@@ -275,9 +310,9 @@ class _LogTabState extends ConsumerState<LogTab>
   /// time stay as they are (FIX-33d), and the rest timer doesn't start: no
   /// set was added.
   Future<void> _saveEdit(String setId) async {
-    final set = LogRules.setToAdd(_values!, widget.exercise.type);
+    final set = LogRules.setToAdd(_values!, widget.exercise, seconds: _hold);
     if (set == null) {
-      _snack(Strings.needOneRep);
+      _snack(_needMore);
       return;
     }
     final entries = ref.read(entryRepositoryProvider);
@@ -340,36 +375,44 @@ class _LogTabState extends ConsumerState<LogTab>
     final sets = draft?.sets ?? const <WorkoutSet>[];
     if (draftValue.hasValue && sets.isEmpty) _sawNoSets = true;
     final editing = sets.where((s) => s.id == _editingSetId).firstOrNull;
-    final hasWeight = widget.exercise.type.hasWeight;
+    final hasWeight = widget.exercise.useWeight;
+    final timed = widget.exercise.isTimed;
     final hint = _hint(sets.length);
 
-    // WARN-1, WARN-5: the weight of a Reps and weight exercise, the reps of
-    // a Reps only one, against the last finished sessions (live; never
-    // blocking, WARN-2).
-    final warnKind = UnusualValues.kindFor(widget.exercise.type);
-    final reference = ref
-        .watch(
-          unusualReferenceProvider((
-            exerciseId: _exerciseId,
-            excludeEntryId: null,
-          )),
-        )
-        .value;
-    final warning = warnKind == null
-        ? null
-        : UnusualValues.check(
-            warnKind == UnusualKind.reps
-                ? values.reps.toDouble()
-                : values.weightKg,
-            reference,
-            warnKind,
-          );
+    // WARN-1, WARN-5: the weight of a weighted exercise, the reps of a Reps
+    // only one, the time (then the weight) of a timed one, against the last
+    // finished sessions (live; never blocking, WARN-2). A 0:00 goal is no
+    // target, not a time to check.
+    final references =
+        ref
+            .watch(
+              unusualReferenceProvider((
+                exerciseId: _exerciseId,
+                excludeEntryId: null,
+              )),
+            )
+            .value ??
+        const {};
+    double valueOf(UnusualKind kind) => switch (kind) {
+      UnusualKind.reps => values.reps.toDouble(),
+      UnusualKind.duration => _hold.toDouble(),
+      _ => values.weightKg,
+    };
+    final warnings = <(UnusualKind, UnusualWarning)>[
+      for (final kind in UnusualValues.kindsFor(widget.exercise))
+        if (!(kind == UnusualKind.duration && _hold == 0))
+          if (UnusualValues.check(valueOf(kind), references[kind], kind)
+              case final w?)
+            (kind, w),
+    ];
+    bool warned(UnusualKind kind) => warnings.any((w) => w.$1 == kind);
+    final warning = warnings.firstOrNull;
 
     final reps = StepperCard(
       label: Strings.fieldReps,
       value: '${values.reps}',
       dimmed: values.reps == 0,
-      warned: warning != null && warnKind == UnusualKind.reps,
+      warned: warned(UnusualKind.reps),
       decreaseLabel: Strings.decreaseReps,
       increaseLabel: Strings.increaseReps,
       valueSemanticLabel: Strings.typeValue(
@@ -391,8 +434,8 @@ class _LogTabState extends ConsumerState<LogTab>
         onChanged: (chosen) => _switchUnit(unit, chosen),
       ),
       value: weightText,
-      dimmed: values.weightKg == 0 && values.reps == 0,
-      warned: warning != null && warnKind == UnusualKind.weight,
+      dimmed: values.weightKg == 0 && (timed || values.reps == 0),
+      warned: warned(UnusualKind.weight),
       decreaseLabel: Strings.decreaseWeight,
       increaseLabel: Strings.increaseWeight,
       valueSemanticLabel: Strings.typeValue(
@@ -412,6 +455,28 @@ class _LogTabState extends ConsumerState<LogTab>
       ),
       onTapValue: () => _typeWeight(values),
     );
+    // TIME-4 (sprint 8), boards 133, 134, 136: in the place of the Reps
+    // card, with the same look; the value is the goal.
+    final holdText = formatHold(_hold);
+    final time = StepperCard(
+      label: Strings.fieldTime,
+      value: holdText,
+      dimmed: _hold == 0,
+      warned: warned(UnusualKind.duration),
+      // An empty line keeps the card's height when there is a target.
+      subline: _hold == 0 ? Strings.noTarget : ' ',
+      decreaseLabel: Strings.decreaseTime,
+      increaseLabel: Strings.increaseTime,
+      valueSemanticLabel: Strings.typeValue('${Strings.fieldTime} $holdText'),
+      onDecrease: _hold == 0
+          ? null
+          : () => setState(() => _hold = LogRules.stepHold(_hold, -1)),
+      onIncrease: _hold >= LogRules.maxHoldSeconds
+          ? null
+          : () => setState(() => _hold = LogRules.stepHold(_hold, 1)),
+      onTapValue: _typeHold,
+    );
+    final count = timed ? time : reps;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -426,21 +491,20 @@ class _LogTabState extends ConsumerState<LogTab>
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: reps),
+                Expanded(child: count),
                 const SizedBox(width: AppSpace.md),
                 Expanded(child: weight),
               ],
             ),
           )
         else
-          reps,
+          count,
         // WARN-2 (boards 114 to 116): the line 12 below the cards, the
-        // button 12 below it, outlined in coral and relabelled.
-        if (warning != null) ...[
+        // button 12 below it, outlined in coral and relabelled; one line
+        // per unusual value, the time first (WARN-5).
+        for (final (kind, w) in warnings) ...[
           const SizedBox(height: AppSpace.md),
-          WarningLine(
-            unusualMessage(warning, warnKind!, numbers: numbers, unit: unit),
-          ),
+          WarningLine(unusualMessage(w, kind, numbers: numbers, unit: unit)),
         ],
         const SizedBox(height: AppSpace.md),
         Row(
@@ -564,7 +628,11 @@ class _LogTabState extends ConsumerState<LogTab>
             keyOf: (s) => s.id,
             builder: (context, s, arriving) => SetRow(
               number: s.position,
-              text: numbers.set(s.reps, s.weightKg, unit),
+              text: numbers.set(
+                s.data,
+                unit,
+                useWeight: widget.exercise.useWeight,
+              ),
               editing: s.id == editing?.id,
               editLabel: Strings.editSet(s.position),
               onEdit: () => _startEdit(s),

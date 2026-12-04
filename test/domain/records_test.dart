@@ -2,12 +2,63 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/records.dart';
+import '../helpers/exercises.dart';
 
 /// Sprint 7, X4: personal records are derived from the finished sets, never
 /// stored (PR-1 to PR-4, DATA_MODEL "Personal records").
 void main() {
-  const rw = ExerciseType.repsWeight;
-  const ro = ExerciseType.repsOnly;
+  final rw = repsWeight;
+  final ro = repsOnly;
+
+  group('timed exercises (PR-15 to PR-17, sprint 8)', () {
+    test('Time only: Longest hold only (PR-15)', () {
+      final r = RecordRules.of(timeOnly, [
+        holds('a', day: 1, sets: [(40, null)]),
+        holds('b', day: 2, sets: [(45, null), (55, null)]),
+      ]);
+      expect(r.kinds, [RecordKind.longestHold]);
+      expect(r[RecordKind.longestHold]!.best.value, 55);
+      expect(r[RecordKind.longestHold]!.best.set.setId, 'b2');
+      expect(r[RecordKind.longestHold]!.was.value, 40);
+    });
+
+    test('Time and weight: Heaviest and Longest hold (PR-15)', () {
+      final r = RecordRules.of(timeWeight, [
+        holds('a', day: 1, sets: [(40, 10.0)]),
+        holds('b', day: 2, sets: [(30, 12.5), (50, 10.0)]),
+      ]);
+      expect(r.kinds, [RecordKind.heaviest, RecordKind.longestHold]);
+      expect(r[RecordKind.heaviest]!.best.value, 12.5);
+      expect(r[RecordKind.heaviest]!.best.set.durationSeconds, 30);
+      expect(r[RecordKind.longestHold]!.best.value, 50);
+    });
+
+    test('a weight of 0 is no weight record (PR-16)', () {
+      final r = RecordRules.of(timeWeight, [
+        holds('a', day: 1, sets: [(40, 0.0)]),
+        holds('b', day: 2, sets: [(50, 0.0)]),
+      ]);
+      expect(r[RecordKind.heaviest], isNull);
+      expect(r[RecordKind.longestHold]!.best.value, 50);
+    });
+
+    test('Use weight turned on: the weight records count only weighted '
+        'sets; reps records are unchanged (TIME-3)', () {
+      final on = exerciseOf(ExerciseType.repsOnly, useWeight: true);
+      final r = RecordRules.of(on, [
+        session('a', day: 1, sets: [(12, null)]),
+        session('b', day: 2, sets: [(8, 10.0)]),
+        session('c', day: 3, sets: [(8, 12.5)]),
+      ]);
+      expect(r.kinds, [
+        RecordKind.heaviest,
+        RecordKind.volume,
+        RecordKind.oneRepMax,
+      ]);
+      expect(r[RecordKind.heaviest]!.best.value, 12.5);
+      expect(r[RecordKind.heaviest]!.was.value, 10);
+    });
+  });
 
   group('PR-1 record types', () {
     test('Reps and weight: heaviest, best set volume and one-rep max', () {
@@ -35,7 +86,7 @@ void main() {
     });
 
     test('cardio has no records', () {
-      final r = RecordRules.of(ExerciseType.cardio, [
+      final r = RecordRules.of(exerciseOf(ExerciseType.cardio), [
         session('a', day: 1, sets: []),
         session('b', day: 2, sets: []),
       ]);
@@ -316,6 +367,31 @@ final sessionsTie = [
   session('b', day: 2, sets: [(8, 62.5)]),
   session('c', day: 3, sets: [(8, 62.5)]),
 ];
+
+/// A timed session: [sets] are `(seconds, kg)`.
+EntryDetail holds(
+  String id, {
+  required int day,
+  required List<(int, double?)> sets,
+}) {
+  final d = session(id, day: day, sets: const []);
+  return EntryDetail(
+    entry: d.entry,
+    exercise: d.exercise,
+    sets: [
+      for (var i = 0; i < sets.length; i++)
+        WorkoutSet(
+          id: '$id${i + 1}',
+          entryId: id,
+          position: i + 1,
+          data: SetData.timed(
+            durationSeconds: sets[i].$1,
+            weightKg: sets[i].$2,
+          ),
+        ),
+    ],
+  );
+}
 
 /// A session of exercise `x` on day [day] of Oct 2026; set ids are the
 /// entry id plus the position (`b1`, `b2`).

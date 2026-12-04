@@ -145,9 +145,9 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
           ? _lastMeta(
               s,
               (top) => numbers.topSet(
-                top.reps,
-                top.weightKg,
+                top,
                 s.exercise.effectiveWeightUnit(settings),
+                useWeight: s.exercise.useWeight,
               ),
             )
           : _meta(s, today),

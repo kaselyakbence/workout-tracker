@@ -5,6 +5,7 @@ import '../../app/app_scaffold.dart';
 import '../../app/providers.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
+import '../../core/formatters.dart';
 import '../../core/strings.dart';
 import '../../core/time.dart';
 import '../../core/units.dart';
@@ -12,6 +13,7 @@ import '../../data/providers.dart';
 import '../../domain/exercise_settings.dart';
 import '../../domain/models/models.dart';
 import '../../domain/session_edit.dart';
+import '../../domain/typed_time.dart';
 import '../../domain/unusual_values.dart';
 import '../../domain/validation/number_input.dart';
 import '../../shared/discard_changes.dart';
@@ -25,6 +27,7 @@ import '../../shared/widgets/date_time_chips.dart';
 import '../../shared/widgets/icon_square_button.dart';
 import '../../shared/widgets/set_number_field.dart';
 import '../../shared/widgets/set_row.dart';
+import '../../shared/widgets/typed_time_dialog.dart';
 import '../../shared/widgets/warning_line.dart';
 import '../cardio/edit_cardio_session.dart';
 import '../warnings/unusual_warnings.dart';
@@ -108,7 +111,10 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
       _initialRows = [
         for (final s in entry.setData)
           SessionSetInput(
-            reps: '${s.reps}',
+            // A time set's hold reads as m:ss (TIME-4 (sprint 8)).
+            reps: s.durationSeconds == null
+                ? '${s.reps}'
+                : formatHold(s.durationSeconds!),
             weight: s.weightKg == null
                 ? ''
                 : numbers.weight(s.weightKg!, _unit),
@@ -177,7 +183,7 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
 
   Future<void> _save() async {
     final entry = _entry!;
-    final result = SessionEdit.validate(_inputs, entry.exercise.type, _unit);
+    final result = SessionEdit.validate(_inputs, entry.exercise, _unit);
     if (result.noSets) {
       showAppSnack(context, Strings.sessionNeedsSet);
       return;
@@ -252,9 +258,11 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
 
   /// The first unusual row against the exercise's other finished sessions
   /// (this one left out, WARN-4), or `null`.
+  ///
+  /// It checks what the exercise checks first (WARN-5): the weight, the
+  /// reps (Reps only) or the time (timed).
   ({int index, UnusualWarning warning})? _warning(EntryDetail entry) {
-    final kind = UnusualValues.kindFor(entry.exercise.type);
-    if (kind == null) return null;
+    final kind = UnusualValues.kindsFor(entry.exercise).first;
     final reference = ref
         .watch(
           unusualReferenceProvider((
@@ -262,12 +270,27 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
             excludeEntryId: entry.entry.id,
           )),
         )
-        .value;
+        .value?[kind];
     return UnusualValues.firstUnusual(
-      SessionEdit.warnValues(_inputs, entry.exercise.type, _unit),
+      SessionEdit.warnValues(_inputs, kind, _unit),
       reference,
       kind,
     );
+  }
+
+  /// A time set's hold, typed in the shared pop-up (POP-1, TIME-4 (sprint
+  /// 8)).
+  Future<void> _typeHold(_Row row) async {
+    final seconds = await showTypedTimeDialog(
+      context: context,
+      title: Strings.fieldTime,
+      note: Strings.holdEditNote,
+      initialSeconds: SessionEdit.holdSeconds(row.reps.text) ?? 0,
+      kind: TypedTimeKind.goal,
+    );
+    if (seconds == null || !mounted) return;
+    row.reps.text = formatHold(seconds);
+    _changed(row);
   }
 
   // ---- UI ----
@@ -327,7 +350,8 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
   ) {
     final text = context.text;
     final dates = ref.watch(dateFormatterProvider);
-    final hasWeight = entry.exercise.type.hasWeight;
+    final hasWeight = entry.exercise.useWeight;
+    final timed = entry.exercise.isTimed;
     final dateText = dates.shortDate(_at.localDate);
     final timeText = dates.time(
       _at,
@@ -359,7 +383,10 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
                 const SizedBox(width: 24),
                 const SizedBox(width: AppSpace.sm),
                 Expanded(
-                  child: Text(Strings.columnReps, style: text.sectionLabel),
+                  child: Text(
+                    timed ? Strings.columnTime : Strings.columnReps,
+                    style: text.sectionLabel,
+                  ),
                 ),
                 if (hasWeight) ...[
                   const SizedBox(width: AppSpace.sm),
@@ -382,6 +409,7 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
             number: i + 1,
             row: _rows[i],
             hasWeight: hasWeight,
+            onTapHold: timed ? () => _typeHold(_rows[i]) : null,
             errors: _errors[_rows[i].id],
             warned: warning?.index == i,
             onChanged: () => _changed(_rows[i]),
@@ -398,7 +426,7 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
             child: WarningLine(
               unusualMessage(
                 warning.warning,
-                UnusualValues.kindFor(entry.exercise.type)!,
+                UnusualValues.kindsFor(entry.exercise).first,
                 numbers: ref.watch(numberFormatterProvider),
                 unit: _unit,
                 setNumber: warning.index + 1,
@@ -424,11 +452,16 @@ class _SetEditRow extends StatelessWidget {
     required this.onChanged,
     required this.onRemove,
     this.warned = false,
+    this.onTapHold,
   });
 
   final int number;
   final _Row row;
   final bool hasWeight;
+
+  /// A timed exercise's row: the first field holds the time and opens the
+  /// typed-time pop-up (TIME-4 (sprint 8)).
+  final VoidCallback? onTapHold;
   final SetInputErrors? errors;
   final VoidCallback onChanged;
   final VoidCallback onRemove;
@@ -437,7 +470,8 @@ class _SetEditRow extends StatelessWidget {
   /// reps, Reps only) is outlined in coral.
   final bool warned;
 
-  static String _message(SetInputErrors e) {
+  String _message(SetInputErrors e) {
+    if (onTapHold != null && e.reps != null) return Strings.needOneSecond;
     if (e.reps == NumberInputError.tooSmall) return Strings.needOneRep;
     return Strings.numberError((e.reps ?? e.weight)!);
   }
@@ -462,10 +496,13 @@ class _SetEditRow extends StatelessWidget {
                 Expanded(
                   child: SetNumberField(
                     controller: row.reps,
-                    semanticLabel: Strings.repsForSet(number),
+                    semanticLabel: onTapHold == null
+                        ? Strings.repsForSet(number)
+                        : Strings.timeForSet(number),
                     decimal: false,
+                    onTap: onTapHold,
                     hasError: e?.reps != null,
-                    warned: warned && !hasWeight,
+                    warned: warned && (onTapHold != null || !hasWeight),
                     onChanged: (_) => onChanged(),
                   ),
                 ),
@@ -477,7 +514,7 @@ class _SetEditRow extends StatelessWidget {
                       semanticLabel: Strings.weightForSet(number),
                       decimal: true,
                       hasError: e?.weight != null,
-                      warned: warned,
+                      warned: warned && onTapHold == null,
                       onChanged: (_) => onChanged(),
                     ),
                   ),

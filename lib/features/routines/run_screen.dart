@@ -318,13 +318,14 @@ class _ItemCard extends ConsumerWidget {
     final unit = summary.exercise.effectiveWeightUnit(
       ref.watch(currentSettingsProvider),
     );
-    String top(SetData s) => numbers.topSet(s.reps, s.weightKg, unit);
+    String top(SetData s) =>
+        numbers.topSet(s, unit, useWeight: summary.exercise.useWeight);
     switch (state) {
       case RunItemState.skipped:
         return Strings.skippedState;
       case RunItemState.done:
         final sets = doneSets ?? const <SetData>[];
-        final best = topSet(sets, summary.exercise.type);
+        final best = topSet(sets, summary.exercise);
         return best == null ? '' : Strings.doneSummary(sets.length, top(best));
       case RunItemState.toDo:
         if (draftSets case final n?) return Strings.inProgressSets(n);

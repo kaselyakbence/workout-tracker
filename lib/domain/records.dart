@@ -15,7 +15,10 @@ enum RecordKind {
   oneRepMax,
 
   /// The most reps in one set (Reps only).
-  mostReps;
+  mostReps,
+
+  /// The longest hold, in seconds (Time only; Time and weight, PR-15).
+  longestHold;
 
   /// Whether a new value is announced at finish and marks its set (PR-5,
   /// PR-6): every type but the one-rep max.
@@ -31,6 +34,7 @@ final class RecordSet {
     required this.performedAt,
     required this.reps,
     required this.weightKg,
+    this.durationSeconds,
   });
 
   final String entryId;
@@ -40,15 +44,20 @@ final class RecordSet {
   /// The session's time: its date is the record's date, and it orders
   /// sessions for ties.
   final ZonedInstant performedAt;
+
+  /// The reps; 0 for a time set.
   final int reps;
   final double? weightKg;
+
+  /// A time set's hold; `null` for a reps set.
+  final int? durationSeconds;
 }
 
 /// A finished set with its exercise (the Records screen, PR-8).
 typedef ExerciseRecordSet = ({String exerciseId, RecordSet set});
 
-/// A record value (kg, or reps for [RecordKind.mostReps]) and the set that
-/// reached it.
+/// A record value (kg, reps for [RecordKind.mostReps], seconds for
+/// [RecordKind.longestHold]) and the set that reached it.
 typedef RecordValue = ({double value, RecordSet set});
 
 /// A personal record: the best value, and [was], the best of every other
@@ -105,31 +114,43 @@ abstract final class RecordRules {
   /// identical; this only absorbs float noise).
   static const _epsilon = 1e-9;
 
-  /// The record types of an exercise type (PR-1).
-  static List<RecordKind> kindsFor(ExerciseType type) => switch (type) {
-    ExerciseType.repsWeight => const [
-      RecordKind.heaviest,
-      RecordKind.volume,
-      RecordKind.oneRepMax,
-    ],
-    ExerciseType.repsOnly => const [RecordKind.mostReps],
-    ExerciseType.cardio => const [],
-  };
+  /// The record types of [exercise] (PR-1, PR-15): by Count and Use
+  /// weight. Reps and weight: heaviest, volume, one-rep max; Reps only:
+  /// most reps; Time only: longest hold; Time and weight: longest hold and
+  /// heaviest. Cardio has none.
+  static List<RecordKind> kindsFor(Exercise exercise) {
+    if (!exercise.type.isStrength) return const [];
+    if (exercise.isTimed) {
+      return exercise.useWeight
+          ? const [RecordKind.heaviest, RecordKind.longestHold]
+          : const [RecordKind.longestHold];
+    }
+    return exercise.useWeight
+        ? const [RecordKind.heaviest, RecordKind.volume, RecordKind.oneRepMax]
+        : const [RecordKind.mostReps];
+  }
 
   /// The Epley estimate; a single is its own weight.
   static double epley(double weightKg, int reps) =>
       reps <= 1 ? weightKg : weightKg * (1 + reps / 30);
 
   /// The set's value for [kind], or null when the set does not count (no
-  /// weight, a zero value, or more than 12 reps for the one-rep max).
+  /// weight or a weight of 0, PR-16; a zero value; more than 12 reps for
+  /// the one-rep max; a time set for the reps types and a reps set for the
+  /// longest hold).
   static double? valueOf(RecordKind kind, RecordSet s) {
     final w = s.weightKg;
+    final d = s.durationSeconds;
+    final timed = d != null;
     final v = switch (kind) {
       RecordKind.heaviest => w,
-      RecordKind.volume => w == null ? null : w * s.reps,
+      RecordKind.volume => w == null || timed ? null : w * s.reps,
       RecordKind.oneRepMax =>
-        w == null || s.reps > oneRepMaxMaxReps ? null : epley(w, s.reps),
-      RecordKind.mostReps => s.reps.toDouble(),
+        w == null || timed || s.reps > oneRepMaxMaxReps
+            ? null
+            : epley(w, s.reps),
+      RecordKind.mostReps => timed ? null : s.reps.toDouble(),
+      RecordKind.longestHold => d?.toDouble(),
     };
     return v != null && v > 0 ? v : null;
   }
@@ -139,26 +160,26 @@ abstract final class RecordRules {
   /// session's best: the first session and a value every session ties hold
   /// none (PR-3). Ties go to the earlier session, then the earlier set; for
   /// the heaviest weight, the most reps at that weight within the session.
-  static ExerciseRecords of(ExerciseType type, List<EntryDetail> sessions) =>
-      _records(type, _groups(_finished(sessions)));
+  static ExerciseRecords of(Exercise exercise, List<EntryDetail> sessions) =>
+      _records(exercise, _groups(_finished(sessions)));
 
   /// [of] from flat set rows (finished sets only, any order; grouped into
   /// sessions by entry id): the Records screen loads every exercise's sets
   /// at once this way (PR-8).
-  static ExerciseRecords ofSets(ExerciseType type, List<RecordSet> sets) {
+  static ExerciseRecords ofSets(Exercise exercise, List<RecordSet> sets) {
     final byEntry = <String, List<RecordSet>>{};
     for (final s in sets) {
       (byEntry[s.entryId] ??= []).add(s);
     }
-    return _records(type, byEntry.values.toList());
+    return _records(exercise, byEntry.values.toList());
   }
 
   static ExerciseRecords _records(
-    ExerciseType type,
+    Exercise exercise,
     List<List<RecordSet>> sessions,
   ) {
     final byKind = <RecordKind, PersonalRecord>{};
-    for (final kind in kindsFor(type)) {
+    for (final kind in kindsFor(exercise)) {
       final bests = _sessionBests(kind, sessions);
       if (bests.isEmpty) continue;
       final best = bests.reduce((a, b) => _beats(a, b) ? a : b);
@@ -181,7 +202,7 @@ abstract final class RecordRules {
   /// session's best, with that previous best as [PersonalRecord.was]. Empty
   /// for the first session, a tie, a draft or an unknown id.
   static List<PersonalRecord> newAt(
-    ExerciseType type,
+    Exercise exercise,
     List<EntryDetail> sessions,
     String entryId,
   ) {
@@ -189,7 +210,7 @@ abstract final class RecordRules {
     if (!finished.any((s) => s.entry.id == entryId)) return const [];
     final groups = _groups(finished);
     final found = <PersonalRecord>[];
-    for (final kind in kindsFor(type)) {
+    for (final kind in kindsFor(exercise)) {
       if (!kind.announced) continue;
       final bests = _sessionBests(kind, groups);
       final mine = bests.where((b) => b.set.entryId == entryId).firstOrNull;
@@ -220,6 +241,7 @@ abstract final class RecordRules {
             performedAt: s.entry.performedAt,
             reps: w.reps,
             weightKg: w.weightKg,
+            durationSeconds: w.durationSeconds,
           ),
       ],
   ];

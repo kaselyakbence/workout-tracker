@@ -9,6 +9,7 @@ import 'package:workoutlog/data/providers.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/validation/names.dart';
 import 'package:workoutlog/features/exercises/category_filter.dart';
+import 'package:workoutlog/shared/widgets/app_switch.dart';
 import 'package:workoutlog/shared/widgets/app_text_field.dart';
 import 'package:workoutlog/shared/widgets/list_search_row.dart';
 
@@ -61,7 +62,9 @@ void main() {
     expect(find.text(Strings.duplicateName(hidden: true)), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Pushups');
-    await tester.tap(find.text(Strings.typeRepsOnly));
+    // Count Reps with Use weight off is the old Reps only (TIME-1, TIME-2).
+    await tester.tap(find.byType(AppSwitch));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Chest').last);
     await tester.tap(find.text(Strings.save));
     await tester.pumpAndSettle();
@@ -74,7 +77,37 @@ void main() {
     )).single.exercise;
     expect(created.name, 'Pushups');
     expect(created.type, ExerciseType.repsOnly);
+    expect(created.useWeight, isFalse);
     expect(created.categoryId, chest.id);
+  });
+
+  testWidgets('Count Time creates a timed exercise; Use weight stays free '
+      '(TIME-1, boards 145, 146)', (tester) async {
+    final container = await pumpApp(tester, location: Routes.exercises);
+    await tester.tap(find.text(Strings.addExercise));
+    await tester.pumpAndSettle();
+    expect(inSheet(Strings.useWeight), findsOneWidget);
+    expect(inSheet(Strings.countTimeHint), findsNothing);
+    await tester.tap(inSheet(Strings.countTime));
+    await tester.pumpAndSettle();
+    expect(inSheet(Strings.countTimeHint), findsOneWidget);
+    expect(inSheet(Strings.timedNamePlaceholder), findsOneWidget);
+    // Weight off hides the unit choice.
+    expect(inSheet(Strings.fieldWeightUnit), findsOneWidget);
+    await tester.tap(find.byType(AppSwitch));
+    await tester.pumpAndSettle();
+    expect(inSheet(Strings.fieldWeightUnit), findsNothing);
+    await tester.enterText(find.byType(TextField), 'Plank');
+    await tester.tap(find.text(Strings.save));
+    await tester.pumpAndSettle();
+    final created = (await db(
+      tester,
+      () => container.read(exerciseRepositoryProvider).watchSummaries().first,
+    )).single.exercise;
+    expect(
+      (created.type, created.useWeight, created.weightUnit),
+      (ExerciseType.timed, false, null),
+    );
   });
 
   testWidgets('rows show meta and top set; search and the filter combine', (
@@ -127,6 +160,7 @@ void main() {
   testWidgets('edit exercise renames, keeps type locked, hides with confirm', (
     tester,
   ) async {
+    useTallView(tester);
     final container = await pumpApp(tester, location: Routes.exercises);
     final exercises = container.read(exerciseRepositoryProvider);
     final x = await db(tester, () => exercises.create(name: 'Bench Press'));
@@ -136,7 +170,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel(Strings.editExercise));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.typeLockedHint), findsOneWidget);
+    expect(find.text(Strings.countLockedHint), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(Strings.countLocked(Strings.countReps)),
+      findsOneWidget,
+    );
     expect(find.text(Strings.none), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Flat Bench');
@@ -207,9 +245,9 @@ void main() {
     await pumpApp(tester, location: Routes.exercises);
     await tester.tap(find.text(Strings.addExercise));
     await tester.pumpAndSettle();
-    expect(inSheet(Strings.typeRepsWeight), findsOneWidget);
-    expect(inSheet(Strings.typeRepsOnly), findsOneWidget);
-    expect(inSheet(Strings.typeCardio), findsNothing);
+    expect(inSheet(Strings.countReps), findsOneWidget);
+    expect(inSheet(Strings.countTime), findsOneWidget);
+    expect(inSheet('Cardio'), findsNothing);
   });
 
   group('cardio activities stay out of Exercises (CARDIO-1)', () {

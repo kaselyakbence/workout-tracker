@@ -51,6 +51,7 @@ final class DriftPresetRepository implements PresetRepository {
         name: e.name,
         type: e.type,
         categoryId: categoryIds[NameRules.key(e.category)],
+        timeGoalSeconds: PresetCatalog.goalSeconds[e.name],
       );
       exerciseIds[NameRules.key(e.name)] = created.id;
     }

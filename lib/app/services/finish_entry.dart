@@ -31,10 +31,10 @@ Future<void> finishEntry(WidgetRef ref, String entryId) async {
       ? celebration.play(FinishKind.routine, routineName: active.routineName)
       : celebration.play(FinishKind.exercise);
   if (detail == null || exerciseId == null) return;
-  final type = detail.exercise.type;
-  if (RecordRules.kindsFor(type).isEmpty) return;
+  final exercise = detail.exercise;
+  if (RecordRules.kindsFor(exercise).isEmpty) return;
   final found = RecordRules.newAt(
-    type,
+    exercise,
     await entries.finishedForExercise(exerciseId),
     entryId,
   );

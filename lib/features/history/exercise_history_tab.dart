@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
+import '../../core/formatters.dart';
 import '../../core/motion.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
@@ -242,7 +243,13 @@ class HistoryEntryCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    Strings.setsAndReps(sets.length, totalReps(sets)),
+                    // TIME-14 (sprint 8, A98): a timed exercise's total time.
+                    entry.exercise.isTimed
+                        ? Strings.setsAndTime(
+                            sets.length,
+                            formatHold(totalHoldSeconds(sets)),
+                          )
+                        : Strings.setsAndReps(sets.length, totalReps(sets)),
                     style: text.secondary,
                   ),
                   const SizedBox(height: AppSpace.xs),
@@ -252,7 +259,11 @@ class HistoryEntryCard extends ConsumerWidget {
                       onEnd: onFlashEnd,
                       child: StackedSetRow(
                         number: i + 1,
-                        text: numbers.set(sets[i].reps, sets[i].weightKg, unit),
+                        text: numbers.set(
+                          sets[i],
+                          unit,
+                          useWeight: entry.exercise.useWeight,
+                        ),
                         accent: recordSetIds.contains(entry.sets[i].id),
                         trailing: recordSetIds.contains(entry.sets[i].id)
                             ? const RecordMark()

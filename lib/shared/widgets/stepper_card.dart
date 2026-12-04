@@ -22,6 +22,7 @@ class StepperCard extends StatelessWidget {
     this.valuePadding = const EdgeInsets.fromLTRB(0, 8, 0, 12),
     this.headerTrailing,
     this.warned = false,
+    this.subline,
   });
 
   final String label;
@@ -51,6 +52,11 @@ class StepperCard extends StatelessWidget {
   /// An unusual value (WARN-2): a 2 dp `warning` outline (the padding drops
   /// by 1, so the card keeps its size) and the value in `warning`.
   final bool warned;
+
+  /// A line under the value (the Time card, boards 133, 136: 16 high,
+  /// centred, 12 above the buttons; "No target" for 0:00, else empty). The
+  /// value then has no space below it.
+  final String? subline;
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +89,9 @@ class StepperCard extends StatelessWidget {
             onTap: onTapValue,
             borderRadius: BorderRadius.circular(AppRadius.iconButton),
             child: Padding(
-              padding: valuePadding,
+              padding: subline == null
+                  ? valuePadding
+                  : valuePadding.copyWith(bottom: 0),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
@@ -103,6 +111,19 @@ class StepperCard extends StatelessWidget {
             ),
           ),
         ),
+        if (subline case final line?)
+          Padding(
+            padding: EdgeInsets.only(bottom: valuePadding.bottom),
+            child: SizedBox(
+              height: AppSize.stepperSubline,
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(line, maxLines: 1, style: text.fieldLabel),
+                ),
+              ),
+            ),
+          ),
         Row(
           children: [
             Expanded(

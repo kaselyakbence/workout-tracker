@@ -147,7 +147,7 @@ Future<SeedResult> seedDemoData(
               id: newId(),
               entryId: entryId,
               position: p,
-              reps: 5 + rnd.nextInt(8),
+              reps: Value(5 + rnd.nextInt(8)),
               weightKg: Value(
                 x.type == ExerciseType.repsWeight
                     ? x.baseKg + rnd.nextInt(5) * 2.5
@@ -211,7 +211,7 @@ Future<SeedResult> seedDemoData(
         id: newId(),
         entryId: draftId,
         position: 1,
-        reps: 8,
+        reps: const Value(8),
         weightKg: Value(draftExercise.baseKg),
       ),
     );

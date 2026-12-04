@@ -169,8 +169,9 @@ final class DriftEntryRepository implements EntryRepository {
               id: newId(),
               entryId: draft.id,
               position: (last ?? 0) + 1,
-              reps: set.reps,
+              reps: Value(setColumns(set).reps),
               weightKg: Value(set.weightKg),
+              durationSeconds: Value(set.durationSeconds),
             ),
           );
       return draft.id;
@@ -217,8 +218,9 @@ final class DriftEntryRepository implements EntryRepository {
         SetRules.check(set, exercise.type);
         await (_db.update(_s)..where((s) => s.id.equals(setId))).write(
           WorkoutSetsCompanion(
-            reps: Value(set.reps),
+            reps: Value(setColumns(set).reps),
             weightKg: Value(set.weightKg),
+            durationSeconds: Value(set.durationSeconds),
           ),
         );
       });
@@ -465,6 +467,7 @@ final class DriftEntryRepository implements EntryRepository {
             _s.position,
             _s.reps,
             _s.weightKg,
+            _s.durationSeconds,
             _e.performedAt,
             _e.utcOffsetMinutes,
           ])
@@ -484,8 +487,9 @@ final class DriftEntryRepository implements EntryRepository {
               r.read(_e.performedAt)!,
               r.read(_e.utcOffsetMinutes)!,
             ),
-            reps: r.read(_s.reps)!,
+            reps: r.read(_s.reps) ?? 0,
             weightKg: r.read(_s.weightKg),
+            durationSeconds: r.read(_s.durationSeconds),
           ),
         ),
     ];
@@ -593,8 +597,9 @@ final class DriftEntryRepository implements EntryRepository {
             id: newId(),
             entryId: entryId,
             position: i + 1,
-            reps: sets[i].reps,
+            reps: Value(setColumns(sets[i]).reps),
             weightKg: Value(sets[i].weightKg),
+            durationSeconds: Value(sets[i].durationSeconds),
           ),
       ]);
     });

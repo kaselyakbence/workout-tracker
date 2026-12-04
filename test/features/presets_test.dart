@@ -69,7 +69,7 @@ void main() {
     await settle(tester);
     expect(find.text('22 new'), findsOneWidget);
     expect(find.text('24 exercises. 2 already exist.'), findsOneWidget);
-    expect(find.text('7 new'), findsOneWidget);
+    expect(find.text('9 new'), findsOneWidget);
     expect(find.text(Strings.neededByRoutines), findsOneWidget);
     expect(
       tester.getSemantics(packRow('Bodyweight')),

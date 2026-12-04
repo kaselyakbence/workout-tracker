@@ -458,6 +458,12 @@ abstract final class AppRadius {
 
 /// Fixed sizes from the wireframe markup. Theme-independent.
 abstract final class AppSize {
+  /// The Time card's line under the value ("No target", boards 133, 136).
+  static const double stepperSubline = 16;
+
+  /// The Use weight field (boards 145 to 150): at least 56 high.
+  static const double useWeightRow = 56;
+
   /// Card, chip and field outlines. In the wireframes (CSS border-box) the
   /// border takes layout space, so widgets whose outline is painted over
   /// their padding (Material shapes, input borders) add it to the padding.

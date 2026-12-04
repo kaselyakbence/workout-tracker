@@ -14,6 +14,7 @@ String recordKindLabel(RecordKind kind) => switch (kind) {
   RecordKind.volume => Strings.recordBestVolume,
   RecordKind.oneRepMax => Strings.recordOneRepMax,
   RecordKind.mostReps => Strings.recordMostReps,
+  RecordKind.longestHold => Strings.recordLongestHold,
 };
 
 /// A record type's short name in the History strip (PR-6).
@@ -23,20 +24,25 @@ String recordStripLabel(RecordKind kind) => switch (kind) {
 };
 
 /// A record value in the exercise's unit (PR-11): `62.5 kg × 8`, `500 kg`,
-/// `79 kg` (the one-rep max, whole units), `12` (most reps).
+/// `79 kg` (the one-rep max, whole units), `12` (most reps); a timed
+/// exercise's `1:05` (longest hold, PR-15) and `10 kg × 0:45` (heaviest).
 String recordValueText(
   NumberFormatter numbers,
   RecordKind kind,
   RecordValue v,
   WeightUnit unit,
 ) => switch (kind) {
-  RecordKind.heaviest => numbers.recordWeight(v.value, v.set.reps, unit),
+  RecordKind.heaviest => switch (v.set.durationSeconds) {
+    final d? => numbers.recordWeightHeld(v.value, d, unit),
+    null => numbers.recordWeight(v.value, v.set.reps, unit),
+  },
   RecordKind.volume => numbers.setVolume(v.set.reps, v.set.weightKg!, unit),
   // An estimate: whole units, as board 109 draws it ("78 kg").
   RecordKind.oneRepMax =>
     '${numbers.integer(UnitConverter.kgToDisplay(v.value, unit).round())} '
         '${Strings.unitLabel(unit)}',
   RecordKind.mostReps => numbers.integer(v.value.round()),
+  RecordKind.longestHold => formatHold(v.value.round()),
 };
 
 /// The record trophy in the mark colour (PR-14: `primary` in dark palettes,

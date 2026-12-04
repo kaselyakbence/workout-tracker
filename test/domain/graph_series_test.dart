@@ -4,6 +4,7 @@ import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/graph_series.dart';
 import 'package:workoutlog/domain/metrics.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import '../helpers/exercises.dart';
 
 SetData s(int reps, [double? kg]) => SetData(reps: reps, weightKg: kg);
 
@@ -139,7 +140,7 @@ void main() {
           GraphBuilder.build(reps, m, unit: WeightUnit.lb, from: from, to: to);
       expect(g(GraphMetric.maxReps).points.single.value, 15);
       expect(g(GraphMetric.totalReps).points.single.value, 36);
-      expect(GraphMetric.forType(ExerciseType.repsOnly), [
+      expect(GraphMetric.forExercise(repsOnly), [
         GraphMetric.maxReps,
         GraphMetric.totalReps,
       ]);

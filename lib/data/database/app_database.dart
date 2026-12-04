@@ -12,10 +12,10 @@ part 'app_database.g.dart';
 /// The app's SQLite database (DATA_MODEL.md).
 ///
 /// `schemaVersion` 1 is the first release (sprint 1); 2 is sprint 2; 3 is
-/// sprint 3; 4 is sprint 8 (DATA_MODEL.md, "Migrations"). Never edit a
-/// shipped version: add a new version with a step instead.
-/// `test/fixtures/schema_v1.sql`, `schema_v2.sql` and `schema_v3.sql` are
-/// the exact shipped schemas, used by the migration tests.
+/// sprint 3; 4 and 5 are sprint 8 (DATA_MODEL.md, "Migrations"). Never
+/// edit a shipped version: add a new version with a step instead.
+/// `test/fixtures/schema_v1.sql` to `schema_v4.sql` are the exact shipped
+/// schemas, used by the migration tests.
 @DriftDatabase(
   tables: [
     Categories,
@@ -50,7 +50,7 @@ class AppDatabase extends _$AppDatabase {
   bool _wasCreated = false;
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -128,6 +128,28 @@ class AppDatabase extends _$AppDatabase {
           // old run are not in the routine and keep the time rule.
           await customStatement(_v4LinkPastSessions);
           await customStatement(_v4LinkPastCompletions);
+        }
+        // v4 to v5 (sprint 8, phase Y4; D166): Count and Use weight
+        // (TIME-1, TIME-2 (sprint 8)) and time sets (TIME-4). Exercises get
+        // two columns; `repsWeight` ones use weight, every other one not.
+        // `sets` is rebuilt (its v1 `reps NOT NULL` cannot be relaxed by
+        // ALTER): every row is copied with its id and values unchanged.
+        if (from < 5) {
+          await m.addColumn(exercises, exercises.useWeight);
+          await m.addColumn(exercises, exercises.timeGoalSeconds);
+          await customStatement(
+            "UPDATE exercises SET use_weight = 1 WHERE type = 'repsWeight'",
+          );
+          await customStatement(_v5SetsTable);
+          await customStatement(
+            'INSERT INTO sets_v5 (id, entry_id, position, reps, weight_kg, '
+            'duration_seconds) SELECT id, entry_id, position, reps, '
+            'weight_kg, NULL FROM sets',
+          );
+          await customStatement('DROP INDEX sets_entry');
+          await customStatement('DROP TABLE sets');
+          await customStatement('ALTER TABLE sets_v5 RENAME TO sets');
+          await customStatement(_v5SetsIndex);
         }
       });
     },
@@ -235,5 +257,17 @@ const _v3RoutineCompletionsTable =
     'TEXT NULL REFERENCES routines (id) ON DELETE SET NULL, "routine_name" '
     'TEXT NOT NULL, "started_at" INTEGER NOT NULL, "finished_at" INTEGER NOT '
     'NULL, "utc_offset_minutes" INTEGER NOT NULL, PRIMARY KEY ("id"));';
+
+/// `sets` as the v5 app creates it (the table class of schema v5), under a
+/// temporary name for the rebuild; frozen here so the v4 to v5 step never
+/// changes when the class grows. Never edit.
+const _v5SetsTable =
+    'CREATE TABLE "sets_v5" ("id" TEXT NOT NULL, "entry_id" TEXT NOT NULL '
+    'REFERENCES entries (id) ON DELETE CASCADE, "position" INTEGER NOT NULL, '
+    '"reps" INTEGER NULL CHECK("reps" >= 1), "weight_kg" REAL NULL, '
+    '"duration_seconds" INTEGER NULL CHECK("duration_seconds" >= 1), '
+    'PRIMARY KEY ("id"), UNIQUE ("entry_id", "position"), CHECK ((reps IS '
+    'NULL) <> (duration_seconds IS NULL)));';
+const _v5SetsIndex = 'CREATE INDEX sets_entry ON sets (entry_id);';
 const _v2CardioIntervalsIndex =
     'CREATE INDEX cardio_intervals_entry ON cardio_intervals (entry_id);';

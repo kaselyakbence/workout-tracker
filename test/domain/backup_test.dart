@@ -243,7 +243,7 @@ void main() {
       expect((sets[0]! as Map)['weightKg'], 39.916128);
       expect((sets[2]! as Map)['weightKg'], isA<int>());
       expect(json['format'], 'workoutlog-backup');
-      expect(json['schemaVersion'], 4); // version 4 since sprint 8 (Y2)
+      expect(json['schemaVersion'], 5); // version 5 since sprint 8 (Y4)
     });
 
     test('suggested file name (IO-2)', () {

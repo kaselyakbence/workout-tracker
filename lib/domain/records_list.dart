@@ -39,10 +39,12 @@ abstract final class RecordsListRules {
   /// The "Last 30 days" chip.
   static const recentDays = 30;
 
-  /// The card's line: Most reps (Reps only), else the heaviest weight, else
-  /// the best set volume, else the one-rep max.
+  /// The card's line: Most reps (Reps only), else the longest hold (timed,
+  /// PR-15), else the heaviest weight, else the best set volume, else the
+  /// one-rep max.
   static PersonalRecord? headline(ExerciseRecords r) =>
       r[RecordKind.mostReps] ??
+      r[RecordKind.longestHold] ??
       r[RecordKind.heaviest] ??
       r[RecordKind.volume] ??
       r[RecordKind.oneRepMax];

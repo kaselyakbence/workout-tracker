@@ -159,4 +159,22 @@ void main() {
     expect(w.volumeKg, isA<double>());
     expect(w.volumeKg, 0.0);
   });
+
+  test('time sets count as sets, with no reps and no volume (PR-17)', () async {
+    final bench = await r.exercises.create(name: 'Bench Press');
+    final plank = await r.exercises.create(
+      name: 'Weighted Plank',
+      type: ExerciseType.timed,
+      useWeight: true,
+    );
+    await finished(bench, at(2026, 10, 12, 10));
+    await finished(plank, at(2026, 10, 12, 11), const [
+      SetData.timed(durationSeconds: 45, weightKg: 10),
+      SetData.timed(durationSeconds: 60),
+    ]);
+    final w = await window(d(2026, 10, 5), d(2026, 10, 18));
+    expect(w.sets, 3);
+    expect(w.reps, 8);
+    expect(w.volumeKg, closeTo(8 * 40, 1e-9));
+  });
 }

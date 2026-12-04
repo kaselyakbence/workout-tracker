@@ -392,4 +392,63 @@ void main() {
       await expectation;
     });
   });
+
+  group('Count and Use weight (TIME-1, TIME-2, TIME-4 (sprint 8))', () {
+    test('Use weight defaults by type; a timed exercise starts without '
+        'weight', () async {
+      final a = await r.exercises.create(name: 'Bench');
+      final b = await r.exercises.create(
+        name: 'Dips',
+        type: ExerciseType.repsOnly,
+      );
+      final c = await r.exercises.create(
+        name: 'Plank',
+        type: ExerciseType.timed,
+      );
+      expect([a.useWeight, b.useWeight, c.useWeight], [true, false, false]);
+      expect(c.timeGoalSeconds, isNull);
+    });
+
+    test('Use weight changes freely; the type never does', () async {
+      final x = await r.exercises.create(
+        name: 'Dips',
+        type: ExerciseType.repsOnly,
+      );
+      await r.exercises.setUseWeight(x.id, useWeight: true);
+      final on = (await r.exercises.byId(x.id))!;
+      expect((on.type, on.useWeight), (ExerciseType.repsOnly, true));
+      await r.exercises.setUseWeight(x.id, useWeight: false);
+      expect((await r.exercises.byId(x.id))!.useWeight, isFalse);
+    });
+
+    test('the time goal: 0 to 59:59, a timed exercise only', () async {
+      final plank = await r.exercises.create(
+        name: 'Plank',
+        type: ExerciseType.timed,
+        timeGoalSeconds: 60,
+      );
+      expect(plank.timeGoalSeconds, 60);
+      await r.exercises.setTimeGoal(plank.id, 0);
+      expect((await r.exercises.byId(plank.id))!.timeGoalSeconds, 0);
+      await r.exercises.setTimeGoal(plank.id, 3599);
+      expect((await r.exercises.byId(plank.id))!.timeGoalSeconds, 3599);
+      await expectLater(
+        r.exercises.setTimeGoal(plank.id, 3600),
+        throwsA(anything),
+      );
+      final bench = await r.exercises.create(name: 'Bench');
+      await expectLater(
+        r.exercises.setTimeGoal(bench.id, 30),
+        throwsA(anything),
+      );
+      await expectLater(
+        r.exercises.create(
+          name: 'Run',
+          type: ExerciseType.cardio,
+          useWeight: true,
+        ),
+        throwsA(anything),
+      );
+    });
+  });
 }

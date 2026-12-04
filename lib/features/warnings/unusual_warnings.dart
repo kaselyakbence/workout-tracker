@@ -10,27 +10,33 @@ import '../../domain/unusual_values.dart';
 /// being edited left out (WARN-4, WARN-8).
 typedef UnusualReferenceKey = ({String exerciseId, String? excludeEntryId});
 
-/// The reference of WARN-4 for one exercise, live: from its finished
-/// sessions (the heaviest set, the most reps, or a cardio session's total
-/// duration); `null` with fewer than 3.
+/// The references of WARN-4 for one exercise, live, by what it checks
+/// (`UnusualValues.kindsFor`): from its finished sessions (the heaviest
+/// set, the most reps, the longest hold, or a cardio session's total
+/// duration). A kind with fewer than 3 sessions is absent.
 final unusualReferenceProvider = StreamProvider.autoDispose
-    .family<UnusualReference?, UnusualReferenceKey>(
+    .family<Map<UnusualKind, UnusualReference>, UnusualReferenceKey>(
       (ref, key) => ref
           .watch(entryRepositoryProvider)
           .watchFinishedForExercise(key.exerciseId)
           .map((sessions) {
-            if (sessions.isEmpty) return null;
-            final kind = UnusualValues.kindFor(sessions.first.exercise.type);
-            return kind == null
-                ? UnusualValues.cardioReference(
-                    sessions,
-                    excludeEntryId: key.excludeEntryId,
-                  )
-                : UnusualValues.strengthReference(
-                    sessions,
-                    kind,
-                    excludeEntryId: key.excludeEntryId,
-                  );
+            if (sessions.isEmpty) return const {};
+            final exercise = sessions.first.exercise;
+            final out = <UnusualKind, UnusualReference>{};
+            for (final kind in UnusualValues.kindsFor(exercise)) {
+              final r = exercise.type.isStrength
+                  ? UnusualValues.strengthReference(
+                      sessions,
+                      kind,
+                      excludeEntryId: key.excludeEntryId,
+                    )
+                  : UnusualValues.cardioReference(
+                      sessions,
+                      excludeEntryId: key.excludeEntryId,
+                    );
+              if (r != null) out[kind] = r;
+            }
+            return out;
           }),
     );
 

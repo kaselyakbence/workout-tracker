@@ -471,7 +471,11 @@ class HomeEntryCard extends ConsumerWidget {
               for (var i = 0; i < sets.length; i++)
                 StackedSetRow(
                   number: i + 1,
-                  text: numbers.set(sets[i].reps, sets[i].weightKg, unit),
+                  text: numbers.set(
+                    sets[i],
+                    unit,
+                    useWeight: entry.exercise.useWeight,
+                  ),
                   // PR-7: the same RECORD mark as History.
                   trailing: records.contains(entry.sets[i].id)
                       ? const RecordMark()

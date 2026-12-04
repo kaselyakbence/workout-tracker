@@ -19,6 +19,8 @@ extension ExerciseRowMapper on ExerciseRow {
     createdAtMillis: createdAt,
     restSeconds: restSecondsV4,
     weightUnit: weightUnit,
+    useWeight: useWeight,
+    timeGoalSeconds: timeGoalSeconds,
   );
 }
 
@@ -41,9 +43,29 @@ extension SetRowMapper on WorkoutSetRow {
     id: id,
     entryId: entryId,
     position: position,
-    data: SetData(reps: reps, weightKg: weightKg),
+    data: setData(
+      reps: reps,
+      weightKg: weightKg,
+      durationSeconds: durationSeconds,
+    ),
   );
 }
+
+/// A stored set's values (schema v5): a time set has a duration and no
+/// reps, a reps set the opposite (the table's CHECK keeps exactly one).
+SetData setData({
+  required int? reps,
+  required double? weightKg,
+  required int? durationSeconds,
+}) => durationSeconds != null
+    ? SetData.timed(durationSeconds: durationSeconds, weightKg: weightKg)
+    : SetData(reps: reps!, weightKg: weightKg);
+
+/// The `sets` columns for [data]: `reps` is NULL for a time set.
+({int? reps, int? durationSeconds}) setColumns(SetData data) => (
+  reps: data.isTimed ? null : data.reps,
+  durationSeconds: data.durationSeconds,
+);
 
 extension CardioFieldRowMapper on CardioFieldRow {
   CardioField toModel() => CardioField(

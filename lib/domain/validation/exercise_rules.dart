@@ -13,6 +13,10 @@ final class InvalidExerciseSettingsException implements Exception {
 
 /// Rules for an exercise's own settings (schemas v2 and v3). Pure Dart.
 abstract final class ExerciseRules {
+  /// A timed exercise's goal: 0:00 (no target) to 59:59 (TIME-4 (sprint
+  /// 8), POP-3).
+  static const maxTimeGoalSeconds = 59 * 60 + 59;
+
   /// Checks the settings of an exercise of [type]:
   ///
   /// - Rest time: `null`, or 0..3599 s, any second (EX-14 as amended by
@@ -24,7 +28,21 @@ abstract final class ExerciseRules {
     int? restSeconds,
     WeightUnit? weightUnit,
     String? categoryId,
+    bool useWeight = false,
+    int? timeGoalSeconds,
   }) {
+    if (timeGoalSeconds != null) {
+      if (type != ExerciseType.timed) {
+        throw const InvalidExerciseSettingsException(
+          'only timed exercises have a time goal',
+        );
+      }
+      if (timeGoalSeconds < 0 || timeGoalSeconds > maxTimeGoalSeconds) {
+        throw const InvalidExerciseSettingsException(
+          'time goal must be 0:00 to 59:59',
+        );
+      }
+    }
     if (restSeconds != null && !RestTimerLimits.isExerciseRest(restSeconds)) {
       throw const InvalidExerciseSettingsException(
         'rest time must be 0:00 to 59:59',
@@ -44,6 +62,11 @@ abstract final class ExerciseRules {
       if (categoryId != null) {
         throw const InvalidExerciseSettingsException(
           'cardio activities have no category',
+        );
+      }
+      if (useWeight) {
+        throw const InvalidExerciseSettingsException(
+          'cardio activities have no weight',
         );
       }
     }

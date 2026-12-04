@@ -1,9 +1,10 @@
 import 'models/models.dart';
 
 /// Volume of one set in kg (UNIT-9): `reps × weightKg`, 0 without weight.
+/// A time set adds nothing (PR-17).
 double setVolumeKg(SetData set) {
   final w = set.weightKg;
-  return w == null ? 0 : set.reps * w;
+  return w == null || set.isTimed ? 0 : set.reps * w;
 }
 
 /// Volume of an entry in kg (D12).
@@ -11,6 +12,10 @@ double volumeKg(Iterable<SetData> sets) =>
     sets.fold(0, (sum, s) => sum + setVolumeKg(s));
 
 int totalReps(Iterable<SetData> sets) => sets.fold(0, (sum, s) => sum + s.reps);
+
+/// The time of a session's time sets in seconds (TIME-14 (sprint 8)).
+int totalHoldSeconds(Iterable<SetData> sets) =>
+    sets.fold(0, (sum, s) => sum + (s.durationSeconds ?? 0));
 
 int? maxReps(Iterable<SetData> sets) =>
     sets.isEmpty ? null : sets.map((s) => s.reps).reduce(_maxInt);
@@ -25,22 +30,40 @@ double? maxWeightKg(Iterable<SetData> sets) {
   return best;
 }
 
-/// Top set (D12): highest weight, ties broken by more reps; for `repsOnly`,
-/// highest reps. On a full tie the earliest set wins.
-SetData? topSet(Iterable<SetData> sets, ExerciseType type) {
+/// The longest hold of [sets] in seconds (TIME-14 (sprint 8)), ignoring
+/// reps sets; `null` without a time set.
+int? longestHoldSeconds(Iterable<SetData> sets) {
+  int? best;
+  for (final s in sets) {
+    final d = s.durationSeconds;
+    if (d != null && (best == null || d > best)) best = d;
+  }
+  return best;
+}
+
+/// Top set (D12): with Use weight on ([useWeight]), the highest weight
+/// (none reads as 0, TIME-3), ties broken by more reps; with it off, the
+/// most reps. A timed exercise's top set is its longest hold, ties broken
+/// by the heavier weight. On a full tie the earliest set wins.
+SetData? topSet(Iterable<SetData> sets, Exercise exercise) {
   SetData? best;
   for (final s in sets) {
     if (best == null) {
       best = s;
       continue;
     }
-    final better = switch (type) {
-      // Cardio entries have no sets (CARD-3); its summaries come in S7.
-      ExerciseType.repsOnly || ExerciseType.cardio => s.reps > best.reps,
-      ExerciseType.repsWeight =>
-        (s.weightKg ?? 0) > (best.weightKg ?? 0) ||
-            ((s.weightKg ?? 0) == (best.weightKg ?? 0) && s.reps > best.reps),
-    };
+    final w = s.weightKg ?? 0;
+    final bw = best.weightKg ?? 0;
+    final bool better;
+    if (exercise.isTimed) {
+      final d = s.durationSeconds ?? 0;
+      final bd = best.durationSeconds ?? 0;
+      better = d > bd || (d == bd && exercise.useWeight && w > bw);
+    } else if (exercise.useWeight) {
+      better = w > bw || (w == bw && s.reps > best.reps);
+    } else {
+      better = s.reps > best.reps;
+    }
     if (better) best = s;
   }
   return best;
@@ -58,26 +81,42 @@ enum GraphMetric {
   maxWeight,
   volume,
   maxReps,
-  totalReps;
+  totalReps,
 
-  /// The metrics offered for an exercise type, in chip order.
-  static List<GraphMetric> forType(ExerciseType type) => switch (type) {
-    ExerciseType.repsWeight => const [maxWeight, volume, maxReps],
-    ExerciseType.repsOnly => const [maxReps, totalReps],
-    // Cardio graphs use their own metrics (CARD-10, phase S7).
-    ExerciseType.cardio => const [],
-  };
+  /// The longest hold of a session, in seconds (TIME-14 (sprint 8)).
+  longestHold;
+
+  /// The metrics offered for [exercise], in chip order: by Count and Use
+  /// weight (TIME-14 (sprint 8)); Time and weight is Longest hold and Max
+  /// weight (Q92, PROPOSED: a time set has no reps and no volume, PR-17).
+  static List<GraphMetric> forExercise(Exercise exercise) {
+    if (!exercise.type.isStrength) return const [];
+    if (exercise.isTimed) {
+      return exercise.useWeight
+          ? const [longestHold, maxWeight]
+          : const [longestHold];
+    }
+    return exercise.useWeight
+        ? const [maxWeight, volume, maxReps]
+        : const [maxReps, totalReps];
+  }
 
   /// Whether values are weights (kg, converted for display).
   bool get isWeight => this == maxWeight || this == volume;
 
-  /// The metric's value for one entry; `null` when it has no data.
+  /// Whether values are seconds (shown as m:ss).
+  bool get isTime => this == longestHold;
+
+  /// The metric's value for one entry; `null` when it has no data. A set
+  /// without a weight is 0 kg (TIME-3: weight turned on later, the Graph
+  /// starts at 0).
   double? valueOf(Iterable<SetData> sets) => switch (this) {
-    maxWeight => maxWeightKg(sets),
+    maxWeight => sets.isEmpty ? null : maxWeightKg(sets) ?? 0,
     volume => sets.isEmpty ? null : volumeKg(sets),
     GraphMetric.maxReps => _maxRepsOf(sets)?.toDouble(),
     GraphMetric.totalReps =>
       sets.isEmpty ? null : _totalRepsOf(sets).toDouble(),
+    longestHold => longestHoldSeconds(sets)?.toDouble(),
   };
 }
 

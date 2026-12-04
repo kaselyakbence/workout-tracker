@@ -140,45 +140,78 @@ void main() {
     },
   );
 
-  test(
-    'Bodyweight is 7 Reps only exercises, no Plank (PRE-14, PRE-15)',
-    () async {
-      final plan = await r.presets.load({body});
-      expect(
-        [for (final e in plan.exercises) e.name],
-        [
-          'Push-Up',
-          'Pull-Up',
-          'Chin-Up',
-          'Dip',
-          'Bodyweight Squat',
-          'Lunge',
-          'Sit-Up',
-        ],
-      );
-      for (final e in plan.exercises) {
-        expect(
-          (await byName(e.name)).type,
-          ExerciseType.repsOnly,
-          reason: e.name,
-        );
-      }
-      expect(await counts(), (
-        exercises: 7,
-        categories: 6,
-        routines: 0,
-        fields: 0,
-      ));
-    },
-  );
+  test('Bodyweight is 7 Reps only exercises plus Plank and Dead Hang, Time '
+      'only (PRE-14, PRE-15, PRE-18)', () async {
+    final plan = await r.presets.load({body});
+    expect(
+      [for (final e in plan.exercises) e.name],
+      [
+        'Push-Up',
+        'Pull-Up',
+        'Chin-Up',
+        'Dip',
+        'Bodyweight Squat',
+        'Lunge',
+        'Sit-Up',
+        'Plank',
+        'Dead Hang',
+      ],
+    );
+    for (final e in plan.exercises.take(7)) {
+      final x = await byName(e.name);
+      expect(x.type, ExerciseType.repsOnly, reason: e.name);
+      expect(x.useWeight, isFalse, reason: e.name);
+    }
+    final plank = await byName('Plank');
+    final hang = await byName('Dead Hang');
+    expect((plank.type, plank.useWeight), (ExerciseType.timed, false));
+    expect((hang.type, hang.useWeight), (ExerciseType.timed, false));
+    expect((plank.timeGoalSeconds, hang.timeGoalSeconds), (60, 30));
+    expect(await counts(), (
+      exercises: 9,
+      categories: 6,
+      routines: 0,
+      fields: 0,
+    ));
+  });
+
+  test('loading Bodyweight again on the old 7 adds only Plank and Dead '
+      'Hang (PRE-19)', () async {
+    // The sprint 5 to 7 pack: 7 Reps only exercises.
+    for (final e in PresetCatalog.bodyweight.take(7)) {
+      await r.exercises.create(name: e.name, type: e.type);
+    }
+    final before = {
+      for (final x in await r.db.select(r.db.exercises).get()) x.id: x,
+    };
+    final plan = await r.presets.load({body});
+    expect([for (final e in plan.exercises) e.name], ['Plank', 'Dead Hang']);
+    expect(plan.skipped, 7);
+    for (final x in await r.db.select(r.db.exercises).get()) {
+      if (before[x.id] case final old?) expect(x, old, reason: x.name);
+    }
+  });
+
+  test("a user's own Plank (Reps) is kept and the preset skipped "
+      '(PRE-19)', () async {
+    final own = await r.exercises.create(
+      name: 'plank',
+      type: ExerciseType.repsOnly,
+    );
+    final plan = await r.presets.load({body});
+    expect(plan.exercises.map((e) => e.name), isNot(contains('Plank')));
+    expect(plan.skipped, 1);
+    final kept = (await r.exercises.byId(own.id))!;
+    expect((kept.name, kept.type), ('plank', ExerciseType.repsOnly));
+  });
 
   test('an old Bodyweight pack keeps Plank and its types (PRE-16)', () async {
     // Loaded by sprint 4: Reps & weight, with Plank.
     final pushUp = await r.exercises.create(name: 'Push-Up');
     await r.exercises.create(name: 'Plank');
     final plan = await r.presets.load({body});
-    expect(plan.exercises, hasLength(6));
-    expect(plan.skipped, 1);
+    expect(plan.exercises, hasLength(7));
+    expect(plan.skipped, 2);
     expect((await r.exercises.byId(pushUp.id))!.type, ExerciseType.repsWeight);
     expect((await byName('Plank')).hidden, isFalse);
   });
@@ -186,11 +219,11 @@ void main() {
   test('loading twice adds nothing (PRE-8)', () async {
     await r.presets.load(PresetPack.values.toSet());
     final before = await counts();
-    expect(before.exercises, 37);
+    expect(before.exercises, 39);
     final again = await r.presets.load(PresetPack.values.toSet());
     expect(again.items, 0);
     expect(again.categories, isEmpty);
-    expect(again.skipped, 41);
+    expect(again.skipped, 43);
     expect(await counts(), before);
   });
 
@@ -237,6 +270,6 @@ void main() {
     await r.presets.load({body});
     await pumpEventQueue();
     expect(emissions.first, 0);
-    expect(emissions.last, 7);
+    expect(emissions.last, 9);
   });
 }

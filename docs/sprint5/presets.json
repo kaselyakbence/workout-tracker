@@ -1,6 +1,6 @@
 {
-  "schema": "neutral draft, not the app's backup v3 format. 'type' is 'reps_and_weight' or 'reps_only'. Map it to the app's exercise type.",
-  "status": "sprint 5: Plank removed, Bodyweight is Reps only",
+  "schema": "neutral draft, not the app's backup format. 'type' is 'reps_and_weight', 'reps_only' or 'time_only' (sprint 8). Map it to the app's exercise type. 'goal_seconds' is a timed exercise's starting goal.",
+  "status": "sprint 8 (PRE-18): Plank and Dead Hang added back to Bodyweight, Time only",
   "language": "en",
   "categories": [
     "Chest",
@@ -174,6 +174,18 @@
           "name": "Sit-Up",
           "category": "Abs",
           "type": "reps_only"
+        },
+        {
+          "name": "Plank",
+          "category": "Abs",
+          "type": "time_only",
+          "goal_seconds": 60
+        },
+        {
+          "name": "Dead Hang",
+          "category": "Back",
+          "type": "time_only",
+          "goal_seconds": 30
         }
       ]
     },

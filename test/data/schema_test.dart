@@ -50,7 +50,7 @@ void main() {
           id: id,
           entryId: entryId,
           position: position,
-          reps: reps,
+          reps: Value(reps),
           weightKg: const Value(40),
         ),
       );

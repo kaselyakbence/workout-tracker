@@ -47,7 +47,7 @@ void main() {
           s.exercise.name,
           '${s.category!.name} · '
               '${formatRelativeAge(relativeAge(s.lastCompleted!.localDate, today))}',
-          f.topSet(s.topSet!.reps, s.topSet!.weightKg, WeightUnit.lb),
+          f.topSet(s.topSet!, WeightUnit.lb, useWeight: s.exercise.useWeight),
         ),
     ];
     expect(rows, [

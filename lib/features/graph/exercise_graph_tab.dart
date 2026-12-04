@@ -31,7 +31,14 @@ class ExerciseGraphTab extends ConsumerStatefulWidget {
 }
 
 class _ExerciseGraphTabState extends ConsumerState<ExerciseGraphTab> {
-  late GraphMetric _metric = GraphMetric.forType(widget.exercise.type).first;
+  /// The chip picked; when Use weight changes the chips change too, and a
+  /// metric no longer offered falls back to the first (TIME-14 (sprint 8)).
+  late GraphMetric _picked = GraphMetric.forExercise(widget.exercise).first;
+
+  List<GraphMetric> get _metrics => GraphMetric.forExercise(widget.exercise);
+
+  GraphMetric get _metric =>
+      _metrics.contains(_picked) ? _picked : _metrics.first;
   late LocalDate _from;
   late LocalDate _to;
 
@@ -74,12 +81,12 @@ class _ExerciseGraphTabState extends ConsumerState<ExerciseGraphTab> {
           spacing: AppSpace.xs,
           runSpacing: AppSpace.xs,
           children: [
-            for (final m in GraphMetric.forType(widget.exercise.type))
+            for (final m in _metrics)
               PillChip(
                 label: Strings.graphMetric(m),
                 variant: PillChipVariant.metric,
                 selected: m == _metric,
-                onPressed: () => setState(() => _metric = m),
+                onPressed: () => setState(() => _picked = m),
               ),
           ],
         ),
@@ -136,15 +143,17 @@ class _ExerciseGraphTabState extends ConsumerState<ExerciseGraphTab> {
   }
 
   /// A metric value in the display unit: weights with up to 2 decimals,
-  /// volume as a whole number with separators, reps as whole numbers.
-  /// [withUnit] adds `lb`/`kg` or `reps` (the Best tile).
+  /// volume as a whole number with separators, reps as whole numbers, a
+  /// hold as m:ss. [withUnit] adds `lb`/`kg` or `reps` (the Best tile).
   String _format(NumberFormatter n, double v, WeightUnit unit, bool withUnit) {
     final number = switch (_metric) {
       GraphMetric.maxWeight => n.decimal(v),
+      GraphMetric.longestHold => formatHold(v.round()),
       GraphMetric.volume ||
       GraphMetric.maxReps ||
       GraphMetric.totalReps => n.integer(v.round()),
     };
+    if (_metric.isTime) return number;
     if (!withUnit) return number;
     return _metric.isWeight
         ? '$number ${Strings.unitLabel(unit)}'

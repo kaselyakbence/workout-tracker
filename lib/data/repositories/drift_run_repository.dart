@@ -7,6 +7,7 @@ import '../../domain/models/models.dart';
 import '../../domain/repositories.dart';
 import '../../domain/routine_run.dart';
 import '../database/app_database.dart';
+import '../mappers.dart';
 import 'drift_routine_completion_repository.dart';
 
 /// Drift implementation of [RunRepository] (schema v2). The run is a
@@ -99,9 +100,7 @@ class DriftRunRepository implements RunRepository {
     };
     final doneSets = <String, List<SetData>>{};
     for (final r in setRows) {
-      (doneSets[exerciseOf[r.entryId]!] ??= []).add(
-        SetData(reps: r.reps, weightKg: r.weightKg),
-      );
+      (doneSets[exerciseOf[r.entryId]!] ??= []).add(r.toModel().data);
     }
 
     final s = _db.workoutSets;

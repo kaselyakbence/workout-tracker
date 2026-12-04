@@ -2,18 +2,30 @@ import '../../core/time.dart';
 import '../../core/units.dart';
 
 /// Exercise type (EX-1). Stored by [name]; never rename the values.
+///
+/// Since sprint 8 (TIME-1 (sprint 8)) the type is the exercise's **Count**,
+/// fixed at creation (the v1 trigger keeps it): [repsWeight] and
+/// [repsOnly] both count reps, [timed] counts time. Whether the exercise
+/// logs a weight is [Exercise.useWeight], free to change; the two reps
+/// values only say what the exercise started as (TIME-2).
 enum ExerciseType {
   repsWeight,
   repsOnly,
 
   /// A cardio activity (CARDIO-1, sprint 3): a duration plus one value per
   /// field, in the separate Cardio area.
-  cardio;
+  cardio,
 
-  bool get hasWeight => this == repsWeight;
+  /// Count = Time (TIME-1 (sprint 8), schema v5): its sets are holds, a
+  /// duration and no reps.
+  timed;
 
-  /// Logged as sets (reps, maybe weight); cardio logs one set of values.
+  /// Logged as sets (reps or a time, maybe weight); cardio logs one set of
+  /// values.
   bool get isStrength => this != cardio;
+
+  /// Count = Time (TIME-1 (sprint 8)).
+  bool get isTimed => this == timed;
 }
 
 /// The preset cardio fields in catalog order (CARDIO-3). Stored and
@@ -166,7 +178,9 @@ final class Exercise {
     required this.createdAtMillis,
     this.restSeconds,
     this.weightUnit,
-  });
+    bool? useWeight,
+    this.timeGoalSeconds,
+  }) : useWeight = useWeight ?? type == ExerciseType.repsWeight;
 
   final String id;
   final String name;
@@ -182,25 +196,64 @@ final class Exercise {
   /// Own weight unit, or `null` to follow Settings (UNIT-10). Always `null`
   /// for cardio.
   final WeightUnit? weightUnit;
+
+  /// Use weight (TIME-1 (sprint 8), schema v5): whether the Log has a
+  /// Weight card and the lists show weights. Free to change; turning it
+  /// off only hides saved weights (TIME-3). Defaults to the type's sprint 7
+  /// meaning (TIME-2). Always `false` for cardio.
+  final bool useWeight;
+
+  /// A timed exercise's goal in seconds, 0 = no target (TIME-4 (sprint 8));
+  /// `null` = never set (the Time card starts at
+  /// [ExerciseDefaults.timeGoalSeconds]). Always `null` for other types.
+  final int? timeGoalSeconds;
+
+  /// Count = Time (TIME-1 (sprint 8)).
+  bool get isTimed => type == ExerciseType.timed;
 }
 
-/// Reps and weight of one set, without identity. `weightKg` is null for
-/// `repsOnly` exercises; 0 is a valid bodyweight set.
-final class SetData {
-  const SetData({required this.reps, this.weightKg});
+/// Starting values of a new exercise (A95, PROPOSED).
+abstract final class ExerciseDefaults {
+  /// A new timed exercise's goal: 1:00 (TIME-4 (sprint 8)).
+  static const timeGoalSeconds = 60;
+}
 
+/// Reps (or a time) and weight of one set, without identity. `weightKg`
+/// is null for a set saved without a weight; 0 is a valid bodyweight set.
+///
+/// A **time set** (TIME-4 (sprint 8)) has [durationSeconds] and no reps:
+/// its [reps] reads 0, so it adds nothing to reps totals or volume
+/// (PR-17), and it is stored with `reps` NULL (schema v5).
+final class SetData {
+  const SetData({required this.reps, this.weightKg}) : durationSeconds = null;
+
+  /// A time set of [durationSeconds] (at least 1).
+  const SetData.timed({required int this.durationSeconds, this.weightKg})
+    : reps = 0;
+
+  /// The reps; 0 for a time set.
   final int reps;
   final double? weightKg;
 
+  /// A time set's hold in seconds; `null` for a reps set.
+  final int? durationSeconds;
+
+  bool get isTimed => durationSeconds != null;
+
   @override
   bool operator ==(Object other) =>
-      other is SetData && other.reps == reps && other.weightKg == weightKg;
+      other is SetData &&
+      other.reps == reps &&
+      other.weightKg == weightKg &&
+      other.durationSeconds == durationSeconds;
 
   @override
-  int get hashCode => Object.hash(reps, weightKg);
+  int get hashCode => Object.hash(reps, weightKg, durationSeconds);
 
   @override
-  String toString() => 'SetData($reps x $weightKg)';
+  String toString() => durationSeconds == null
+      ? 'SetData($reps x $weightKg)'
+      : 'SetData(${durationSeconds}s x $weightKg)';
 }
 
 /// A stored set.
@@ -221,6 +274,7 @@ final class WorkoutSet {
 
   int get reps => data.reps;
   double? get weightKg => data.weightKg;
+  int? get durationSeconds => data.durationSeconds;
 }
 
 /// One exercise performed once (a "session" in the UI).

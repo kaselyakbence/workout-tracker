@@ -118,7 +118,9 @@ abstract final class GraphBuilder {
           UnitConverter.kgToDisplay(raw, unit),
           0,
         ),
-        GraphMetric.maxReps || GraphMetric.totalReps => raw,
+        GraphMetric.maxReps ||
+        GraphMetric.totalReps ||
+        GraphMetric.longestHold => raw,
       };
 
   /// A y axis with [intervals] equal steps of 1, 2 or 5 × 10ⁿ (at least 1)

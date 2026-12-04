@@ -74,7 +74,10 @@ abstract interface class ExerciseRepository {
   /// `InvalidExerciseSettingsException`). Sprint 3: a cardio activity
   /// (CARDIO-1) has no category and is created with its [cardioFields]
   /// (CARDIO-3; presets in catalog order, then custom fields in the given
-  /// order); strength exercises take none.
+  /// order); strength exercises take none. Sprint 8: [type] is the Count
+  /// (`timed` = Time), [useWeight] defaults to `true` for `repsWeight` and
+  /// `false` otherwise, and a timed exercise may start with a
+  /// [timeGoalSeconds] (TIME-1, TIME-4 (sprint 8)).
   Future<Exercise> create({
     required String name,
     ExerciseType type = ExerciseType.repsWeight,
@@ -82,6 +85,8 @@ abstract interface class ExerciseRepository {
     int? restSeconds,
     WeightUnit? weightUnit,
     List<CardioFieldSpec> cardioFields = const [],
+    bool? useWeight,
+    int? timeGoalSeconds,
   });
 
   /// Renames and/or re-categorises (EX-4). The type cannot change (EX-3).
@@ -100,6 +105,13 @@ abstract interface class ExerciseRepository {
 
   /// Own weight unit, or `null` to follow Settings (UNIT-10).
   Future<void> setWeightUnit(String id, WeightUnit? unit);
+
+  /// Use weight on or off (TIME-1, TIME-3 (sprint 8)); no set is rewritten.
+  /// A strength exercise only.
+  Future<void> setUseWeight(String id, {required bool useWeight});
+
+  /// A timed exercise's goal, 0 (no target) to 3599 s (TIME-4 (sprint 8)).
+  Future<void> setTimeGoal(String id, int seconds);
 }
 
 /// A cardio activity's fields (CARDIO-3, CARDIO-4, CARDIO-10; schema v3).

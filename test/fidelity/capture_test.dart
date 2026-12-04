@@ -1383,6 +1383,115 @@ void main() {
       await _shot(tester, '119-warn-edit-session-$th');
     });
 
+    // Sprint 8, Y4: timed exercises, Count and Use weight (boards 133 to
+    // 137, 145 to 150; profile `timed`).
+    Future<void> openTimed(WidgetTester tester, String name) => _open(
+      tester,
+      SampleProfile.timed,
+      theme,
+      (db) async => Routes.exercise(await _exerciseId(db, name)),
+      banner: 56,
+    );
+
+    testWidgets('timed log plank ($th)', skip: skip != null, (tester) async {
+      await openTimed(tester, 'Plank');
+      await _shot(tester, '133-timed-plank-$th');
+      await tester.tap(
+        find.bySemanticsLabel(Strings.typeValue('${Strings.fieldTime} 1:00')),
+      );
+      keyboard(tester);
+      await settle(tester);
+      await _shot(tester, '137-timed-dialog-$th');
+      tester.view.resetViewInsets();
+      await tester.tap(find.text(Strings.cancel));
+      await settle(tester);
+      await tester.tap(find.text(Strings.tabHistory));
+      await settle(tester);
+      await _shot(tester, '08s8-timed-history-$th');
+      await tester.tap(find.text(Strings.tabGraph));
+      await settle(tester);
+      await _shot(tester, '09s8-timed-graph-$th');
+    });
+
+    testWidgets('timed log weighted ($th)', skip: skip != null, (tester) async {
+      await openTimed(tester, 'Weighted Plank');
+      await _shot(tester, '134-timed-weighted-$th');
+    });
+
+    testWidgets('timed log no target ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await openTimed(tester, 'Dead Hang');
+      await _shot(tester, '136-timed-no-target-$th');
+    });
+
+    testWidgets('new exercise count ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.timed,
+        theme,
+        (_) async => Routes.exercises,
+      );
+      await tester.tap(find.byTooltip(Strings.newExercise));
+      await settle(tester);
+      await _shot(tester, '145-new-exercise-count-$th');
+      await tester.tap(find.text(Strings.countTime));
+      await settle(tester);
+      await tester.tap(find.byType(AppSwitch));
+      await settle(tester);
+      await _shot(tester, '146-new-exercise-time-$th');
+    });
+
+    testWidgets('edit exercise count ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.timed,
+        theme,
+        (db) async => Routes.editExercise(await _exerciseId(db, 'Bench Press')),
+      );
+      await _shot(tester, '147-edit-weighted-$th');
+    });
+
+    testWidgets('edit exercise weight on ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.timed,
+        theme,
+        (db) async => Routes.editExercise(await _exerciseId(db, 'Push-Up')),
+      );
+      await _shot(tester, '148-edit-bodyweight-$th');
+      await tester.tap(find.byType(AppSwitch));
+      await settle(tester);
+      await _shot(tester, '149-edit-bodyweight-on-$th');
+      // TIME-3: History keeps "8 reps"; the Graph shows the early sessions
+      // at 0.
+      await tester.tap(find.text(Strings.saveChanges));
+      await settle(tester);
+      await tester.tap(find.text(Strings.tabHistory));
+      await settle(tester);
+      await _shot(tester, '08s8b-weight-on-history-$th');
+      await tester.tap(find.text(Strings.tabGraph));
+      await settle(tester);
+      await _shot(tester, '09s8b-weight-on-graph-$th');
+    });
+
+    testWidgets('edit exercise timed ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.timed,
+        theme,
+        (db) async =>
+            Routes.editExercise(await _exerciseId(db, 'Weighted Plank')),
+      );
+      await _shot(tester, '150-edit-time-weighted-$th');
+    });
+
     testWidgets('home, unfinished sheet, discard ($th)', skip: skip != null, (
       tester,
     ) async {

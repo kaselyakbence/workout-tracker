@@ -243,7 +243,11 @@ class HistoryAllCard extends ConsumerWidget {
                     for (var i = 0; i < sets.length; i++)
                       StackedSetRow(
                         number: i + 1,
-                        text: numbers.set(sets[i].reps, sets[i].weightKg, unit),
+                        text: numbers.set(
+                          sets[i],
+                          unit,
+                          useWeight: entry.exercise.useWeight,
+                        ),
                       ),
                 ],
               ),

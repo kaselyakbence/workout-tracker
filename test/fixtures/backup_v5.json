@@ -1,0 +1,374 @@
+{
+  "format": "workoutlog-backup",
+  "schemaVersion": 5,
+  "exportedAt": "2026-12-03T18:00:00+01:00",
+  "app": {
+    "name": "Workout Tracker",
+    "version": "0.8.0"
+  },
+  "settings": {
+    "theme": "dark",
+    "weightUnit": "kg",
+    "distanceUnit": "mi",
+    "restSeconds": 105,
+    "autoStartRestTimer": true,
+    "draftRetentionDays": 3,
+    "weekStart": "sun"
+  },
+  "categories": [
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0001",
+      "name": "Chest",
+      "hidden": false,
+      "createdAt": "2026-09-14T20:00:00+02:00"
+    },
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0002",
+      "name": "Forearm",
+      "hidden": true,
+      "createdAt": "2026-09-14T20:01:00+02:00"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0101",
+      "name": "Bench Press",
+      "type": "repsWeight",
+      "categoryId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0001",
+      "hidden": false,
+      "createdAt": "2026-09-14T20:00:00+02:00",
+      "restSeconds": 67,
+      "weightUnit": "lb",
+      "cardioFields": [],
+      "useWeight": true,
+      "timeGoalSeconds": null
+    },
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0102",
+      "name": "Pull-up",
+      "type": "repsOnly",
+      "categoryId": null,
+      "hidden": false,
+      "createdAt": "2026-09-14T20:02:00+02:00",
+      "restSeconds": 0,
+      "weightUnit": null,
+      "cardioFields": [],
+      "useWeight": true,
+      "timeGoalSeconds": null
+    },
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0103",
+      "name": "Stairmaster",
+      "type": "cardio",
+      "categoryId": null,
+      "hidden": false,
+      "createdAt": "2026-10-01T18:00:00+02:00",
+      "restSeconds": null,
+      "weightUnit": null,
+      "cardioFields": [
+        {
+          "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0501",
+          "kind": "preset",
+          "presetKey": "level",
+          "name": null,
+          "unit": null,
+          "step": null,
+          "position": 1,
+          "hidden": false
+        },
+        {
+          "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0502",
+          "kind": "preset",
+          "presetKey": "heart",
+          "name": null,
+          "unit": null,
+          "step": null,
+          "position": 2,
+          "hidden": true
+        },
+        {
+          "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0503",
+          "kind": "preset",
+          "presetKey": "calories",
+          "name": null,
+          "unit": null,
+          "step": null,
+          "position": 3,
+          "hidden": false
+        },
+        {
+          "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0504",
+          "kind": "custom",
+          "presetKey": null,
+          "name": "Floors",
+          "unit": "floors",
+          "step": 1,
+          "position": 4,
+          "hidden": false
+        }
+      ],
+      "useWeight": false,
+      "timeGoalSeconds": null
+    },
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0104",
+      "name": "Treadmill",
+      "type": "cardio",
+      "categoryId": null,
+      "hidden": true,
+      "createdAt": "2026-10-02T18:00:00+02:00",
+      "restSeconds": null,
+      "weightUnit": null,
+      "cardioFields": [
+        {
+          "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0511",
+          "kind": "preset",
+          "presetKey": "distance",
+          "name": null,
+          "unit": null,
+          "step": null,
+          "position": 1,
+          "hidden": false
+        },
+        {
+          "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0512",
+          "kind": "preset",
+          "presetKey": "speed",
+          "name": null,
+          "unit": null,
+          "step": null,
+          "position": 2,
+          "hidden": false
+        },
+        {
+          "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0513",
+          "kind": "preset",
+          "presetKey": "incline",
+          "name": null,
+          "unit": null,
+          "step": null,
+          "position": 3,
+          "hidden": false
+        },
+        {
+          "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0514",
+          "kind": "custom",
+          "presetKey": null,
+          "name": "Effort",
+          "unit": null,
+          "step": 0.1,
+          "position": 4,
+          "hidden": false
+        }
+      ],
+      "useWeight": false,
+      "timeGoalSeconds": null
+    },
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0105",
+      "name": "Plank",
+      "type": "timed",
+      "categoryId": null,
+      "hidden": false,
+      "createdAt": "2026-10-05T18:00:00+02:00",
+      "restSeconds": null,
+      "weightUnit": null,
+      "useWeight": false,
+      "timeGoalSeconds": 60
+    },
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0106",
+      "name": "Weighted Plank",
+      "type": "timed",
+      "categoryId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0001",
+      "hidden": false,
+      "createdAt": "2026-10-05T18:01:00+02:00",
+      "restSeconds": 90,
+      "weightUnit": "kg",
+      "useWeight": true,
+      "timeGoalSeconds": 0
+    }
+  ],
+  "entries": [
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0201",
+      "exerciseId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0101",
+      "performedAt": "2026-10-12T09:56:00+02:00",
+      "finishedAt": "2026-10-12T10:20:00+02:00",
+      "notes": "Felt strong",
+      "runId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0701",
+      "sets": [
+        {
+          "reps": 8,
+          "weightKg": 39.916128
+        },
+        {
+          "reps": 6,
+          "weightKg": 40
+        }
+      ]
+    },
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0202",
+      "exerciseId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0103",
+      "performedAt": "2026-10-12T10:25:00+02:00",
+      "finishedAt": "2026-10-12T10:40:00+02:00",
+      "notes": null,
+      "runId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0701",
+      "durationSeconds": 1500,
+      "values": [
+        {
+          "fieldId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0501",
+          "value": 8
+        },
+        {
+          "fieldId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0502",
+          "value": 142
+        },
+        {
+          "fieldId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0503",
+          "value": 280
+        },
+        {
+          "fieldId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0504",
+          "value": 52
+        }
+      ]
+    },
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0203",
+      "exerciseId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0104",
+      "performedAt": "2026-10-05T07:30:00+02:00",
+      "finishedAt": "2026-10-05T08:00:00+02:00",
+      "notes": "Easy run",
+      "runId": null,
+      "durationSeconds": 1800,
+      "values": [
+        {
+          "fieldId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0511",
+          "value": 5000
+        },
+        {
+          "fieldId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0512",
+          "value": 10
+        },
+        {
+          "fieldId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0514",
+          "value": 7.5
+        }
+      ]
+    },
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0211",
+      "exerciseId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0105",
+      "performedAt": "2026-10-11T18:00:00+02:00",
+      "finishedAt": "2026-10-11T18:10:00+02:00",
+      "notes": null,
+      "runId": null,
+      "sets": [
+        {
+          "durationSeconds": 45,
+          "weightKg": null
+        },
+        {
+          "durationSeconds": 3599,
+          "weightKg": null
+        }
+      ]
+    },
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0212",
+      "exerciseId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0106",
+      "performedAt": "2026-10-11T18:20:00+02:00",
+      "finishedAt": "2026-10-11T18:30:00+02:00",
+      "notes": null,
+      "runId": null,
+      "sets": [
+        {
+          "durationSeconds": 40,
+          "weightKg": 10
+        },
+        {
+          "durationSeconds": 30,
+          "weightKg": 12.5
+        },
+        {
+          "durationSeconds": 50,
+          "weightKg": null
+        }
+      ]
+    },
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0213",
+      "exerciseId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0102",
+      "performedAt": "2026-10-11T19:00:00+02:00",
+      "finishedAt": "2026-10-11T19:10:00+02:00",
+      "notes": null,
+      "runId": null,
+      "sets": [
+        {
+          "reps": 8,
+          "weightKg": 10
+        },
+        {
+          "reps": 10,
+          "weightKg": null
+        }
+      ]
+    }
+  ],
+  "bodyMeasurements": [
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0301",
+      "measuredAt": "2026-10-01T08:00:00+02:00",
+      "weightKg": 80,
+      "bodyFatPercent": 15,
+      "notes": null,
+      "values": [
+        {
+          "kind": "waist_cm",
+          "name": null,
+          "unit": null,
+          "value": 82
+        }
+      ]
+    }
+  ],
+  "routines": [
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0401",
+      "name": "Core day",
+      "createdAt": "2026-10-10T10:00:00+02:00",
+      "exerciseIds": [
+        "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0102",
+        "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0103"
+      ]
+    }
+  ],
+  "routineCompletions": [
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0601",
+      "routineId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0401",
+      "routineName": "Core day",
+      "startedAt": "2026-10-12T09:50:00+02:00",
+      "finishedAt": "2026-10-12T10:40:00+02:00",
+      "runId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0701"
+    },
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0602",
+      "routineId": null,
+      "routineName": "Old legs",
+      "startedAt": "2026-10-03T17:00:00+02:00",
+      "finishedAt": "2026-10-03T18:05:00+02:00",
+      "runId": null
+    },
+    {
+      "id": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0603",
+      "routineId": "8b3e1d7f-2c5f-4b1f-8e68-4a2a5c7b0499",
+      "routineName": "Deleted day",
+      "startedAt": "2026-09-28T17:00:00+02:00",
+      "finishedAt": "2026-09-28T17:45:00+02:00",
+      "runId": null
+    }
+  ]
+}

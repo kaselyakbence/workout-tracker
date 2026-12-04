@@ -216,6 +216,8 @@ abstract final class ImportPlanner {
           createdAtMillis: x.createdAtMillis,
           restSeconds: x.restSeconds,
           weightUnit: x.weightUnit,
+          useWeight: x.useWeight,
+          timeGoalSeconds: x.timeGoalSeconds,
         ),
       );
     }

@@ -18,7 +18,7 @@ final exerciseRecordsProvider = StreamProvider.autoDispose
           .map(
             (sessions) => sessions.isEmpty
                 ? ExerciseRecords.empty
-                : RecordRules.of(sessions.first.exercise.type, sessions),
+                : RecordRules.of(sessions.first.exercise, sessions),
           ),
     );
 
@@ -42,7 +42,7 @@ final allExerciseRecordsProvider =
       return [
         for (final s in summaries)
           if (byExercise[s.exercise.id] case final rows?)
-            (s.exercise, RecordRules.ofSets(s.exercise.type, rows)),
+            (s.exercise, RecordRules.ofSets(s.exercise, rows)),
       ];
     });
 

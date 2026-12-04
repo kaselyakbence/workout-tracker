@@ -3,6 +3,7 @@ import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/records.dart';
 import 'package:workoutlog/domain/records_list.dart';
+import '../helpers/exercises.dart';
 
 /// Sprint 7, X5: the Records screen's cards (PR-8): one per exercise with
 /// records, the newest first, NEW for the last 7 days, the search and the
@@ -141,13 +142,13 @@ void main() {
         weightKg: sessions[i].$3,
       ),
   ];
-  return (exercise, RecordRules.ofSets(exercise.type, sets));
+  return (exercise, RecordRules.ofSets(exercise, sets));
 }
 
 /// Reps and weight records from one-set sessions `(month, day, kg, reps)`;
 /// entry ids are `e0`, `e1`...
 ExerciseRecords records(List<(int, int, double, int)> sessions) =>
-    RecordRules.ofSets(ExerciseType.repsWeight, [
+    RecordRules.ofSets(exerciseOf(ExerciseType.repsWeight), [
       for (var i = 0; i < sessions.length; i++)
         RecordSet(
           entryId: 'e$i',

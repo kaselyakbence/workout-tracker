@@ -119,7 +119,7 @@ void main() {
 
       // Opening runs the migration.
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 4); // and on to v4 (sprint 8)
+      expect(version.data.values.single, 5); // and on to v5 (sprint 8)
 
       for (final t in v1Tables) {
         final columns = before[t]!.first.keys.toList();
@@ -306,7 +306,7 @@ void main() {
     );
     // (The fixture's short ids are not UUIDs, so the file is not decoded
     // here; the round trips are in backup_v2/v3_repository_test.)
-    expect(text, contains('"schemaVersion": 4'));
+    expect(text, contains('"schemaVersion": 5'));
     final back = data;
     expect(back.routines.single.name, 'Old data day');
     expect(

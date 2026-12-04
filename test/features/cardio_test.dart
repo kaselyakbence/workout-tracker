@@ -681,9 +681,10 @@ void main() {
     );
     await tapLabel(tester, Strings.editCardio);
     expect(find.text(Strings.titleEditCardio), findsOneWidget);
-    // No Type row (CLN-1).
-    expect(find.text(Strings.fieldType), findsNothing);
-    expect(find.text(Strings.typeCardio), findsNothing);
+    // No Type row (CLN-1), and no Count or Use weight (TIME-1 (sprint 8)).
+    expect(find.text('Type'), findsNothing);
+    expect(find.text(Strings.fieldCount), findsNothing);
+    expect(find.text(Strings.useWeight), findsNothing);
     expect(find.text(Strings.fieldCategoryOptional), findsNothing);
     expect(find.text(Strings.fieldRestTime), findsNothing);
 

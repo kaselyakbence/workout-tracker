@@ -89,7 +89,11 @@ class _UnfinishedBody extends ConsumerWidget {
           for (var i = 0; i < sets.length; i++)
             StackedSetRow(
               number: i + 1,
-              text: numbers.set(sets[i].reps, sets[i].weightKg, unit),
+              text: numbers.set(
+                sets[i],
+                unit,
+                useWeight: banner.draft.exercise.useWeight,
+              ),
               minHeight: 40,
             ),
         const SizedBox(height: AppSpace.md),

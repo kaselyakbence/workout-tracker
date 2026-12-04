@@ -97,14 +97,21 @@ final class UnusualWarning {
 /// The unusual-value check (WARN-1 to WARN-10). Never blocks anything: the
 /// screens only show a line and relabel their button.
 abstract final class UnusualValues {
-  /// What a strength exercise of [type] checks (WARN-5): the weight of a
-  /// Reps and weight exercise, the reps of a Reps only one; `null` for
-  /// cardio (checked on its total duration instead, WARN-7).
-  static UnusualKind? kindFor(ExerciseType type) => switch (type) {
-    ExerciseType.repsWeight => UnusualKind.weight,
-    ExerciseType.repsOnly => UnusualKind.reps,
-    ExerciseType.cardio => null,
-  };
+  /// What [exercise] checks (WARN-5), in the order its lines show: a
+  /// weighted reps exercise its weight, a Reps only one its reps, a timed
+  /// one its time and then (with Use weight) its weight; a cardio activity
+  /// its total duration (WARN-7).
+  static List<UnusualKind> kindsFor(Exercise exercise) {
+    if (!exercise.type.isStrength) return const [UnusualKind.duration];
+    if (exercise.isTimed) {
+      return exercise.useWeight
+          ? const [UnusualKind.duration, UnusualKind.weight]
+          : const [UnusualKind.duration];
+    }
+    return exercise.useWeight
+        ? const [UnusualKind.weight]
+        : const [UnusualKind.reps];
+  }
 
   /// The warning for [value] (kg, reps or seconds, by [kind]) against
   /// [reference], or `null` when it is usual or there is no reference.
@@ -159,11 +166,13 @@ abstract final class UnusualValues {
   }
 
   /// One session's value for [kind]: its heaviest set (a set without a
-  /// weight is 0 kg) or its most reps; `null` for a session with no sets.
+  /// weight is 0 kg), its most reps or its longest hold; `null` for a
+  /// session with no sets.
   static double? sessionValue(List<SetData> sets, UnusualKind kind) {
     if (sets.isEmpty) return null;
     double of(SetData s) => switch (kind) {
       UnusualKind.reps => s.reps.toDouble(),
+      UnusualKind.duration => (s.durationSeconds ?? 0).toDouble(),
       _ => s.weightKg ?? 0,
     };
     return sets.map(of).reduce((a, b) => a > b ? a : b);

@@ -71,11 +71,38 @@ abstract final class LogRules {
   static double displayWeight(double weightKg, WeightUnit unit) =>
       ExerciseWeights.shown(weightKg, unit);
 
-  /// The set Add set would save, or `null` when reps < 1 (LOG-4).
-  static SetData? setToAdd(StepperValues v, ExerciseType type) {
+  /// The set Add set would save, or `null` when reps < 1 (LOG-4). A timed
+  /// exercise saves a time set of [seconds] (the Time card, TIME-4 (sprint
+  /// 8)), `null` under 1 second. The weight is saved only while the
+  /// exercise uses weight (TIME-1, TIME-3 (sprint 8)).
+  static SetData? setToAdd(
+    StepperValues v,
+    Exercise exercise, {
+    int seconds = 0,
+  }) {
+    final weightKg = exercise.useWeight ? v.weightKg : null;
+    if (exercise.isTimed) {
+      if (seconds < 1) return null;
+      return SetData.timed(durationSeconds: seconds, weightKg: weightKg);
+    }
     if (v.reps < 1) return null;
-    return SetData(reps: v.reps, weightKg: type.hasWeight ? v.weightKg : null);
+    return SetData(reps: v.reps, weightKg: weightKg);
   }
+
+  /// The Time card's step (TIME-4 (sprint 8)): 5 seconds.
+  static const holdStepSeconds = 5;
+
+  /// The Time card's largest value: 59:59 (POP-3).
+  static const maxHoldSeconds = 59 * 60 + 59;
+
+  /// The Time card's value ± one 5 s step, kept within 0:00..59:59.
+  static int stepHold(int seconds, int delta) =>
+      (seconds + delta * holdStepSeconds).clamp(0, maxHoldSeconds);
+
+  /// The Time card's starting value: the exercise's last goal, or 1:00 for
+  /// a new timed exercise (TIME-4 (sprint 8), A95).
+  static int holdGoal(Exercise exercise) =>
+      exercise.timeGoalSeconds ?? ExerciseDefaults.timeGoalSeconds;
 
   /// Replaces the date of [current] (keeping its wall-clock time) and
   /// converts with the zone rules for that date (TIME-4), never later than

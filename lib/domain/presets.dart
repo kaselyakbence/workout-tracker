@@ -4,8 +4,9 @@ import 'validation/names.dart';
 /// The preset packs (PRE-1), in picker order (screens 62, 63).
 enum PresetPack { gymBasics, bodyweight, cardioMachines, routines }
 
-/// A preset strength exercise of [type] in [category] (PRE-5, PRE-15):
-/// Gym basics are Reps & weight, Bodyweight is Reps only.
+/// A preset strength exercise of [type] in [category] (PRE-5, PRE-15,
+/// PRE-18): Gym basics are Reps & weight; Bodyweight is Reps only, plus
+/// Plank and Dead Hang, Time only.
 typedef PresetExercise = ({String name, String category, ExerciseType type});
 
 /// A preset cardio activity: Duration plus [fields] (PRE-6).
@@ -80,7 +81,13 @@ abstract final class PresetCatalog {
     (name: 'Bodyweight Squat', category: 'Legs', type: ExerciseType.repsOnly),
     (name: 'Lunge', category: 'Legs', type: ExerciseType.repsOnly),
     (name: 'Sit-Up', category: 'Abs', type: ExerciseType.repsOnly),
+    // PRE-18 (sprint 8; Q93: the categories of Sit-Up and Pull-Up).
+    (name: 'Plank', category: 'Abs', type: ExerciseType.timed),
+    (name: 'Dead Hang', category: 'Back', type: ExerciseType.timed),
   ];
+
+  /// The timed presets' starting goals in seconds (PRE-18, A95, PROPOSED).
+  static const goalSeconds = {'Plank': 60, 'Dead Hang': 30};
 
   static const List<PresetActivity> cardioMachines = [
     (

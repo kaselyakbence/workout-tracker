@@ -465,6 +465,7 @@ This is also the data for the Y1 investigation and the Y2 test.
 - **Push-Up** (Reps only) with weight just turned on: earlier sets read as "12 reps" in History and as 0 kg in the Graph. Records: none of those sets is a weight record.
 - **Stopwatch cases** (screens 139 to 144), all with a Plank goal of 1:00 unless stated: stopped at **1:02** (goal button filled), at **1:07** (held button filled), at **0:28** (only "Add 0:28"), and **Dead Hang with no goal** stopped at 0:41 (only "Add 0:41").
 - The **Bodyweight pack** has 9 exercises (with Plank and Dead Hang). A profile with the **old pack of 7** loaded: loading again adds the 2.
+- **Seeder (Y4):** the profile `timed` (captures `timed log ...`, `new exercise count`, `edit exercise ...`), kg and km, categories Chest, Back, Shoulders, Legs, Abs: Plank (goal 1:00) with finished sessions on 7 Oct (0:40, 0:45, 0:35) and 9 Oct (0:50, 0:55, 0:45) and today's draft; Weighted Plank and Dead Hang (goal 0:00) as above, as drafts; Bench Press (Reps and weight) and Push-Up (Reps only, sets of 12 to 14 reps) with sessions on 5, 7 and 9 Oct. The Push-Up "weight just turned on" state is the capture turning the switch on (board 149) and saving.
 
 ## 4. Typed-time pop-up (screens 137, 151 to 154; POP-1 to POP-5)
 

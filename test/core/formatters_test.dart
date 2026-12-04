@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/core/formatters.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
+import 'package:workoutlog/domain/models/models.dart';
 
 void main() {
   final en = NumberFormatter('en');
@@ -33,14 +34,21 @@ void main() {
     // Home, History, History (all), Edit session, the Unfinished sheet,
     // the Exercises top set and the run all format sets through these.
     test('8 kg shown in lb is 17.6 in every set format', () {
-      expect(en.set(8, 8, WeightUnit.lb), '8 reps × 17.6 lb');
-      expect(en.topSet(8, 8, WeightUnit.lb), '8 × 17.6 lb');
-      expect(en.setCompact(8, 8, WeightUnit.lb), '8 × 17.6');
+      const s = SetData(reps: 8, weightKg: 8);
+      expect(en.set(s, WeightUnit.lb, useWeight: true), '8 reps × 17.6 lb');
+      expect(en.topSet(s, WeightUnit.lb, useWeight: true), '8 × 17.6 lb');
     });
 
     test('88 lb shown in kg is 39.9; body weight keeps 2 decimals', () {
       const kg = 88 * UnitConverter.kgPerLb;
-      expect(en.set(8, kg, WeightUnit.kg), '8 reps × 39.9 kg');
+      expect(
+        en.set(
+          const SetData(reps: 8, weightKg: kg),
+          WeightUnit.kg,
+          useWeight: true,
+        ),
+        '8 reps × 39.9 kg',
+      );
       expect(en.bodyWeight(kg, WeightUnit.kg), '39.92');
     });
   });
@@ -73,30 +81,77 @@ void main() {
   group('set text (FMT-2)', () {
     test('reps and weight', () {
       expect(
-        en.set(8, 88 * UnitConverter.kgPerLb, WeightUnit.lb),
+        en.set(
+          const SetData(reps: 8, weightKg: 88 * UnitConverter.kgPerLb),
+          WeightUnit.lb,
+          useWeight: true,
+        ),
         '8 reps × 88 lb',
       );
-      expect(en.set(6, 0, WeightUnit.kg), '6 reps × 0 kg');
+      expect(
+        en.set(
+          const SetData(reps: 6, weightKg: 0),
+          WeightUnit.kg,
+          useWeight: true,
+        ),
+        '6 reps × 0 kg',
+      );
     });
 
     test('reps only and singular', () {
-      expect(en.set(12, null, WeightUnit.lb), '12 reps');
-      expect(en.set(1, null, WeightUnit.lb), '1 rep');
+      expect(
+        en.set(const SetData(reps: 12), WeightUnit.lb, useWeight: false),
+        '12 reps',
+      );
+      expect(
+        en.set(const SetData(reps: 1), WeightUnit.lb, useWeight: false),
+        '1 rep',
+      );
     });
 
-    test('compact form', () {
-      expect(en.setCompact(8, 40, WeightUnit.kg), '8 × 40');
-      expect(en.setCompact(12, null, WeightUnit.kg), '12');
+    test('Use weight off hides a saved weight; on, a set without one reads '
+        'as reps only (TIME-3)', () {
+      const s = SetData(reps: 8, weightKg: 40);
+      expect(en.set(s, WeightUnit.kg, useWeight: false), '8 reps');
+      expect(
+        en.set(const SetData(reps: 8), WeightUnit.kg, useWeight: true),
+        '8 reps',
+      );
+    });
+
+    test('a time set reads 0:45, or 0:45 × 10 kg (TIME-4, TIME-14)', () {
+      const s = SetData.timed(durationSeconds: 45);
+      const w = SetData.timed(durationSeconds: 45, weightKg: 10);
+      expect(en.set(s, WeightUnit.kg, useWeight: false), '0:45');
+      expect(en.set(w, WeightUnit.kg, useWeight: true), '0:45 × 10 kg');
+      expect(en.set(w, WeightUnit.kg, useWeight: false), '0:45');
+      expect(en.topSet(w, WeightUnit.kg, useWeight: true), '0:45 × 10 kg');
+      expect(en.recordWeightHeld(12.5, 30, WeightUnit.kg), '12.5 kg × 0:30');
+    });
+
+    test('formatHold: m:ss without a leading zero', () {
+      expect(formatHold(0), '0:00');
+      expect(formatHold(45), '0:45');
+      expect(formatHold(60), '1:00');
+      expect(formatHold(135), '2:15');
+      expect(formatHold(3599), '59:59');
     });
   });
 
   group('top set (wireframe 3)', () {
     test('with unit, or reps only', () {
       expect(
-        en.topSet(8, 11 * UnitConverter.kgPerLb, WeightUnit.lb),
+        en.topSet(
+          const SetData(reps: 8, weightKg: 11 * UnitConverter.kgPerLb),
+          WeightUnit.lb,
+          useWeight: true,
+        ),
         '8 × 11 lb',
       );
-      expect(en.topSet(12, null, WeightUnit.lb), '12 reps');
+      expect(
+        en.topSet(const SetData(reps: 12), WeightUnit.lb, useWeight: false),
+        '12 reps',
+      );
     });
   });
 

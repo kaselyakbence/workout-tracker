@@ -17,7 +17,6 @@ import '../../domain/validation/names.dart';
 import '../../shared/discard_changes.dart';
 import '../../shared/domain_messages.dart';
 import '../../shared/widgets/app_button.dart';
-import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/confirm_dialog.dart';
@@ -26,6 +25,7 @@ import '../../shared/widgets/segmented_tabs.dart';
 import '../../shared/widgets/typed_time_dialog.dart';
 import '../cardio/edit_cardio_screen.dart';
 import 'category_picker.dart';
+import 'use_weight_row.dart';
 import 'weight_unit_picker.dart';
 
 final _exerciseProvider = FutureProvider.autoDispose.family<Exercise?, String>(
@@ -33,7 +33,9 @@ final _exerciseProvider = FutureProvider.autoDispose.family<Exercise?, String>(
 );
 
 /// Edit exercise (wireframe 26, PRODUCT_SPEC EX-3..EX-5): rename,
-/// re-categorise, hide with confirmation. The type is shown locked.
+/// re-categorise, hide with confirmation. Since sprint 8 (boards 147 to
+/// 150) the Count is shown locked and Use weight can be switched (TIME-1,
+/// TIME-3).
 class EditExerciseScreen extends ConsumerWidget {
   const EditExerciseScreen({super.key, required this.exerciseId});
 
@@ -75,6 +77,9 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
   /// of the form; `null` follows Settings.
   late WeightUnit? _unit = widget.exercise.weightUnit;
   late int? _rest = widget.exercise.restSeconds;
+
+  /// Use weight (TIME-1, TIME-3 (sprint 8)), saved with the form.
+  late bool _useWeight = widget.exercise.useWeight;
   String? _error;
   bool _busy = false;
 
@@ -90,7 +95,9 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
     return NameRules.normalize(_name.text) != x.name ||
         _categoryId != x.categoryId ||
         (x.type.isStrength &&
-            (_unit != x.weightUnit || _rest != x.restSeconds));
+            (_unit != x.weightUnit ||
+                _rest != x.restSeconds ||
+                _useWeight != x.useWeight));
   }
 
   Future<void> _save() async {
@@ -104,6 +111,9 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
       if (widget.exercise.type.isStrength) {
         await repo.setWeightUnit(id, _unit);
         await repo.setRestSeconds(id, _rest);
+        if (_useWeight != widget.exercise.useWeight) {
+          await repo.setUseWeight(id, useWeight: _useWeight);
+        }
       }
       if (mounted) context.pop();
     } catch (e) {
@@ -133,10 +143,20 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
     if (mounted) context.go(Routes.exercises);
   }
 
+  /// The Use weight hint (boards 147 to 149): on as saved; just turned on
+  /// (earlier sets count as 0); off.
+  String _useWeightHint(WeightUnit unit) {
+    if (!_useWeight) return Strings.useWeightOffHint(unit);
+    return widget.exercise.useWeight
+        ? Strings.useWeightOnHint
+        : Strings.useWeightJustOnHint(unit);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final text = context.text;
+    // The unit the 0 of the hints reads in: the one the form shows.
+    final unitShown = _unit ?? ref.watch(currentSettingsProvider).weightUnit;
     return DiscardChangesGuard(
       hasChanges: () => _hasChanges,
       message: Strings.discardExerciseChangesBody,
@@ -178,54 +198,43 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
                 if (_error != null) setState(() => _error = null);
               },
             ),
+            // TIME-1 (sprint 8), boards 147 to 150: the Count, locked.
             const SizedBox(height: 18),
-            Text(Strings.fieldType, style: text.fieldLabel),
+            Text(Strings.fieldCount, style: text.fieldLabel),
             const SizedBox(height: 6),
-            Semantics(
-              label: Strings.typeLocked,
-              child: Container(
-                constraints: const BoxConstraints(
-                  minHeight: AppSize.inputHeight,
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: t.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.input),
-                  border: Border.all(color: t.border),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(switch (widget.exercise.type) {
-                        ExerciseType.repsWeight => Strings.typeRepsWeight,
-                        ExerciseType.repsOnly => Strings.typeRepsOnly,
-                        ExerciseType.cardio => Strings.typeCardio,
-                      }, style: text.input.copyWith(color: t.muted)),
-                    ),
-                    AppIcon(
-                      AppIcons.lock,
-                      size: AppSize.iconSmall,
-                      color: t.muted,
-                    ),
-                  ],
-                ),
-              ),
+            LockedCountField(
+              label: widget.exercise.isTimed
+                  ? Strings.countTime
+                  : Strings.countReps,
             ),
             const SizedBox(height: 6),
-            Text(Strings.typeLockedHint, style: text.hint),
+            Text(Strings.countLockedHint, style: text.hint),
             if (widget.exercise.type.isStrength) ...[
-              // Sprint 2 (wireframe 26): UNIT-10 and EX-14.
+              // TIME-3: Use weight, with the hint for its state.
               const SizedBox(height: 18),
-              Text(Strings.fieldWeightUnit, style: text.fieldLabel),
+              Text(Strings.fieldWeightPlain, style: text.fieldLabel),
               const SizedBox(height: 6),
-              WeightUnitPicker(
-                track: SegmentedTrack.field,
-                settingsUnit: ref.watch(currentSettingsProvider).weightUnit,
-                selected: _unit,
-                onChanged: (u) => setState(() => _unit = u),
+              UseWeightRow(
+                value: _useWeight,
+                onChanged: (v) => setState(() => _useWeight = v),
               ),
               const SizedBox(height: 6),
-              Text(Strings.editExerciseUnitHint, style: text.hint),
+              Text(_useWeightHint(unitShown), style: text.hint),
+              // Sprint 2 (wireframe 26): UNIT-10 and EX-14; the unit only
+              // with the weight (TIME-3).
+              if (_useWeight) ...[
+                const SizedBox(height: 18),
+                Text(Strings.fieldWeightUnit, style: text.fieldLabel),
+                const SizedBox(height: 6),
+                WeightUnitPicker(
+                  track: SegmentedTrack.field,
+                  settingsUnit: ref.watch(currentSettingsProvider).weightUnit,
+                  selected: _unit,
+                  onChanged: (u) => setState(() => _unit = u),
+                ),
+                const SizedBox(height: 6),
+                Text(Strings.editExerciseUnitHint, style: text.hint),
+              ],
               const SizedBox(height: 18),
               Text(Strings.fieldRestTime, style: text.fieldLabel),
               const SizedBox(height: 6),
@@ -292,7 +301,7 @@ class _RestTimeCard extends StatelessWidget {
               ),
               InlineStepper(
                 value: formatMinutesSeconds(shown),
-                valueWidth: 60,
+                valueWidth: 64,
                 valueStyle: text.monoValue,
                 decreaseLabel: Strings.decreaseRestTime,
                 increaseLabel: Strings.increaseRestTime,

@@ -494,6 +494,20 @@ Other entries get no link (`NULL`) and group by time as before (HOME-5 (sprint 8
 
 From `test/fixtures/schema_v3.sql` (frozen in Y2 before the step): every v3 row intact; links `NULL`; rest times copied; the new CHECK (0 to 3599) and the old one hold; a fresh v4 database has the same structure as a migrated one; a migrated file reopens without migrating again. `migration_test.dart` and `migration_v3_test.dart` now migrate on to v4.
 
+### v4 to v5 (sprint 8, phase Y4; TIME-1 to TIME-4 (sprint 8))
+
+Timed exercises, in the same one-transaction `onUpgrade` after the earlier steps. **Count** is the immutable `exercises.type`: the new value `timed` is Count = Time; `repsWeight` and `repsOnly` both mean Count = Reps (their difference is now **Use weight**, a column). No set is rewritten (TIME-2).
+
+1. `ALTER TABLE exercises ADD COLUMN use_weight INTEGER NOT NULL DEFAULT 0 CHECK (use_weight IN (0, 1))`, then `UPDATE exercises SET use_weight = 1 WHERE type = 'repsWeight'` (TIME-2: Reps and weight is Use weight on; Reps only, Bodyweight and cardio off). Free to change afterwards (TIME-3); the type never changes (the v1 trigger).
+2. `ALTER TABLE exercises ADD COLUMN time_goal_seconds INTEGER NULL CHECK (time_goal_seconds BETWEEN 0 AND 3599)`: a timed exercise's last goal (TIME-4; 0 = no target, null = never set, read as 1:00, A95). Written by Add set when the Time card's value differs.
+3. **`sets` rebuilt** (SQLite cannot drop a `NOT NULL`): `CREATE TABLE sets_v5` from frozen SQL (`_v5SetsTable`: `reps INTEGER NULL CHECK (reps >= 1)`, `duration_seconds INTEGER NULL CHECK (duration_seconds >= 1)`, `CHECK ((reps IS NULL) <> (duration_seconds IS NULL))`, the same foreign key, primary key and `UNIQUE (entry_id, position)`), `INSERT ... SELECT` every row (reps and weight unchanged, no duration), `DROP INDEX sets_entry`, `DROP TABLE sets`, `ALTER TABLE sets_v5 RENAME TO sets`, `CREATE INDEX sets_entry`.
+
+A **time set** has `reps NULL` and `duration_seconds` 1 to 3599, with or without a weight (TIME-4, TIME-14); in the domain it is `SetData.timed` (reps read as 0). SQL sums skip it by themselves (`SUM(reps)` and `SUM(reps * weight_kg)` ignore NULL), so Statistics' reps and volume leave time sets out (PR-17) and count them as sets.
+
+### Migration tests for v5 (sprint 8: `migration_v5_test.dart`)
+
+From `test/fixtures/schema_v4.sql` (frozen before the step, its own commit): every v4 row intact (sets compared by id: the rebuilt table has new rowids); `use_weight` by type; no goal; the new CHECKs (reps or a time, never both or neither; goal 0 to 3599); deleting an entry still deletes its sets; a fresh v5 database has the same structure as a migrated one; a migrated file reopens without migrating again. The v1 to v4 migration tests now end at v5.
+
 ### Migration tests for v4 (sprint 4, only if a migration is added)
 
 - v3 database with data migrates to v4 with all rows intact.

@@ -80,7 +80,7 @@ void main() {
     });
 
     test('a newer version is refused', () {
-      final json = v3Json()..['schemaVersion'] = 5;
+      final json = v3Json()..['schemaVersion'] = 6;
       expect(
         () => BackupCodec.decode(jsonEncode(json)),
         throwsA(isA<NewerBackupException>()),
@@ -92,7 +92,7 @@ void main() {
     test('export then decode gives the same data (round trip)', () {
       final d = BackupCodec.decode(fixtureV3());
       final text = encode(d);
-      expect(text, contains('"schemaVersion": 4'));
+      expect(text, contains('"schemaVersion": 5'));
       expect(text, isNot(contains('cardioMetrics')));
       expect(text, isNot(contains('intervals')));
       final again = BackupCodec.decode(text);

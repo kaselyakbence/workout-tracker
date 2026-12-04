@@ -8,6 +8,7 @@ import 'package:workoutlog/domain/metrics.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/shared/widgets/lolli_chart.dart';
 
+import '../helpers/exercises.dart';
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
@@ -67,7 +68,7 @@ void main() {
     tester,
   ) async {
     await openGraph(tester, graphProfile);
-    for (final m in GraphMetric.forType(ExerciseType.repsWeight)) {
+    for (final m in GraphMetric.forExercise(repsWeight)) {
       expect(find.text(Strings.graphMetric(m)), findsOneWidget);
     }
     expect(find.text('14/07/2026'), findsOneWidget);

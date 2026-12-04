@@ -11,24 +11,36 @@ abstract final class SetRules {
   /// the display-unit check (UNIT-5) also passes here.
   static const maxWeightKg = NumberInput.maxValue + 0.0;
 
+  /// The longest hold a time set can have: 59:59 (the goal pop-up's
+  /// limit, POP-3, TypedTimeKind.goal).
+  static const maxDurationSeconds = 59 * 60 + 59;
+
+  /// Checks a set of an exercise of [type] (TIME-1 (sprint 8)): a reps
+  /// exercise's set has reps and no time, a timed exercise's set a time
+  /// and no reps. A weight is allowed on any strength set, whatever Use
+  /// weight says now: turning it off only hides saved weights (TIME-3).
   static void check(SetData set, ExerciseType type) {
-    if (set.reps < 1 || set.reps > NumberInput.maxValue) {
-      throw const InvalidSetException('reps out of range');
-    }
-    final w = set.weightKg;
     switch (type) {
-      case ExerciseType.repsWeight:
-        if (w == null) throw const InvalidSetException('weight required');
-        if (w.isNaN || w < 0 || w > maxWeightKg) {
-          throw const InvalidSetException('weight out of range');
-        }
-      case ExerciseType.repsOnly:
-        if (w != null) {
-          throw const InvalidSetException('reps-only sets have no weight');
-        }
       case ExerciseType.cardio:
         // A cardio entry has intervals, never sets (CARD-3).
         throw const InvalidSetException('cardio exercises have no sets');
+      case ExerciseType.timed:
+        final d = set.durationSeconds;
+        if (d == null) throw const InvalidSetException('time required');
+        if (d < 1 || d > maxDurationSeconds) {
+          throw const InvalidSetException('time out of range');
+        }
+      case ExerciseType.repsWeight || ExerciseType.repsOnly:
+        if (set.isTimed) {
+          throw const InvalidSetException('reps exercises have no time sets');
+        }
+        if (set.reps < 1 || set.reps > NumberInput.maxValue) {
+          throw const InvalidSetException('reps out of range');
+        }
+    }
+    final w = set.weightKg;
+    if (w != null && (w.isNaN || w < 0 || w > maxWeightKg)) {
+      throw const InvalidSetException('weight out of range');
     }
   }
 }

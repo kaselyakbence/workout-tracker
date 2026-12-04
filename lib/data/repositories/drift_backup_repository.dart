@@ -45,9 +45,7 @@ class DriftBackupRepository implements BackupRepository {
             .get();
     final setsByEntry = <String, List<SetData>>{};
     for (final s in sets) {
-      setsByEntry
-          .putIfAbsent(s.entryId, () => [])
-          .add(SetData(reps: s.reps, weightKg: s.weightKg));
+      setsByEntry.putIfAbsent(s.entryId, () => []).add(s.toModel().data);
     }
     final valuesByEntry = await loadCardioValuesByEntry(_db, [
       for (final e in entries)
@@ -208,6 +206,8 @@ class DriftBackupRepository implements BackupRepository {
             createdAt: x.createdAtMillis,
             restSecondsV4: Value(x.restSeconds),
             weightUnit: Value(x.weightUnit),
+            useWeight: Value(x.useWeight),
+            timeGoalSeconds: Value(x.timeGoalSeconds),
           ),
       ]);
       b.insertAll(_db.cardioFields, [
@@ -247,8 +247,9 @@ class DriftBackupRepository implements BackupRepository {
               id: newId(),
               entryId: e.id,
               position: i + 1,
-              reps: e.sets[i].reps,
+              reps: Value(setColumns(e.sets[i]).reps),
               weightKg: Value(e.sets[i].weightKg),
+              durationSeconds: Value(e.sets[i].durationSeconds),
             ),
       ]);
       b.insertAll(_db.cardioValues, [

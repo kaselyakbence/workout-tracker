@@ -3,6 +3,7 @@ import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/unusual_values.dart';
+import '../helpers/exercises.dart';
 
 /// WARN-4 to WARN-6, WARN-10: the unusual-value check.
 void main() {
@@ -117,12 +118,33 @@ void main() {
 
   group('per exercise kind (WARN-4, WARN-5)', () {
     test('Reps and weight checks the weight, Reps only the reps', () {
+      expect(UnusualValues.kindsFor(repsWeight), [UnusualKind.weight]);
+      expect(UnusualValues.kindsFor(repsOnly), [UnusualKind.reps]);
+      // Cardio checks its duration, after Finish session (WARN-6).
+      expect(UnusualValues.kindsFor(exerciseOf(ExerciseType.cardio)), [
+        UnusualKind.duration,
+      ]);
+    });
+
+    test('Use weight decides between weight and reps; a timed exercise '
+        'checks the time first (TIME-3, WARN-5)', () {
       expect(
-        UnusualValues.kindFor(ExerciseType.repsWeight),
-        UnusualKind.weight,
+        UnusualValues.kindsFor(
+          exerciseOf(ExerciseType.repsOnly, useWeight: true),
+        ),
+        [UnusualKind.weight],
       );
-      expect(UnusualValues.kindFor(ExerciseType.repsOnly), UnusualKind.reps);
-      expect(UnusualValues.kindFor(ExerciseType.cardio), isNull);
+      expect(
+        UnusualValues.kindsFor(
+          exerciseOf(ExerciseType.repsWeight, useWeight: false),
+        ),
+        [UnusualKind.reps],
+      );
+      expect(UnusualValues.kindsFor(timeOnly), [UnusualKind.duration]);
+      expect(UnusualValues.kindsFor(timeWeight), [
+        UnusualKind.duration,
+        UnusualKind.weight,
+      ]);
     });
 
     test('strength: the heaviest set of each of the last 5 finished '

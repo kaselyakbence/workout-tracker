@@ -28,21 +28,31 @@ final settingsProfile = inventory(
 );
 
 void main() {
-  // N57 (FIX-57, PRE-17): checked in X0 and pinned here.
-  test('Bodyweight has no Plank: 7 exercises, all Reps only (PRE-17)', () {
+  // PRE-18 (sprint 8) reverses PRE-17: Plank comes back as a timed
+  // exercise, with Dead Hang (Q93: Abs and Back).
+  test('Bodyweight is 7 Reps only plus Plank and Dead Hang, Time only '
+      '(PRE-18)', () {
     final names = [for (final e in PresetCatalog.bodyweight) e.name];
-    expect(names, isNot(contains('Plank')));
-    expect(names, hasLength(7));
+    expect(names, hasLength(9));
+    expect(names.sublist(7), ['Plank', 'Dead Hang']);
     expect(
-      PresetCatalog.bodyweight.every((e) => e.type == ExerciseType.repsOnly),
+      PresetCatalog.bodyweight
+          .take(7)
+          .every((e) => e.type == ExerciseType.repsOnly),
       isTrue,
     );
+    expect(
+      [for (final e in PresetCatalog.bodyweight.skip(7)) (e.category, e.type)],
+      [('Abs', ExerciseType.timed), ('Back', ExerciseType.timed)],
+    );
+    // A95 (PROPOSED): Plank 1:00, Dead Hang 0:30.
+    expect(PresetCatalog.goalSeconds, {'Plank': 60, 'Dead Hang': 30});
   });
 
   group('catalog (PRE-1, PRE-6, PRE-9)', () {
-    test('counts: 24 + 7 exercises in 7 categories, 6 cardio, 4 routines', () {
+    test('counts: 24 + 9 exercises in 7 categories, 6 cardio, 4 routines', () {
       expect(PresetCatalog.gymBasics, hasLength(24));
-      expect(PresetCatalog.bodyweight, hasLength(7));
+      expect(PresetCatalog.bodyweight, hasLength(9));
       expect(PresetCatalog.cardioMachines, hasLength(6));
       expect(PresetCatalog.routines, hasLength(4));
       expect(
@@ -55,7 +65,7 @@ void main() {
       final names = [
         for (final p in [gym, body, cardio]) ...PresetCatalog.namesOf(p),
       ];
-      expect({for (final n in names) NameRules.key(n)}, hasLength(37));
+      expect({for (final n in names) NameRules.key(n)}, hasLength(39));
       for (final n in names) {
         expect(
           NameRules.validate(n, maxLength: NameRules.exerciseMaxLength),
@@ -89,6 +99,7 @@ void main() {
       const types = {
         'reps_and_weight': ExerciseType.repsWeight,
         'reps_only': ExerciseType.repsOnly,
+        'time_only': ExerciseType.timed,
       };
       List<Object> exercises(String pack) => [
         for (final e in items(pack, 'exercises'))
@@ -100,6 +111,10 @@ void main() {
       expect(exercises('bodyweight'), [
         for (final e in PresetCatalog.bodyweight) [e.name, e.category, e.type],
       ]);
+      expect({
+        for (final e in items('bodyweight', 'exercises'))
+          if (e['goal_seconds'] != null) e['name']: e['goal_seconds'],
+      }, PresetCatalog.goalSeconds);
       // Duration is always logged, not a field (U0 check 7).
       const keys = {
         'Distance': CardioPreset.distance,
@@ -183,7 +198,7 @@ void main() {
     test('the Settings profile: 22 new, 2 exist, 6, 4 and 2 categories', () {
       final gymCount = PresetRules.count(gym, settingsProfile);
       expect((gymCount.total, gymCount.existing, gymCount.fresh), (24, 2, 22));
-      expect(PresetRules.count(body, settingsProfile).fresh, 7);
+      expect(PresetRules.count(body, settingsProfile).fresh, 9);
       expect(PresetRules.count(cardio, settingsProfile).fresh, 6);
       expect(PresetRules.count(routines, settingsProfile).fresh, 4);
       final plan = PresetRules.plan({gym, cardio, routines}, settingsProfile);
@@ -226,7 +241,7 @@ void main() {
 
     test('Bodyweight reuses the categories Gym basics creates', () {
       final plan = PresetRules.plan({gym, body}, const PresetInventory());
-      expect(plan.exercises, hasLength(31));
+      expect(plan.exercises, hasLength(33));
       expect(plan.categories, hasLength(7));
     });
 
@@ -249,7 +264,7 @@ void main() {
       final plan = PresetRules.plan(PresetPack.values.toSet(), inv);
       expect(plan.items, 0);
       expect(plan.categories, isEmpty);
-      expect(plan.skipped, 41);
+      expect(plan.skipped, 43);
     });
   });
 }

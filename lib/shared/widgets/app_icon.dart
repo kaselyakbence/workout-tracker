@@ -93,6 +93,11 @@ abstract final class AppIcons {
     rects: [(5, 11, 14, 9, 2)],
   );
 
+  /// The locked Count field's lock (boards 147 to 150): square corners.
+  static const lockSquare = AppIconData([
+    'M5 11h14v9H5z M8 11V8a4 4 0 0 1 8 0v3',
+  ]);
+
   /// The menu's Remove ads row (RM-1, board 85): an "Ad" block, struck.
   static const noAds = AppIconData(
     ['M8 14l1.6-4 1.6 4M8.6 12.8h2M15 10v4', 'M4 20L20 4'],

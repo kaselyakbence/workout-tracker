@@ -106,7 +106,7 @@ final class DriftExerciseRepository implements ExerciseRepository {
               : ZonedInstant(entry.performedAt, entry.utcOffsetMinutes),
           topSet: sets == null
               ? null
-              : topSet([for (final s in sets) s.data], exercise.type),
+              : topSet([for (final s in sets) s.data], exercise),
         ),
       );
     }
@@ -244,12 +244,17 @@ final class DriftExerciseRepository implements ExerciseRepository {
     int? restSeconds,
     WeightUnit? weightUnit,
     List<CardioFieldSpec> cardioFields = const [],
+    bool? useWeight,
+    int? timeGoalSeconds,
   }) => _db.transaction(() async {
+    final weight = useWeight ?? type == ExerciseType.repsWeight;
     ExerciseRules.check(
       type: type,
       restSeconds: restSeconds,
       weightUnit: weightUnit,
       categoryId: categoryId,
+      useWeight: weight,
+      timeGoalSeconds: timeGoalSeconds,
     );
     if (type != ExerciseType.cardio && cardioFields.isNotEmpty) {
       throw const InvalidExerciseSettingsException(
@@ -267,6 +272,8 @@ final class DriftExerciseRepository implements ExerciseRepository {
       createdAt: _clock.now().millisecondsSinceEpoch,
       restSecondsV4: Value(restSeconds),
       weightUnit: Value(weightUnit),
+      useWeight: Value(weight),
+      timeGoalSeconds: Value(timeGoalSeconds),
     );
     final exercise = (await _db.into(_t).insertReturning(row)).toModel();
     await insertCardioFields(_db, exercise.id, cardioFields);
@@ -326,4 +333,17 @@ final class DriftExerciseRepository implements ExerciseRepository {
         ExerciseRules.check(type: await _typeOf(id), weightUnit: unit);
         await _write(id, ExercisesCompanion(weightUnit: Value(unit)));
       });
+
+  @override
+  Future<void> setUseWeight(String id, {required bool useWeight}) =>
+      _db.transaction(() async {
+        ExerciseRules.check(type: await _typeOf(id), useWeight: useWeight);
+        await _write(id, ExercisesCompanion(useWeight: Value(useWeight)));
+      });
+
+  @override
+  Future<void> setTimeGoal(String id, int seconds) => _db.transaction(() async {
+    ExerciseRules.check(type: await _typeOf(id), timeGoalSeconds: seconds);
+    await _write(id, ExercisesCompanion(timeGoalSeconds: Value(seconds)));
+  });
 }

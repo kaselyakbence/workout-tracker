@@ -137,6 +137,17 @@ enum SampleProfile {
   /// 9 Oct, 11:56; the appendix's 21 Nov moved before the fixed Clock, as
   /// Q75) has 8, 8, 6, 6 reps at 60 kg for the Edit session board (119).
   unusual,
+
+  /// Screens 133 to 137 and 145 to 150 (sprint 8 appendix 3, TIME-1 to
+  /// TIME-4, TIME-14), in kg: Plank (Time only, goal 1:00) with today's
+  /// draft 0:45, 0:50, 0:40 and two finished sessions (Wed 7 and Fri 9
+  /// Oct); Weighted Plank (Time and weight, goal 1:00) with today's draft
+  /// 0:45 x 10, 0:40 x 10, 0:30 x 12.5 kg; Dead Hang (Time only, no
+  /// target) with today's draft 0:45, 0:50, 0:40; Bench Press (Reps and
+  /// weight) and Push-Up (Reps only, weight off) with three finished
+  /// sessions each, for the Edit exercise boards and TIME-3 (Push-Up's
+  /// weight turned on in a test).
+  timed,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -225,6 +236,10 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
       await settings.setWeightUnit(WeightUnit.kg);
       await settings.setDistanceUnit(DistanceUnit.km);
       await _seedUnusual(db);
+    case SampleProfile.timed:
+      await settings.setWeightUnit(WeightUnit.kg);
+      await settings.setDistanceUnit(DistanceUnit.km);
+      await _seedTimed(db);
     case SampleProfile.base ||
         SampleProfile.log ||
         SampleProfile.logChanged ||
@@ -326,6 +341,97 @@ Future<void> _seedHomeLateSave(AppDatabase db) async {
   );
   await entries.finishDraft(d.entry.id);
   await runs.finish(at: at(19, 30));
+}
+
+/// [SampleProfile.timed]: the timed exercise boards (appendix 3).
+Future<void> _seedTimed(AppDatabase db) async {
+  const zone = BerlinZone();
+  ZonedInstant at(int day, [int h = 17, int m = 0]) =>
+      zone.fromWallClock(DateTime(2026, 10, day, h, m));
+  final clock = SettableClock(sampleNow);
+  final exercises = DriftExerciseRepository(db, clock);
+  final entries = DriftEntryRepository(db, clock);
+  final categories = DriftCategoryRepository(db, clock);
+  final ids = {
+    for (final n in ['Chest', 'Back', 'Shoulders', 'Legs', 'Abs'])
+      n: (await categories.create(n)).id,
+  };
+
+  Future<void> session(
+    String exerciseId,
+    ZonedInstant when,
+    List<SetData> sets, {
+    bool finish = true,
+  }) async {
+    clock.set(DateTime.fromMillisecondsSinceEpoch(when.utcMillis));
+    late EntryDetail d;
+    for (final set in sets) {
+      d = await entries.addDraftSet(
+        exerciseId: exerciseId,
+        set: set,
+        performedAt: when,
+      );
+    }
+    if (finish) await entries.finishDraft(d.entry.id);
+  }
+
+  SetData hold(int s, [double? kg]) =>
+      SetData.timed(durationSeconds: s, weightKg: kg);
+
+  final today = zone.fromWallClock(
+    sampleNow.subtract(const Duration(minutes: 20)),
+  );
+  final plank = await exercises.create(
+    name: 'Plank',
+    type: ExerciseType.timed,
+    categoryId: ids['Abs'],
+    timeGoalSeconds: 60,
+  );
+  await session(plank.id, at(7), [hold(40), hold(45), hold(35)]);
+  await session(plank.id, at(9), [hold(50), hold(55), hold(45)]);
+  await session(plank.id, today, [hold(45), hold(50), hold(40)], finish: false);
+
+  final weighted = await exercises.create(
+    name: 'Weighted Plank',
+    type: ExerciseType.timed,
+    useWeight: true,
+    categoryId: ids['Abs'],
+    weightUnit: WeightUnit.kg,
+    timeGoalSeconds: 60,
+  );
+  await session(weighted.id, today, [
+    hold(45, 10),
+    hold(40, 10),
+    hold(30, 12.5),
+  ], finish: false);
+
+  final hang = await exercises.create(
+    name: 'Dead Hang',
+    type: ExerciseType.timed,
+    categoryId: ids['Back'],
+    timeGoalSeconds: 0,
+  );
+  await session(hang.id, today, [hold(45), hold(50), hold(40)], finish: false);
+
+  final bench = await exercises.create(
+    name: 'Bench Press',
+    categoryId: ids['Chest'],
+  );
+  final pushUp = await exercises.create(
+    name: 'Push-Up',
+    type: ExerciseType.repsOnly,
+    categoryId: ids['Chest'],
+  );
+  for (final (i, day) in [5, 7, 9].indexed) {
+    await session(bench.id, at(day, 18), [
+      for (final reps in [8, 8, 6])
+        SetData(reps: reps, weightKg: 60.0 + i * 2.5),
+    ]);
+    await session(pushUp.id, at(day, 18, 30), [
+      SetData(reps: 12 + i),
+      SetData(reps: 10 + i),
+    ]);
+  }
 }
 
 /// [SampleProfile.unusual]: the warning boards' history (appendix 2).

@@ -3,10 +3,12 @@ import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/session_edit.dart';
+import 'package:workoutlog/domain/unusual_values.dart';
 import 'package:workoutlog/domain/validation/number_input.dart';
+import '../helpers/exercises.dart';
 
 void main() {
-  const rw = ExerciseType.repsWeight;
+  final rw = repsWeight;
 
   group('validate (HIST-3)', () {
     test('valid rows become sets in order, weights stored in kg', () {
@@ -80,7 +82,7 @@ void main() {
     test('repsOnly ignores the weight column', () {
       final r = SessionEdit.validate(
         const [SessionSetInput(reps: '12')],
-        ExerciseType.repsOnly,
+        repsOnly,
         WeightUnit.kg,
       );
       expect(r.sets!.single.weightKg, isNull);
@@ -141,7 +143,7 @@ void main() {
       ];
       final values = SessionEdit.warnValues(
         rows,
-        ExerciseType.repsWeight,
+        UnusualKind.weight,
         WeightUnit.lb,
       );
       expect(values[0], 60);
@@ -156,7 +158,7 @@ void main() {
           SessionSetInput(reps: '0'),
           SessionSetInput(reps: ''),
         ],
-        ExerciseType.repsOnly,
+        UnusualKind.reps,
         WeightUnit.kg,
       );
       expect(values, [12, null, null]);

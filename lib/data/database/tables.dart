@@ -65,6 +65,21 @@ class Exercises extends Table {
     restSecondsV4.isBetweenValues(0, 3599),
   )();
 
+  // ---- schema v5 (sprint 8, Y4): added by the v4 to v5 migration; keep
+  // last.
+
+  /// Use weight (TIME-1 (sprint 8)): whether the Log shows a Weight card.
+  /// Free to change; set to true for `repsWeight` exercises by the
+  /// migration (TIME-2).
+  BoolColumn get useWeight => boolean().withDefault(const Constant(false))();
+
+  /// A timed exercise's goal, 0..3599 s (0 = no target, TIME-4 (sprint
+  /// 8)); `NULL` = never set.
+  IntColumn get timeGoalSeconds => integer().nullable().check(
+    // ignore: recursive_getters
+    timeGoalSeconds.isBetweenValues(0, 3599),
+  )();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -121,10 +136,19 @@ class WorkoutSets extends Table {
   TextColumn get entryId =>
       text().references(Entries, #id, onDelete: KeyAction.cascade)();
   IntColumn get position => integer()();
+
+  /// The reps, at least 1; `NULL` for a time set (schema v5).
   // Drift's column-check idiom references the column inside its own getter.
-  // ignore: recursive_getters
-  IntColumn get reps => integer().check(reps.isBiggerOrEqualValue(1))();
+  IntColumn get reps =>
+      // ignore: recursive_getters
+      integer().nullable().check(reps.isBiggerOrEqualValue(1))();
   RealColumn get weightKg => real().nullable()();
+
+  /// A time set's hold, at least 1 s; `NULL` for a reps set (schema v5,
+  /// TIME-4 (sprint 8)). Exactly one of [reps] and this is set.
+  IntColumn get durationSeconds =>
+      // ignore: recursive_getters
+      integer().nullable().check(durationSeconds.isBiggerOrEqualValue(1))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -132,6 +156,11 @@ class WorkoutSets extends Table {
   @override
   List<Set<Column<Object>>> get uniqueKeys => [
     {entryId, position},
+  ];
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK ((reps IS NULL) <> (duration_seconds IS NULL))',
   ];
 }
 

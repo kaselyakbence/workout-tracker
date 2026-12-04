@@ -8,6 +8,7 @@ import '../../app/routes.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
+import '../../domain/unusual_values.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/icon_square_button.dart';
 import '../../shared/widgets/segmented_tabs.dart';
@@ -59,7 +60,7 @@ class _CardioDetailScreenState extends ConsumerState<CardioDetailScreen> {
         exerciseId: widget.exerciseId,
         excludeEntryId: null,
       )),
-      (_, next) => _log.reference = next.value,
+      (_, next) => _log.reference = next.value?[UnusualKind.duration],
       fireImmediately: true,
     );
   }

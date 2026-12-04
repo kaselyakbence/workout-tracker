@@ -43,11 +43,7 @@ void main() {
   ]) async {
     EntryDetail? d;
     for (final s in sets ?? [kg(8, 40)]) {
-      d = await addSet(
-        x,
-        x.type.hasWeight ? s : SetData(reps: s.reps),
-        when: when,
-      );
+      d = await addSet(x, x.useWeight ? s : SetData(reps: s.reps), when: when);
     }
     await r.entries.finishDraft(d!.entry.id);
     return d.entry.id;
@@ -87,22 +83,33 @@ void main() {
       expect(await r.entries.watchDrafts().first, hasLength(2));
     });
 
-    test('set validation follows the exercise type (LOG-4)', () async {
-      await expectLater(
-        addSet(bench, const SetData(reps: 8)),
-        throwsA(isA<InvalidSetException>()),
-      );
-      await expectLater(
-        addSet(pushups, kg(8, 10)),
-        throwsA(isA<InvalidSetException>()),
-      );
-      await expectLater(
-        addSet(bench, kg(0, 10)),
-        throwsA(isA<InvalidSetException>()),
-      );
-      // Nothing was created by the failed calls.
-      expect(await r.entries.watchDrafts().first, isEmpty);
-    });
+    test(
+      'set validation follows the Count (LOG-4, TIME-4 (sprint 8))',
+      () async {
+        final plank = await r.exercises.create(
+          name: 'Plank',
+          type: ExerciseType.timed,
+        );
+        await expectLater(
+          addSet(bench, const SetData.timed(durationSeconds: 30)),
+          throwsA(isA<InvalidSetException>()),
+        );
+        await expectLater(
+          addSet(plank, const SetData(reps: 8)),
+          throwsA(isA<InvalidSetException>()),
+        );
+        await expectLater(
+          addSet(plank, const SetData.timed(durationSeconds: 0)),
+          throwsA(isA<InvalidSetException>()),
+        );
+        await expectLater(
+          addSet(bench, kg(0, 10)),
+          throwsA(isA<InvalidSetException>()),
+        );
+        // Nothing was created by the failed calls.
+        expect(await r.entries.watchDrafts().first, isEmpty);
+      },
+    );
 
     test('removing a set renumbers the rest (LOG-5)', () async {
       await addSet(bench, kg(8, 40));
@@ -342,7 +349,7 @@ void main() {
           id,
           performedAt: at(2026, 10, 1, 11),
           notes: null,
-          sets: [kg(5, 5), const SetData(reps: 5)],
+          sets: [kg(5, 5), kg(0, 5)],
         ),
         throwsA(isA<InvalidSetException>()),
       );

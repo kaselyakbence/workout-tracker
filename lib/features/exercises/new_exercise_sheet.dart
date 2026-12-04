@@ -14,6 +14,7 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/segmented_tabs.dart';
 import 'category_picker.dart';
+import 'use_weight_row.dart';
 import 'weight_unit_picker.dart';
 
 /// Opens the New exercise sheet (wireframe 4, PRODUCT_SPEC EX-1/EX-2).
@@ -44,7 +45,11 @@ class _NewExerciseBody extends ConsumerStatefulWidget {
 
 class _NewExerciseBodyState extends ConsumerState<_NewExerciseBody> {
   final _name = TextEditingController();
-  ExerciseType _type = ExerciseType.repsWeight;
+
+  /// Count (TIME-1 (sprint 8)): Reps or Time, fixed once saved. Defaults:
+  /// Reps, Use weight on.
+  bool _timed = false;
+  bool _useWeight = true;
 
   /// The exercise's own unit, or null to follow Settings (UNIT-10).
   WeightUnit? _unit;
@@ -66,9 +71,17 @@ class _NewExerciseBodyState extends ConsumerState<_NewExerciseBody> {
           .read(exerciseRepositoryProvider)
           .create(
             name: _name.text,
-            type: _type,
+            // The type is the Count; for reps it also records whether the
+            // exercise started with a weight (TIME-2).
+            type: _timed
+                ? ExerciseType.timed
+                : _useWeight
+                ? ExerciseType.repsWeight
+                : ExerciseType.repsOnly,
+            useWeight: _useWeight,
             categoryId: _categoryId,
-            weightUnit: _unit,
+            // Hidden with the weight: no own unit without one (TIME-3).
+            weightUnit: _useWeight ? _unit : null,
           );
       if (mounted) Navigator.of(context).pop(created);
     } catch (e) {
@@ -93,7 +106,9 @@ class _NewExerciseBodyState extends ConsumerState<_NewExerciseBody> {
         AppTextField(
           label: Strings.fieldName,
           controller: _name,
-          placeholder: Strings.exerciseNamePlaceholder,
+          placeholder: _timed
+              ? Strings.timedNamePlaceholder
+              : Strings.exerciseNamePlaceholder,
           sunken: true,
           maxLength: NameRules.exerciseMaxLength,
           error: _error,
@@ -102,31 +117,45 @@ class _NewExerciseBodyState extends ConsumerState<_NewExerciseBody> {
           },
           onSubmitted: (_) => _save(),
         ),
+        // TIME-1 (sprint 8), boards 145 and 146: Count, then Use weight.
         const SizedBox(height: AppSpace.lg),
-        Text(Strings.fieldType, style: text.fieldLabel),
+        Text(Strings.fieldCount, style: text.fieldLabel),
         const SizedBox(height: 6),
-        SegmentedTabs<ExerciseType>(
+        SegmentedTabs<bool>(
           track: SegmentedTrack.sunken,
           segments: const [
-            (value: ExerciseType.repsWeight, label: Strings.typeRepsWeight),
-            (value: ExerciseType.repsOnly, label: Strings.typeRepsOnly),
+            (value: false, label: Strings.countReps),
+            (value: true, label: Strings.countTime),
           ],
-          selected: _type,
-          onChanged: (v) => setState(() => _type = v),
+          selected: _timed,
+          onChanged: (v) => setState(() => _timed = v),
         ),
-        // Sprint 2 (wireframe 4, UNIT-10). Cardio and its "Fields to log"
-        // come with cardio logging in phase S7.
+        if (_timed) ...[
+          const SizedBox(height: 6),
+          Text(Strings.countTimeHint, style: text.hint),
+        ],
         const SizedBox(height: AppSpace.lg),
-        Text(Strings.fieldWeightUnit, style: text.fieldLabel),
+        Text(Strings.fieldWeightPlain, style: text.fieldLabel),
         const SizedBox(height: 6),
-        WeightUnitPicker(
-          track: SegmentedTrack.sunken,
-          settingsUnit: ref.watch(currentSettingsProvider).weightUnit,
-          selected: _unit,
-          onChanged: (u) => setState(() => _unit = u),
+        UseWeightRow(
+          value: _useWeight,
+          sunken: true,
+          onChanged: (v) => setState(() => _useWeight = v),
         ),
-        const SizedBox(height: 6),
-        Text(Strings.newExerciseUnitHint, style: text.hint),
+        // Sprint 2 (wireframe 4, UNIT-10); shown with the weight (TIME-3).
+        if (_useWeight) ...[
+          const SizedBox(height: AppSpace.lg),
+          Text(Strings.fieldWeightUnit, style: text.fieldLabel),
+          const SizedBox(height: 6),
+          WeightUnitPicker(
+            track: SegmentedTrack.sunken,
+            settingsUnit: ref.watch(currentSettingsProvider).weightUnit,
+            selected: _unit,
+            onChanged: (u) => setState(() => _unit = u),
+          ),
+          const SizedBox(height: 6),
+          Text(Strings.newExerciseUnitHint, style: text.hint),
+        ],
         // Wireframe 4 (sprint 3): the label row starts 4 under the hint.
         const SizedBox(height: AppSpace.xxs),
         CategoryPicker(

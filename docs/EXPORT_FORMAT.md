@@ -6,6 +6,15 @@ Why version 3: cardio has a new shape (fields and one set of values per session 
 
 General rules (unchanged): UTF-8 JSON; weights in kilograms, lengths in centimetres, distances in metres, speeds in km/h for preset cardio fields (custom field values as typed); instants as ISO 8601 with a numeric offset; **drafts and active routine runs are never exported**.
 
+## Version 5 (sprint 8, phase Y4)
+
+The app **exports version 5** and **imports versions 1 to 5**. Version 5 is version 4 plus:
+
+- **exercises:** `type` may be **`timed`** (Count = Time, TIME-1 (sprint 8)); `useWeight` (true or false; never true for `cardio`; absent means the type's old meaning: true for `repsWeight`, else false); `timeGoalSeconds` (null, or 0 to 3599 for a `timed` exercise only; 0 = no target).
+- **entries.sets:** a set of a `timed` exercise is `{"durationSeconds": 45, "weightKg": 10}` (1 to 3599 seconds, `weightKg` null or a weight, **no `reps`**); a set of a Reps exercise must not have `durationSeconds`. Since Use weight can change (TIME-3), a Reps set may have a weight or none whatever the type.
+
+Why a new version: a version 4 app would refuse the type `timed` and sets without reps. Files of versions 1 to 4 import as before: Use weight by type, no goal, and the old weight rules per type (a weight required on `repsWeight`, refused on `repsOnly`). Fixture: `test/fixtures/backup_v5.json`.
+
 ## Version 4 (sprint 8, phase Y2)
 
 The app **exports version 4** and **imports versions 1 to 4**. Version 4 is version 3 plus:

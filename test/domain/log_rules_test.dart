@@ -3,6 +3,7 @@ import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/log_rules.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import '../helpers/exercises.dart';
 
 void main() {
   // Pre-fill (LOG-3', replacing LOG-3 / Q8): see prefill_test.dart.
@@ -22,12 +23,59 @@ void main() {
     test('saving goes through the same check as Add set', () {
       final edited = LogRules.valuesOf(const SetData(reps: 6, weightKg: 40));
       expect(
-        LogRules.setToAdd(edited, ExerciseType.repsWeight),
+        LogRules.setToAdd(edited, repsWeight),
         const SetData(reps: 6, weightKg: 40),
       );
+      expect(LogRules.setToAdd((reps: 0, weightKg: 40), repsWeight), isNull);
+    });
+  });
+
+  group('timed exercises (TIME-3, TIME-4 (sprint 8))', () {
+    test('Use weight decides whether the weight is saved', () {
+      final on = exerciseOf(ExerciseType.repsOnly, useWeight: true);
+      final off = exerciseOf(ExerciseType.repsWeight, useWeight: false);
       expect(
-        LogRules.setToAdd((reps: 0, weightKg: 40), ExerciseType.repsWeight),
+        LogRules.setToAdd((reps: 8, weightKg: 20), on),
+        const SetData(reps: 8, weightKg: 20),
+      );
+      expect(
+        LogRules.setToAdd((reps: 8, weightKg: 20), off),
+        const SetData(reps: 8),
+      );
+    });
+
+    test('a time set: at least 1 second, the weight only with Use weight', () {
+      expect(
+        LogRules.setToAdd((reps: 0, weightKg: 10), timeOnly, seconds: 45),
+        const SetData.timed(durationSeconds: 45),
+      );
+      expect(
+        LogRules.setToAdd((reps: 0, weightKg: 10), timeWeight, seconds: 45),
+        const SetData.timed(durationSeconds: 45, weightKg: 10),
+      );
+      expect(
+        LogRules.setToAdd((reps: 0, weightKg: 10), timeOnly, seconds: 0),
         isNull,
+      );
+    });
+
+    test('the Time card steps 5 s within 0:00 to 59:59', () {
+      expect(LogRules.stepHold(45, 1), 50);
+      expect(LogRules.stepHold(45, -1), 40);
+      expect(LogRules.stepHold(3, -1), 0);
+      expect(LogRules.stepHold(0, -1), 0);
+      expect(LogRules.stepHold(3597, 1), 3599);
+    });
+
+    test('the goal: the stored one, else 1:00 (A95); 0 = no target', () {
+      expect(LogRules.holdGoal(timeOnly), 60);
+      expect(
+        LogRules.holdGoal(exerciseOf(ExerciseType.timed, timeGoalSeconds: 0)),
+        0,
+      );
+      expect(
+        LogRules.holdGoal(exerciseOf(ExerciseType.timed, timeGoalSeconds: 30)),
+        30,
       );
     });
   });
@@ -59,21 +107,18 @@ void main() {
     });
 
     test('setToAdd needs reps >= 1 and drops weight for reps-only', () {
+      expect(LogRules.setToAdd((reps: 0, weightKg: 40), repsWeight), isNull);
       expect(
-        LogRules.setToAdd((reps: 0, weightKg: 40), ExerciseType.repsWeight),
-        isNull,
-      );
-      expect(
-        LogRules.setToAdd((reps: 8, weightKg: 40), ExerciseType.repsWeight),
+        LogRules.setToAdd((reps: 8, weightKg: 40), repsWeight),
         const SetData(reps: 8, weightKg: 40),
       );
       expect(
-        LogRules.setToAdd((reps: 12, weightKg: 40), ExerciseType.repsOnly),
+        LogRules.setToAdd((reps: 12, weightKg: 40), repsOnly),
         const SetData(reps: 12),
       );
       // Bodyweight: 0 kg is valid.
       expect(
-        LogRules.setToAdd((reps: 6, weightKg: 0), ExerciseType.repsWeight),
+        LogRules.setToAdd((reps: 6, weightKg: 0), repsWeight),
         const SetData(reps: 6, weightKg: 0),
       );
     });

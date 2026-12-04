@@ -218,22 +218,40 @@ abstract final class Strings {
   static const newExercise = 'New exercise';
   static const fieldName = 'Name';
   static const exerciseNamePlaceholder = 'e.g. Incline Dumbbell Press';
-  static const fieldType = 'Type';
-  static const typeRepsWeight = 'Reps & weight';
-  static const typeRepsOnly = 'Reps only';
-  static const typeCardio = 'Cardio';
+  static const timedNamePlaceholder = 'e.g. Plank';
+
+  // Count and Use weight (TIME-1 to TIME-3 (sprint 8), boards 145 to 150)
+  static const fieldCount = 'Count';
+  static const countReps = 'Reps';
+  static const countTime = 'Time';
+  static const countTimeHint =
+      'Counts how long you hold, like a plank or a dead hang.';
+  static String countLocked(String count) => 'Count, $count, locked';
+  static const countLockedHint =
+      'Fixed once the exercise exists, because its sets depend on it. '
+      'To count differently, create a new exercise.';
+  static const useWeight = 'Use weight';
+  static const useWeightOnHint =
+      'Turning it off hides the weight. Weights you saved are kept.';
+  static String useWeightJustOnHint(WeightUnit unit) =>
+      'Earlier sets count as 0 ${unitLabel(unit)}. They still read as reps '
+      'only in History, and the Graph starts at 0 ${unitLabel(unit)}.';
+  static String useWeightOffHint(WeightUnit unit) =>
+      'Turn on to add a weight field. Earlier sets count as '
+      '0 ${unitLabel(unit)}.';
+  static const holdEditNote = 'How long you held this set.';
   static const fieldWeightUnit = 'Weight unit';
 
   /// The "follow Settings" option of an exercise's weight unit (UNIT-10).
   static String unitFollowSettings(WeightUnit settings) =>
       'Settings (${unitLabel(settings)})';
+  // Shortened in sprint 8 (board 145).
   static const newExerciseUnitHint =
-      "Follow the Settings unit, or use this exercise's own (for equipment "
-      'labelled differently).';
+      "Follow the Settings unit, or use this exercise's own.";
   static const editExerciseUnitHint =
       'Changing it only changes how weights are shown. Saved sets are kept.';
   static const fieldRestTime = 'Rest time';
-  static const restDefault = 'Default';
+  static const restDefault = 'Default rest time';
   static const restThisExercise = 'This exercise';
   static const useDefaultRestTime = 'Use default rest time';
 
@@ -383,10 +401,6 @@ abstract final class Strings {
   static const closeWithoutSaving = 'Close without saving';
   static const renameHint =
       'Renaming also updates it everywhere in your history.';
-  static const typeLocked = 'Locked';
-  static const typeLockedHint =
-      "The type can't change once an exercise exists, because its logged "
-      'sets depend on it.';
   static const hideExercise = 'Hide exercise';
   static String hideExerciseTitle(String name) => 'Hide $name?';
   static const hideExerciseBody =
@@ -436,6 +450,12 @@ abstract final class Strings {
   static const backToExercises = 'Back to exercises';
   static const backToRoutine = 'Back to the routine';
   static const fieldReps = 'Reps';
+  static const fieldTime = 'Time';
+  static const noTarget = 'No target';
+  static const timeGoalNote =
+      'Used as the stopwatch target. 0:00 means no target.';
+  static const decreaseTime = 'Decrease time';
+  static const increaseTime = 'Increase time';
   static String fieldWeight(WeightUnit unit) => 'Weight (${unitLabel(unit)})';
   static const decreaseReps = 'Decrease reps';
   static const increaseReps = 'Increase reps';
@@ -488,6 +508,7 @@ abstract final class Strings {
   static String usualReps(int n) => n == 1 ? '1 rep' : '$n reps';
   static String usualMinutes(int n) => '$n min';
   static const needOneRep = 'Enter at least 1 rep.';
+  static const needOneSecond = 'Enter at least 1 second.';
   static const noFutureTimes = "Future times can't be chosen.";
   static String dateChip(String date) => 'Date, $date';
   static String timeChip(String time) => 'Time, $time';
@@ -746,7 +767,14 @@ abstract final class Strings {
   static const editSession = 'Edit session';
   static String setsAndReps(int sets, int reps) =>
       '${setCount(sets)} · ${Strings.reps(reps)}';
+
+  /// A timed exercise's History header: "3 sets · 2:15" (TIME-14 (sprint
+  /// 8), A98).
+  static String setsAndTime(int sets, String total) =>
+      '${setCount(sets)} · $total';
   static const columnReps = 'REPS';
+  static const columnTime = 'TIME';
+  static String timeForSet(int n) => 'Time for set $n';
   static String columnWeight(WeightUnit unit) =>
       'WEIGHT (${unitLabel(unit).toUpperCase()})';
   static String repsForSet(int n) => 'Reps for set $n';
@@ -781,6 +809,7 @@ abstract final class Strings {
     GraphMetric.volume => 'Volume',
     GraphMetric.maxReps => 'Max reps',
     GraphMetric.totalReps => 'Total reps',
+    GraphMetric.longestHold => 'Longest hold',
   };
   static const rangeTo = 'to';
   static String rangeFrom(String date) => 'From date, $date';
@@ -1080,7 +1109,8 @@ abstract final class Strings {
           'Barbell, dumbbell, cable and machine exercises, sorted into '
               'categories.',
         PresetPack.bodyweight =>
-          'Reps only: push-up, pull-up, dip, sit-up and more.',
+          // Q93 (PROPOSED): the pack now holds two holds (PRE-18).
+          'Push-up, pull-up, plank, dead hang and more.',
         PresetPack.cardioMachines =>
           firstRun
               ? 'Treadmill, rowing machine, stairmaster, exercise bike, '
@@ -1161,6 +1191,7 @@ abstract final class Strings {
   static const recordBestVolume = 'Best set volume';
   static const recordOneRepMax = 'Estimated one-rep max';
   static const recordMostReps = 'Most reps';
+  static const recordLongestHold = 'Longest hold';
   static const recordStripHeaviest = 'Heaviest';
   static const recordWas = 'was';
   static const recordMark = 'RECORD';

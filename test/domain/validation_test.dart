@@ -119,13 +119,34 @@ void main() {
       ok(const SetData(reps: 8, weightKg: 40), ExerciseType.repsWeight);
       ok(const SetData(reps: 6, weightKg: 0), ExerciseType.repsWeight);
       bad(const SetData(reps: 0, weightKg: 40), ExerciseType.repsWeight);
-      bad(const SetData(reps: 8), ExerciseType.repsWeight);
       bad(const SetData(reps: 8, weightKg: -1), ExerciseType.repsWeight);
     });
 
-    test('reps only', () {
+    // TIME-3 (sprint 8): Use weight can change, so a weight is optional on
+    // any Reps set (old sets keep or lack theirs).
+    test('reps, with or without a weight', () {
       ok(const SetData(reps: 12), ExerciseType.repsOnly);
-      bad(const SetData(reps: 12, weightKg: 0), ExerciseType.repsOnly);
+      ok(const SetData(reps: 12, weightKg: 10), ExerciseType.repsOnly);
+      ok(const SetData(reps: 8), ExerciseType.repsWeight);
+      bad(const SetData(reps: 10000), ExerciseType.repsOnly);
+      bad(const SetData.timed(durationSeconds: 30), ExerciseType.repsOnly);
+    });
+
+    test('time sets: 1 s to 59:59, a timed exercise only (TIME-4)', () {
+      ok(const SetData.timed(durationSeconds: 1), ExerciseType.timed);
+      ok(const SetData.timed(durationSeconds: 3599), ExerciseType.timed);
+      ok(
+        const SetData.timed(durationSeconds: 45, weightKg: 10),
+        ExerciseType.timed,
+      );
+      bad(const SetData.timed(durationSeconds: 0), ExerciseType.timed);
+      bad(const SetData.timed(durationSeconds: 3600), ExerciseType.timed);
+      bad(
+        const SetData.timed(durationSeconds: 45, weightKg: -1),
+        ExerciseType.timed,
+      );
+      bad(const SetData(reps: 8), ExerciseType.timed);
+      bad(const SetData.timed(durationSeconds: 45), ExerciseType.cardio);
     });
   });
 }
