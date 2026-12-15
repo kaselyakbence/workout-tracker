@@ -46,6 +46,7 @@ app.*.map.json
 
 # Personal data and secrets (never commit)
 *.bak
+/workoutlog-backup-*.json
 *.jks
 *.keystore
 /android/key.properties
