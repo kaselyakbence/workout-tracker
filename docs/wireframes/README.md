@@ -16,7 +16,7 @@ Conventions inside the files:
 
 **Sprint 6 references and storyboards, do not build as screens:** `MotionRules` (96) is a reference; `AnimFinishExercise` (97), `AnimFinishRoutine` (98) and `AnimPerfectStreak` (99) are storyboards (some are wider than a phone). `RemoveAdsSheet` (82) and the purchase rows of the Settings SUPPORT card are now **sprint 7** designs.
 
-**Sprint 8 references, do not build:** `TimedNotifications` (138) is a reference for the two notifications of a hold, not an app screen. The `WarnSample*` boards (120 to 127) are colour samples for the tokens, not screens. Screens 128 to 132 are not used. Boards 117 and 153 show Distance as a card on the cardio Log: build INT-6 instead (Distance is a whole-session field, asked in the sheet of board 158). Boards 62, 63, 64 and 73 still show a Bodyweight pack of 7: the app has 9 (PRE-18). `RemoveAdsSheet` (82) and the purchase rows of the SUPPORT card belong to **a later sprint** (`../GO_LIVE.md`).
+**Sprint 8 references, do not build:** `TimedNotifications` (138) is a reference for the two notifications of a hold, not an app screen. The `WarnSample*` boards (120 to 127) are colour samples for the tokens, not screens. Screens 128 to 132 are not used. Boards 117 and 153 show Distance as a card on the cardio Log: build INT-6 instead (Distance is a whole-session field, asked in the sheet of board 158). Boards 62, 63, 64 and 73 still show a Bodyweight pack of 7: the app has 9 (PRE-18). `RemoveAdsSheet` (82) and the purchase rows of the SUPPORT card belong to **a later sprint**.
 
 **Sprint 7 references and sprint 8 designs, do not build:** `IdeaRemindersNotifications` (113) is a reference, not an app screen; the other `Idea*` boards (104 to 112) **are** app screens. `RoutineRunBanner` (102) and `WeightBanner` (103) are copies of older screens and `IdeaHomeRecords` (107) and `IdeaToolsRecords` (108) copies of `Main` and `Tools`: read only their layout and copy, never their colours. `RemoveAdsSheet` (82) and the purchase rows of the SUPPORT card are now **sprint 8** designs.
 
@@ -104,7 +104,7 @@ Conventions inside the files:
 | `HomeAds.dc.html` | 79 Home with the banner slot (wrapper: imports `Main.dc.html` with `ads`) |
 | `ExercisesAds.dc.html` | 80 Exercises with the banner; the + above the separator row (wrapper: imports `Exercises.dc.html` with `ads`) |
 | `SettingsAds.dc.html` | 81 Settings with the SUPPORT card and the banner (wrapper: imports `Settings.dc.html` with `ads`; build only the "Support the developer" row) |
-| `RemoveAdsSheet.dc.html` | 82 Remove ads purchase sheet over Settings (wrapper: imports `Settings.dc.html` with `ads="purchase"` and `sheet="remove"`). **A later sprint, do not build** (sprint 7 note: moved to sprint 8; sprint 8: moved to a later sprint, `../GO_LIVE.md`) |
+| `RemoveAdsSheet.dc.html` | 82 Remove ads purchase sheet over Settings (wrapper: imports `Settings.dc.html` with `ads="purchase"` and `sheet="remove"`). **A later sprint, do not build** (sprint 7 note: moved to sprint 8; sprint 8: moved to a later sprint) |
 | `HomeStreakPerfect.dc.html` | 83 Streak sheet, perfect 12 of 12, option B (wrapper: imports `Main.dc.html` with `sheet` and `perfect="b"`) |
 | `SettingsAbout.dc.html` | 84 Settings, ABOUT card: Privacy policy and version (wrapper: imports `Settings.dc.html` with `focus="about"`) |
 | `MenuAdsOn.dc.html` | 85 Menu with the Remove ads row, switch off, ending above the banner (wrapper: imports `Drawer.dc.html` with `ads="on"`) |

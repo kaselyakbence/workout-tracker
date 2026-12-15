@@ -44,7 +44,7 @@ abstract final class Strings {
   static const sampleAdSlot = 'Sample ad';
 
   // The mock banner's placeholder creative (ADS-4, ADS-5). Its corner badge
-  // reads "Sample ad" (FIX-41c); a real ad's reads "Ad" (GO_LIVE.md).
+  // reads "Sample ad" (FIX-41c); a real ad's reads "Ad".
   static const exampleAd = 'Example ad';
   static const adInstall = 'Install';
   static const bannerBadge = 'Sample ad';

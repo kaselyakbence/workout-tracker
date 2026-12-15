@@ -83,7 +83,7 @@ abstract final class BannerRules {
 enum AdsMode {
   mock,
 
-  /// Real ads (GO_LIVE.md). Not implemented in sprint 5.
+  /// Real ads. Not implemented in sprint 5.
   live;
 
   /// [raw] is the `--dart-define=ADS_MODE` value (empty = mock). `live`

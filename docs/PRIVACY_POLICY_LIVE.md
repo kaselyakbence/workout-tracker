@@ -1,6 +1,6 @@
 # Privacy policy source: Workout Tracker, live ads version
 
-This text replaces `PRIVACY_POLICY.md` **at go-live**, when real ads, the consent form and the ads permissions are added (see `GO_LIVE.md`). Do not publish it before the app really contains the ads software, because the policy must match what the build does. The part between the first and second divider is the page text. The notes after the second divider are for the owner and are not part of the page.
+This text replaces `PRIVACY_POLICY.md` **at go-live**, when real ads, the consent form and the ads permissions are added. Do not publish it before the app really contains the ads software, because the policy must match what the build does. The part between the first and second divider is the page text. The notes after the second divider are for the owner and are not part of the page.
 
 ---
 

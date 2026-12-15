@@ -90,7 +90,7 @@ The REL-6 smoke test (sprint 5):
 
 ## 7. Closed test (sprint 5)
 
-From `docs/sprint5/SPEC_CHANGES.md`, section K (phase V0). The first upload is the build after phase V4 (REL-10, D99). Real ads later: `docs/GO_LIVE.md`.
+From `docs/sprint5/SPEC_CHANGES.md`, section K (phase V0). The first upload is the build after phase V4 (REL-10, D99). Real ads come later.
 
 These are not app work. They are listed so the first upload does not stall. Nothing here is legal advice.
 

@@ -8,7 +8,7 @@ import 'mock_ads_gateway.dart';
 
 /// Where ads come from (ADS-2; V0 check 7). Screens know only this
 /// interface and [adsAllowedProvider], so the real implementation
-/// (`docs/GO_LIVE.md`: consent inside [loadBanner]) replaces the mock
+/// (consent inside [loadBanner]) replaces the mock
 /// behind [adsGatewayProvider] without touching a screen.
 abstract interface class AdsGateway {
   /// Requests one banner (ADS-4, ADS-7).
@@ -49,7 +49,7 @@ abstract final class AdsConfig {
 /// The app's ads gateway. Tests override it with a fake.
 final adsGatewayProvider = Provider<AdsGateway>(
   (ref) => switch (AdsConfig.mode) {
-    // `live` resolves to mock outside debug until GO_LIVE.md is built.
+    // `live` resolves to mock outside debug until real ads are built.
     AdsMode.mock ||
     AdsMode.live => MockAdsGateway(scenario: AdsConfig.scenario),
   },
