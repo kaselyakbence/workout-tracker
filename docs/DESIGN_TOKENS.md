@@ -153,9 +153,45 @@ Build these once in `shared/widgets` and reuse:
 | `EmptyState` | 96 px rounded icon square, title, text, primary button |
 | `AppBottomSheet` | drag handle, rounded top 24, `surface` |
 | `ConfirmDialog` | title, message, Cancel + (primary or danger) action |
-| `LolliChart` | `CustomPainter`: left tick labels, dashed grid, bottom axis, stems with dots; scrolls horizontally when crowded |
+| `LolliChart` | `CustomPainter`: left tick labels, dashed grid, bottom axis, stems with dots; scrolls horizontally when crowded *(sprint 9: the centre of the dot marks the value, FIX-60)* |
 | `CalendarGrid` | 7 columns, 56 px cells, today outline, dumbbell marker |
 | `RestTimerBar` | reset, minus, time, plus, play/pause |
+| `RatingStars` *(sprint 9, name suggested)* | five stars, whole only; three sizes, see "Stars" below |
+| `LineChart` *(sprint 9, name suggested)* | the Weight graph, a `CustomPainter`; see "The line chart" below |
+
+## Stars and the line chart (sprint 9, RATE-3, RATE-13, BODY-15 to BODY-23)
+
+Read from boards 170 to 193 (Cobalt dark: roles, not hex). dp at 390 dp wide.
+
+### Stars
+
+The path is `M12 2.6l2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.4l-5.9 3.4 1.2-6.6-4.9-4.6 6.7-.9z` in a 24 box, round joins. Filled: fill and 1.6 stroke in the mark colour (`primary`, or `primaryText` where THEME-15 says so, LIGHT-6). Empty: no fill, 1.8 stroke.
+
+| Where | Drawn size | Touch target |
+|---|---|---|
+| The rating page and the edit state (170, 171, 174) | 34 | 48 x 48 |
+| The rating card of the Finished Routine page (172, 173) | 28 | 48 x 48 when unrated (RATE-9); not tappable when rated |
+| The routine line on Home and the Calendar card (175 to 180) | 14 | none of its own (the line or the card is the target) |
+
+The empty stroke is `#5D6B85` on the large stars and `#4D5A72` on the small ones: neither is a palette role. Which role it becomes is Q101 (LIGHT-6 asks 3:1 where a star can be tapped).
+
+### The line chart
+
+| Element | Value |
+|---|---|
+| Plot | 316 x 250 inside the card; the left axis at x 30, five grid lines 53 apart (y 10 to 222), dates at y 244 |
+| Grid | 1 dp, dashed 3 3 in `border`; the lowest line solid in `border2` |
+| Labels | 11 mono, `muted`; y labels right-aligned at x 22 |
+| Line | 2.5 dp, round caps and joins, mark colour |
+| Entry dots (1M, 3M) | radius 2.8, mark colour at 42% |
+| Tap label | 28 high, radius 9, `track` fill, 1 dp `border2`, 12 / 600, the value in mono |
+| Legend | 12, `muted`; the line sample 16 x 3, the dot 6 |
+| Ranges | five equal options 44 high, the drawn part 34 high, radius 10, 13 / 600 in `muted`; selected: `track` fill, 13 / 700 in the primary text colour |
+| Stat boxes | padding 12 14, radius 16, caption 12 `muted`, value 20 mono |
+
+The lollipop chart keeps its look: a dot of radius 6 centred on its value and a 2 dp stem at 55% from the centre to the baseline (board 193, FIX-60).
+
+The Statistics switch: a 36 high box, 3 padding, radius 12, `bg` fill, 1 dp `border`; two equal halves, radius 9, 12 sp; the selected one `primary` with `onPrimary` 700 (board 193, FIX-59).
 
 ## Motion
 

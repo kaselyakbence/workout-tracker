@@ -664,6 +664,99 @@ The older boards below are **not redrawn**. Their change is described by the new
 - Dates use the phone's format, so "Thu, 3 Dec 2026" can read differently from the board.
 - Board 39 (Statistics) still draws the y-axis labels in the old position. The app puts them on the grid lines.
 
+## Sprint 9 screens (170 to 195) and changed screens
+
+Merged from `docs/sprint9/SCREENS_SPRINT9.md` (phase Z0), as written. The boards are in `docs/wireframes/` (copied from `wireframes-sprint9.zip`, without the superseded `Categories`, `CategoriesEmpty` and `CategoryEdit`).
+
+Continues the numbering of `docs/wireframes/README.md` (screens 1 to 169). The wireframe files are in `docs/wireframes/` (copy the contents of `wireframes-sprint9.zip` there). Read each `.dc.html` file for exact values (sizes, radii, copy). All boards of this sprint are drawn in **Cobalt dark**: read **roles** from them, not hex values.
+
+**Both looks.** Every screen works with and without ads, in all eight palettes (LOOK-8). The stopwatch (181, 182) has no banner.
+
+**Do not build:** board 82 and the purchase rows of Settings (a later sprint). Boards titled "Archive · ..." on the canvas are not part of this package.
+
+### New screens (170 to 195)
+
+| # | File | Screen | Rules |
+|---|---|---|---|
+| 170 | `PostRoutineRate` | The rating page, nothing entered: only Skip | RATE-1 to RATE-4 |
+| 171 | `PostRoutineRated` | The same with 4 stars and a note: Save and a quiet Skip | RATE-3, RATE-4 |
+| 172 | `FinishedRoutine` | The Finished Routine page, rated | RATE-7, RATE-8, RATE-11 |
+| 173 | `FinishedRoutineUnrated` | The same, not rated yet | RATE-9 |
+| 174 | `FinishedRoutineEdit` | Editing the rating and the note | RATE-10 |
+| 175 | `CalendarRated` | Calendar, a day with one routine: the date heading and one card with stars | CAL-6, CAL-7, RATE-13 |
+| 176 | `HomeRated` | Home, the routine line with stars and no chevron | HOME-17, RATE-13 |
+| 177 | `CalendarRoutineOther` | Calendar, a routine and Other exercises | CAL-7, CAL-8 |
+| 178 | `CalendarTwoRoutines` | Calendar, two routines with their start times, and Other exercises | CAL-7, CAL-8 |
+| 179 | `CalendarOtherOnly` | Calendar, a day without a routine: the card is called Exercises | CAL-8 |
+| 180 | `HomeMixedScrolled` | Home scrolled down, a longer board (1190 high): the end of Push day, Core day, Other exercises | HOME-15, HOME-16 |
+| 181 | `FullLeadIn3` | The stopwatch, get ready: 3 | TIME-15 to TIME-17 |
+| 182 | `FullLeadIn1` | The stopwatch, get ready: 1 | TIME-16 |
+| 183 | `TimedLeadInMinimized` | The Log while the lead-in runs minimized | TIME-19 |
+| 184 | `ExercisesRunning` | Exercises, two running ones on top | LIVE-2, LIVE-3 |
+| 185 | `CardioRunning` | Cardio, a running activity on top | LIVE-2, LIVE-3 |
+| 186 | `RoutinesRunning` | Routines, the running one on top | LIVE-2 |
+| 187 | `WeightLogThree` | New weight entry, three cards: Weight takes the full row | BODY-8 to BODY-12 |
+| 188 | `WeightLogFour` | The same with four cards, Waist still at "–" | BODY-10, BODY-12 |
+| 189 | `WeightCustomDialog` | The custom measurement pop-up | BODY-13 |
+| 190 | `WeightGraph3M` | Weight graph, 3 months, one entry tapped | BODY-15 to BODY-17, BODY-20 |
+| 191 | `WeightGraph1Y` | Weight graph, 1 year, weekly average | BODY-18, BODY-21 |
+| 192 | `WeightLogFirst` | The very first weight entry: only Weight | BODY-11 |
+| 193 | `StatisticsSwitch` | Statistics: the filled switch and the centred dots | FIX-59, FIX-60 |
+| 194 | `RunOrderFirst` | Routine in progress, the second exercise done first | ROUT-18, ROUT-19 |
+| 195 | `RunOrderLater` | The same later: three done, one skipped at the bottom | ROUT-19 |
+
+### Changed screens
+
+The older boards below are **not redrawn**. Their change is described by the new boards and the rules.
+
+| # | File | What changed |
+|---|---|---|
+| 1, 36 | `Main`, `HomeRoutine` | The routine line has stars and is tappable (176). Several routines and loose exercises (180). |
+| 53 | `HomeNoRoutine` | **Nothing changes.** |
+| 10 | `Calendar` | The date heading and the cards (175, 177 to 179). |
+| 3, 48 | `Exercises`, `ExercisesChest` | Running exercises on top (184). |
+| 45 | `Cardio` | Running activities on top (185). |
+| 31 | `Routines` | The running routine is on top (186). |
+| 34, 102 | `RoutineRun`, `RoutineRunBanner` | The order of the exercises, and what comes next (194, 195). |
+| 38 | `ExerciseLogRoutine` | The position in the subtitle follows the new order (ROUT-19). |
+| 165 | `SupersetRoutineRun` | The block moves as one (ROUT-22). |
+| 139, 144 | `FullRunning`, `FullNoTarget` | The lead-in comes before them (181, 182). |
+| 135, 136 | `TimedWeightedRunning`, `TimedOpen` | The minimized lead-in (183). |
+| 12, 103 | `Weight`, `WeightBanner` | The cards (187, 188) and the graph (190, 191). |
+| 23 | `WeightEmpty` | The Log of the first entry (192). The empty History and Graph do not change. |
+| 118 | `WarnBodyWeight` | The same warning on the new layout. It stands under the row that holds the Weight card. |
+| 9, 20, 29 | `ExerciseGraph`, `ExerciseGraphEmpty`, `CardioLog` | The dots are centred on their value (FIX-60). |
+| 39 | `Statistics` | The switch and the dots (193). |
+
+### Not wireframed (build minimally, in the style of the neighbouring screens, and log it)
+
+- **The rating page with the keyboard open:** the note field and the bottom button stay reachable.
+- **The rating page and the Finished Routine page** with cardio, timed exercises, supersets and very long routines.
+- **A Finished Routine page with a note but no score**, and with a long note (it wraps, nothing is cut off).
+- **A Calendar day with more cards than fit:** the page scrolls.
+- **Home** with two routines at the top of the page: the first line stands where the routine line is in board 176.
+- **The lead-in with no goal:** "No target" in the place of "of 1:00".
+- **A running stopwatch in the Exercises list** before its first set ("In progress").
+- **Weight cards with five or more measurements**, and a long custom name (one line, shortened with an ellipsis).
+- **Edit weight entry** with the cards.
+- **The graph:** 1M, 6M, All with monthly points, one entry, no entries in the range, and a tapped point in 6M and longer.
+- **A superset** in the done group of the routine page.
+
+### Known differences between the boards and the app
+
+- **Example data.** Names, numbers and dates are samples. Weights show in the user's unit, and dates and times in the phone's format.
+- **Boards 172 to 174** cut the exercise list at the bottom of the phone. The page scrolls.
+- **Boards 175 to 179** draw the dumbbell in the calendar grid as today. Nothing changes there.
+- **Board 180** is taller than a phone, to show the whole order.
+- **Board 183** shows the sample banner and a rest timer of 00:48 at rest. The rest timer is idle during a hold (TIME-11).
+- **Boards 187 and 188:** the page scrolls under Save entry.
+- **Board 189** draws a simple keyboard. The app uses the phone's.
+- **Boards 194 and 195** are drawn without the banner.
+
+### Wireframe README
+
+In phase Z0, add screens 170 to 195 and the changed-screen notes above to `docs/wireframes/README.md`, in the same format as the file map.
+
 ## Empty states (15 to 23)
 
 All use the same pattern: a large rounded square icon (muted), a title, one or two lines of muted text, and a primary button. Home's first-run variant is richer: accent logo square, "No workouts yet", two buttons (Add your first exercise, Import a backup) and a three-step "How it works" card.
@@ -757,3 +850,7 @@ Every palette (Cobalt, Blush, Forest, Neon × light, dark) where a phase touches
 ## Visual check list for sprint 8
 
 Every palette (Cobalt, Blush, Forest, Neon × light, dark) where a phase touches colour (the coral in each, boards 120 to 127), and both looks (LOOK-7) except the full-screen stopwatch (139 to 144), which has no banner. New screens: 114 to 119 (the warning: coral outline and value, the line above the button, the outlined Add anyway, Finish anyway or Save anyway), 133 to 136 (the Time card, the play button, Time and Weight side by side, No target), 137 and 151 to 154 (the typed-time pop-up: min and sec, Cancel outlined and Save filled, 54 dp, radius 16, above the keyboard and the banner), 139 to 144 (the ring, the overtime arc, the result view with one filled button, Discard), 145 to 150 (Count with the lock, Use weight and its hints), 155 to 163 (intervals: the cards, Add interval, the list with pencil and ×, the Whole session sheet, History totals and avg, the 44 dp Intervals row, Edit cardio session, the scope choice), 164 to 169 (the quiet and the linked link icon with a 44 dp tap area, the SUPERSET label and outline, the group block, the switcher, Round N, rounds in THIS SESSION, the History tag). Changed screens: Home (1, 36, 53: the whole routine workout), New and Edit exercise (4, 26), the Log (7, 38, 57), Edit session (25), Weight (12), the cardio screens (29, 30, 44, 47), Edit routine (33), the routine in progress (34, 43, 102), History (8), Graph (9), the preset packs (62 to 64, 73: 9 Bodyweight exercises). The ring and the overtime arc are checked with and without reduced motion; the sounds and the notifications (138) on the owner's phone. Robustness: 360 and 412 dp, font scale 1.3, a 48 dp bottom inset, the 50 and 90 dp banner, and TalkBack on the play button, the Add goal and Add held buttons, the link icons, the interval rows, the switcher and the warning lines.
+
+## Visual check list for sprint 9
+
+Every palette (Cobalt, Blush, Forest, Neon × light, dark) where a phase touches colour, and both looks (LOOK-8) except the stopwatch (181, 182), which has no banner. New screens: 170 and 171 (the rating page: only Skip, then Save with a quiet Skip), 172 to 174 (the Finished Routine page: rated, not rated, editing), 175 and 177 to 179 (the Calendar: the date heading, one card per run, Other exercises or Exercises), 176 and 180 (Home: the routine line with stars and no chevron, two routines, Other exercises), 181 to 183 (the lead-in at 3 and at 1, and minimized), 184 to 186 (running items on top), 187 to 189 and 192 (the measurement cards, the custom pop-up, the first entry), 190 and 191 (the line graph at 3M and 1Y), 193 (the filled switch, the centred dots), 194 and 195 (the order in a running routine). Changed screens: Home (1, 36; 53 stays pixel-identical), the Calendar (10), Exercises and Cardio (3, 45, 48), Routines (31), the routine in progress (34, 102, 165), the Log header in a routine (38), the stopwatch and the Time card (135, 136, 139, 144), Weight (12, 23, 103, 118), the graphs (9, 20, 29) and Statistics (39). Per screen: colours by role (stars, the running border and text, the graph line and dots are marks: Neon light uses `primaryText`, LIGHT-6), empty tappable stars at 3:1, touch targets (stars 48 dp; the routine line, the card ×, the pencil and the graph ranges 44 dp), and copy. The lead-in sounds are checked on the owner's phone. Robustness: 360 and 412 dp, font scale 1.3, a 48 dp bottom inset, the 90 dp banner, reduced motion for the lead-in ring, and TalkBack on the stars, the routine lines and cards, the lead-in, the card ×, "Last" and the graph ranges.

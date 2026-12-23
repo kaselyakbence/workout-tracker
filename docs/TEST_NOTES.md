@@ -330,7 +330,7 @@ Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merge
 - Where: swipes (not yet narrowed down)
 - What: swipes feel clumsy sometimes. Low priority, to be checked later.
 - How bad: annoying
-- Status: parked (sprint 5, D107: no threshold changes this sprint; the owner rechecks it in phase V8 and records the page, the direction and what the finger was doing, Q45); sprint 6: still parked, no threshold changes, the owner rechecks it in phase W8, S6-Q5; sprint 7: still parked, no threshold changes, the owner rechecks it in phase X7, S7-Q5 (Q73); sprint 8: still parked, no threshold changes, the owner rechecks it in phase Y8 (FIX-40); Y8 (2026-12-04): no gesture code changed; the owner's recheck on the 0.8.0 build is still to come
+- Status: parked (sprint 5, D107: no threshold changes this sprint; the owner rechecks it in phase V8 and records the page, the direction and what the finger was doing, Q45); sprint 6: still parked, no threshold changes, the owner rechecks it in phase W8, S6-Q5; sprint 7: still parked, no threshold changes, the owner rechecks it in phase X7, S7-Q5 (Q73); sprint 8: still parked, no threshold changes, the owner rechecks it in phase Y8 (FIX-40); Y8 (2026-12-04): no gesture code changed; the owner's recheck on the 0.8.0 build is still to come; sprint 9: still parked, no threshold changes, the owner rechecks it in phase Z8 (FIX-40)
 - Spec impact: FIX-40.
 
 Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tester's report (added in phase W0 from `docs/sprint6/TEST_NOTES_ADDITIONS.md`). New findings continue from #50.
@@ -491,3 +491,37 @@ Sprint 8: item 58 comes from the owner's use of version 0.7.0 (added in phase Y0
 - Status: fixed (2026-12-04, phase Y2): a session now stores the routine run it was started from (schema v4, `entries.run_id`, kept however late the draft is saved; the completion stores the same id). Home, the streak, Statistics and the reminders merge workouts that share a run; Home's routine line and the Calendar's routine label follow the link. With the reproduction data Home shows Routine Pull, 7 exercises and 24 sets in History's order, and the streak counts one workout (`test/data/home_last_workout_test.dart`). Sessions with no run group by time as before (HOME-5). The migration also links past routine workouts (the sessions of the routine's exercises finished inside each completion's window), so your own 30 Nov workout is joined too. Earlier: investigating (2026-12-03, phase Y1): Home groups finished entries by `performedAt` (the session start) with a 4-hour gap, but finds its routine line by `finishedAt` inside the run's window; Incline walking was stamped 19:28, more than 4 hours after 14:58, so it forms a workout of its own. Report sent to the owner; the fix waits for Q83 (phase Y2).
 - Retest (2026-12-04, phase Y8): `test/data/home_last_workout_test.dart` passes on the reproduction data (Home 7 exercises and 24 sets with "Pull", in History's order; the Calendar's 30 Nov reads 7 exercises, 24 sets and Pull; the streak and Statistics count one workout; the same when the run ends by expiry, when the draft is saved two days later without reopening the run, and 9 hours later), with `routines_test.dart` (the link stored on the sessions and the completion), `migration_v4_test.dart` (past routine workouts relinked) and `backup_v4_test.dart`. The captures `01s8-home-latesave` and `01s8b-home-latesave-end` (profile `homeLateSave`) show the whole Pull workout on Home in all eight palettes. Still needs the owner's check on the phone after the upload: the 30 Nov Pull workout on Home after the upgrade.
 - Spec impact: FIX-58, HOME-1 to HOME-5 (sprint 8); phase Y1 (investigate and report, status `investigating`), phase Y2 (the fix after the owner approves). Reproduction data: `docs/WIREFRAME_SAMPLE_DATA.md`, sprint 8 appendix, section 1.
+
+Sprint 9: items 59, 61 and 62 come from the owner's use of the app in December 2026, item 60 was seen in the owner's Statistics screenshot while planning (added in phase Z0 from `docs/sprint9/TEST_NOTES_ADDITIONS.md`). Item 40 is still parked. Sprint 9 also builds the rating and the Finished Routine page (RATE-1 to RATE-13), several workouts on one day (CAL-6 to CAL-10, HOME-14 to HOME-18), running items on top (LIVE-1 to LIVE-6), the stopwatch lead-in (TIME-15 to TIME-20) and the Weight graph (BODY-15 to BODY-23), which are not test notes. New findings continue from #63.
+
+## 59. The Statistics switch is not filled
+- Type: improvement
+- Where: Statistics, Most trained
+- What: the selected option of the Exercises and Categories switch looks silly, because the blue does not fill the area around it. It should fill it.
+- How bad: cosmetic (not stated by the owner; assumed in `TEST_NOTES_ADDITIONS.md`)
+- Status: open
+- Spec impact: FIX-59; board 193; phase Z5.
+
+## 60. Chart dots sit under their value
+- Type: bug
+- Where: Statistics, Workouts per week; the exercise and cardio graphs use the same chart
+- What: the dots sit under their value: 5 workouts looks like 4.7 and 1 looks like 0.7.
+- How bad: cosmetic (not stated by the owner; assumed in `TEST_NOTES_ADDITIONS.md`)
+- Status: open
+- Spec impact: FIX-60; board 193; phase Z5.
+
+## 61. A skipped-over exercise only comes back at the end
+- Type: bug
+- Where: routine in progress
+- What: when a machine is taken I do the second exercise first. Then the app jumps to the third, and the first one never comes up naturally. It should come next, and finished exercises should go on top for today.
+- How bad: annoying (not stated by the owner; assumed in `TEST_NOTES_ADDITIONS.md`)
+- Status: open
+- Spec impact: FIX-61, ROUT-18 to ROUT-22; boards 194, 195; phase Z4.
+
+## 62. Measurements must be added again on every weight entry
+- Type: improvement
+- Where: Weight, Log
+- What: only Weight and Body fat are always there. I have to add the rest every time. Only Weight should be compulsory, and the usual ones should come from my previous entries.
+- How bad: annoying (not stated by the owner; assumed in `TEST_NOTES_ADDITIONS.md`)
+- Status: open
+- Spec impact: FIX-62, BODY-8 to BODY-14; boards 187 to 189, 192; phase Z6.
