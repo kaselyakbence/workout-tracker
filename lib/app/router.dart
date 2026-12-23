@@ -21,6 +21,7 @@ import '../features/home/home_screen.dart';
 import '../features/presets/preset_packs_screen.dart';
 import '../features/records/records_screen.dart';
 import '../features/routines/edit_routine_screen.dart';
+import '../features/routines/finished_routine_screen.dart';
 import '../features/routines/rate_routine_screen.dart';
 import '../features/routines/routine_screen.dart';
 import '../features/routines/routines_screen.dart';
@@ -129,6 +130,13 @@ final appRoutes = <RouteBase>[
         type: PageType.detail,
         builder: (_, s) => EditSessionScreen(entryId: s.pathParameters['id']!),
       ),
+      // Pushed from Home and the Calendar, so Back returns there (RATE-7).
+      AppRoute(
+        path: 'finished/:id',
+        type: PageType.detail,
+        builder: (_, s) =>
+            FinishedRoutineScreen(completionId: s.pathParameters['id']!),
+      ),
       // Under Home, so Back (= Skip) from the rating page lands there
       // (RATE-4).
       AppRoute(
@@ -149,6 +157,7 @@ final appRoutes = <RouteBase>[
           exerciseId: s.pathParameters['id']!,
           fromRun: s.uri.queryParameters['run'] == '1',
           historyFocus: HistoryFocus.fromQuery(s.uri.queryParameters),
+          openHistory: s.uri.queryParameters['tab'] == 'history',
         ),
         routes: [
           AppRoute(

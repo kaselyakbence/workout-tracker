@@ -13,11 +13,13 @@ import 'cardio_rows.dart';
 import 'set_row.dart';
 
 /// One finished entry with its sets stacked, name and time above (wireframe
-/// 1): Home and the rating page (RATE-2).
+/// 1): Home, the rating page (RATE-2) and the Finished Routine page, where
+/// [onTap] opens the exercise's History (RATE-11).
 class FinishedEntryCard extends ConsumerWidget {
-  const FinishedEntryCard({super.key, required this.entry});
+  const FinishedEntryCard({super.key, required this.entry, this.onTap});
 
   final EntryDetail entry;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,59 +39,71 @@ class FinishedEntryCard extends ConsumerWidget {
                   .value
                   ?.holderSetIds ??
               const <String>{};
+    const padding = EdgeInsets.fromLTRB(16, 14, 16, 8);
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(child: Text(entry.exercise.name, style: text.entryTitle)),
+            const SizedBox(width: AppSpace.xs),
+            Text(
+              dates.time(
+                entry.entry.performedAt,
+                force24h: MediaQuery.alwaysUse24HourFormatOf(context),
+              ),
+              style: text.monoSmall,
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        // CARDIO-11: a cardio session shows its label/value rows.
+        if (entry.cardio case final cardio?)
+          CardioSessionRows(
+            data: cardio,
+            fields: entry.cardioFields,
+            withEmpty: false,
+            minHeight: 32,
+          )
+        else
+          for (var i = 0; i < sets.length; i++)
+            StackedSetRow(
+              number: i + 1,
+              text: numbers.set(
+                sets[i],
+                unit,
+                useWeight: entry.exercise.useWeight,
+              ),
+              // PR-7: the same RECORD mark as History.
+              trailing: records.contains(entry.sets[i].id)
+                  ? const RecordMark()
+                  : null,
+            ),
+      ],
+    );
     return MergeSemantics(
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        padding: onTap == null ? padding : null,
         decoration: BoxDecoration(
           color: t.surface,
           borderRadius: BorderRadius.circular(AppRadius.tile),
           border: Border.all(color: t.border),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Expanded(
-                  child: Text(entry.exercise.name, style: text.entryTitle),
-                ),
-                const SizedBox(width: AppSpace.xs),
-                Text(
-                  dates.time(
-                    entry.entry.performedAt,
-                    force24h: MediaQuery.alwaysUse24HourFormatOf(context),
+        child: onTap == null
+            ? content
+            : Material(
+                type: MaterialType.transparency,
+                child: Semantics(
+                  button: true,
+                  child: InkWell(
+                    onTap: onTap,
+                    borderRadius: BorderRadius.circular(AppRadius.tile),
+                    child: Padding(padding: padding, child: content),
                   ),
-                  style: text.monoSmall,
                 ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            // CARDIO-11: a cardio session shows its label/value rows.
-            if (entry.cardio case final cardio?)
-              CardioSessionRows(
-                data: cardio,
-                fields: entry.cardioFields,
-                withEmpty: false,
-                minHeight: 32,
-              )
-            else
-              for (var i = 0; i < sets.length; i++)
-                StackedSetRow(
-                  number: i + 1,
-                  text: numbers.set(
-                    sets[i],
-                    unit,
-                    useWeight: entry.exercise.useWeight,
-                  ),
-                  // PR-7: the same RECORD mark as History.
-                  trailing: records.contains(entry.sets[i].id)
-                      ? const RecordMark()
-                      : null,
-                ),
-          ],
-        ),
+              ),
       ),
     );
   }

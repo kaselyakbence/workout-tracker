@@ -27,16 +27,18 @@ void main() {
     await expectLater(tester, meetsGuideline(activatableButtonGuideline));
   }
 
-  /// The rating page of the sample's "Core day" (boards 170, 171).
+  /// The rating page of the sample's "Core day" (boards 170, 171), or its
+  /// Finished Routine page with [finished] (172 to 174).
   Future<void> openRating(
     WidgetTester tester, {
     ThemeId theme = ThemeId.cobalt,
     ModeSetting mode = ModeSetting.dark,
     bool ads = false,
+    SampleProfile? finished,
   }) async {
     final r = TestRepos.over(openTestDb(), FakeClock(coreDayNow));
     final id = await tester.runAsync(() async {
-      await seedSampleProfile(r.db, SampleProfile.coreUnrated);
+      await seedSampleProfile(r.db, finished ?? SampleProfile.coreUnrated);
       await r.settings.setThemeId(theme);
       await r.settings.setMode(mode);
       final rows = await r.db.select(r.db.routineCompletions).get();
@@ -46,7 +48,9 @@ void main() {
       tester,
       db: r.db,
       clock: r.clock,
-      location: Routes.rateRoutine(id!),
+      location: finished == null
+          ? Routes.rateRoutine(id!)
+          : Routes.finishedRoutine(id!),
       ads: ads
           ? FakeAdsGateway(
               banners: [
@@ -91,6 +95,103 @@ void main() {
         semantics.dispose();
       });
     }
+  }
+
+  for (final theme in ThemeId.values) {
+    for (final mode in [ModeSetting.dark, ModeSetting.light]) {
+      testWidgets('Finished Routine page, ${theme.name} ${mode.name}: rated, '
+          'editing and unrated meet the guidelines; the stars have 3:1', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        void expectStars() {
+          final t = AppTokens.of(theme, dark: mode == ModeSetting.dark);
+          for (final icon in tester.widgetList<AppIcon>(
+            find.descendant(
+              of: find.byType(RatingStar),
+              matching: find.byType(AppIcon),
+            ),
+          )) {
+            expect([t.mark, t.muted], contains(icon.color));
+            expect(contrast(icon.color!, t.surface), greaterThanOrEqualTo(3));
+          }
+        }
+
+        await openRating(
+          tester,
+          theme: theme,
+          mode: mode,
+          ads: mode == ModeSetting.light,
+          finished: SampleProfile.coreRated,
+        );
+        await expectGuidelines(tester);
+        expectStars();
+        await tester.tap(find.bySemanticsLabel(Strings.editRating));
+        await tester.pumpAndSettle();
+        await expectGuidelines(tester);
+        expectStars();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+        await openRating(
+          tester,
+          theme: theme,
+          mode: mode,
+          ads: mode == ModeSetting.light,
+          finished: SampleProfile.coreUnrated,
+        );
+        await expectGuidelines(tester);
+        expectStars();
+        semantics.dispose();
+      });
+    }
+  }
+
+  testWidgets('Finished Routine page for TalkBack: the unrated stars are five '
+      '48 dp targets; a card is one button', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await openRating(tester, finished: SampleProfile.coreUnrated);
+    for (var n = 1; n <= 5; n++) {
+      expect(
+        tester.getSize(find.bySemanticsLabel(Strings.stars(n))),
+        const Size(48, 48),
+      );
+    }
+    expect(
+      tester.getSemantics(find.text('Landmine 180')),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    semantics.dispose();
+  });
+
+  for (final finished in [null, SampleProfile.coreRated]) {
+    testWidgets('the note is one labelled edit box, apart from the card\'s '
+        'label (${finished == null ? 'rating page' : 'editor'})', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await openRating(tester, finished: finished);
+      if (finished != null) {
+        await tester.tap(find.bySemanticsLabel(Strings.editRating));
+        await tester.pumpAndSettle();
+      }
+      final notes = find.bySemanticsLabel(RegExp('^${Strings.notes}'));
+      expect(notes, findsOneWidget);
+      expect(
+        tester.getSemantics(notes),
+        isSemantics(isTextField: true, hasTapAction: true),
+      );
+      expect(
+        tester.getSemantics(notes).rect.size,
+        tester.getSize(find.byType(TextField)),
+      );
+      expect(
+        find.bySemanticsLabel(
+          finished == null ? Strings.howWasIt : Strings.yourRating,
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
   }
 
   testWidgets('five whole 48 dp stars on a 320 dp phone', (tester) async {

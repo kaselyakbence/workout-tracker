@@ -29,6 +29,15 @@ abstract final class RatingRules {
   static bool hasInput(int? rating, String? rawNote) =>
       rating != null || note(rawNote) != null;
 
+  /// Whether an editor differs from what is stored (RATE-10): only then it
+  /// asks before closing. Spaces around the note don't count.
+  static bool changed({
+    required int? rating,
+    required String? rawNote,
+    required int? storedRating,
+    required String? storedNote,
+  }) => rating != storedRating || note(rawNote) != note(storedNote);
+
   /// How long the run took, in whole minutes and at least 1 (RATE-2).
   static int minutes({required int startedAt, required int finishedAt}) {
     final m = (finishedAt - startedAt) ~/ 60000;

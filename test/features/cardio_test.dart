@@ -966,4 +966,28 @@ void main() {
     expect(find.text('Speed (mph)'), findsOneWidget);
     expect(find.text('Incline (%)'), findsOneWidget);
   });
+
+  testWidgets('opened on History (RATE-11), a field turned on before the Log '
+      'was first shown still gets its card', (tester) async {
+    final env = await open(
+      tester,
+      route: (e) => Routes.exerciseHistory(e.tread.id),
+    );
+    expect(find.text(Strings.finishSession), findsNothing);
+    await tester.tap(find.text(Strings.tabGraph));
+    await settle(tester);
+    await db(
+      tester,
+      () => env.r.cardioFields.setPresetEnabled(
+        env.tread.id,
+        CardioPreset.level,
+        enabled: true,
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.text(Strings.tabLog));
+    await settle(tester);
+    expect(find.text('Incline (%)'), findsOneWidget);
+    expect(find.text('Level'), findsOneWidget);
+  });
 }

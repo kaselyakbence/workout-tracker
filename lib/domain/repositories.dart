@@ -234,8 +234,9 @@ abstract interface class EntryRepository {
   /// The latest workout's entries, newest first (HOME-1, HOME-4).
   Stream<List<EntryDetail>> watchLatestWorkout();
 
-  /// The finished entries linked to run [runId], newest first (RATE-2).
-  Stream<List<EntryDetail>> watchFinishedOfRun(String runId);
+  /// The finished entries of the finished run [completionId], newest first
+  /// (RATE-2, RATE-12: `RunSessions`); empty when there is no such run.
+  Stream<List<EntryDetail>> watchFinishedOfCompletion(String completionId);
 
   /// Finished entries of one exercise, newest first, optionally limited to
   /// local dates `[from, to]` (HIST-1, GRAPH-2).

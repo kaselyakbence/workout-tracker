@@ -475,6 +475,13 @@ void main() {
             Strings.skip,
             RunSeed.fresh,
           ),
+          // Z2: the Finished Routine page (RATE-8).
+          (
+            'Finished routine',
+            (ids) => Routes.finishedRoutine(ids['finished']!),
+            null,
+            RunSeed.fresh,
+          ),
           (
             'Weight (Save entry)',
             (_) => Routes.toolsWeight,

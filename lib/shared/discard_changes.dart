@@ -29,7 +29,16 @@ class DiscardChangesGuard extends StatefulWidget {
     required this.hasChanges,
     required this.message,
     required this.child,
+    this.active = true,
+    this.onClose,
   });
+
+  /// False while the page only shows something: leaving it is plain Back.
+  final bool active;
+
+  /// What closing does instead of leaving the page: an editor inside a page
+  /// (RATE-10) returns to it.
+  final VoidCallback? onClose;
 
   /// Read when the screen is about to close, so the form needn't rebuild
   /// on every keystroke.
@@ -62,12 +71,13 @@ class _DiscardChangesGuardState extends State<DiscardChangesGuard> {
       _asking = false;
       if (!discard || !mounted) return;
     }
-    navigator.pop();
+    final onClose = widget.onClose;
+    onClose == null ? navigator.pop() : onClose();
   }
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: false,
+    canPop: !widget.active,
     onPopInvokedWithResult: (didPop, _) => _onPop(didPop),
     child: widget.child,
   );

@@ -8,6 +8,7 @@ import '../../domain/errors.dart';
 import '../../domain/models/models.dart';
 import '../../domain/records.dart';
 import '../../domain/repositories.dart';
+import '../../domain/run_sessions.dart';
 import '../../domain/validation/cardio_rules.dart';
 import '../../domain/validation/set_rules.dart';
 import '../../domain/workout_grouper.dart';
@@ -478,19 +479,49 @@ final class DriftEntryRepository implements EntryRepository {
   }
 
   @override
-  Stream<List<EntryDetail>> watchFinishedOfRun(String runId) =>
-      _db.watchTables(_entryTables, () async {
+  Stream<List<EntryDetail>> watchFinishedOfCompletion(String completionId) =>
+      _db.watchTables([..._entryTables, _db.routineCompletions], () async {
+        final runs = _db.routineCompletions;
+        final row = await (_db.select(
+          runs,
+        )..where((c) => c.id.equals(completionId))).getSingleOrNull();
+        if (row == null) return const [];
+        final completion = row.toModel();
+        final start = completion.startedAtMillis;
+        final end = completion.finishedAt.utcMillis;
+        final runId = completion.runId;
+        // The other runs that could claim the same sessions (Q100).
+        final rivals = runId != null
+            ? [completion]
+            : [
+                for (final c
+                    in await (_db.select(runs)..where(
+                          (c) =>
+                              c.runId.isNull() &
+                              c.startedAt.isSmallerOrEqualValue(end) &
+                              c.finishedAt.isBiggerOrEqualValue(start),
+                        ))
+                        .get())
+                  c.toModel(),
+              ];
         final q = _db.select(_e)
           ..where(
             (e) =>
-                e.runId.equals(runId) &
-                e.status.equalsValue(EntryStatus.finished),
+                e.status.equalsValue(EntryStatus.finished) &
+                (runId != null
+                    ? e.runId.equals(runId)
+                    : e.runId.isNull() &
+                          e.finishedAt.isBetweenValues(start, end)),
           )
           ..orderBy([
             (e) => OrderingTerm.desc(e.performedAt),
             (e) => OrderingTerm.desc(e.id),
           ]);
-        return _details(await q.get());
+        final details = await _details(await q.get());
+        return [
+          for (final d in details)
+            if (RunSessions.ownerOf(d.entry, rivals)?.id == completionId) d,
+        ];
       });
 
   @override

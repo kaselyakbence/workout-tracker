@@ -155,7 +155,7 @@ void main() {
         ('Core day', rating, note),
       );
       expect((run.finishedAt.utcMillis - run.startedAtMillis) ~/ 60000, 42);
-      final sessions = await r.entries.watchFinishedOfRun(run.runId!).first;
+      final sessions = await r.entries.watchFinishedOfCompletion(run.id).first;
       expect(
         [for (final e in sessions) e.exercise.name],
         ['Landmine 180', 'Kettlebell Halo', 'Ab Machine'],

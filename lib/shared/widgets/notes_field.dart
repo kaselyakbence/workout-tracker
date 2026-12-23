@@ -40,9 +40,11 @@ class NotesField extends StatelessWidget {
     final style = roomy
         ? context.text.body.copyWith(height: 1.5)
         : context.text.body;
+    // Its own node, so it never merges with a card's label. No `textField`
+    // flag here: it would split the label from the field's own node.
     return Semantics(
+      container: true,
       label: Strings.notes,
-      textField: true,
       child: TextField(
         controller: controller,
         onChanged: onChanged,
@@ -50,6 +52,8 @@ class NotesField extends StatelessWidget {
         minLines: minLines ?? (roomy ? 2 : null),
         maxLines: null,
         textCapitalization: TextCapitalization.sentences,
+        // An outlined field centres its text; the board has it at the top.
+        textAlignVertical: roomy ? TextAlignVertical.top : null,
         style: style,
         decoration: InputDecoration(
           hintText: Strings.notesPlaceholder,

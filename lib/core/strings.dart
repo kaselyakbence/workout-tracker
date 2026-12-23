@@ -639,6 +639,15 @@ abstract final class Strings {
   static const exercisesLabel = 'EXERCISES';
   static const discardRatingBody = 'Your rating and note will be lost.';
 
+  // The Finished Routine page (172 to 174; RATE-8 to RATE-10)
+  static String runTimes(String start, String end) => '$start to $end';
+  static const yourRating = 'YOUR RATING';
+  static String ratingOfFive(int n) => '$n / 5';
+  static String ratedOutOfFive(int n) => 'Rated $n out of 5';
+  static const editRating = 'Edit rating and note';
+  static const tapToRate = 'Tap a star to rate this workout.';
+  static const clearRating = 'Clear rating';
+
   /// The routine text line on Home and the Calendar card (HOME-2', CAL-4').
   static const routineLine = 'Routine';
   static String tileExercises(int n) => n == 1 ? 'exercise' : 'exercises';

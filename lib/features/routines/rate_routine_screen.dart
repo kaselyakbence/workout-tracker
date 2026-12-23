@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/app_scaffold.dart';
-import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
@@ -19,17 +18,7 @@ import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/finished_entry_card.dart';
 import '../../shared/widgets/notes_field.dart';
 import '../../shared/widgets/rating_stars.dart';
-
-final _completionProvider = StreamProvider.autoDispose
-    .family<RoutineCompletion?, String>(
-      (ref, id) => ref.watch(routineCompletionRepositoryProvider).watchById(id),
-    );
-
-final _entriesProvider = StreamProvider.autoDispose
-    .family<List<EntryDetail>, String>(
-      (ref, runId) =>
-          ref.watch(entryRepositoryProvider).watchFinishedOfRun(runId),
-    );
+import 'finished_run.dart';
 
 /// The rating page (boards 170, 171; RATE-1 to RATE-6): opened once, by
 /// Finish workout. Five stars and a note for this finished run, over the
@@ -74,13 +63,10 @@ class _RateRoutineScreenState extends ConsumerState<RateRoutineScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final completion = ref
-        .watch(_completionProvider(widget.completionId))
-        .value;
-    final runId = completion?.runId;
-    final entries = runId == null
-        ? const <EntryDetail>[]
-        : ref.watch(_entriesProvider(runId)).value ?? const <EntryDetail>[];
+    final completion = ref.watch(completionProvider(widget.completionId)).value;
+    final entries =
+        ref.watch(completionEntriesProvider(widget.completionId)).value ??
+        const <EntryDetail>[];
     return DiscardChangesGuard(
       hasChanges: () => _hasInput,
       message: Strings.discardRatingBody,
@@ -88,7 +74,7 @@ class _RateRoutineScreenState extends ConsumerState<RateRoutineScreen> {
         title: completion?.routineName ?? '',
         leading: AppBarLeading.hidden,
         onLeadingPressed: () => DiscardChangesGuard.close(context),
-        bottomBar: _AboveKeyboard(
+        bottomBar: AboveKeyboard(
           child: BottomActionBar(
             children: _hasInput
                 ? [
@@ -157,47 +143,15 @@ class _RateRoutineScreenState extends ConsumerState<RateRoutineScreen> {
   }
 }
 
-/// Lifts the bottom panel above the open keyboard (a Scaffold leaves its
-/// bottom bar under it), so Save stays in reach while a note is typed. The
-/// keyboard covers the navigation bar, so that inset goes meanwhile.
-class _AboveKeyboard extends StatelessWidget {
-  const _AboveKeyboard({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.only(bottom: keyboard),
-      child: MediaQuery.removeViewPadding(
-        context: context,
-        removeBottom: keyboard > 0,
-        child: child,
-      ),
-    );
-  }
-}
-
 /// ROUTINE FINISHED, the routine's name, and the date and length.
-class _Heading extends ConsumerWidget {
+class _Heading extends StatelessWidget {
   const _Heading({required this.completion});
 
   final RoutineCompletion completion;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final text = context.text;
-    final minutes = RatingRules.minutes(
-      startedAt: completion.startedAtMillis,
-      finishedAt: completion.finishedAt.utcMillis,
-    );
-    final date = ref
-        .watch(dateFormatterProvider)
-        .entryDate(completion.finishedAt.localDate);
-    final length = Strings.durationMinutes(
-      ref.watch(numberFormatterProvider).integer(minutes),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -208,7 +162,7 @@ class _Heading extends ConsumerWidget {
           child: Text(completion.routineName, style: text.routineTitle),
         ),
         const SizedBox(height: AppSpace.xxs),
-        Text('$date · $length', style: text.inlineMuted),
+        RunDateLine(completion: completion),
       ],
     );
   }

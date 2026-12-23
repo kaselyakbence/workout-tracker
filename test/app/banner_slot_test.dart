@@ -406,6 +406,8 @@ void main() {
         Routes.supersetLogPath,
         // Sprint 9 (Z1): the rating page (RATE-2).
         Routes.rateRoutine(id),
+        // Z2: the Finished Routine page's editor (RATE-10).
+        Routes.finishedRoutine(id),
       });
       for (final route in [
         Routes.home,

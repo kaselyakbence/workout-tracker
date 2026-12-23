@@ -64,6 +64,9 @@ abstract final class Routes {
   static String exerciseRecord(String id, String entryId, String setId) =>
       '/exercises/$id?tab=history&entry=$entryId&set=$setId';
 
+  /// An exercise's or a cardio activity's History tab (RATE-11).
+  static String exerciseHistory(String id) => '/exercises/$id?tab=history';
+
   /// A cardio activity (29) and its edit screen (30). Opened from a run,
   /// a cardio activity uses [exerciseInRun] like any exercise.
   static String cardioActivity(String id) => '/cardio/$id';
@@ -74,6 +77,10 @@ abstract final class Routes {
   /// The rating page of the finished run [completionId] (RATE-1).
   static String rateRoutine(String completionId) =>
       '/finished/$completionId/rate';
+
+  /// The Finished Routine page of that run (RATE-7).
+  static String finishedRoutine(String completionId) =>
+      '/finished/$completionId';
   static String editExercise(String id) => '/exercises/$id/edit';
   static String editEntry(String id) => '/entries/$id/edit';
 

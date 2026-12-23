@@ -46,6 +46,8 @@ abstract final class BannerPlacement {
     Routes.editMeasurement(_id),
     // The rating page's Save and Skip (sprint 9, Z1).
     Routes.rateRoutine(_id),
+    // The rating editor's Cancel and Save (sprint 9, Z2, A166).
+    Routes.finishedRoutine(_id),
   };
 
   /// [route] is the top route's template (or its path, for routes without

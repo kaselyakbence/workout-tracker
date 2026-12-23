@@ -544,13 +544,13 @@ void main() {
     expect(await completions(tester, env.r), [
       (name: 'Push day', rating: 4, note: null),
     ]);
-    final runId = (await db(
+    final id = (await db(
       tester,
       () => env.r.db.select(env.r.db.routineCompletions).getSingle(),
-    )).runId!;
+    )).id;
     final sessions = await db(
       tester,
-      () => env.r.entries.watchFinishedOfRun(runId).first,
+      () => env.r.entries.watchFinishedOfCompletion(id).first,
     );
     expect([for (final s in sessions) s.exercise.name], ['Fly', 'Bench']);
   });

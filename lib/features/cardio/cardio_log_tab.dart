@@ -33,7 +33,6 @@ import '../logging/note_button.dart';
 import '../logging/note_sheet.dart';
 import '../routines/run_flow.dart';
 import '../warnings/unusual_warnings.dart';
-import 'cardio_providers.dart';
 import 'cardio_value_dialog.dart';
 import 'whole_session_sheet.dart';
 
@@ -357,11 +356,6 @@ class CardioLogTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Edit cardio activity changes the cards (fields turned on or off).
-    ref.listen(
-      cardioFieldsProvider(controller.exerciseId),
-      (_, next) => controller.fieldsChanged(next.value ?? const []),
-    );
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {

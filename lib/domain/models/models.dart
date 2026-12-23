@@ -681,6 +681,11 @@ final class RoutineCompletion {
   /// Finish workout; its offset gives the local date (CAL-4').
   final ZonedInstant finishedAt;
 
+  /// The start on the finish's wall clock (the start has no offset of its
+  /// own, RATE-8).
+  ZonedInstant get startedAt =>
+      ZonedInstant(startedAtMillis, finishedAt.offsetMinutes);
+
   /// The finished run's id, the one its entries carry (HOME-1 (sprint 8));
   /// `null` for completions saved before schema v4.
   final String? runId;

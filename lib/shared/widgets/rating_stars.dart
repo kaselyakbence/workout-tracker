@@ -40,14 +40,26 @@ class RatingStar extends StatelessWidget {
 /// their size). A tap follows [RatingRules.tap]. For TalkBack they
 /// are a "Rating" group of radio buttons ("4 stars").
 class RatingInput extends StatelessWidget {
-  const RatingInput({super.key, required this.rating, required this.onChanged});
+  const RatingInput({super.key, required this.rating, required this.onChanged})
+    : _star = 34,
+      _gap = 6,
+      _align = MainAxisAlignment.center;
+
+  /// The Finished Routine page's five empty stars (RATE-9): 28 dp, from the
+  /// left, on 48 dp targets side by side.
+  const RatingInput.compact({super.key, required this.onChanged})
+    : rating = null,
+      _star = 28,
+      _gap = 0,
+      _align = MainAxisAlignment.start;
 
   final int? rating;
   final ValueChanged<int?> onChanged;
+  final double _star;
+  final double _gap;
+  final MainAxisAlignment _align;
 
   static const _target = 48.0;
-  static const _star = 34.0;
-  static const _gap = 6.0;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +81,7 @@ class RatingInput extends StatelessWidget {
   }
 
   Widget _row(AppTokens t, {required double gap}) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
+    mainAxisAlignment: _align,
     children: [
       for (var n = 1; n <= RatingRules.stars; n++) ...[
         if (n > 1) SizedBox(width: gap),
@@ -99,5 +111,38 @@ class RatingInput extends StatelessWidget {
         ),
       ],
     ],
+  );
+}
+
+/// A stored score (RATE-8): five stars [gap] apart, read as one label.
+class RatingDisplay extends StatelessWidget {
+  const RatingDisplay({
+    super.key,
+    required this.rating,
+    required this.size,
+    required this.gap,
+  });
+
+  final int rating;
+  final double size;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: Strings.ratedOutOfFive(rating),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var n = 1; n <= RatingRules.stars; n++) ...[
+          if (n > 1) SizedBox(width: gap),
+          RatingStar(
+            filled: n <= rating,
+            size: size,
+            emptyColor: context.tokens.muted,
+          ),
+        ],
+      ],
+    ),
   );
 }

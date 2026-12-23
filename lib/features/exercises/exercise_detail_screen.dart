@@ -37,12 +37,16 @@ class ExerciseDetailScreen extends ConsumerStatefulWidget {
     required this.exerciseId,
     this.fromRun = false,
     this.historyFocus,
+    this.openHistory = false,
   });
 
   final String exerciseId;
 
   /// Opens on the History tab at this session and set (PR-9).
   final HistoryFocus? historyFocus;
+
+  /// Opens on the History tab (RATE-11).
+  final bool openHistory;
 
   /// Opened from a routine or its run (ROUT-5, ROUT-15).
   final bool fromRun;
@@ -53,9 +57,9 @@ class ExerciseDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
-  late ExerciseTab _tab = widget.historyFocus == null
-      ? ExerciseTab.log
-      : ExerciseTab.history;
+  late ExerciseTab _tab = widget.openHistory || widget.historyFocus != null
+      ? ExerciseTab.history
+      : ExerciseTab.log;
   late final PageController _pages;
 
   @override
@@ -87,6 +91,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
       return CardioDetailScreen(
         exerciseId: widget.exerciseId,
         fromRun: widget.fromRun,
+        openHistory: widget.openHistory,
         backLabel: Strings.a11yBack,
       );
     }

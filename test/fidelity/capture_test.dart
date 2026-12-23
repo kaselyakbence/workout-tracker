@@ -10,7 +10,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:drift/drift.dart' show OrderingTerm;
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -1343,6 +1343,108 @@ void main() {
         await _shot(tester, '171c-rated-end-$th');
         await tester.binding.handlePopRoute();
         await _shot(tester, '171d-rated-discard-$th');
+      });
+    }
+
+    // Not wireframed: cardio, a timed exercise, long names and a long note.
+    testWidgets('finished routine mixed ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(tester, SampleProfile.coreRated, theme, (db) async {
+        final id = await _latestCompletionId(db);
+        final r = TestRepos.over(db, FakeClock(coreDayNow));
+        final c = (await r.completions.watchById(id).first)!;
+        final row = await r.exercises.create(
+          name: 'Rowing machine',
+          type: ExerciseType.cardio,
+        );
+        final rowing = await r.entries.saveCardioDraft(
+          exerciseId: row.id,
+          data: const CardioData(durationSeconds: 754, values: {}),
+          performedAt: ZonedInstant(
+            c.finishedAt.utcMillis,
+            c.finishedAt.offsetMinutes,
+          ),
+        );
+        final hold = await r.exercises.create(
+          name: 'Single-arm suitcase hold with a very long name',
+          type: ExerciseType.timed,
+        );
+        final held = await r.entries.addDraftSet(
+          exerciseId: hold.id,
+          set: const SetData.timed(durationSeconds: 75, weightKg: null),
+          performedAt: c.finishedAt,
+        );
+        for (final e in [rowing.entry.id, held.entry.id]) {
+          await r.entries.finishDraft(e);
+          await (db.update(db.entries)..where((x) => x.id.equals(e))).write(
+            EntriesCompanion(runId: Value(c.runId)),
+          );
+        }
+        await (db.update(
+          db.routineCompletions,
+        )..where((x) => x.id.equals(id))).write(
+          const RoutineCompletionsCompanion(
+            routineName: Value('Upper body and core, the long version'),
+            note: Value(
+              'Slept badly, so I started slowly and took longer rests. The '
+              'landmine work felt strong again.\n\nNext time: a wider stance '
+              'for the halo, and stop one set earlier on the machine.',
+            ),
+          ),
+        );
+        return Routes.finishedRoutine(id);
+      }, clock: FakeClock(coreDayNow));
+      await _shot(tester, '172c-finished-mixed-$th');
+    });
+
+    // Sprint 9, Z2: the Finished Routine page (boards 172 to 174).
+    for (final (ads, banner) in [('ads-off', null), ('ads', 56)]) {
+      testWidgets('finished routine $ads ($th)', skip: skip != null, (
+        tester,
+      ) async {
+        Future<void> open(SampleProfile profile) => _open(
+          tester,
+          profile,
+          theme,
+          (db) async => Routes.finishedRoutine(await _latestCompletionId(db)),
+          clock: FakeClock(coreDayNow),
+          banner: banner,
+        );
+        Future<void> close() async {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump();
+        }
+
+        await open(SampleProfile.coreRated);
+        await _shot(tester, '172-finished-$ads-$th');
+        await tester.tap(find.bySemanticsLabel(Strings.editRating));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(TextField));
+        await _shot(tester, '174-finished-edit-$ads-$th');
+        if (banner == null) {
+          tester.view.viewInsets = const FakeViewPadding(bottom: 300 * _scale);
+          await _shot(tester, '174b-finished-keyboard-$th');
+          tester.view.viewInsets = FakeViewPadding.zero;
+          await tester.tap(find.text(Strings.clearRating));
+          await _shot(tester, '174c-finished-cleared-$th');
+          await tester.tap(find.text(Strings.cancel));
+          await _shot(tester, '174d-finished-discard-$th');
+          await tester.tap(find.text(Strings.discard));
+          await tester.pumpAndSettle();
+          await tester.drag(
+            find.byType(CustomScrollView).last,
+            const Offset(0, -900),
+          );
+          await _shot(tester, '172b-finished-end-$th');
+        }
+        await close();
+        await open(SampleProfile.coreUnrated);
+        await _shot(tester, '173-finished-unrated-$ads-$th');
+        if (banner != null) return;
+        await close();
+        await open(SampleProfile.coreNoteOnly);
+        await _shot(tester, '173b-finished-note-only-$th');
       });
     }
 

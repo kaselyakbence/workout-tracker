@@ -92,3 +92,25 @@ class _BottomActionBarState extends State<BottomActionBar> {
     );
   }
 }
+
+/// Lifts the bottom panel above the open keyboard (a Scaffold leaves its
+/// bottom bar under it), so Save stays in reach while a note is typed. The
+/// keyboard covers the navigation bar, so that inset goes meanwhile.
+class AboveKeyboard extends StatelessWidget {
+  const AboveKeyboard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboard),
+      child: MediaQuery.removeViewPadding(
+        context: context,
+        removeBottom: keyboard > 0,
+        child: child,
+      ),
+    );
+  }
+}

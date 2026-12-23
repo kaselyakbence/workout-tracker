@@ -17,6 +17,7 @@ import '../warnings/unusual_warnings.dart';
 import 'cardio_graph_tab.dart';
 import 'cardio_history_tab.dart';
 import 'cardio_log_tab.dart';
+import 'cardio_providers.dart';
 
 enum _CardioTab { log, history, graph }
 
@@ -33,6 +34,7 @@ class CardioDetailScreen extends ConsumerStatefulWidget {
     required this.exerciseId,
     this.fromRun = false,
     this.backLabel = Strings.backToCardio,
+    this.openHistory = false,
   });
 
   final String exerciseId;
@@ -41,19 +43,32 @@ class CardioDetailScreen extends ConsumerStatefulWidget {
   final bool fromRun;
   final String backLabel;
 
+  /// Opens on the History tab (RATE-11).
+  final bool openHistory;
+
   @override
   ConsumerState<CardioDetailScreen> createState() => _CardioDetailScreenState();
 }
 
 class _CardioDetailScreenState extends ConsumerState<CardioDetailScreen> {
-  _CardioTab _tab = _CardioTab.log;
-  final _pages = PageController();
+  late _CardioTab _tab = widget.openHistory
+      ? _CardioTab.history
+      : _CardioTab.log;
+  late final PageController _pages;
   late final CardioLogController _log;
 
   @override
   void initState() {
     super.initState();
+    _pages = PageController(initialPage: _tab.index);
     _log = cardioLogController(ref, widget.exerciseId);
+    // Edit cardio activity changes the Log's cards (fields turned on or
+    // off). Heard here, not in the Log tab: a page opened on History builds
+    // that tab only later (RATE-11).
+    ref.listenManual(cardioFieldsProvider(widget.exerciseId), (_, next) {
+      final fields = next.value;
+      if (fields != null) _log.fieldsChanged(fields);
+    });
     // WARN-7: the Log checks the total against this activity's sessions.
     ref.listenManual(
       unusualReferenceProvider((
