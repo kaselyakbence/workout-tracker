@@ -247,7 +247,7 @@ def print_decision_mentions(terms, reused=()):
 
 
 def print_decision_rows(ids):
-    """D68, Q34 -> the table rows that define them."""
+    """D68, Q34, A138 -> the table rows that define them."""
     path = os.path.join(DOCS, "DECISIONS.md")
     lines = read(path)
     for d in ids:
@@ -372,14 +372,14 @@ def main(args):
         for name in args[1:]:
             doc_map(name)
         return
-    if len(args) == 1 and re.fullmatch(r"[A-Z]\d+", args[0]) and not re.fullmatch(r"[NDQ]\d+", args[0]):
+    if len(args) == 1 and re.fullmatch(r"[A-Z]\d+", args[0]) and not re.fullmatch(r"[NDQA]\d+", args[0]):
         phase_brief(args[0])
         return
     rules = []
     for a in args:
         if re.fullmatch(r"N\d+", a):
             print_test_note(a[1:])
-        elif re.fullmatch(r"[DQ]\d+", a):
+        elif re.fullmatch(r"[DQA]\d+", a):
             print_decision_rows([a])
         else:
             rules += expand(a) or [a]
