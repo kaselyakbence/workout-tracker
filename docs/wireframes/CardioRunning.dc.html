@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cardio: running on top</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0}
+a{color:#E8EDF5}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #0F1319; color: #E8EDF5; font-family: 'Manrope', system-ui, sans-serif">
+
+<div style="flex: none; height: 64px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px">
+<button aria-label="Open menu" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: #171C25; display: flex; align-items: center; justify-content: center; padding: 0">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E8EDF5" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+</button>
+<h1 style="margin: 0; flex: 1; min-width: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.01em">Cardio</h1>
+<a href="HomeStreak.dc.html" aria-label="4 week streak. Show details" style="flex: none; height: 44px; display: flex; align-items: center; padding: 0; border: 0; background: transparent; text-decoration: none; font-family: inherit; color: #E8EDF5"><span style="height: 36px; box-sizing: border-box; padding: 0 14px 0 11px; border-radius: 18px; background: #171C25; border: 1px solid #263040; display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700"><svg width="16" height="16" viewBox="0 0 24 24" fill="#6C8CFF" aria-hidden="true"><path d="M12 2c1 3.5-3.5 5.5-3.5 10a5.5 5.5 0 0 0 11 0c0-2.2-1-3.7-2.2-4.8-.1 2-1 3.2-2.3 3.5.4-3.3-.5-6.5-3-8.7z"/></svg>4 week streak</span></a>
+</div>
+<div role="img" aria-label="Page 3 of 5" style="flex: none; display: flex; gap: 4px; padding: 0 20px; height: 10px; align-items: flex-start"><div style="flex: 1; height: 4px; border-radius: 2px; background: #263040"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #263040"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #6C8CFF"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #263040"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #263040"></div></div>
+
+<div style="flex: none; padding: 4px 20px 6px 20px">
+<label for="filter" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Filter cardio activities</label>
+<div style="display: flex; align-items: center; gap: 10px; height: 48px; box-sizing: border-box; padding: 0 14px; background: #171C25; border: 1px solid #263040; border-radius: 14px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8F9BB0" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+<input id="filter" type="text" placeholder="Search cardio" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #E8EDF5; font-family: inherit; font-size: 15px">
+</div>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow: hidden; padding: 6px 20px 0 20px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; box-sizing: border-box; min-height: 72px; padding: 0 16px; background: #171C25; border: 1.5px solid #6C8CFF; border-radius: 16px">
+<div style="min-width: 0"><div style="font-size: 16px; font-weight: 600">Treadmill</div><div style="font-size: 13px; color: #8F9BB0; margin-top: 3px"><span style="color: #6C8CFF">In progress · 12:30</span></div></div>
+<div style="text-align: right; flex: none"><div style="font-family: 'JetBrains Mono', monospace; font-size: 14px">40:00</div><div style="font-size: 11px; color: #8F9BB0; margin-top: 3px">last session</div></div>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; box-sizing: border-box; min-height: 72px; padding: 0 16px; background: #171C25; border: 1px solid #263040; border-radius: 16px">
+<div style="min-width: 0"><div style="font-size: 16px; font-weight: 600">Stairmaster</div><div style="font-size: 13px; color: #8F9BB0; margin-top: 3px">Yesterday</div></div>
+<div style="text-align: right; flex: none"><div style="font-family: 'JetBrains Mono', monospace; font-size: 14px">25:00</div><div style="font-size: 11px; color: #8F9BB0; margin-top: 3px">last session</div></div>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; box-sizing: border-box; min-height: 72px; padding: 0 16px; background: #171C25; border: 1px solid #263040; border-radius: 16px">
+<div style="min-width: 0"><div style="font-size: 16px; font-weight: 600">Rowing machine</div><div style="font-size: 13px; color: #8F9BB0; margin-top: 3px">No sessions yet</div></div>
+<div style="text-align: right; flex: none"><div style="font-family: 'JetBrains Mono', monospace; font-size: 14px"></div><div style="font-size: 11px; color: #8F9BB0; margin-top: 3px"></div></div>
+</div>
+
+</div>
+
+<a href="NewCardio.dc.html" aria-label="Add cardio activity" style="position: absolute; right: 20px; bottom: 28px; width: 60px; height: 60px; border-radius: 20px; background: #6C8CFF; display: flex; align-items: center; justify-content: center; text-decoration: none">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F1319" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+</a>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
