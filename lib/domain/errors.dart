@@ -78,6 +78,15 @@ final class EmptyEntryException extends DomainException {
   const EmptyEntryException();
 }
 
+/// A routine rating outside 1 to 5 (RATE-5); unrated is `null`, never 0.
+final class InvalidRatingException extends DomainException {
+  const InvalidRatingException(this.rating);
+  final int? rating;
+
+  @override
+  String toString() => 'InvalidRatingException($rating)';
+}
+
 /// The operation needs a draft (or a finished entry) but got the other.
 final class WrongEntryStatusException extends DomainException {
   const WrongEntryStatusException(this.entryId);

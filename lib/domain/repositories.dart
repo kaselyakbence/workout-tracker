@@ -234,6 +234,9 @@ abstract interface class EntryRepository {
   /// The latest workout's entries, newest first (HOME-1, HOME-4).
   Stream<List<EntryDetail>> watchLatestWorkout();
 
+  /// The finished entries linked to run [runId], newest first (RATE-2).
+  Stream<List<EntryDetail>> watchFinishedOfRun(String runId);
+
   /// Finished entries of one exercise, newest first, optionally limited to
   /// local dates `[from, to]` (HIST-1, GRAPH-2).
   Stream<List<EntryDetail>> watchFinishedForExercise(
@@ -528,6 +531,15 @@ abstract interface class RoutineCompletionRepository {
     required ZonedInstant finishedAt,
     String? runId,
   });
+
+  /// One completion, live; `null` when there is none (the rating page).
+  Stream<RoutineCompletion?> watchById(String id);
+
+  /// Stores the score (1 to 5 or `null`) and the note of one finished run
+  /// (RATE-5), both at once: `null` clears. The note is trimmed and an
+  /// empty one is stored as `null`. Throws [InvalidRatingException] for a
+  /// score out of range and [NotFoundException] for an unknown [id].
+  Future<void> rate(String id, {required int? rating, required String? note});
 
   /// Completions whose local finish date is in `[from, to]`, newest first
   /// (CAL-4'), live.

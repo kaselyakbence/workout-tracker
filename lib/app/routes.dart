@@ -70,6 +70,10 @@ abstract final class Routes {
   static String editCardio(String id) => '/cardio/$id/edit';
   static String routine(String id) => '/routines/$id';
   static String editRoutine(String id) => '/routines/$id/edit';
+
+  /// The rating page of the finished run [completionId] (RATE-1).
+  static String rateRoutine(String completionId) =>
+      '/finished/$completionId/rate';
   static String editExercise(String id) => '/exercises/$id/edit';
   static String editEntry(String id) => '/entries/$id/edit';
 

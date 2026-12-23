@@ -303,6 +303,8 @@ class DriftBackupRepository implements BackupRepository {
             finishedAt: c.finishedAt.utcMillis,
             utcOffsetMinutes: c.finishedAt.offsetMinutes,
             runId: Value(c.runId),
+            rating: Value(c.rating),
+            note: Value(c.note),
           ),
       ]);
       b.insertAll(_db.bodyMeasurements, [

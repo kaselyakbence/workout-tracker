@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/finish_celebration.dart';
 import '../../app/routes.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
@@ -180,19 +181,38 @@ String runItemLocation(
 
 /// Finish workout (ROUT-9): no dialog when the run matches its routine
 /// (or the routine is gone); otherwise update, keep, or keep training.
-Future<void> finishWorkout(
+/// Then the rating page of the finished run (RATE-1), or Home when the
+/// finish recorded no completion (nothing done, or the routine deleted
+/// meanwhile). Returns whether the run was finished.
+///
+/// [onTopAgain] completes once the run screen is the page in front (true)
+/// or gone (false): a row of the new-record sheet leads on to the record's
+/// details and its session, which the rating page must not replace.
+Future<bool> finishWorkout(
   BuildContext context,
   WidgetRef ref,
-  ActiveRun active,
-) async {
+  ActiveRun active, {
+  required Future<bool> Function() onTopAgain,
+}) async {
   final router = GoRouter.of(context);
   final runs = ref.read(runRepositoryProvider);
+  final celebration = ref.read(finishCelebrationProvider.notifier);
+  Future<bool> leave(RoutineCompletion? completion) async {
+    if (completion == null) {
+      router.go(Routes.home);
+    } else {
+      // A fast tap finishes at once, but the page waits for the finish
+      // animation and the new-record sheet (A153).
+      await celebration.over;
+      if (await onTopAgain()) router.go(Routes.rateRoutine(completion.id));
+    }
+    return true;
+  }
+
   final diff = RunRules.differences(active.run, active.done);
   final name = active.routineName;
   if (!diff.any || name == null) {
-    await runs.finish(at: zonedNow(ref));
-    router.go(Routes.home);
-    return;
+    return leave(await runs.finish(at: zonedNow(ref)));
   }
   final routine = await ref
       .read(routineRepositoryProvider)
@@ -202,7 +222,7 @@ Future<void> finishWorkout(
     active.done,
     routineExerciseIds: routine?.exerciseIds ?? const [],
   );
-  if (!context.mounted) return;
+  if (!context.mounted) return false;
   final parts = [
     if (diff.skipped > 0) Strings.diffSkipped(diff.skipped),
     if (diff.notDone > 0) Strings.diffNotDone(diff.notDone),
@@ -218,22 +238,23 @@ Future<void> finishWorkout(
   );
   switch (choice) {
     case _Finish.update:
-      await runs.finish(
-        at: zonedNow(ref),
-        updateRoutineTo: updated,
-        // SSET-1: linked neighbours that both stay keep their link.
-        updateLinks: SupersetLinks.keptLinks(
-          [for (final i in active.run.items) i.exerciseId],
-          [for (final i in active.run.items) i.linkedNext],
-          kept: updated,
+      return leave(
+        await runs.finish(
+          at: zonedNow(ref),
+          updateRoutineTo: updated,
+          // SSET-1: linked neighbours that both stay keep their link.
+          updateLinks: SupersetLinks.keptLinks(
+            [for (final i in active.run.items) i.exerciseId],
+            [for (final i in active.run.items) i.linkedNext],
+            kept: updated,
+          ),
         ),
       );
     case _Finish.keep:
-      await runs.finish(at: zonedNow(ref));
+      return leave(await runs.finish(at: zonedNow(ref)));
     case null:
-      return; // Keep training
+      return false; // Keep training
   }
-  router.go(Routes.home);
 }
 
 enum _Finish { update, keep }

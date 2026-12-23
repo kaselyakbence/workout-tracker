@@ -33,6 +33,11 @@ enum AppBarLeading {
   /// An empty 44 dp slot and no hard right (the first-run Welcome, 59:
   /// system Back leaves the flow, or the app on a first run).
   none,
+
+  /// No app bar at all: the page draws its own heading (the rating page,
+  /// 170). A hard right still runs [AppScaffold.onLeadingPressed], like
+  /// system Back.
+  hidden,
 }
 
 /// The one scaffold every screen is built in.
@@ -148,16 +153,17 @@ class AppScaffold extends StatelessWidget {
         bottom: bottomBar == null,
         child: Column(
           children: [
-            _TopBar(
-              title: title,
-              titleWidget: titleWidget,
-              leading: leading,
-              leadingSemanticLabel: leadingSemanticLabel,
-              leadingStyle: leadingStyle,
-              actions: actions,
-              detailTitle: detailTitle,
-              onBack: back,
-            ),
+            if (leading != AppBarLeading.hidden)
+              _TopBar(
+                title: title,
+                titleWidget: titleWidget,
+                leading: leading,
+                leadingSemanticLabel: leadingSemanticLabel,
+                leadingStyle: leadingStyle,
+                actions: actions,
+                detailTitle: detailTitle,
+                onBack: back,
+              ),
             Expanded(
               child: periodSwipe == null
                   ? body
@@ -269,7 +275,8 @@ class _TopBar extends StatelessWidget {
         leadingSemanticLabel ?? Strings.minimize,
         onBack,
       ),
-      AppBarLeading.none => throw StateError('handled above'),
+      AppBarLeading.none ||
+      AppBarLeading.hidden => throw StateError('handled above'),
     };
     return _row(
       context,

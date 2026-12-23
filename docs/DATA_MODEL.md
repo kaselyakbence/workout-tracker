@@ -14,7 +14,7 @@ SQLite via drift. This is the logical schema; translate it to drift `Table` clas
 
 **Sprint 8** (D144): `docs/sprint8/DATA_MODEL_V8.md` is merged here (phase Y0, section "Sprint 8 storage" below) and stays as the change record. Sprint 8 **probably needs a schema change** (Count, Use weight and a time goal on exercises, a duration on sets, cardio intervals and field scopes, superset links and keys). The phase Y0 schema plan is in `DECISIONS.md` (section 5, Y0) and waits for the owner's decision (Q85): **nothing is migrated before the owner agrees.** The backup stays additive. Never edit the shipped v1, v2 or v3 definitions, and keep every older schema and backup fixture.
 
-**Sprint 9** (D169): `docs/sprint9/DATA_MODEL_V9.md` is merged here (phase Z0, section "Sprint 9 storage" below) and stays as the change record. Sprint 9 needs **one small additive change**: `rating` and `note` on `routine_completions` (schema v8) and the same two fields in the backup (v8). It waits for the owner's decision (Q96). Everything else is derived. Never edit a shipped step or fixture.
+**Sprint 9** (D169): `docs/sprint9/DATA_MODEL_V9.md` is merged here (phase Z0, section "Sprint 9 storage" below) and stays as the change record. Sprint 9 needs **one small additive change**: `rating` and `note` on `routine_completions` (schema v8) and the same two fields in the backup (v8). It waits for the owner's decision (Q96). Everything else is derived. Never edit a shipped step or fixture. *(Agreed, D191; built in Z1, see "v7 to v8" under Migrations.)*
 
 ## Conventions
 
@@ -209,6 +209,8 @@ At most one row: enforce in the repository (and optionally with a unique express
 | `finished_at` | INTEGER NOT NULL | UTC ms (Finish workout) |
 | `utc_offset_minutes` | INTEGER NOT NULL | offset at `finished_at` (used for the local date) |
 | `run_id` | TEXT NULL | *(v4, sprint 8)* the finished run's id, the one its entries carry in `entries.run_id`; `NULL` before v4 |
+| `rating` | INTEGER NULL | *(v8, sprint 9)* CHECK 1 to 5; `NULL` = unrated, never 0 (RATE-5) |
+| `note` | TEXT NULL | *(v8, sprint 9)* the rating's note, trimmed; `NULL` = none |
 
 `INDEX routine_completions_finished (finished_at)`.
 
@@ -538,6 +540,19 @@ The shipped v1 to v2 step now creates `routine_items` and `routine_run_items` fr
 
 From `test/fixtures/schema_v6.sql` (frozen before the step, its own commit): every v6 row intact; nothing linked, no key; the repositories read the migrated data; a fresh v7 database has the same structure as a migrated one; a migrated file reopens without migrating again. The v1 to v6 migration tests now end at v7.
 
+### v7 to v8 (sprint 9, phase Z1; RATE-5)
+
+The rating of a finished run, in the same one-transaction `onUpgrade` after the earlier steps. No row is rewritten: old completions are unrated.
+
+1. `ALTER TABLE routine_completions ADD COLUMN rating INTEGER NULL CHECK (rating BETWEEN 1 AND 5)`.
+2. `ALTER TABLE routine_completions ADD COLUMN note TEXT NULL`.
+
+`RoutineCompletionRepository.rate(id, rating:, note:)` writes both at once; the range is `RatingRules` in `domain/rating.dart`.
+
+### Migration tests for v8 (sprint 9: `migration_v8_test.dart`)
+
+From `test/fixtures/schema_v7.sql` (frozen before the step): every v7 row intact; completions unrated, with and without a run link; the database refuses 0 and 6; a fresh v8 database has the same structure as a migrated one; a migrated file reopens without migrating again. The v1 to v7 migration tests now end at v8.
+
 ### Migration tests for v4 (sprint 4, only if a migration is added)
 
 - v3 database with data migrates to v4 with all rows intact.
@@ -655,7 +670,7 @@ Group them into **one migration if possible**, and say when each is needed. Keep
 
 ## Sprint 9 storage (`DATA_MODEL_V9.md`, phase Z0)
 
-Merged as written. **CHECK** items are answered in `DECISIONS.md`, section 5 (Z0 rows), together with the schema plan, which waits for the owner (Q96). **Nothing is migrated before the owner agrees.**
+Merged as written. **CHECK** items are answered in `DECISIONS.md`, section 5 (Z0 rows), together with the schema plan, which the owner agreed to (Q96, D191). Built in Z1.
 
 The app has **schema v7 and backup v7** (seen in the repo on 15 December 2026). Sprint 9 needs **one small additive change**. The agent proposes it in phase Z0 and **stops to ask the owner before the migration**. Never edit a shipped step or fixture.
 

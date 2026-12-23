@@ -202,6 +202,14 @@ abstract final class AppIcons {
     'M12 2l2.9 6.6 7.1.7-5.3 4.8 1.5 7-6.2-3.6-6.2 3.6 1.5-7L2 9.3l7.1-.7z',
   ], filled: true);
 
+  /// The rating star (boards 170 to 180, RATE-3), drawn by `RatingStar`:
+  /// the outline, and the fill under it when the star is on.
+  static const _ratingStar =
+      'M12 2.6l2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.4l-5.9 3.4 1.2-6.6'
+      '-4.9-4.6 6.7-.9z';
+  static const ratingStar = AppIconData([_ratingStar], strokeWidth: 1.8);
+  static const ratingStarFill = AppIconData([_ratingStar], filled: true);
+
   /// The record trophy (boards 104 to 109, PR-5 to PR-7).
   static const trophy = AppIconData([
     'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3'

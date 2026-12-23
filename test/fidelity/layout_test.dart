@@ -25,7 +25,6 @@ import 'package:workoutlog/features/exercises/use_weight_row.dart';
 import 'package:workoutlog/features/exercises/weight_unit_picker.dart';
 import 'package:workoutlog/features/history/exercise_history_tab.dart';
 import 'package:workoutlog/features/home/draft_banner_card.dart';
-import 'package:workoutlog/features/home/home_screen.dart';
 import 'package:workoutlog/features/records/record_widgets.dart';
 import 'package:workoutlog/features/tools/history_all/history_all_screen.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
@@ -41,6 +40,7 @@ import 'package:workoutlog/shared/widgets/date_range_chips.dart';
 import 'package:workoutlog/shared/widgets/date_time_button.dart';
 import 'package:workoutlog/shared/widgets/date_time_chips.dart';
 import 'package:workoutlog/shared/widgets/empty_state.dart';
+import 'package:workoutlog/shared/widgets/finished_entry_card.dart';
 import 'package:workoutlog/shared/widgets/hint_card.dart';
 import 'package:workoutlog/shared/widgets/lolli_chart.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
@@ -883,7 +883,7 @@ void main() {
     expect(tester.getRect(find.byType(RoutineLine)).left, 22);
     _at(
       tester,
-      find.byType(HomeEntryCard).first,
+      find.byType(FinishedEntryCard).first,
       top: 350.3 + _bar,
       height: 218.2,
     );
@@ -967,7 +967,7 @@ void main() {
     _at(tester, find.text(Strings.details), top: 325.3 + _bar);
     _at(
       tester,
-      find.byType(HomeEntryCard).first,
+      find.byType(FinishedEntryCard).first,
       top: 351.7 + _bar,
       height: 218.2,
     );

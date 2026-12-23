@@ -207,3 +207,32 @@ class AppButton extends StatelessWidget {
     return expand ? SizedBox(width: double.infinity, child: button) : button;
   }
 }
+
+/// A text-only button in `muted` (15/w600) under the real ones: a dialog's
+/// Cancel (48 high) and the rating page's Skip (44, board 171).
+class QuietButton extends StatelessWidget {
+  const QuietButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.height = 48,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final style = context.text.buttonCompact;
+    return SizedBox(
+      height: height,
+      child: TextButton(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(foregroundColor: t.muted, textStyle: style),
+        child: Text(label, style: style.copyWith(color: t.muted)),
+      ),
+    );
+  }
+}

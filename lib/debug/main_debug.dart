@@ -102,13 +102,24 @@ Future<void> main() async {
 
 /// `/exercises/@Bench Press/...` → `/exercises/<id>/...` and
 /// `/routines/@Push day/...` → `/routines/<id>/...`, so screenshots can open
-/// an exercise or a routine by name (ids are random UUIDs).
+/// an exercise or a routine by name (ids are random UUIDs);
+/// `/finished/@Core day/rate` is the routine's latest finished run.
 Future<String> _resolveNamed(AppDatabase db, String path) async {
   final match = RegExp(
-    r'^/(exercises|routines)/@([^/]+)(.*)$',
+    r'^/(exercises|routines|finished)/@([^/]+)(.*)$',
   ).firstMatch(path);
   if (match == null) return path;
   final name = Uri.decodeComponent(match.group(2)!).trim().toLowerCase();
+  if (match.group(1) == 'finished') {
+    final rows = await db.select(db.routineCompletions).get();
+    final latest =
+        (rows.where((c) => c.routineName.toLowerCase() == name).toList()
+              ..sort((a, b) => b.finishedAt.compareTo(a.finishedAt)))
+            .firstOrNull;
+    return latest == null
+        ? Routes.home
+        : '/finished/${latest.id}${match.group(3)}';
+  }
   final exercises = match.group(1) == 'exercises';
   final id = exercises
       ? (await (db.select(

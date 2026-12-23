@@ -64,6 +64,7 @@ class AppText extends ThemeExtension<AppText> {
     required this.entryTitle,
     required this.heroTitle,
     required this.flowTitle,
+    required this.routineTitle,
     required this.badgeLarge,
     required this.bannerTitle,
     required this.monoBody,
@@ -166,6 +167,7 @@ class AppText extends ThemeExtension<AppText> {
       entryTitle: ui(17, bold, t.text),
       heroTitle: ui(30, bold, t.text, ls: -0.02, height: 1.15),
       flowTitle: ui(28, bold, t.text, ls: -0.02, height: 1.15),
+      routineTitle: ui(30, bold, t.text, ls: -0.02),
       badgeLarge: ui(13, bold, t.text),
       bannerTitle: ui(14, bold, t.text),
       monoBody: mono(16, t.text),
@@ -324,6 +326,9 @@ class AppText extends ThemeExtension<AppText> {
   /// First-run step title (28/w700, line height 1.15): "Choose presets".
   final TextStyle flowTitle;
 
+  /// A finished routine's name (30/w700): the rating page, board 170.
+  final TextStyle routineTitle;
+
   /// Large step badge (13/w700): "How it works".
   final TextStyle badgeLarge;
 
@@ -440,6 +445,7 @@ class AppText extends ThemeExtension<AppText> {
       entryTitle: l(entryTitle, other.entryTitle),
       heroTitle: l(heroTitle, other.heroTitle),
       flowTitle: l(flowTitle, other.flowTitle),
+      routineTitle: l(routineTitle, other.routineTitle),
       badgeLarge: l(badgeLarge, other.badgeLarge),
       bannerTitle: l(bannerTitle, other.bannerTitle),
       monoBody: l(monoBody, other.monoBody),

@@ -15,6 +15,7 @@ class NotesField extends StatelessWidget {
     this.sunken = false,
     this.autofocus = false,
     this.minLines,
+    this.roomy = false,
   });
 
   final TextEditingController controller;
@@ -25,13 +26,20 @@ class NotesField extends StatelessWidget {
   final bool autofocus;
   final int? minLines;
 
+  /// The rating page's box (board 170): 84 dp high, growing with the text,
+  /// a `border2` outline and a line height of 1.5.
+  final bool roomy;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.input),
-      borderSide: BorderSide(color: t.border),
+      borderSide: BorderSide(color: roomy ? t.border2 : t.border),
     );
+    final style = roomy
+        ? context.text.body.copyWith(height: 1.5)
+        : context.text.body;
     return Semantics(
       label: Strings.notes,
       textField: true,
@@ -39,22 +47,21 @@ class NotesField extends StatelessWidget {
         controller: controller,
         onChanged: onChanged,
         autofocus: autofocus,
-        minLines: minLines,
+        minLines: minLines ?? (roomy ? 2 : null),
         maxLines: null,
         textCapitalization: TextCapitalization.sentences,
-        style: context.text.body,
+        style: style,
         decoration: InputDecoration(
           hintText: Strings.notesPlaceholder,
-          hintStyle: context.text.body.copyWith(color: t.muted),
+          hintStyle: style.copyWith(color: t.muted),
           fillColor: sunken ? t.bg : t.surface,
           isDense: true,
           constraints: const BoxConstraints(minHeight: 48),
           // 13 + one 15 px line + 13 = the drawn 48 dp.
           // 15 dp text inset minus the 4 dp Material adds (see app_theme).
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 11,
-            vertical: 13,
-          ),
+          // Roomy: 13 + two lines of 23 + 25 = the drawn 84 dp, the text at
+          // the top.
+          contentPadding: EdgeInsets.fromLTRB(11, 13, 11, roomy ? 25 : 13),
           border: border,
           enabledBorder: border,
         ),

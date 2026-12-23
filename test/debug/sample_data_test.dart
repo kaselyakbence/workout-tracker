@@ -5,6 +5,7 @@ import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/domain/metrics.dart';
+import 'package:workoutlog/domain/records.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/test_db.dart';
@@ -136,6 +137,56 @@ void main() {
     expect(run.done, isEmpty);
     expect(run.draftSets, isEmpty);
     expect(await r.entries.watchDrafts().first, isEmpty);
+  });
+
+  test('the rated routine (sprint 9 appendix 1): 3 exercises, 15 sets, 181 '
+      'reps, 4,370 kg in 42 minutes; only the last set is a record', () async {
+    final today = LocalDate(2026, 10, 12);
+    for (final (profile, rating, note) in [
+      (SampleProfile.coreRated, 4, coreDayNote),
+      (SampleProfile.coreNoteOnly, null, coreDayNote),
+      (SampleProfile.coreUnrated, null, null),
+    ]) {
+      await seed(profile);
+      final run =
+          (await r.completions.watchForLocalDates(today, today).first).single;
+      expect(
+        (run.routineName, run.rating, run.note),
+        ('Core day', rating, note),
+      );
+      expect((run.finishedAt.utcMillis - run.startedAtMillis) ~/ 60000, 42);
+      final sessions = await r.entries.watchFinishedOfRun(run.runId!).first;
+      expect(
+        [for (final e in sessions) e.exercise.name],
+        ['Landmine 180', 'Kettlebell Halo', 'Ab Machine'],
+      );
+      final totals = workoutTotals(sessions);
+      expect((totals.exercises, totals.sets, totals.reps), (3, 15, 181));
+      expect(
+        NumberFormatter('en').total(totals.volumeKg, WeightUnit.kg),
+        '4,370',
+      );
+      final records = {
+        for (final e in sessions)
+          ...RecordRules.of(
+            e.exercise,
+            await r.entries.finishedForExercise(e.exercise.id),
+          ).holderSetIds,
+      };
+      expect(
+        [
+          for (final e in sessions)
+            for (final s in e.sets)
+              if (records.contains(s.id)) (e.exercise.name, s.position),
+        ],
+        [('Landmine 180', 5)],
+      );
+      // The older run has no link (RATE-12).
+      final old = await r.completions
+          .watchForLocalDates(LocalDate(2026, 10, 5), LocalDate(2026, 10, 5))
+          .first;
+      expect((old.single.runId, old.single.rating), (null, null));
+    }
   });
 
   test('graph profile adds five Bench Press entries in range', () async {

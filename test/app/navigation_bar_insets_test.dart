@@ -117,6 +117,12 @@ void main() {
           type: ExerciseType.cardio,
         );
       }
+      final completion = await r.completions.add(
+        routineId: routine.id,
+        routineName: 'Finished day',
+        startedAtMillis: at(2026, 10, 11, 9, 0).utcMillis,
+        finishedAt: at(2026, 10, 11, 10, 0),
+      );
       return {
         'bench': bench.id,
         'second': many[1],
@@ -125,6 +131,7 @@ void main() {
         'routine': routine.id,
         'cardio': stairs.id,
         'cardioEntry': cardioDraft.entry.id,
+        'finished': completion.id,
       };
     }))!;
     return r;
@@ -459,6 +466,13 @@ void main() {
             'Superset Log (Finish superset)',
             (ids) => Routes.supersetLog([ids['bench']!, ids['second']!]),
             Strings.finishSuperset,
+            RunSeed.fresh,
+          ),
+          // Sprint 9 (Z1): the rating page (RATE-4).
+          (
+            'Rating page (Skip)',
+            (ids) => Routes.rateRoutine(ids['finished']!),
+            Strings.skip,
             RunSeed.fresh,
           ),
           (

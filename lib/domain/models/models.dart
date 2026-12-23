@@ -665,6 +665,8 @@ final class RoutineCompletion {
     required this.startedAtMillis,
     required this.finishedAt,
     this.runId,
+    this.rating,
+    this.note,
   });
 
   final String id;
@@ -682,4 +684,10 @@ final class RoutineCompletion {
   /// The finished run's id, the one its entries carry (HOME-1 (sprint 8));
   /// `null` for completions saved before schema v4.
   final String? runId;
+
+  /// How this run went, 1 to 5 stars (RATE-5); `null` is unrated, never 0.
+  final int? rating;
+
+  /// The rating's note (RATE-5), possible without a score; `null` for none.
+  final String? note;
 }

@@ -377,7 +377,7 @@ Format details are in `EXPORT_FORMAT.md`.
 - Sprint 2 (D42): the backup format is **version 2**. The app exports version 2 and imports versions 1 and 2. Version 2 adds cardio exercises and intervals (the sprint 2 cardio draft, never used), per-exercise rest time and weight unit, and routines (ROUT-13). It also states the current name-merge rules (IO-6, D23, D31). Details are in `EXPORT_FORMAT.md`.
 - Sprint 3 (D57): the backup format is **version 3**. The app exports version 3 and imports versions 1, 2 and 3. Version 3 carries cardio activities, their fields and sessions (CARDIO-15) and routine completions (ROUT-16); the sprint 2 cardio fields (`cardioMetrics`, `intervals`) are gone. Details are in `EXPORT_FORMAT.md`.
 - Sprint 4: the backup stays **version 3** (no new fields). A completed export sets `lastExportAt` and an import does not (BKP-5); the modal shows a "Last exported" row (BKP-7). Per-install state (first run, hints, export time) is proposed to stay out of the backup file (A68, `DATA_MODEL.md`).
-- **BKP-8** *(sprint 9)*. **Backup.** The rating and the note are exported with the routine completion. Older files still import, and their runs are unrated. decided *(Backup version 8; waits for the owner's answer to the schema plan, Q96.)*
+- **BKP-8** *(sprint 9)*. **Backup.** The rating and the note are exported with the routine completion. Older files still import, and their runs are unrated. decided *(Backup version 8, built in Z1.)*
 
 ## 15. Formatting rules
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
@@ -27,11 +28,26 @@ class FinishCelebrationController extends Notifier<FinishCelebration?> {
   @override
   FinishCelebration? build() => null;
 
-  void play(FinishKind kind, {String? routineName}) => state = (
-    seq: (state?.seq ?? 0) + 1,
-    kind: kind,
-    routineName: routineName,
-  );
+  /// Open from a finish until its animation is over and its new-record
+  /// sheet, if any, is closed.
+  Completer<void>? _moment;
+
+  void play(FinishKind kind, {String? routineName}) {
+    begin();
+    state = (seq: (state?.seq ?? 0) + 1, kind: kind, routineName: routineName);
+  }
+
+  /// Completes when no celebration plays and no new-record sheet is open:
+  /// the rating page waits for it, so it never covers either (RATE-1,
+  /// A153).
+  Future<void> get over => _moment?.future ?? Future.value();
+
+  /// For [FinishCelebrationLayer], which draws the moment.
+  void begin() => _moment ??= Completer<void>();
+  void end() {
+    _moment?.complete();
+    _moment = null;
+  }
 }
 
 /// Draws the finish celebrations (ANIM-1, ANIM-2) over the navigator, so
@@ -94,13 +110,21 @@ class _FinishCelebrationLayerState extends ConsumerState<FinishCelebrationLayer>
   /// Shows the waiting new-record sheet (PR-5) once no celebration plays:
   /// after the finish animation, over the screen the app went to, on the
   /// navigator (so it ends above the banner slot).
-  void _showRecords() {
+  Future<void> _showRecords() async {
     if (_playing != null || !mounted) return;
+    final moment = ref.read(finishCelebrationProvider.notifier);
     final navigator = ref.read(routerProvider).routerDelegate.navigatorKey;
     final context = navigator.currentContext;
-    if (context == null || ref.read(newRecordsProvider) == null) return;
-    final records = ref.read(newRecordsProvider.notifier).take();
-    if (records != null) showNewRecordSheet(context, records);
+    final records = context == null || ref.read(newRecordsProvider) == null
+        ? null
+        : ref.read(newRecordsProvider.notifier).take();
+    if (records != null) {
+      moment.begin();
+      await showNewRecordSheet(context!, records);
+      // Another finish may be playing by now; it ends the moment itself.
+      if (_playing != null) return;
+    }
+    moment.end();
   }
 
   Duration get _elapsed => _controller.duration! * _controller.value;

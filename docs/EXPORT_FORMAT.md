@@ -6,6 +6,14 @@ Why version 3: cardio has a new shape (fields and one set of values per session 
 
 General rules (unchanged): UTF-8 JSON; weights in kilograms, lengths in centimetres, distances in metres, speeds in km/h for preset cardio fields (custom field values as typed); instants as ISO 8601 with a numeric offset; **drafts and active routine runs are never exported**.
 
+## Version 8 (sprint 9, phase Z1)
+
+The app **exports version 8** and **imports versions 1 to 8**. Version 8 is version 7 plus:
+
+- **routineCompletions:** `rating`, null or a whole number from 1 to 5 (RATE-5; null is unrated, 0 is refused), and `note`, null or text (trimmed; blank reads as null). Both optional; absent reads as null.
+
+An import never changes a completion that is already on the phone (matched by id): a rating is neither cleared nor replaced. Why a new version: a version 7 app would drop the ratings without a word. Files of versions 1 to 7 import with unrated runs. Fixture: `test/fixtures/backup_v8.json`.
+
 ## Version 7 (sprint 8, phase Y7)
 
 The app **exports version 7** and **imports versions 1 to 7**. Version 7 is version 6 plus:

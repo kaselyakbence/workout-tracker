@@ -67,7 +67,6 @@ class StackedDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final textAction = this.textAction;
     return Dialog(
       child: Padding(
@@ -88,19 +87,9 @@ class StackedDialog extends StatelessWidget {
             ],
             if (textAction != null) ...[
               const SizedBox(height: 6),
-              SizedBox(
-                height: 48,
-                child: TextButton(
-                  onPressed: textAction.onPressed,
-                  style: TextButton.styleFrom(
-                    foregroundColor: t.muted,
-                    textStyle: context.text.buttonCompact,
-                  ),
-                  child: Text(
-                    textAction.label,
-                    style: context.text.buttonCompact.copyWith(color: t.muted),
-                  ),
-                ),
+              QuietButton(
+                label: textAction.label,
+                onPressed: textAction.onPressed,
               ),
             ],
           ],

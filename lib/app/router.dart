@@ -21,6 +21,7 @@ import '../features/home/home_screen.dart';
 import '../features/presets/preset_packs_screen.dart';
 import '../features/records/records_screen.dart';
 import '../features/routines/edit_routine_screen.dart';
+import '../features/routines/rate_routine_screen.dart';
 import '../features/routines/routine_screen.dart';
 import '../features/routines/routines_screen.dart';
 import '../features/routines/run_screen.dart';
@@ -127,6 +128,14 @@ final appRoutes = <RouteBase>[
         path: 'entries/:id/edit',
         type: PageType.detail,
         builder: (_, s) => EditSessionScreen(entryId: s.pathParameters['id']!),
+      ),
+      // Under Home, so Back (= Skip) from the rating page lands there
+      // (RATE-4).
+      AppRoute(
+        path: 'finished/:id/rate',
+        type: PageType.detail,
+        builder: (_, s) =>
+            RateRoutineScreen(completionId: s.pathParameters['id']!),
       ),
     ],
   ),

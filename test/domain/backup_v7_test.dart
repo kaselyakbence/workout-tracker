@@ -93,7 +93,7 @@ void main() {
     test('export then decode gives the same data (round trip)', () {
       final d = BackupCodec.decode(fixtureV7());
       final text = encode(d);
-      expect(text, contains('"schemaVersion": 7'));
+      expect(text, contains('"schemaVersion": 8'));
       expect(text, contains('"linkedWithNext"'));
       final again = BackupCodec.decode(text);
       expect(

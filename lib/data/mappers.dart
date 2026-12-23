@@ -90,6 +90,8 @@ extension RoutineCompletionRowMapper on RoutineCompletionRow {
     startedAtMillis: startedAt,
     finishedAt: ZonedInstant(finishedAt, utcOffsetMinutes),
     runId: runId,
+    rating: rating,
+    note: note,
   );
 }
 

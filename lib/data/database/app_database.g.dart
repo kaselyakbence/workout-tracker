@@ -5968,6 +5968,25 @@ class $RoutineCompletionsTable extends RoutineCompletions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _ratingMeta = const VerificationMeta('rating');
+  @override
+  late final GeneratedColumn<int> rating = GeneratedColumn<int>(
+    'rating',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(rating).isBetweenValues(1, 5),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5977,6 +5996,8 @@ class $RoutineCompletionsTable extends RoutineCompletions
     finishedAt,
     utcOffsetMinutes,
     runId,
+    rating,
+    note,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6045,6 +6066,18 @@ class $RoutineCompletionsTable extends RoutineCompletions
         runId.isAcceptableOrUnknown(data['run_id']!, _runIdMeta),
       );
     }
+    if (data.containsKey('rating')) {
+      context.handle(
+        _ratingMeta,
+        rating.isAcceptableOrUnknown(data['rating']!, _ratingMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
     return context;
   }
 
@@ -6082,6 +6115,14 @@ class $RoutineCompletionsTable extends RoutineCompletions
         DriftSqlType.string,
         data['${effectivePrefix}run_id'],
       ),
+      rating: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rating'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
     );
   }
 
@@ -6106,6 +6147,13 @@ class RoutineCompletionRow extends DataClass
   /// [Entries.runId] (HOME-1 (sprint 8)); `NULL` for completions saved
   /// before v4.
   final String? runId;
+
+  /// The rating of this finished run, 1 to 5 stars (RATE-5); `NULL` is
+  /// unrated, never 0.
+  final int? rating;
+
+  /// The note of the rating (RATE-5), trimmed; `NULL` for none.
+  final String? note;
   const RoutineCompletionRow({
     required this.id,
     this.routineId,
@@ -6114,6 +6162,8 @@ class RoutineCompletionRow extends DataClass
     required this.finishedAt,
     required this.utcOffsetMinutes,
     this.runId,
+    this.rating,
+    this.note,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6128,6 +6178,12 @@ class RoutineCompletionRow extends DataClass
     map['utc_offset_minutes'] = Variable<int>(utcOffsetMinutes);
     if (!nullToAbsent || runId != null) {
       map['run_id'] = Variable<String>(runId);
+    }
+    if (!nullToAbsent || rating != null) {
+      map['rating'] = Variable<int>(rating);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
     }
     return map;
   }
@@ -6145,6 +6201,10 @@ class RoutineCompletionRow extends DataClass
       runId: runId == null && nullToAbsent
           ? const Value.absent()
           : Value(runId),
+      rating: rating == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rating),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
     );
   }
 
@@ -6161,6 +6221,8 @@ class RoutineCompletionRow extends DataClass
       finishedAt: serializer.fromJson<int>(json['finishedAt']),
       utcOffsetMinutes: serializer.fromJson<int>(json['utcOffsetMinutes']),
       runId: serializer.fromJson<String?>(json['runId']),
+      rating: serializer.fromJson<int?>(json['rating']),
+      note: serializer.fromJson<String?>(json['note']),
     );
   }
   @override
@@ -6174,6 +6236,8 @@ class RoutineCompletionRow extends DataClass
       'finishedAt': serializer.toJson<int>(finishedAt),
       'utcOffsetMinutes': serializer.toJson<int>(utcOffsetMinutes),
       'runId': serializer.toJson<String?>(runId),
+      'rating': serializer.toJson<int?>(rating),
+      'note': serializer.toJson<String?>(note),
     };
   }
 
@@ -6185,6 +6249,8 @@ class RoutineCompletionRow extends DataClass
     int? finishedAt,
     int? utcOffsetMinutes,
     Value<String?> runId = const Value.absent(),
+    Value<int?> rating = const Value.absent(),
+    Value<String?> note = const Value.absent(),
   }) => RoutineCompletionRow(
     id: id ?? this.id,
     routineId: routineId.present ? routineId.value : this.routineId,
@@ -6193,6 +6259,8 @@ class RoutineCompletionRow extends DataClass
     finishedAt: finishedAt ?? this.finishedAt,
     utcOffsetMinutes: utcOffsetMinutes ?? this.utcOffsetMinutes,
     runId: runId.present ? runId.value : this.runId,
+    rating: rating.present ? rating.value : this.rating,
+    note: note.present ? note.value : this.note,
   );
   RoutineCompletionRow copyWithCompanion(RoutineCompletionsCompanion data) {
     return RoutineCompletionRow(
@@ -6209,6 +6277,8 @@ class RoutineCompletionRow extends DataClass
           ? data.utcOffsetMinutes.value
           : this.utcOffsetMinutes,
       runId: data.runId.present ? data.runId.value : this.runId,
+      rating: data.rating.present ? data.rating.value : this.rating,
+      note: data.note.present ? data.note.value : this.note,
     );
   }
 
@@ -6221,7 +6291,9 @@ class RoutineCompletionRow extends DataClass
           ..write('startedAt: $startedAt, ')
           ..write('finishedAt: $finishedAt, ')
           ..write('utcOffsetMinutes: $utcOffsetMinutes, ')
-          ..write('runId: $runId')
+          ..write('runId: $runId, ')
+          ..write('rating: $rating, ')
+          ..write('note: $note')
           ..write(')'))
         .toString();
   }
@@ -6235,6 +6307,8 @@ class RoutineCompletionRow extends DataClass
     finishedAt,
     utcOffsetMinutes,
     runId,
+    rating,
+    note,
   );
   @override
   bool operator ==(Object other) =>
@@ -6246,7 +6320,9 @@ class RoutineCompletionRow extends DataClass
           other.startedAt == this.startedAt &&
           other.finishedAt == this.finishedAt &&
           other.utcOffsetMinutes == this.utcOffsetMinutes &&
-          other.runId == this.runId);
+          other.runId == this.runId &&
+          other.rating == this.rating &&
+          other.note == this.note);
 }
 
 class RoutineCompletionsCompanion
@@ -6258,6 +6334,8 @@ class RoutineCompletionsCompanion
   final Value<int> finishedAt;
   final Value<int> utcOffsetMinutes;
   final Value<String?> runId;
+  final Value<int?> rating;
+  final Value<String?> note;
   final Value<int> rowid;
   const RoutineCompletionsCompanion({
     this.id = const Value.absent(),
@@ -6267,6 +6345,8 @@ class RoutineCompletionsCompanion
     this.finishedAt = const Value.absent(),
     this.utcOffsetMinutes = const Value.absent(),
     this.runId = const Value.absent(),
+    this.rating = const Value.absent(),
+    this.note = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RoutineCompletionsCompanion.insert({
@@ -6277,6 +6357,8 @@ class RoutineCompletionsCompanion
     required int finishedAt,
     required int utcOffsetMinutes,
     this.runId = const Value.absent(),
+    this.rating = const Value.absent(),
+    this.note = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        routineName = Value(routineName),
@@ -6291,6 +6373,8 @@ class RoutineCompletionsCompanion
     Expression<int>? finishedAt,
     Expression<int>? utcOffsetMinutes,
     Expression<String>? runId,
+    Expression<int>? rating,
+    Expression<String>? note,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6301,6 +6385,8 @@ class RoutineCompletionsCompanion
       if (finishedAt != null) 'finished_at': finishedAt,
       if (utcOffsetMinutes != null) 'utc_offset_minutes': utcOffsetMinutes,
       if (runId != null) 'run_id': runId,
+      if (rating != null) 'rating': rating,
+      if (note != null) 'note': note,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6313,6 +6399,8 @@ class RoutineCompletionsCompanion
     Value<int>? finishedAt,
     Value<int>? utcOffsetMinutes,
     Value<String?>? runId,
+    Value<int?>? rating,
+    Value<String?>? note,
     Value<int>? rowid,
   }) {
     return RoutineCompletionsCompanion(
@@ -6323,6 +6411,8 @@ class RoutineCompletionsCompanion
       finishedAt: finishedAt ?? this.finishedAt,
       utcOffsetMinutes: utcOffsetMinutes ?? this.utcOffsetMinutes,
       runId: runId ?? this.runId,
+      rating: rating ?? this.rating,
+      note: note ?? this.note,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6351,6 +6441,12 @@ class RoutineCompletionsCompanion
     if (runId.present) {
       map['run_id'] = Variable<String>(runId.value);
     }
+    if (rating.present) {
+      map['rating'] = Variable<int>(rating.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6367,6 +6463,8 @@ class RoutineCompletionsCompanion
           ..write('finishedAt: $finishedAt, ')
           ..write('utcOffsetMinutes: $utcOffsetMinutes, ')
           ..write('runId: $runId, ')
+          ..write('rating: $rating, ')
+          ..write('note: $note, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -13053,6 +13151,8 @@ typedef $$RoutineCompletionsTableCreateCompanionBuilder =
       required int finishedAt,
       required int utcOffsetMinutes,
       Value<String?> runId,
+      Value<int?> rating,
+      Value<String?> note,
       Value<int> rowid,
     });
 typedef $$RoutineCompletionsTableUpdateCompanionBuilder =
@@ -13064,6 +13164,8 @@ typedef $$RoutineCompletionsTableUpdateCompanionBuilder =
       Value<int> finishedAt,
       Value<int> utcOffsetMinutes,
       Value<String?> runId,
+      Value<int?> rating,
+      Value<String?> note,
       Value<int> rowid,
     });
 
@@ -13137,6 +13239,16 @@ class $$RoutineCompletionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get rating => $composableBuilder(
+    column: $table.rating,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$RoutinesTableFilterComposer get routineId {
     final $$RoutinesTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -13200,6 +13312,16 @@ class $$RoutineCompletionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get rating => $composableBuilder(
+    column: $table.rating,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$RoutinesTableOrderingComposer get routineId {
     final $$RoutinesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -13256,6 +13378,12 @@ class $$RoutineCompletionsTableAnnotationComposer
 
   GeneratedColumn<String> get runId =>
       $composableBuilder(column: $table.runId, builder: (column) => column);
+
+  GeneratedColumn<int> get rating =>
+      $composableBuilder(column: $table.rating, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
 
   $$RoutinesTableAnnotationComposer get routineId {
     final $$RoutinesTableAnnotationComposer composer = $composerBuilder(
@@ -13321,6 +13449,8 @@ class $$RoutineCompletionsTableTableManager
                 Value<int> finishedAt = const Value.absent(),
                 Value<int> utcOffsetMinutes = const Value.absent(),
                 Value<String?> runId = const Value.absent(),
+                Value<int?> rating = const Value.absent(),
+                Value<String?> note = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RoutineCompletionsCompanion(
                 id: id,
@@ -13330,6 +13460,8 @@ class $$RoutineCompletionsTableTableManager
                 finishedAt: finishedAt,
                 utcOffsetMinutes: utcOffsetMinutes,
                 runId: runId,
+                rating: rating,
+                note: note,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -13341,6 +13473,8 @@ class $$RoutineCompletionsTableTableManager
                 required int finishedAt,
                 required int utcOffsetMinutes,
                 Value<String?> runId = const Value.absent(),
+                Value<int?> rating = const Value.absent(),
+                Value<String?> note = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RoutineCompletionsCompanion.insert(
                 id: id,
@@ -13350,6 +13484,8 @@ class $$RoutineCompletionsTableTableManager
                 finishedAt: finishedAt,
                 utcOffsetMinutes: utcOffsetMinutes,
                 runId: runId,
+                rating: rating,
+                note: note,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

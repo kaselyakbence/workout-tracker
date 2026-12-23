@@ -289,6 +289,8 @@ abstract final class ImportPlanner {
             startedAtMillis: c.startedAtMillis,
             finishedAt: c.finishedAt,
             runId: c.runId,
+            rating: c.rating,
+            note: c.note,
           ),
     ];
 

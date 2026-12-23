@@ -170,6 +170,9 @@ void main() {
     expect(find.text(Strings.runProgress(1, 3, 1)), findsOneWidget);
     await tapText(tester, Strings.finishWorkout);
     await tapText(tester, Strings.finishAndUpdate);
+    // The rating page (RATE-1), skipped.
+    expect(find.text(Strings.routineFinished), findsOneWidget);
+    await tapText(tester, Strings.skip);
     expect(find.text(Strings.youLastWorkedOut), findsOneWidget);
     expect(find.text(Strings.routineInProgressTitle), findsNothing);
     await tapLabel(tester, Strings.a11yOpenMenu);

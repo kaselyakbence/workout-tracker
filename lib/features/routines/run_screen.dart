@@ -30,7 +30,7 @@ import 'run_flow.dart';
 /// progress, one card per item (Done, To do with swap and skip, Skipped
 /// with Undo), "+ Add exercise for today", and Finish workout or, while
 /// nothing is done or in progress, Discard workout.
-class RunScreen extends ConsumerWidget {
+class RunScreen extends ConsumerStatefulWidget {
   const RunScreen({super.key});
 
   static bool canDiscard(ActiveRun a) => RunRules.canDiscard(
@@ -41,8 +41,72 @@ class RunScreen extends ConsumerWidget {
   );
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final active = ref.watch(activeRunProvider).value;
+  ConsumerState<RunScreen> createState() => _RunScreenState();
+}
+
+class _RunScreenState extends ConsumerState<RunScreen> {
+  /// The run from the tap on Finish workout until the next page opens. The
+  /// run itself is gone by then, and the rating page may wait for the
+  /// finish animation (A153): the screen keeps showing it, without
+  /// reacting, so a second tap can't finish twice.
+  ActiveRun? _finishing;
+
+  /// Open while Finish workout waits for this screen to be in front again.
+  Completer<bool>? _onTop;
+
+  Future<bool> _onTopAgain() {
+    if (!mounted) return Future.value(false);
+    final waiting = _onTop ??= Completer<bool>();
+    _checkOnTop();
+    return waiting.future;
+  }
+
+  /// After the frame: a sheet that closes to open a page leaves this screen
+  /// in front only until that page is built.
+  void _checkOnTop() {
+    if (_onTop == null) return;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+        _onTop?.complete(true);
+        _onTop = null;
+      })
+      ..ensureVisualUpdate();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Runs again whenever a page or sheet opens or closes above.
+    ModalRoute.isCurrentOf(context);
+    _checkOnTop();
+  }
+
+  @override
+  void dispose() {
+    _onTop?.complete(false);
+    super.dispose();
+  }
+
+  Future<void> _finish(ActiveRun active) async {
+    if (_finishing != null) return;
+    setState(() => _finishing = active);
+    var finished = false;
+    try {
+      finished = await finishWorkout(
+        context,
+        ref,
+        active,
+        onTopAgain: _onTopAgain,
+      );
+    } finally {
+      if (!finished && mounted) setState(() => _finishing = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = _finishing ?? ref.watch(activeRunProvider).value;
     final summaries = ref.watch(exerciseSummariesProvider);
     return AppScaffold(
       title: active?.routineName ?? Strings.workoutFallback,
@@ -72,14 +136,16 @@ class RunScreen extends ConsumerWidget {
               children: [
                 AppButton.primary(
                   label: Strings.finishWorkout,
-                  onPressed: () =>
-                      unawaited(finishWorkout(context, ref, active)),
+                  onPressed: () => unawaited(_finish(active)),
                 ),
               ],
             ),
       body: active == null || summaries == null
           ? const SizedBox.shrink()
-          : _RunBody(active: active, summaries: summaries),
+          : AbsorbPointer(
+              absorbing: _finishing != null,
+              child: _RunBody(active: active, summaries: summaries),
+            ),
     );
   }
 }

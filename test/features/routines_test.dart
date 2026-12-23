@@ -579,7 +579,9 @@ void main() {
   });
 
   group('Finish workout (ROUT-9)', () {
-    testWidgets('as planned: no dialog, straight Home', (tester) async {
+    testWidgets('as planned: no dialog, the rating page, then Home', (
+      tester,
+    ) async {
       final env = await open(
         tester,
         setup: (r, ids, push) async {
@@ -599,6 +601,9 @@ void main() {
       await settle(tester);
       expect(find.text(Strings.finishWorkoutTitle), findsNothing);
       expect(await active(tester, env), isNull);
+      await tester.tap(find.text(Strings.skip));
+      await settle(tester);
+      expect(find.text(Strings.youLastWorkedOut), findsOneWidget);
       expect(find.text(Strings.routineInProgressTitle), findsNothing);
     });
 
@@ -879,6 +884,9 @@ void main() {
       await tester.tap(find.text(Strings.finishWorkout));
       await settle(tester);
       await tester.tap(find.text(Strings.finishKeep));
+      await settle(tester);
+      // The rating page first (RATE-1); Skip goes Home.
+      await tester.tap(find.text(Strings.skip));
       await settle(tester);
       // Home: the routine line, no "DETAILS" (HOME-13).
       expect(find.byType(RoutineLine), findsOneWidget);

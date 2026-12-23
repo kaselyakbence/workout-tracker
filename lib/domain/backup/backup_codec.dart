@@ -5,6 +5,7 @@ import '../../core/units.dart';
 import '../draft_policy.dart';
 import '../errors.dart';
 import '../models/models.dart';
+import '../rating.dart';
 import '../settings/app_settings.dart';
 import '../settings/appearance.dart';
 import '../validation/cardio_rules.dart';
@@ -149,11 +150,12 @@ final class InvalidBackupException extends BackupException {
 abstract final class BackupCodec {
   static const format = 'workoutlog-backup';
 
-  /// The version this app writes. It reads 1 to 6 (EXPORT_FORMAT v4,
+  /// The version this app writes. It reads 1 to 8 (EXPORT_FORMAT v4,
   /// sprint 8: the run link and the wider rest time; v5, sprint 8 Y4:
   /// Count, Use weight, the time goal and time sets; v6, Y6: cardio
-  /// intervals and a custom field's scope).
-  static const schemaVersion = 7;
+  /// intervals and a custom field's scope; v7, Y7: superset links and keys;
+  /// v8, sprint 9 Z1: the rating and note of a routine completion).
+  static const schemaVersion = 8;
 
   /// Suggested file name (IO-2): `workoutlog-backup-YYYYMMDD-HHmm.json`.
   static String fileName(ZonedInstant at) {
@@ -328,6 +330,9 @@ abstract final class BackupCodec {
             ),
             'finishedAt': IsoTime.format(c.finishedAt),
             'runId': c.runId,
+            // BKP-8: null is unrated, never 0.
+            'rating': c.rating,
+            'note': c.note,
           },
       ],
     };
@@ -371,15 +376,15 @@ abstract final class BackupCodec {
 class _Validator {
   _Validator(this.version);
 
-  /// The file's `schemaVersion` (1 to 5). Version 1 has no per-exercise
+  /// The file's `schemaVersion` (1 to 8). Version 1 has no per-exercise
   /// settings and no routines; from version 3 there are cardio activities,
   /// their fields and routine completions; version 4 adds the run link
   /// (`runId` on entries and completions) and rest times 0 to 3599 s;
   /// version 5 the type `timed`, `useWeight`, `timeGoalSeconds` and time
   /// sets (`durationSeconds` in the place of `reps`); version 6 cardio
   /// intervals and field scopes; version 7 superset links on routines
-  /// (`linkedWithNext`) and `supersetKey` on entries. Absent fields are
-  /// ignored.
+  /// (`linkedWithNext`) and `supersetKey` on entries; version 8 `rating`
+  /// and `note` on routine completions. Absent fields are ignored.
   final int version;
 
   bool get _v2 => version >= 2;
@@ -388,6 +393,25 @@ class _Validator {
   bool get _v5 => version >= 5;
   bool get _v6 => version >= 6;
   bool get _v7 => version >= 7;
+  bool get _v8 => version >= 8;
+
+  /// Version 8's optional `rating` (RATE-5, BKP-8): null or a whole number
+  /// 1 to 5; ignored in older files.
+  int? _rating(Map<String, Object?> o, String p) {
+    if (!_v8) return null;
+    final r = o['rating'];
+    if (r == null) return null;
+    if (r is! int || !RatingRules.isValid(r)) {
+      _fail('$p.rating', 'must be null or a whole number from 1 to 5');
+      return null;
+    }
+    return r;
+  }
+
+  /// Version 8's optional completion `note`: null or text, trimmed; an
+  /// empty one is none.
+  String? _ratingNote(Map<String, Object?> o, String p) =>
+      _v8 ? RatingRules.note(_optText(o, 'note', p)) : null;
 
   /// Version 7's optional `supersetKey` (SSET-8): null or a UUID,
   /// lower-cased; ignored in older files.
@@ -1143,6 +1167,8 @@ class _Validator {
           startedAtMillis: started.utcMillis,
           finishedAt: finished,
           runId: _runId(o, p),
+          rating: _rating(o, p),
+          note: _ratingNote(o, p),
         ),
       );
     }

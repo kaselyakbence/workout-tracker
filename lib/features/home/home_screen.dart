@@ -11,22 +11,18 @@ import '../../app/theme/app_tokens.dart';
 import '../../core/relative_time.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
-import '../../domain/exercise_settings.dart';
 import '../../domain/hints.dart';
 import '../../domain/home_summary.dart';
-import '../../domain/models/models.dart';
 import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_icon.dart';
-import '../../shared/widgets/cardio_rows.dart';
 import '../../shared/widgets/confirm_dialog.dart';
+import '../../shared/widgets/finished_entry_card.dart';
 import '../../shared/widgets/routine_line.dart';
 import '../../shared/widgets/set_row.dart';
 import '../exercises/new_exercise_sheet.dart';
 import '../hints/hint_providers.dart';
 import '../hints/hint_visit.dart';
-import '../records/record_providers.dart';
-import '../records/record_widgets.dart';
 import '../streak/streak_pill.dart';
 import '../tools/import_export/show_import_export.dart';
 import 'draft_banner_card.dart';
@@ -328,7 +324,7 @@ class _Summary extends ConsumerWidget {
           sliver: SliverList.separated(
             itemCount: entries.length,
             separatorBuilder: (_, _) => const SizedBox(height: AppSpace.sm),
-            itemBuilder: (_, i) => HomeEntryCard(entry: entries[i]),
+            itemBuilder: (_, i) => FinishedEntryCard(entry: entries[i]),
           ),
         ),
       ],
@@ -400,88 +396,6 @@ class _StatTile extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One finished entry on Home (wireframe 1): name and time, sets stacked.
-class HomeEntryCard extends ConsumerWidget {
-  const HomeEntryCard({super.key, required this.entry});
-
-  final EntryDetail entry;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.tokens;
-    final text = context.text;
-    // UNIT-11: each card in its exercise's unit (the tiles use Settings).
-    final unit = entry.exercise.effectiveWeightUnit(
-      ref.watch(currentSettingsProvider),
-    );
-    final numbers = ref.watch(numberFormatterProvider);
-    final dates = ref.watch(dateFormatterProvider);
-    final sets = entry.setData;
-    final records = entry.cardio != null
-        ? const <String>{}
-        : ref
-                  .watch(exerciseRecordsProvider(entry.exercise.id))
-                  .value
-                  ?.holderSetIds ??
-              const <String>{};
-    return MergeSemantics(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-        decoration: BoxDecoration(
-          color: t.surface,
-          borderRadius: BorderRadius.circular(AppRadius.tile),
-          border: Border.all(color: t.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Expanded(
-                  child: Text(entry.exercise.name, style: text.entryTitle),
-                ),
-                const SizedBox(width: AppSpace.xs),
-                Text(
-                  dates.time(
-                    entry.entry.performedAt,
-                    force24h: MediaQuery.alwaysUse24HourFormatOf(context),
-                  ),
-                  style: text.monoSmall,
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            // CARDIO-11: a cardio session shows its label/value rows.
-            if (entry.cardio case final cardio?)
-              CardioSessionRows(
-                data: cardio,
-                fields: entry.cardioFields,
-                withEmpty: false,
-                minHeight: 32,
-              )
-            else
-              for (var i = 0; i < sets.length; i++)
-                StackedSetRow(
-                  number: i + 1,
-                  text: numbers.set(
-                    sets[i],
-                    unit,
-                    useWeight: entry.exercise.useWeight,
-                  ),
-                  // PR-7: the same RECORD mark as History.
-                  trailing: records.contains(entry.sets[i].id)
-                      ? const RecordMark()
-                      : null,
-                ),
-          ],
         ),
       ),
     );

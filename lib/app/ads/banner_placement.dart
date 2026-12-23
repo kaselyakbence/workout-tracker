@@ -44,6 +44,8 @@ abstract final class BannerPlacement {
     Routes.editRoutine(_id),
     Routes.editEntry(_id),
     Routes.editMeasurement(_id),
+    // The rating page's Save and Skip (sprint 9, Z1).
+    Routes.rateRoutine(_id),
   };
 
   /// [route] is the top route's template (or its path, for routes without

@@ -53,7 +53,7 @@ class AppDatabase extends _$AppDatabase {
   bool _wasCreated = false;
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -178,6 +178,13 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(routineItems, routineItems.linkedNext);
           await m.addColumn(routineRunItems, routineRunItems.linkedNext);
           await m.addColumn(entries, entries.supersetKey);
+        }
+        // v7 to v8 (sprint 9, Z1), additive only: the rating and the note
+        // of a finished run (RATE-5). No row is rewritten: old completions
+        // are unrated.
+        if (from < 8) {
+          await m.addColumn(routineCompletions, routineCompletions.rating);
+          await m.addColumn(routineCompletions, routineCompletions.note);
         }
       });
     },

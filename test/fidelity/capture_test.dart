@@ -193,6 +193,15 @@ Future<String> _benchAt145(AppDatabase db) async {
   return id;
 }
 
+Future<String> _latestCompletionId(AppDatabase db) async {
+  final row =
+      await (db.select(db.routineCompletions)
+            ..orderBy([(c) => OrderingTerm.desc(c.finishedAt)])
+            ..limit(1))
+          .getSingle();
+  return row.id;
+}
+
 Future<String> _routineId(AppDatabase db, String name) async {
   final row = await (db.select(
     db.routines,
@@ -1302,6 +1311,40 @@ void main() {
       await settle(tester);
       await _shot(tester, '01s8b-home-latesave-end-$th');
     });
+
+    // Sprint 9, Z1: the rating page (boards 170, 171, sprint 9 appendix 1).
+    for (final (ads, int? banner) in const [('ads-off', null), ('ads', 56)]) {
+      testWidgets('rate routine $ads ($th)', skip: skip != null, (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          SampleProfile.coreUnrated,
+          theme,
+          (db) async => Routes.rateRoutine(await _latestCompletionId(db)),
+          clock: FakeClock(coreDayNow),
+          banner: banner,
+        );
+        await _shot(tester, '170-rate-$ads-$th');
+        await tester.tap(find.byKey(const ValueKey('star4')));
+        await tester.enterText(find.byType(TextField), coreDayNote);
+        await _shot(tester, '171-rated-$ads-$th');
+        if (banner != null) return;
+        // The keyboard: the buttons move above it.
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300 * _scale);
+        await _shot(tester, '171b-rated-keyboard-$th');
+        tester.view.viewInsets = FakeViewPadding.zero;
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        await tester.drag(
+          find.byType(CustomScrollView).last,
+          const Offset(0, -900),
+        );
+        await _shot(tester, '171c-rated-end-$th');
+        await tester.binding.handlePopRoute();
+        await _shot(tester, '171d-rated-discard-$th');
+      });
+    }
 
     // Sprint 8, Y3: unusual-value warnings (boards 114 to 119, profile
     // `unusual`, sprint 8 appendix 2).

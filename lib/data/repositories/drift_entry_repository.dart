@@ -478,6 +478,22 @@ final class DriftEntryRepository implements EntryRepository {
   }
 
   @override
+  Stream<List<EntryDetail>> watchFinishedOfRun(String runId) =>
+      _db.watchTables(_entryTables, () async {
+        final q = _db.select(_e)
+          ..where(
+            (e) =>
+                e.runId.equals(runId) &
+                e.status.equalsValue(EntryStatus.finished),
+          )
+          ..orderBy([
+            (e) => OrderingTerm.desc(e.performedAt),
+            (e) => OrderingTerm.desc(e.id),
+          ]);
+        return _details(await q.get());
+      });
+
+  @override
   Stream<List<EntryDetail>> watchFinishedForExercise(
     String exerciseId, {
     LocalDate? from,

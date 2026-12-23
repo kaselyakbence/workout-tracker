@@ -508,7 +508,7 @@ In phase Z0, append this to `docs/WIREFRAME_SAMPLE_DATA.md` as the sprint 9 appe
 
 - **Totals:** 3 exercises, 15 sets, 181 reps, 4,370 kg.
 - **Rating** 4, **note** "Landmine felt strong. Halo was a bit heavy, but I kept the form."
-- Profiles: rated, unrated, a note only, and the rating page itself (empty and filled).
+- Profiles: rated, unrated, a note only, and the rating page itself (empty and filled). *(Seeder, Z1: `coreRated`, `coreUnrated`, `coreNoteOnly`; the page is `/finished/@Core day/rate`.)*
 - An older completion **without** a run link, to test the time window (RATE-12).
 
 ## 2. Several workouts on one day (screens 177 to 180)

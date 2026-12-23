@@ -404,6 +404,8 @@ void main() {
         Routes.editMeasurement(id),
         // Sprint 8 (Y7): the combined Log of a superset (SSET-4).
         Routes.supersetLogPath,
+        // Sprint 9 (Z1): the rating page (RATE-2).
+        Routes.rateRoutine(id),
       });
       for (final route in [
         Routes.home,

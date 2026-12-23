@@ -300,6 +300,18 @@ class RoutineCompletions extends Table {
   /// before v4.
   TextColumn get runId => text().nullable()();
 
+  // ---- schema v8 (sprint 9): added by the v7 to v8 migration; keep last.
+
+  /// The rating of this finished run, 1 to 5 stars (RATE-5); `NULL` is
+  /// unrated, never 0.
+  IntColumn get rating => integer().nullable().check(
+    // ignore: recursive_getters
+    rating.isBetweenValues(1, 5),
+  )();
+
+  /// The note of the rating (RATE-5), trimmed; `NULL` for none.
+  TextColumn get note => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }

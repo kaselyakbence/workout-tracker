@@ -197,6 +197,18 @@ enum SampleProfile {
   /// SSET-7: Pull-Up and Plank (Time only, goal 1:00) linked in "Core
   /// day", started at 17:00, Round 1 done on Pull-Up.
   supersetTimed,
+
+  /// Sprint 9 appendix 1, on its own Clock ([coreDayNow], Mon 12 Oct 2026,
+  /// 17:50): "Core day" finished from 17:05 to 17:47, rated 4 with a note.
+  /// On Mon 5 Oct an older Core day, saved without a run link (RATE-12).
+  coreRated,
+
+  /// `coreRated` with today's run unrated: the rating page (170, 171) is
+  /// `/finished/@Core day/rate`.
+  coreUnrated,
+
+  /// `coreRated` with the note and no score.
+  coreNoteOnly,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -205,8 +217,12 @@ final sampleNow = DateTime(2026, 10, 12, 17);
 /// The interval profiles' own Clock (appendix 5): Thu 3 Dec 2026, 19:45.
 final intervalsNow = DateTime(2026, 12, 3, 19, 45);
 
+/// The rated routine's own Clock (sprint 9 appendix 1): Mon 12 Oct 2026,
+/// 17:50.
+final coreDayNow = DateTime(2026, 10, 12, 17, 50);
+
 /// The fixed "now" a profile is drawn at: [intervalsNow] for the interval
-/// profiles, else [sampleNow].
+/// profiles, [coreDayNow] for the rated routine, else [sampleNow].
 DateTime profileNow(SampleProfile profile) => switch (profile) {
   SampleProfile.intervalsEmpty ||
   SampleProfile.intervalsOne ||
@@ -214,6 +230,9 @@ DateTime profileNow(SampleProfile profile) => switch (profile) {
   SampleProfile.intervalsLong ||
   SampleProfile.intervalsHistory ||
   SampleProfile.supersetHistory => intervalsNow,
+  SampleProfile.coreRated ||
+  SampleProfile.coreUnrated ||
+  SampleProfile.coreNoteOnly => coreDayNow,
   _ => sampleNow,
 };
 
@@ -322,6 +341,12 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
       await settings.setWeightUnit(WeightUnit.kg);
       await settings.setDistanceUnit(DistanceUnit.km);
       await _seedSupersets(db, profile);
+    case SampleProfile.coreRated ||
+        SampleProfile.coreUnrated ||
+        SampleProfile.coreNoteOnly:
+      await settings.setWeightUnit(WeightUnit.kg);
+      await settings.setDistanceUnit(DistanceUnit.km);
+      await _seedCoreDay(db, profile);
     case SampleProfile.base ||
         SampleProfile.log ||
         SampleProfile.logChanged ||
@@ -352,6 +377,87 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
   }
   await _seedTutorial(db, profile);
 }
+
+/// "Core day" of the sprint 9 appendix (screens 170 to 176): the run of
+/// today through the real repositories, and the same routine a week ago
+/// without a run link.
+Future<void> _seedCoreDay(AppDatabase db, SampleProfile profile) async {
+  const zone = BerlinZone();
+  ZonedInstant at(int day, int h, int m) =>
+      zone.fromWallClock(DateTime(2026, 10, day, h, m));
+  final clock = SettableClock(profileNow(profile));
+  void now(ZonedInstant z) =>
+      clock.set(DateTime.fromMillisecondsSinceEpoch(z.utcMillis));
+  final entries = DriftEntryRepository(db, clock);
+  final runs = DriftRunRepository(db);
+  final completions = DriftRoutineCompletionRepository(db);
+  final exercises = DriftExerciseRepository(db, clock);
+  final abs = (await DriftCategoryRepository(db, clock).create('Abs')).id;
+  final ids = {
+    for (final n in ['Ab Machine', 'Kettlebell Halo', 'Landmine 180'])
+      n: (await exercises.create(
+        name: n,
+        categoryId: abs,
+        weightUnit: WeightUnit.kg,
+      )).id,
+  };
+  final core = await DriftRoutineRepository(
+    db,
+    clock,
+  ).create(name: 'Core day', exerciseIds: ids.values.toList());
+
+  Future<void> session(
+    String name,
+    ZonedInstant when,
+    List<(int, double)> sets,
+  ) async {
+    now(when);
+    late EntryDetail d;
+    for (final (reps, kg) in sets) {
+      d = await entries.addDraftSet(
+        exerciseId: ids[name]!,
+        set: SetData(reps: reps, weightKg: kg),
+        performedAt: when,
+      );
+    }
+    await entries.finishDraft(d.entry.id);
+  }
+
+  final machine = List.filled(5, (15, 35.0));
+  final halo = List.filled(5, (10, 12.0));
+  await session('Ab Machine', at(5, 17, 15), machine);
+  await session('Kettlebell Halo', at(5, 17, 27), halo);
+  await session('Landmine 180', at(5, 17, 42), List.filled(5, (12, 20.0)));
+  await completions.add(
+    routineId: core.id,
+    routineName: core.name,
+    startedAtMillis: at(5, 17, 2).utcMillis,
+    finishedAt: at(5, 17, 45),
+  );
+
+  await runs.start(core.id, at: at(12, 17, 5));
+  await session('Ab Machine', at(12, 17, 19), machine);
+  await session('Kettlebell Halo', at(12, 17, 31), halo);
+  // The last set is the record (22.5 kg).
+  await session('Landmine 180', at(12, 17, 46), [
+    ...List.filled(3, (12, 20.0)),
+    (10, 20.0),
+    (10, 22.5),
+  ]);
+  final run = (await runs.finish(at: at(12, 17, 47)))!;
+  if (profile != SampleProfile.coreUnrated) {
+    await completions.rate(
+      run.id,
+      rating: profile == SampleProfile.coreRated ? 4 : null,
+      note: coreDayNote,
+    );
+  }
+  clock.set(profileNow(profile));
+}
+
+/// The rated routine's note (sprint 9 appendix 1).
+const coreDayNote =
+    'Landmine felt strong. Halo was a bit heavy, but I kept the form.';
 
 /// The superset profiles (appendix 6, screens 164 to 169).
 Future<void> _seedSupersets(AppDatabase db, SampleProfile profile) async {
