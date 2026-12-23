@@ -28,7 +28,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), *[".."] * 4))
 DOCS = os.path.join(ROOT, "docs")
-MAX_LINE = 400  # DECISIONS rows can be very long; trim them
+MAX_LINE = 400  # DECISIONS rows and mentions can be very long; trim them (never a rule's own text)
 MAX_MENTIONS = 12
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -180,7 +180,7 @@ def print_rules(rules):
         for path, defs, mentions in found:
             for start, block in defs:
                 print(f"\n[{rel(path)}:{start + 1}]")
-                print("\n".join(trim(l) for l in block).rstrip())
+                print("\n".join(block).rstrip())  # never trimmed: a rule is the contract
             # Mentions inside a block printed for any rule are not repeated.
             mentions = [m for m in mentions if not any(a <= m < b for a, b in shown.get(path, []))]
             if mentions:
