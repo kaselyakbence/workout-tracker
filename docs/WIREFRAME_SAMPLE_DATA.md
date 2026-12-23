@@ -525,7 +525,7 @@ In phase Z0, append this to `docs/WIREFRAME_SAMPLE_DATA.md` as the sprint 9 appe
 - **"Push day":** a run from 19:10 to 20:05, unrated.
 - **Calendar:** Core day · 17:05 (4 stars), Push day · 19:10 (no stars), Other exercises (2 exercises · 6 sets).
 - **Home:** one workout with **7 exercises, 28 sets, 301 reps, 7,622 kg**. From the top: Push day · 19:10, Core day · 17:05, Other exercises.
-- Variants: without Push day (177, no start time); only the loose exercises (179, "Exercises"); a run at 07:00 and one at 18:00 (two cards in the Calendar, only the evening one on Home); the same routine twice; a cardio session inside a routine and one alone.
+- Variants: without Push day (177, no start time); only the loose exercises (179, "Exercises"); a run at 07:00 and one at 18:00 (two cards in the Calendar, only the evening one on Home); the same routine twice; a cardio session inside a routine and one alone. *(Seeder, Z3, Clock `dayNow`: `dayTwoRoutines`, `dayRoutineOther`, `dayOtherOnly`, `dayFarApart`, `daySameTwice`, `dayCardio`.)*
 
 ## 3. The stopwatch lead-in (screens 181 to 183)
 

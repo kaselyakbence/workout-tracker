@@ -114,18 +114,21 @@ class RatingInput extends StatelessWidget {
   );
 }
 
-/// A stored score (RATE-8): five stars [gap] apart, read as one label.
+/// A stored score (RATE-8, RATE-13): five stars [gap] apart, read as one
+/// label. Empty stars are `muted` unless [emptyColor] is given.
 class RatingDisplay extends StatelessWidget {
   const RatingDisplay({
     super.key,
     required this.rating,
     required this.size,
     required this.gap,
+    this.emptyColor,
   });
 
   final int rating;
   final double size;
   final double gap;
+  final Color? emptyColor;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -139,7 +142,7 @@ class RatingDisplay extends StatelessWidget {
           RatingStar(
             filled: n <= rating,
             size: size,
-            emptyColor: context.tokens.muted,
+            emptyColor: emptyColor ?? context.tokens.muted,
           ),
         ],
       ],

@@ -9,7 +9,7 @@ import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/settings/app_settings.dart';
 import 'package:workoutlog/domain/validation/number_input.dart';
 
-import 'home_summary_test.dart' show entry, lb;
+import 'home_summary_test.dart' show lb;
 
 BodyMeasurement body(
   String id,
@@ -114,59 +114,6 @@ void main() {
       final g = CalendarRules.grid((year: 2027, month: 2), WeekStart.mon);
       expect(g, hasLength(28));
       expect(g.every((d) => d.inMonth), isTrue);
-    });
-  });
-
-  group('day card (CAL-4)', () {
-    test('names newest first, distinct; exercise and set counts', () {
-      final entries = [
-        entry('Ab Machine', DateTime(2026, 10, 12, 9, 56), [
-          for (var i = 0; i < 6; i++) (12, lb(115)),
-        ]),
-        entry('Landmine 180', DateTime(2026, 10, 12, 10, 22), [
-          for (var i = 0; i < 5; i++) (6, 0),
-        ]),
-        entry('Kettlebell Halo', DateTime(2026, 10, 12, 10, 12), [
-          for (var i = 0; i < 4; i++) (8, lb(18)),
-        ]),
-        entry('Squat', DateTime(2026, 10, 11, 18), [(5, 100)]),
-        entry('Bench Press', DateTime(2026, 10, 12, 11), [
-          (8, 40),
-        ], status: EntryStatus.draft),
-      ];
-      final s = CalendarRules.daySummary(today, entries);
-      expect(s.exercises, ['Landmine 180', 'Kettlebell Halo', 'Ab Machine']);
-      expect(s.exerciseCount, 3);
-      expect(s.setCount, 15);
-    });
-
-    test("routine lines: completions finished that day (CAL-4')", () {
-      RoutineCompletion done(String name, DateTime finished) =>
-          RoutineCompletion(
-            id: name,
-            routineId: null,
-            routineName: name,
-            startedAtMillis: 0,
-            finishedAt: const FixedOffsetZone(120).fromWallClock(finished),
-          );
-      final s = CalendarRules.daySummary(
-        today,
-        const [],
-        completions: [
-          done('Evening', DateTime(2026, 10, 12, 19)),
-          // A run started the night before and finished after midnight.
-          done('Night', DateTime(2026, 10, 12, 0, 30)),
-          done('Yesterday', DateTime(2026, 10, 11, 23, 59)),
-        ],
-      );
-      expect(s.routines, ['Evening', 'Night']);
-      expect(CalendarRules.daySummary(today, const []).routines, isEmpty);
-    });
-
-    test('a day without entries', () {
-      final s = CalendarRules.daySummary(today, const []);
-      expect(s.exercises, isEmpty);
-      expect((s.exerciseCount, s.setCount), (0, 0));
     });
   });
 

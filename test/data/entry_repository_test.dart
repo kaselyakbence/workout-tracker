@@ -245,7 +245,7 @@ void main() {
         await r.exercises.setHidden(bench.id, hidden: true);
         final day = LocalDate(2026, 10, 12);
         expect(
-          (await r.entries.watchLatestWorkout().first).single.entry.id,
+          (await r.entries.watchLatestWorkout().first).sessions.single.entry.id,
           id,
         );
         expect(
@@ -266,7 +266,10 @@ void main() {
       await logFinished(bench, at(2026, 10, 12, 10));
       await r.categories.setHidden(chest.id, hidden: true);
       expect((await r.exercises.byId(bench.id))!.categoryId, chest.id);
-      expect(await r.entries.watchLatestWorkout().first, hasLength(1));
+      expect(
+        (await r.entries.watchLatestWorkout().first).sessions,
+        hasLength(1),
+      );
     });
   });
 
@@ -446,7 +449,7 @@ void main() {
   group('latest workout (HOME-1)', () {
     test('empty without finished entries; drafts ignored', () async {
       await addSet(bench, kg(8, 40));
-      expect(await r.entries.watchLatestWorkout().first, isEmpty);
+      expect((await r.entries.watchLatestWorkout().first).sessions, isEmpty);
       expect(await r.entries.watchHasFinishedEntries().first, isFalse);
     });
 
@@ -457,7 +460,7 @@ void main() {
       await logFinished(bench, at(2026, 10, 12, 14)); // exactly 4 h: same
       final w = await r.entries.watchLatestWorkout().first;
       expect(
-        [for (final d in w) d.entry.performedAt],
+        [for (final d in w.sessions) d.entry.performedAt],
         [at(2026, 10, 12, 14), at(2026, 10, 12, 10), at(2026, 10, 12, 9)],
       );
       expect(await r.entries.watchHasFinishedEntries().first, isTrue);
@@ -473,12 +476,14 @@ void main() {
       // And an older, separate workout.
       await logFinished(bench, at(2026, 10, 1, 10));
       final w = await r.entries.watchLatestWorkout().first;
-      expect(w, hasLength(40));
+      expect(w.sessions, hasLength(40));
     });
 
     test('re-emits when an entry is finished', () async {
       final d = await addSet(bench, kg(8, 40));
-      final counts = r.entries.watchLatestWorkout().map((w) => w.length);
+      final counts = r.entries.watchLatestWorkout().map(
+        (w) => w.sessions.length,
+      );
       final expectation = expectLater(counts, emitsInOrder([0, 1]));
       await Future<void>.delayed(Duration.zero);
       await r.entries.finishDraft(d.entry.id);

@@ -12,7 +12,7 @@ import '../../../core/strings.dart';
 import '../../../core/time.dart';
 import '../../../data/providers.dart';
 import '../../../domain/calendar_rules.dart';
-import '../../../domain/models/models.dart';
+import '../../../domain/run_sessions.dart';
 import '../../../shared/entry_time_pickers.dart';
 import '../../../shared/widgets/app_icon.dart';
 import '../../../shared/widgets/dashed_border.dart';
@@ -34,15 +34,13 @@ final _workoutDaysProvider = StreamProvider.autoDispose
           ref.watch(entryRepositoryProvider).watchWorkoutDays(r.from, r.to),
     );
 
-/// Routine completions finished on a day (CAL-4'), newest first, live.
-final _dayCompletionsProvider = StreamProvider.autoDispose
-    .family<List<RoutineCompletion>, LocalDate>(
-      (ref, day) => ref
-          .watch(routineCompletionRepositoryProvider)
-          .watchForLocalDates(day, day),
+/// A day's finished sessions, split by routine run (CAL-7, CAL-8), live.
+final _dayProvider = StreamProvider.autoDispose
+    .family<SessionsByRun, LocalDate>(
+      (ref, day) => ref.watch(entryRepositoryProvider).watchDay(day),
     );
 
-/// Calendar (wireframes 10 and 22, PRODUCT_SPEC CAL-1 to CAL-5).
+/// Calendar (wireframes 10, 22 and 175 to 179, PRODUCT_SPEC CAL-1 to CAL-10).
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
 
@@ -55,11 +53,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   late CalendarMonth _month = (year: _today.year, month: _today.month);
   late LocalDate _selected = _today;
 
-  // The last loaded markers and selected-day entries: shown while a new
+  // The last loaded markers and selected-day sessions: shown while a new
   // month, week start or day loads, so the screen never blanks.
   Set<LocalDate>? _days;
-  List<EntryDetail>? _dayEntries;
-  List<RoutineCompletion>? _dayCompletions;
+
+  // With its own date, so a heading never stands over another day's cards.
+  ({LocalDate date, SessionsByRun sessions})? _day;
 
   @override
   Widget build(BuildContext context) {
@@ -71,19 +70,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final days = ref.watch(
       _workoutDaysProvider((from: grid.first.date, to: grid.last.date)),
     );
-    final selectedEntries = ref.watch(
-      entriesInRangeProvider((from: _selected, to: _selected)),
-    );
-    final selectedCompletions = ref.watch(_dayCompletionsProvider(_selected));
+    final selectedDay = ref.watch(_dayProvider(_selected)).value;
     _days = days.value ?? _days;
-    _dayEntries = selectedEntries.value ?? _dayEntries;
-    _dayCompletions = selectedCompletions.value ?? _dayCompletions;
+    if (selectedDay != null) _day = (date: _selected, sessions: selectedDay);
     final loaded =
-        hasAny.hasValue &&
-        first.hasValue &&
-        _days != null &&
-        _dayEntries != null &&
-        _dayCompletions != null;
+        hasAny.hasValue && first.hasValue && _days != null && _day != null;
     final months = CalendarRules.months(today: _today, firstEntry: first.value);
 
     /// A soft swipe (NAV-14, A46): the previous or next month, selecting
@@ -151,13 +142,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     0,
                   ),
                   child: hasAny.value!
-                      ? _DayCard(
-                          summary: CalendarRules.daySummary(
-                            _selected,
-                            _dayEntries!,
-                            completions: _dayCompletions!,
-                          ),
-                        )
+                      ? _Day(date: _day!.date, day: _day!.sessions)
                       : const _EmptyCard(),
                 ),
               ],
@@ -454,76 +439,117 @@ class _Legend extends StatelessWidget {
   }
 }
 
-/// The selected-day card (CAL-4, CAL-4'): the date, a routine line per
-/// routine finished that day, then the exercises; opens History (all) for
-/// that day. A day without entries shows "No workouts" and does nothing.
-class _DayCard extends ConsumerWidget {
-  const _DayCard({required this.summary});
+/// The selected day (CAL-6 to CAL-10): the date as a heading and a card
+/// per routine run, the loose exercises last, or "No workouts".
+class _Day extends ConsumerWidget {
+  const _Day({required this.date, required this.day});
 
-  final DaySummary summary;
+  final LocalDate date;
+  final SessionsByRun day;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.tokens;
     final text = context.text;
     final dates = ref.watch(dateFormatterProvider);
-    final has = summary.exerciseCount > 0;
+    final force24h = MediaQuery.alwaysUse24HourFormatOf(context);
+
+    Widget card(SessionBlock block) {
+      final run = block.run;
+      return _DayCard(
+        onTap: () => context.push(
+          run == null
+              ? Routes.toolsHistoryRange(date, date)
+              : Routes.finishedRoutine(run.id),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (run == null)
+              RoutineLine.card(
+                name: day.runs.isEmpty
+                    ? Strings.dayExercises
+                    : Strings.otherExercises,
+                routine: false,
+              )
+            else
+              RoutineLine.card(
+                name: run.routineName,
+                startTime: day.showsStartTimes
+                    ? dates.time(run.startedAt, force24h: force24h)
+                    : null,
+                rating: run.rating,
+              ),
+            const SizedBox(height: AppSpace.xxs),
+            Text(block.exerciseNames.join(', '), style: text.secondary),
+            const SizedBox(height: 2),
+            Text(
+              Strings.exercisesAndSets(block.sessions.length, block.setCount),
+              style: text.secondary,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(dates.entryDate(date), style: text.cardTitle),
+        ),
+        const SizedBox(height: AppSpace.xs),
+        if (day.isEmpty)
+          _DayCard(child: Text(Strings.noWorkouts, style: text.secondary)),
+        for (final (i, block) in day.earliestFirst.indexed) ...[
+          if (i > 0) const SizedBox(height: AppSpace.sm),
+          card(block),
+        ],
+      ],
+    );
+  }
+}
+
+/// One card of the day (boards 175, 177 to 179), with a chevron when it
+/// opens something.
+class _DayCard extends StatelessWidget {
+  const _DayCard({required this.child, this.onTap});
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.tile),
       side: BorderSide(color: t.border),
     );
     final content = Padding(
-      padding: const EdgeInsets.all(AppSpace.lg + AppSize.border),
+      // 14/16 plus the border, which is painted over the padding.
+      padding: const EdgeInsets.symmetric(
+        vertical: 14 + AppSize.border,
+        horizontal: AppSpace.lg + AppSize.border,
+      ),
       child: Row(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(dates.entryDate(summary.date), style: text.cardTitle),
-                // CAL-4': one line per routine finished that day.
-                for (final name in summary.routines) ...[
-                  const SizedBox(height: AppSpace.xxs),
-                  RoutineLine.card(name: name),
-                ],
-                const SizedBox(height: AppSpace.xxs),
-                if (has) ...[
-                  Text(summary.exercises.join(', '), style: text.secondary),
-                  const SizedBox(height: 2),
-                  Text(
-                    Strings.exercisesAndSets(
-                      summary.exerciseCount,
-                      summary.setCount,
-                    ),
-                    style: text.secondary,
-                  ),
-                ] else
-                  Text(Strings.noWorkouts, style: text.secondary),
-              ],
-            ),
-          ),
-          if (has) ...[
-            const SizedBox(width: AppSpace.md),
+          Expanded(child: child),
+          if (onTap != null) ...[
+            const SizedBox(width: AppSpace.xs),
             AppIcon(AppIcons.chevronRight, size: 20, color: t.text),
           ],
         ],
       ),
     );
-    return Semantics(
-      button: has,
-      child: MergeSemantics(
+    return MergeSemantics(
+      child: Semantics(
+        button: onTap != null,
         child: Material(
           color: t.surface,
           shape: shape,
-          child: has
-              ? InkWell(
-                  customBorder: shape,
-                  onTap: () => context.push(
-                    Routes.toolsHistoryRange(summary.date, summary.date),
-                  ),
-                  child: content,
-                )
-              : content,
+          child: onTap == null
+              ? content
+              : InkWell(customBorder: shape, onTap: onTap, child: content),
         ),
       ),
     );

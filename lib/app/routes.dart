@@ -84,7 +84,7 @@ abstract final class Routes {
   static String editExercise(String id) => '/exercises/$id/edit';
   static String editEntry(String id) => '/entries/$id/edit';
 
-  /// History (all) limited to `[from, to]` (Calendar day card, CAL-4).
+  /// History (all) limited to `[from, to]` (Calendar day card, CAL-9).
   static String toolsHistoryRange(LocalDate from, LocalDate to) =>
       '$toolsHistory?from=$from&to=$to';
 

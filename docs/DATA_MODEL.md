@@ -492,7 +492,7 @@ The owner agreed to a v4 with only the items Y2 needs; the rest of the Y0 schema
 
 Other entries get no link (`NULL`) and group by time as before (HOME-5 (sprint 8)). The shipped v2 to v3 step creates `routine_completions` from frozen SQL since Y2 (the table class has grown), so it still produces exactly the shipped v3 table.
 
-**Who sets the link:** a new draft (strength or cardio) takes the active run's id when its exercise is one of the run's items; finishing a draft without a link takes it the same way; Finish workout and run expiry link every session the run counts as done that has none yet. Reopen and Edit session keep it. **Who reads it:** `WorkoutGrouper` (time groups merged when they share a run id) for Home, the streak, Statistics and reminders; Home's routine line (`forWorkout`: by run id, or by the time window for workouts with no link); the Calendar's routine label (also the completions linked to the day's sessions).
+**Who sets the link:** a new draft (strength or cardio) takes the active run's id when its exercise is one of the run's items; finishing a draft without a link takes it the same way; Finish workout and run expiry link every session the run counts as done that has none yet. Reopen and Edit session keep it. **Who reads it:** `WorkoutGrouper` (time groups merged when they share a run id) for Home, the streak, Statistics and reminders; since sprint 9 (Z3) `RunSessions.ownerOf` for Home, the Calendar and the Finished Routine page (by run id; the time window only for a session and a completion that both have no link).
 
 ### Migration tests for v4 (sprint 8: `migration_v4_test.dart`)
 

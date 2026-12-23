@@ -352,10 +352,8 @@ void main() {
       startedAtMillis: 1760190000000,
       finishedAt: const ZonedInstant(1760200000000, 60),
     );
-    expect(
-      (await completions.latestContaining(1760195000000))!.routineId,
-      'r1',
-    );
+    final stored = await db.select(db.routineCompletions).getSingle();
+    expect(stored.routineId, 'r1');
     final fk = await db.customSelect('PRAGMA foreign_key_check').get();
     expect(fk, isEmpty);
   });

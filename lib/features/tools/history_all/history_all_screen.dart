@@ -44,7 +44,7 @@ final hasFinishedEntriesProvider = StreamProvider.autoDispose<bool>(
 class HistoryAllScreen extends ConsumerStatefulWidget {
   const HistoryAllScreen({super.key, this.from, this.to});
 
-  /// Optional initial range (the Calendar's day card, CAL-4).
+  /// Optional initial range (the Calendar's day card, CAL-9).
   final LocalDate? from;
   final LocalDate? to;
 

@@ -209,6 +209,27 @@ enum SampleProfile {
 
   /// `coreRated` with the note and no score.
   coreNoteOnly,
+
+  /// Sprint 9 appendix 2, on its own Clock ([dayNow], Mon 12 Oct 2026,
+  /// 20:15): Core day (rated 4), Push day (19:10 to 20:05, unrated) and two
+  /// exercises without a routine (178, 180).
+  dayTwoRoutines,
+
+  /// [dayTwoRoutines] without Push day (177).
+  dayRoutineOther,
+
+  /// Only the two exercises without a routine (179).
+  dayOtherOnly,
+
+  /// Push day at 07:00 and Core day at 18:00: two cards in the Calendar,
+  /// only Core day on Home (HOME-14).
+  dayFarApart,
+
+  /// Core day twice: 17:05 (rated 4) and 19:10 (unrated).
+  daySameTwice,
+
+  /// A cardio session inside Core day and one without a routine.
+  dayCardio,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -221,8 +242,13 @@ final intervalsNow = DateTime(2026, 12, 3, 19, 45);
 /// 17:50.
 final coreDayNow = DateTime(2026, 10, 12, 17, 50);
 
+/// The several-workouts-a-day profiles' own Clock (sprint 9 appendix 2):
+/// Mon 12 Oct 2026, 20:15.
+final dayNow = DateTime(2026, 10, 12, 20, 15);
+
 /// The fixed "now" a profile is drawn at: [intervalsNow] for the interval
-/// profiles, [coreDayNow] for the rated routine, else [sampleNow].
+/// profiles, [coreDayNow] for the rated routine, [dayNow] for several
+/// workouts on one day, else [sampleNow].
 DateTime profileNow(SampleProfile profile) => switch (profile) {
   SampleProfile.intervalsEmpty ||
   SampleProfile.intervalsOne ||
@@ -233,6 +259,12 @@ DateTime profileNow(SampleProfile profile) => switch (profile) {
   SampleProfile.coreRated ||
   SampleProfile.coreUnrated ||
   SampleProfile.coreNoteOnly => coreDayNow,
+  SampleProfile.dayTwoRoutines ||
+  SampleProfile.dayRoutineOther ||
+  SampleProfile.dayOtherOnly ||
+  SampleProfile.dayFarApart ||
+  SampleProfile.daySameTwice ||
+  SampleProfile.dayCardio => dayNow,
   _ => sampleNow,
 };
 
@@ -343,7 +375,13 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
       await _seedSupersets(db, profile);
     case SampleProfile.coreRated ||
         SampleProfile.coreUnrated ||
-        SampleProfile.coreNoteOnly:
+        SampleProfile.coreNoteOnly ||
+        SampleProfile.dayTwoRoutines ||
+        SampleProfile.dayRoutineOther ||
+        SampleProfile.dayOtherOnly ||
+        SampleProfile.dayFarApart ||
+        SampleProfile.daySameTwice ||
+        SampleProfile.dayCardio:
       await settings.setWeightUnit(WeightUnit.kg);
       await settings.setDistanceUnit(DistanceUnit.km);
       await _seedCoreDay(db, profile);
@@ -378,9 +416,9 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
   await _seedTutorial(db, profile);
 }
 
-/// "Core day" of the sprint 9 appendix (screens 170 to 176): the run of
+/// "Core day" of the sprint 9 appendix (screens 170 to 180): the run of
 /// today through the real repositories, and the same routine a week ago
-/// without a run link.
+/// without a run link. The `day*` profiles add the day's other workouts.
 Future<void> _seedCoreDay(AppDatabase db, SampleProfile profile) async {
   const zone = BerlinZone();
   ZonedInstant at(int day, int h, int m) =>
@@ -401,15 +439,16 @@ Future<void> _seedCoreDay(AppDatabase db, SampleProfile profile) async {
         weightUnit: WeightUnit.kg,
       )).id,
   };
-  final core = await DriftRoutineRepository(
-    db,
-    clock,
-  ).create(name: 'Core day', exerciseIds: ids.values.toList());
+  final routines = DriftRoutineRepository(db, clock);
+  final core = await routines.create(
+    name: 'Core day',
+    exerciseIds: ids.values.toList(),
+  );
 
   Future<void> session(
     String name,
     ZonedInstant when,
-    List<(int, double)> sets,
+    List<(int, double?)> sets,
   ) async {
     now(when);
     late EntryDetail d;
@@ -435,22 +474,91 @@ Future<void> _seedCoreDay(AppDatabase db, SampleProfile profile) async {
     finishedAt: at(5, 17, 45),
   );
 
-  await runs.start(core.id, at: at(12, 17, 5));
-  await session('Ab Machine', at(12, 17, 19), machine);
-  await session('Kettlebell Halo', at(12, 17, 31), halo);
-  // The last set is the record (22.5 kg).
-  await session('Landmine 180', at(12, 17, 46), [
-    ...List.filled(3, (12, 20.0)),
-    (10, 20.0),
-    (10, 22.5),
-  ]);
-  final run = (await runs.finish(at: at(12, 17, 47)))!;
-  if (profile != SampleProfile.coreUnrated) {
-    await completions.rate(
-      run.id,
-      rating: profile == SampleProfile.coreRated ? 4 : null,
-      note: coreDayNote,
+  Future<void> pushDay(int h, int m) async {
+    for (final n in ['Bench Press', 'Overhead Press']) {
+      ids[n] = (await exercises.create(name: n, weightUnit: WeightUnit.kg)).id;
+    }
+    final push = await routines.create(
+      name: 'Push day',
+      exerciseIds: [ids['Bench Press']!, ids['Overhead Press']!],
     );
+    await runs.start(push.id, at: at(12, h, m));
+    final bench = List.filled(4, (8, 60.0));
+    await session('Bench Press', at(12, h, m + 28), bench);
+    final press = List.filled(3, (10, 30.0));
+    await session('Overhead Press', at(12, h, m + 42), press);
+    await runs.finish(at: at(12, h, m + 55));
+  }
+
+  Future<void> cardio(
+    String name,
+    ZonedInstant when,
+    int seconds, {
+    bool inRun = false,
+  }) async {
+    final activity = await exercises.create(
+      name: name,
+      type: ExerciseType.cardio,
+    );
+    if (inRun) await runs.add(activity.id);
+    now(when);
+    final d = await entries.saveCardioDraft(
+      exerciseId: activity.id,
+      data: CardioData(durationSeconds: seconds),
+      performedAt: when,
+    );
+    await entries.finishDraft(d.entry.id);
+  }
+
+  final far = profile == SampleProfile.dayFarApart;
+  if (far) await pushDay(7, 0);
+  if (profile != SampleProfile.dayOtherOnly) {
+    // An evening run at 18:00 when the other one is far apart.
+    final late = far ? 55 : 0;
+    await runs.start(core.id, at: at(12, 17, 5 + late));
+    await session('Ab Machine', at(12, 17, 19 + late), machine);
+    await session('Kettlebell Halo', at(12, 17, 31 + late), halo);
+    if (profile == SampleProfile.dayCardio) {
+      await cardio('Rowing machine', at(12, 17, 38), 754, inRun: true);
+    }
+    // The last set is the record (22.5 kg).
+    await session('Landmine 180', at(12, 17, 46 + late), [
+      ...List.filled(3, (12, 20.0)),
+      (10, 20.0),
+      (10, 22.5),
+    ]);
+    final run = (await runs.finish(at: at(12, 17, 47 + late)))!;
+    if (profile != SampleProfile.coreUnrated) {
+      await completions.rate(
+        run.id,
+        rating: profile == SampleProfile.coreNoteOnly ? null : 4,
+        note: coreDayNote,
+      );
+    }
+  }
+  if (profile == SampleProfile.dayTwoRoutines ||
+      profile == SampleProfile.dayRoutineOther ||
+      profile == SampleProfile.dayOtherOnly) {
+    for (final n in ['Biceps Curl', 'Pull-Up']) {
+      ids[n] = (await exercises.create(
+        name: n,
+        type: n == 'Pull-Up' ? ExerciseType.repsOnly : ExerciseType.repsWeight,
+        weightUnit: WeightUnit.kg,
+      )).id;
+    }
+    final curl = List.filled(3, (12, 12.0));
+    await session('Biceps Curl', at(12, 18, 8), curl);
+    await session('Pull-Up', at(12, 18, 20), [(8, null), (8, null), (6, null)]);
+  }
+  if (profile == SampleProfile.dayTwoRoutines) await pushDay(19, 10);
+  if (profile == SampleProfile.daySameTwice) {
+    await runs.start(core.id, at: at(12, 19, 10));
+    await session('Ab Machine', at(12, 19, 24), machine.sublist(0, 3));
+    await session('Kettlebell Halo', at(12, 19, 36), halo.sublist(0, 3));
+    await runs.finish(at: at(12, 19, 40));
+  }
+  if (profile == SampleProfile.dayCardio) {
+    await cardio('Treadmill', at(12, 18, 20), 1500);
   }
   clock.set(profileNow(profile));
 }

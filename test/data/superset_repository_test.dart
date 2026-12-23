@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/core/time.dart';
-import 'package:workoutlog/domain/calendar_rules.dart';
 import 'package:workoutlog/domain/home_summary.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/streaks.dart';
@@ -116,11 +115,11 @@ void main() {
         (await r.entries.draftFor(id(n)))!.entry.id,
     ]);
     final workout = await r.entries.watchLatestWorkout().first;
-    expect(workout, hasLength(2));
+    expect(workout.sessions, hasLength(2));
     final today = LocalDate(2026, 10, 12);
     expect(HomeSummary.from(workout, today)!.totals.sets, 2);
-    final day = CalendarRules.daySummary(today, workout, completions: []);
-    expect((day.exerciseCount, day.setCount), (2, 2));
+    final card = (await r.entries.watchDay(today).first).earliestFirst.single;
+    expect((card.sessions.length, card.setCount), (2, 2));
     expect(Workouts.spans(await r.statistics.finishedInstants()), [
       (first: today, last: today),
     ]);

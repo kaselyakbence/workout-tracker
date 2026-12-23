@@ -648,8 +648,17 @@ abstract final class Strings {
   static const tapToRate = 'Tap a star to rate this workout.';
   static const clearRating = 'Clear rating';
 
-  /// The routine text line on Home and the Calendar card (HOME-2', CAL-4').
+  /// The routine text line on Home and the Calendar card (HOME-15, CAL-7).
   static const routineLine = 'Routine';
+
+  /// After the routine's name when there are several. No-break spaces, so
+  /// the dot and the time wrap together.
+  static String startTime(String time) =>
+      '·\u00A0${time.replaceAll(' ', '\u00A0')}';
+
+  /// The Calendar's card of a day without a routine (CAL-8); next to a
+  /// routine it is [otherExercises].
+  static const dayExercises = 'Exercises';
   static String tileExercises(int n) => n == 1 ? 'exercise' : 'exercises';
   static String tileSets(int n) => n == 1 ? 'set' : 'sets';
   static String tileReps(int n) => n == 1 ? 'rep' : 'reps';

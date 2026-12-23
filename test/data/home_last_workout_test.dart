@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/core/time.dart';
-import 'package:workoutlog/domain/calendar_rules.dart';
 import 'package:workoutlog/domain/home_summary.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/domain/run_sessions.dart';
 import 'package:workoutlog/domain/streaks.dart';
 
 import '../helpers/test_db.dart';
@@ -81,17 +81,14 @@ void main() {
     await r.entries.finishDraft(d.entry.id);
   }
 
-  Future<List<EntryDetail>> home() => r.entries.watchLatestWorkout().first;
+  Future<SessionsByRun> home() => r.entries.watchLatestWorkout().first;
 
-  Future<String?> routineLine(List<EntryDetail> workout) async =>
-      (await r.completions.forWorkout(
-        runIds: HomeSummary.runIds(workout),
-        millis: HomeSummary.latestFinishedAt(workout)!,
-      ))?.routineName;
+  /// The routine line's name; every session of a run is in its block.
+  String? routineLine(SessionsByRun workout) =>
+      workout.runs.singleOrNull?.run?.routineName;
 
-  Future<List<RoutineCompletion>> completions() => r.completions
-      .watchForLocalDates(LocalDate(2026, 11, 1), LocalDate(2026, 12, 31))
-      .first;
+  Future<List<RoutineCompletion>> completions() =>
+      r.completionsBetween(LocalDate(2026, 11, 1), LocalDate(2026, 12, 31));
 
   /// History (all): every finished session, newest first.
   Future<List<String>> historyOrder() async {
@@ -103,23 +100,22 @@ void main() {
 
   Future<void> expectWholePullWorkout() async {
     final workout = await home();
-    expect(workout.length, 7);
+    expect(workout.sessions.length, 7);
     final summary = HomeSummary.from(workout, LocalDate(2026, 12, 1))!;
     expect(summary.totals.exercises, 7);
     expect(summary.totals.sets, 24);
-    expect(await routineLine(workout), 'Pull');
+    expect(routineLine(workout), 'Pull');
     // HOME-2: in the same order as History.
-    expect([for (final e in workout) e.entry.id], await historyOrder());
+    expect([
+      for (final e in workout.sessions) e.entry.id,
+    ], await historyOrder());
 
     // HOME-3: the Calendar's day agrees.
-    final day = CalendarRules.daySummary(
-      LocalDate(2026, 11, 30),
-      workout,
-      completions: await completions(),
-    );
-    expect(day.exerciseCount, 7);
-    expect(day.setCount, 24);
-    expect(day.routines, ['Pull']);
+    final day = await r.entries.watchDay(LocalDate(2026, 11, 30)).first;
+    final card = day.earliestFirst.single;
+    expect(card.run?.routineName, 'Pull');
+    expect(card.sessions.length, 7);
+    expect(card.setCount, 24);
 
     // HOME-4: one workout for the streak and Statistics, not two.
     final spans = Workouts.spans(await r.statistics.finishedInstants());
@@ -182,8 +178,8 @@ void main() {
         await cardio(local(23, 50), local(23, 55));
         await r.runs.finish(at: local(23, 58));
         final workout = await home();
-        expect(workout.length, 7);
-        expect(await routineLine(workout), 'Pull');
+        expect(workout.sessions.length, 7);
+        expect(routineLine(workout), 'Pull');
       });
     },
   );
@@ -202,8 +198,8 @@ void main() {
         expect(d.entry.runId, isNull);
       }
       final workout = await home();
-      expect(workout.length, 3);
-      expect(await routineLine(workout), isNull);
+      expect(workout.sessions.length, 3);
+      expect(routineLine(workout), isNull);
     });
 
     test('a session written after the run was finished is not linked: it '
@@ -213,9 +209,12 @@ void main() {
       await r.runs.finish(at: local(15, 5));
       await cardio(local(19, 28), local(19, 28));
       final workout = await home();
-      expect([for (final e in workout) e.exercise.name], ['Incline walking']);
-      expect(workout.single.entry.runId, isNull);
-      expect(await routineLine(workout), isNull);
+      expect(
+        [for (final e in workout.sessions) e.exercise.name],
+        ['Incline walking'],
+      );
+      expect(workout.sessions.single.entry.runId, isNull);
+      expect(routineLine(workout), isNull);
     });
 
     test('a back-dated save without a draft (Y1 question 7): 19:28 splits '
@@ -231,14 +230,14 @@ void main() {
         performedAt: local(19, 28),
       );
       await r.entries.finishDraft(late.entry.id);
-      expect((await home()).length, 1);
+      expect((await home()).sessions.length, 1);
       await r.entries.updateFinished(
         late.entry.id,
         performedAt: local(15, 10),
         notes: null,
         sets: const [set],
       );
-      expect((await home()).length, 7);
+      expect((await home()).sessions.length, 7);
     });
   });
 
@@ -249,7 +248,7 @@ void main() {
     await cardio(local(19, 28), local(19, 28));
     await r.runs.finish(at: local(19, 30));
     final workout = await home();
-    expect({for (final e in workout) e.entry.runId}, {runId});
+    expect({for (final e in workout.sessions) e.entry.runId}, {runId});
     expect((await completions()).single.runId, runId);
   });
 }

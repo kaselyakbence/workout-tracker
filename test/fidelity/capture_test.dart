@@ -1398,6 +1398,94 @@ void main() {
       await _shot(tester, '172c-finished-mixed-$th');
     });
 
+    // Sprint 9, Z3: the Calendar and Home by routine (boards 175 to 180).
+    for (final (ads, int? banner) in const [('ads-off', null), ('ads', 56)]) {
+      for (final (profile, calendar, home) in const [
+        (SampleProfile.coreRated, '175-calendar-rated', '176-home-rated'),
+        (
+          SampleProfile.dayRoutineOther,
+          '177-calendar-other',
+          '177b-home-other',
+        ),
+        (
+          SampleProfile.dayTwoRoutines,
+          '178-calendar-two',
+          '180-home-two-routines',
+        ),
+        (SampleProfile.dayOtherOnly, '179-calendar-loose', '179b-home-loose'),
+        (SampleProfile.coreUnrated, '175b-calendar-unrated', null),
+        (SampleProfile.dayFarApart, '178b-calendar-far', '180d-home-far'),
+        (SampleProfile.daySameTwice, '178c-calendar-twice', '180e-home-twice'),
+        (SampleProfile.dayCardio, '178d-calendar-cardio', '180f-home-cardio'),
+      ]) {
+        testWidgets(
+          'day by routine $ads ${profile.name} ($th)',
+          skip: skip != null,
+          (tester) async {
+            Future<void> open(String route) => _open(
+              tester,
+              profile,
+              theme,
+              (_) async => route,
+              clock: FakeClock(profileNow(profile)),
+              banner: banner,
+            );
+            await open(Routes.toolsCalendar);
+            await _shot(tester, '$calendar-$ads-$th');
+            final page = find.byType(ListView).last;
+            await tester.drag(page, const Offset(0, -900));
+            await _shot(tester, '$calendar-end-$ads-$th');
+            if (profile == SampleProfile.coreRated) {
+              // CAL-10: a day without a workout keeps its date.
+              await tester.drag(page, const Offset(0, 900));
+              await tester.pumpAndSettle();
+              await tester.tap(
+                find.bySemanticsLabel(RegExp(r'^Fri, 9 Oct 2026')),
+              );
+              await _shot(tester, '175c-calendar-none-$ads-$th');
+            }
+            await tester.pumpWidget(const SizedBox());
+            await tester.pump();
+            if (home == null) return;
+            await open(Routes.home);
+            await _shot(tester, '$home-$ads-$th');
+            if (profile == SampleProfile.dayTwoRoutines) {
+              // Board 180: scrolled to the end of Push day, then to the end.
+              final list = find.byType(CustomScrollView).last;
+              await tester.drag(list, const Offset(0, -560));
+              await _shot(tester, '180b-home-two-scrolled-$ads-$th');
+              await tester.drag(list, const Offset(0, -2000));
+              await _shot(tester, '180c-home-two-end-$ads-$th');
+            }
+          },
+        );
+      }
+    }
+
+    // Not wireframed: long routine names beside the stars.
+    testWidgets('day by routine long names ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      Future<void> open(String route) =>
+          _open(tester, SampleProfile.dayTwoRoutines, theme, (db) async {
+            await db
+                .update(db.routineCompletions)
+                .write(
+                  const RoutineCompletionsCompanion(
+                    routineName: Value('Upper body and core, the long version'),
+                    rating: Value(5),
+                  ),
+                );
+            return route;
+          }, clock: FakeClock(dayNow));
+      await open(Routes.toolsCalendar);
+      await _shot(tester, '178e-calendar-long-$th');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      await open(Routes.home);
+      await _shot(tester, '180g-home-long-$th');
+    });
+
     // Sprint 9, Z2: the Finished Routine page (boards 172 to 174).
     for (final (ads, banner) in [('ads-off', null), ('ads', 56)]) {
       testWidgets('finished routine $ads ($th)', skip: skip != null, (

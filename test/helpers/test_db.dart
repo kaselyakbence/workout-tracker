@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/data/database/app_database.dart';
+import 'package:workoutlog/data/mappers.dart';
 import 'package:workoutlog/data/repositories/drift_backup_repository.dart';
 import 'package:workoutlog/data/repositories/drift_body_measurement_repository.dart';
 import 'package:workoutlog/data/repositories/drift_cardio_field_repository.dart';
@@ -17,6 +18,7 @@ import 'package:workoutlog/data/repositories/drift_run_repository.dart';
 import 'package:workoutlog/data/repositories/drift_settings_repository.dart';
 import 'package:workoutlog/data/repositories/drift_statistics_repository.dart';
 import 'package:workoutlog/domain/hints.dart';
+import 'package:workoutlog/domain/models/models.dart';
 
 import 'fake_clock.dart';
 
@@ -66,6 +68,32 @@ class TestRepos {
   late final DriftStatisticsRepository statistics;
   late final DriftPresetRepository presets;
   late final DriftInstallStateRepository install;
+
+  /// The completions finished on local dates `[from, to]`, newest first,
+  /// for checks of what was stored (the app reads them by session).
+  Future<List<RoutineCompletion>> completionsBetween(
+    LocalDate from,
+    LocalDate to,
+  ) async => [
+    for (final c in await _allCompletions())
+      if (c.finishedAt.localDate.compareTo(from) >= 0 &&
+          c.finishedAt.localDate.compareTo(to) <= 0)
+        c,
+  ];
+
+  /// The newest completion whose run was going on at [millis].
+  Future<RoutineCompletion?> completionAt(int millis) async =>
+      (await _allCompletions())
+          .where(
+            (c) =>
+                c.startedAtMillis <= millis && millis <= c.finishedAt.utcMillis,
+          )
+          .firstOrNull;
+
+  Future<List<RoutineCompletion>> _allCompletions() async => [
+    for (final row in await db.select(db.routineCompletions).get())
+      row.toModel(),
+  ]..sort((a, b) => b.finishedAt.utcMillis.compareTo(a.finishedAt.utcMillis));
 
   /// Marks H1 to H5 seen, for layout tests that measure a screen without
   /// its one-time hint (U9).

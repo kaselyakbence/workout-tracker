@@ -876,15 +876,15 @@ void main() {
       matching: find.byType(Container),
     );
     _at(tester, tile.first, top: 231.8 + _bar, height: 71.4);
-    // Sprint 3 (HOME-2', HOME-13): the routine line, 18 below the tiles
-    // and 10 above the cards, replaces "DETAILS".
+    // Board 176: the line's 44 dp row, 10 below the tiles and 4 above the
+    // cards, replaces "DETAILS" (HOME-13, HOME-17).
     expect(find.text(Strings.details), findsNothing);
-    _at(tester, find.byType(RoutineLine), top: 321.2 + _bar, height: 19.1);
+    _at(tester, find.byType(RoutineLine), top: 325.6 + _bar, height: 19.1);
     expect(tester.getRect(find.byType(RoutineLine)).left, 22);
     _at(
       tester,
       find.byType(FinishedEntryCard).first,
-      top: 350.3 + _bar,
+      top: 361.2 + _bar,
       height: 218.2,
     );
     // Wireframe 1 (sprint 2): no floating "+" button (HOME-6 removed, N1);
@@ -1064,10 +1064,11 @@ void main() {
       of: find.text('3 exercises · 15 sets'),
       matching: find.byType(Material),
     );
-    // Sprint 3 (CAL-4'): the routine line, 4 below the date; the card
-    // grows by that line.
-    _at(tester, card.first, top: 490.2, height: 119.9);
-    _at(tester, find.byType(RoutineLine), top: 533.1, height: 17.8);
+    // Board 175: the date as a heading, 14 below the legend, then the card
+    // 8 below it with 14 dp of padding.
+    _at(tester, find.text('Mon, 12 Oct 2026'), top: 490.2, height: 21.9);
+    _at(tester, card.first, top: 520.1, height: 89.4);
+    _at(tester, find.byType(RoutineLine), top: 535.1, height: 17.8);
   });
 
   testWidgets('Weight (12)', (tester) async {

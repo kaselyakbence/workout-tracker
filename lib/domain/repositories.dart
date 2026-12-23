@@ -9,6 +9,7 @@ import 'hints.dart';
 import 'models/models.dart';
 import 'presets.dart';
 import 'records.dart';
+import 'run_sessions.dart';
 import 'settings/app_settings.dart';
 import 'settings/appearance.dart';
 import 'statistics.dart';
@@ -231,8 +232,14 @@ abstract interface class EntryRepository {
 
   Stream<bool> watchHasFinishedEntries();
 
-  /// The latest workout's entries, newest first (HOME-1, HOME-4).
-  Stream<List<EntryDetail>> watchLatestWorkout();
+  /// The latest workout's sessions (HOME-1, HOME-14), split by routine run
+  /// (HOME-15). Live, for completions too: sessions and runs always come
+  /// together, so a line never shows for the wrong workout.
+  Stream<SessionsByRun> watchLatestWorkout();
+
+  /// The finished sessions of the local date [day], split by routine run
+  /// (CAL-7, CAL-8), live like [watchLatestWorkout].
+  Stream<SessionsByRun> watchDay(LocalDate day);
 
   /// The finished entries of the finished run [completionId], newest first
   /// (RATE-2, RATE-12: `RunSessions`); empty when there is no such run.
@@ -541,36 +548,6 @@ abstract interface class RoutineCompletionRepository {
   /// empty one is stored as `null`. Throws [InvalidRatingException] for a
   /// score out of range and [NotFoundException] for an unknown [id].
   Future<void> rate(String id, {required int? rating, required String? note});
-
-  /// Completions whose local finish date is in `[from, to]`, newest first
-  /// (CAL-4'), live.
-  Stream<List<RoutineCompletion>> watchForLocalDates(
-    LocalDate from,
-    LocalDate to,
-  );
-
-  /// The most recent completion whose window `[startedAt, finishedAt]`
-  /// contains [millis] (HOME-2', A44); `null` if none.
-  Future<RoutineCompletion?> latestContaining(int millis);
-
-  /// [latestContaining], live.
-  Stream<RoutineCompletion?> watchLatestContaining(int millis);
-
-  /// The routine a workout belongs to (Home's routine line): with run
-  /// links ([runIds] not empty, HOME-1 (sprint 8)), the newest completion
-  /// of one of those runs, never matched by time; without (entries saved
-  /// before schema v4, HOME-5 (sprint 8)), [latestContaining] the
-  /// workout's latest finish time [millis]. `null` if none.
-  Future<RoutineCompletion?> forWorkout({
-    required Set<String> runIds,
-    required int millis,
-  });
-
-  /// [forWorkout], live.
-  Stream<RoutineCompletion?> watchForWorkout({
-    required Set<String> runIds,
-    required int millis,
-  });
 }
 
 /// The add-only preset loader (PRE-3 to PRE-8; PRE-13: not the backup

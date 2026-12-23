@@ -218,14 +218,15 @@ void main() {
     // The 7 Pull sessions by the link, and Face Pull (14:30) by time, as
     // before.
     expect(
-      {for (final e in workout) e.entry.id: e.entry.runId},
+      {for (final e in workout.sessions) e.entry.id: e.entry.runId},
       {for (var k = 0; k < 6; k++) 'e$k': 'c', 'w': 'c', 'f': null},
     );
-    final line = await r.completions.forWorkout(
-      runIds: {'c'},
-      millis: t(19, 28),
-    );
-    expect(line?.routineName, 'Pull');
+    // The link decides, so Face Pull stands apart though it was finished
+    // during the run (RATE-12, Q100).
+    final block = workout.runs.single;
+    expect(block.run?.routineName, 'Pull');
+    expect(block.sessions, hasLength(7));
+    expect([for (final e in workout.loose) e.entry.id], ['f']);
   });
 
   test('a fresh v4 database and one migrated from v3 have the same '

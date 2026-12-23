@@ -200,18 +200,18 @@ void main() {
       expect(await r.runs.discardIfExpired(nowMillis: last + 12 * h), isTrue);
       expect(await r.runs.active(), isNull);
 
-      final c = (await r.completions.latestContaining(last))!;
+      final c = (await r.completionAt(last))!;
       expect(
         (c.routineId, c.routineName, c.startedAtMillis, c.finishedAt),
         (push.id, 'Push day', start.utcMillis, ZonedInstant(last, 120)),
       );
-      final days = r.completions.watchForLocalDates;
+      final days = r.completionsBetween;
       expect(
-        await days(LocalDate(2026, 10, 12), LocalDate(2026, 10, 12)).first,
+        await days(LocalDate(2026, 10, 12), LocalDate(2026, 10, 12)),
         hasLength(1),
       );
       expect(
-        await days(LocalDate(2026, 10, 13), LocalDate(2026, 10, 13)).first,
+        await days(LocalDate(2026, 10, 13), LocalDate(2026, 10, 13)),
         isEmpty,
       );
     });
@@ -229,9 +229,10 @@ void main() {
         isTrue,
       );
       expect(
-        await r.completions
-            .watchForLocalDates(LocalDate(2026, 1, 1), LocalDate(2026, 12, 31))
-            .first,
+        await r.completionsBetween(
+          LocalDate(2026, 1, 1),
+          LocalDate(2026, 12, 31),
+        ),
         isEmpty,
       );
     });
@@ -244,7 +245,7 @@ void main() {
         await r.runs.discardIfExpired(nowMillis: start.utcMillis + 12 * h),
         isTrue,
       );
-      expect(await r.completions.latestContaining(start.utcMillis), isNull);
+      expect(await r.completionAt(start.utcMillis), isNull);
     });
 
     test('not expired: no completion, the run stays', () async {
@@ -254,7 +255,7 @@ void main() {
         await r.runs.discardIfExpired(nowMillis: start.utcMillis + 12 * h - 1),
         isFalse,
       );
-      expect(await r.completions.latestContaining(start.utcMillis), isNull);
+      expect(await r.completionAt(start.utcMillis), isNull);
       expect(await r.runs.active(), isNotNull);
     });
   });
@@ -272,19 +273,15 @@ void main() {
 
   group('completions (ROUT-16)', () {
     Future<List<String>> onDays(int from, int to) async => [
-      for (final c
-          in await r.completions
-              .watchForLocalDates(
-                LocalDate(2026, 10, from),
-                LocalDate(2026, 10, to),
-              )
-              .first)
+      for (final c in await r.completionsBetween(
+        LocalDate(2026, 10, from),
+        LocalDate(2026, 10, to),
+      ))
         c.routineName,
     ];
-    Future<String?> owner(int h, int m) async =>
-        (await r.completions.latestContaining(
-          DateTime.utc(2026, 10, 12, h, m).millisecondsSinceEpoch,
-        ))?.routineName;
+    Future<String?> owner(int h, int m) async => (await r.completionAt(
+      DateTime.utc(2026, 10, 12, h, m).millisecondsSinceEpoch,
+    ))?.routineName;
 
     test('one exercise done (another skipped): name, start, finish', () async {
       await r.runs.start(push.id, at: start);
@@ -346,7 +343,7 @@ void main() {
         exerciseIds: push.exerciseIds,
       );
       await r.routines.delete(push.id);
-      final stored = (await r.completions.latestContaining(start.utcMillis))!;
+      final stored = (await r.completionAt(start.utcMillis))!;
       expect(
         (stored.id, stored.routineId, stored.routineName),
         (c.id, null, 'Chest day'),
@@ -409,7 +406,7 @@ void main() {
       expect(await r.runs.discard(), isTrue);
       expect(await r.runs.active(), isNull);
       expect((await r.routines.byId(push.id))!.exerciseIds, push.exerciseIds);
-      expect(await r.completions.latestContaining(start.utcMillis), isNull);
+      expect(await r.completionAt(start.utcMillis), isNull);
     });
 
     test('refused once anything is in progress or done', () async {
@@ -452,13 +449,14 @@ void main() {
       expect(await r.runs.finish(at: at(2026, 10, 12, 15, 20, 120)), isNull);
       expect(await r.runs.active(), isNull);
       expect(
-        await r.completions
-            .watchForLocalDates(LocalDate(2026, 1, 1), LocalDate(2026, 12, 31))
-            .first,
+        await r.completionsBetween(
+          LocalDate(2026, 1, 1),
+          LocalDate(2026, 12, 31),
+        ),
         isEmpty,
       );
       expect(
-        await r.completions.latestContaining(
+        await r.completionAt(
           DateTime.utc(2026, 10, 12, 15, 10).millisecondsSinceEpoch,
         ),
         isNull,

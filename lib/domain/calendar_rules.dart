@@ -1,5 +1,4 @@
 import '../core/time.dart';
-import 'models/models.dart';
 import 'settings/app_settings.dart';
 
 /// A calendar month (CAL-1).
@@ -9,19 +8,7 @@ typedef CalendarMonth = ({int year, int month});
 /// month (adjacent-month days are dimmed).
 typedef CalendarDay = ({LocalDate date, bool inMonth});
 
-/// The selected-day card (CAL-4): exercise names, newest first, the number
-/// of entries ("exercises") and sets.
-typedef DaySummary = ({
-  LocalDate date,
-  List<String> exercises,
-  int exerciseCount,
-  int setCount,
-
-  /// Names of the routines finished that day, newest first (CAL-4').
-  List<String> routines,
-});
-
-/// Rules behind the Calendar screen (PRODUCT_SPEC CAL-1 to CAL-4).
+/// Rules behind the Calendar screen (PRODUCT_SPEC CAL-1 to CAL-3).
 abstract final class CalendarRules {
   /// Months after the current one shown as pills.
   static const monthsAhead = 3;
@@ -76,49 +63,6 @@ abstract final class CalendarRules {
       )
         (date: d, inMonth: d.year == month.year && d.month == month.month),
     ];
-  }
-
-  /// The selected-day card for [date] from that day's finished entries
-  /// (any order) and the routine completions finished that day (CAL-4')
-  /// or linked to one of the day's sessions (HOME-3 (sprint 8)).
-  /// Drafts are ignored (DRAFT-3).
-  static DaySummary daySummary(
-    LocalDate date,
-    List<EntryDetail> entries, {
-    List<RoutineCompletion> completions = const [],
-  }) {
-    final day =
-        [
-          for (final e in entries)
-            if (!e.entry.isDraft && e.entry.performedAt.localDate == date) e,
-        ]..sort(
-          (a, b) => b.entry.performedAt.utcMillis.compareTo(
-            a.entry.performedAt.utcMillis,
-          ),
-        );
-    // The routines of the day's sessions by the run link too (HOME-3
-    // (sprint 8)): a run's sessions on another day than its Finish.
-    final runs = {for (final e in day) ?e.entry.runId};
-    final names = <String>[];
-    for (final e in day) {
-      if (!names.contains(e.exercise.name)) names.add(e.exercise.name);
-    }
-    return (
-      date: date,
-      exercises: names,
-      exerciseCount: day.length,
-      setCount: day.fold(0, (sum, e) => sum + e.sets.length),
-      routines: [
-        for (final c
-            in [...completions]..sort(
-              (a, b) =>
-                  b.finishedAt.utcMillis.compareTo(a.finishedAt.utcMillis),
-            ))
-          if (c.finishedAt.localDate == date ||
-              (c.runId != null && runs.contains(c.runId)))
-            c.routineName,
-      ],
-    );
   }
 
   /// A soft swipe on the Calendar (NAV-14, A46): the previous ([later]

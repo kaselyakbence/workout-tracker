@@ -762,9 +762,10 @@ void main() {
       expect(push!.exerciseIds, env.push.exerciseIds);
       final recorded = await db(
         tester,
-        () => env.r.completions
-            .watchForLocalDates(LocalDate(2000, 1, 1), LocalDate(2100, 1, 1))
-            .first,
+        () => env.r.completionsBetween(
+          LocalDate(2000, 1, 1),
+          LocalDate(2100, 1, 1),
+        ),
       );
       expect(recorded, isEmpty);
       // Back on the Routines list: Start again, no "In progress".
@@ -921,8 +922,12 @@ void main() {
       await go(tester, env, Routes.home);
       expect(find.text(Strings.details), findsOneWidget);
       expect(find.byType(RoutineLine), findsNothing);
+      // The Calendar's card of a day without a routine (CAL-8).
       await go(tester, env, Routes.toolsCalendar);
-      expect(find.byType(RoutineLine), findsNothing);
+      expect(
+        tester.widget<RoutineLine>(find.byType(RoutineLine)).name,
+        Strings.dayExercises,
+      );
     });
 
     testWidgets('the line appears on an open Home when the run finishes', (
@@ -1048,11 +1053,13 @@ void main() {
         w.name,
     ];
 
-    testWidgets('two completions the same day: the Calendar card shows two '
-        'lines, newest first', (tester) async {
+    testWidgets('two routines the same day: the Calendar shows a card '
+        'each, the earliest first (CAL-7)', (tester) async {
       await open(
         tester,
         setup: (r, ids, push) async {
+          // Without a link the finish time decides (RATE-12).
+          r.clock.set(DateTime.utc(2026, 10, 12, 8));
           await finished(
             r,
             (await r.exercises.byId(ids['Bench']!))!,
@@ -1065,6 +1072,7 @@ void main() {
             startedAtMillis: at(2026, 10, 12, 7, 30, 120).utcMillis,
             finishedAt: at(2026, 10, 12, 8, 10, 120),
           );
+          r.clock.set(DateTime.utc(2026, 10, 12, 14));
           await finished(
             r,
             (await r.exercises.byId(ids['Curl']!))!,
@@ -1081,8 +1089,7 @@ void main() {
         route: (_) => Routes.toolsCalendar,
       );
       expect(find.byType(RoutineLine), findsNWidgets(2));
-      expect(lineNames(tester), ['Arms', 'Push day']);
-      // Newest is drawn above the older one.
+      expect(lineNames(tester), ['Push day', 'Arms']);
       expect(
         tester.getTopLeft(find.byType(RoutineLine).first).dy,
         lessThan(tester.getTopLeft(find.byType(RoutineLine).last).dy),
@@ -1093,7 +1100,7 @@ void main() {
     // session, so it belongs to the routine whatever the latest finish
     // time; before, HOME-2' matched by time and showed "DETAILS".
     testWidgets('another exercise finished 30 min after the run (same Home '
-        'workout): the run link keeps the routine line', (tester) async {
+        'workout): it stands under Other exercises (HOME-16)', (tester) async {
       await open(
         tester,
         setup: (r, ids, push) async {
@@ -1118,10 +1125,12 @@ void main() {
         },
         route: (_) => Routes.home,
       );
-      expect(find.text('Bench'), findsWidgets);
-      expect(find.text('Curl'), findsWidgets);
       expect(find.text(Strings.details), findsNothing);
-      expect(find.byType(RoutineLine), findsOneWidget);
+      expect(lineNames(tester), ['Push day', Strings.otherExercises]);
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+      final other = tester.getTopLeft(find.byType(RoutineLine).last).dy;
+      expect(top('Bench'), lessThan(other));
+      expect(top('Curl'), greaterThan(other));
     });
 
     testWidgets('routine deleted after finishing: Home keeps the stored '

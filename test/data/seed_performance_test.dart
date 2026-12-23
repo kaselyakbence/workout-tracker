@@ -126,7 +126,7 @@ void main() {
       () => r.entries.watchLatestWorkout().first,
     );
     // The latest workout: 5 strength entries and a cardio session.
-    expect(latest, hasLength(6));
+    expect(latest.sessions, hasLength(6));
 
     final today = LocalDate(2026, 10, 12);
     await timed(
@@ -136,6 +136,12 @@ void main() {
     await timed(
       'calendar days, 6 weeks',
       () => r.entries.watchWorkoutDays(today.addDays(-42), today).first,
+    );
+    await timed(
+      'calendar, one day by routine',
+      () => r.entries
+          .watchDay(latest.sessions.first.entry.performedAt.localDate)
+          .first,
     );
     final x = summaries.first.exercise.id;
     await timed(

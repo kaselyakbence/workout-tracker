@@ -13,6 +13,8 @@ import '../../core/strings.dart';
 import '../../data/providers.dart';
 import '../../domain/hints.dart';
 import '../../domain/home_summary.dart';
+import '../../domain/models/models.dart';
+import '../../domain/run_sessions.dart';
 import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_icon.dart';
@@ -57,16 +59,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final latest = ref.watch(latestWorkoutProvider);
     final drafts = ref.watch(draftsProvider);
     final hasExercises = ref.watch(hasExercisesProvider);
-    final routine = ref.watch(latestWorkoutRoutineProvider);
     final settings = ref.watch(currentSettingsProvider);
     final now = zonedNow(ref);
 
-    final loaded =
-        latest.hasValue &&
-        drafts.hasValue &&
-        hasExercises.hasValue &&
-        // An error only costs the routine line, never the screen.
-        (routine.hasValue || routine.hasError);
+    final loaded = latest.hasValue && drafts.hasValue && hasExercises.hasValue;
     final summary = loaded
         ? HomeSummary.from(latest.value!, now.localDate)
         : null;
@@ -89,7 +85,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           )
         : _Summary(
             summary: summary,
-            routine: routine.value?.routineName,
             banner: banner,
             onBanner: _openDraft,
             hint: _hint(bannerShown: banner != null),
@@ -199,7 +194,6 @@ final class _HomeHintView {
 class _Summary extends ConsumerWidget {
   const _Summary({
     required this.summary,
-    required this.routine,
     required this.banner,
     required this.onBanner,
     required this.hint,
@@ -207,11 +201,26 @@ class _Summary extends ConsumerWidget {
 
   final HomeSummary summary;
 
-  /// The routine this workout completed (HOME-2'), if any.
-  final String? routine;
   final DraftBanner? banner;
   final ValueChanged<DraftBanner> onBanner;
   final _HomeHintView? hint;
+
+  /// The blocks' lines and cards, one lazy list (HOME-15, HOME-16). Without
+  /// a routine only the cards, under "DETAILS".
+  static List<Widget> _rows(SessionsByRun workout) => [
+    for (final (b, block) in workout.newestFirst.indexed) ...[
+      if (workout.runs.isNotEmpty)
+        _BlockLine(
+          run: block.run,
+          showStart: workout.showsStartTimes,
+          first: b == 0,
+        ),
+      for (final (i, entry) in block.sessions.indexed) ...[
+        if (i > 0) const SizedBox(height: AppSpace.sm),
+        FinishedEntryCard(entry: entry),
+      ],
+    ],
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -219,7 +228,7 @@ class _Summary extends ConsumerWidget {
     final hint = this.hint;
     final topHint = hint?.top(context);
     final dates = ref.watch(dateFormatterProvider);
-    final entries = summary.entries;
+    final rows = _rows(summary.workout);
 
     final list = CustomScrollView(
       slivers: [
@@ -275,13 +284,8 @@ class _Summary extends ConsumerWidget {
               ),
               const SizedBox(height: 14),
               WorkoutTiles(totals: summary.totals),
-              // HOME-13: the routine line replaces "DETAILS".
-              if (routine case final name?)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(2, 18, 0, AppSpace.sm),
-                  child: RoutineLine.home(name: name),
-                )
-              else
+              // HOME-13, HOME-16: only a workout without a routine.
+              if (summary.workout.runs.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 22, bottom: AppSpace.sm),
                   child: Text(Strings.details, style: text.sectionLabel),
@@ -297,10 +301,9 @@ class _Summary extends ConsumerWidget {
             AppSpace.screen,
             AppSpace.screen,
           ),
-          sliver: SliverList.separated(
-            itemCount: entries.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpace.sm),
-            itemBuilder: (_, i) => FinishedEntryCard(entry: entries[i]),
+          sliver: SliverList.builder(
+            itemCount: rows.length,
+            itemBuilder: (_, i) => rows[i],
           ),
         ),
       ],
@@ -318,6 +321,66 @@ class _Summary extends ConsumerWidget {
             child: StreakHintCallout(onDismiss: hint.onDismiss),
           ),
       ],
+    );
+  }
+}
+
+/// The line above a block (HOME-15 to HOME-17): a routine's opens its
+/// Finished Routine page, "Other exercises" does nothing. 44 dp high.
+class _BlockLine extends ConsumerWidget {
+  const _BlockLine({
+    required this.run,
+    required this.showStart,
+    required this.first,
+  });
+
+  /// `null` for the loose exercises.
+  final RoutineCompletion? run;
+  final bool showStart;
+
+  /// The first block stands under the tiles (board 176: margin 10 0 4 0),
+  /// the others under a card (board 180: 8 0 2 0).
+  final bool first;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final run = this.run;
+    final line = Container(
+      constraints: const BoxConstraints(minHeight: AppSize.minTouch),
+      // The vertical part only shows when a long name wraps.
+      padding: const EdgeInsets.fromLTRB(2, AppSpace.xxs, 0, AppSpace.xxs),
+      alignment: Alignment.centerLeft,
+      child: run == null
+          ? const RoutineLine.home(name: Strings.otherExercises, routine: false)
+          : RoutineLine.home(
+              name: run.routineName,
+              startTime: showStart
+                  ? ref
+                        .watch(dateFormatterProvider)
+                        .time(
+                          run.startedAt,
+                          force24h: MediaQuery.alwaysUse24HourFormatOf(context),
+                        )
+                  : null,
+              rating: run.rating,
+            ),
+    );
+    return Padding(
+      padding: first
+          ? const EdgeInsets.only(top: AppSpace.sm, bottom: AppSpace.xxs)
+          : const EdgeInsets.only(top: AppSpace.xs, bottom: 2),
+      child: run == null
+          ? line
+          : MergeSemantics(
+              child: Semantics(
+                button: true,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(AppRadius.iconButton),
+                  onTap: () => context.push(Routes.finishedRoutine(run.id)),
+                  child: line,
+                ),
+              ),
+            ),
     );
   }
 }

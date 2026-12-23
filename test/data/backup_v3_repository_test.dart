@@ -54,9 +54,10 @@ void main() {
     ]);
     expect((await r.exercises.byId(treadmill))!.hidden, isTrue);
 
-    final completions = await r.completions
-        .watchForLocalDates(LocalDate(2026, 9, 1), LocalDate(2026, 10, 31))
-        .first;
+    final completions = await r.completionsBetween(
+      LocalDate(2026, 9, 1),
+      LocalDate(2026, 10, 31),
+    );
     expect(
       [for (final c in completions) (c.routineName, c.routineId)],
       [('Core day', coreDay), ('Old legs', null), ('Deleted day', null)],
@@ -149,7 +150,7 @@ void main() {
       ],
     );
     expect(await b.entries.draftFor(rower.id), isNull);
-    final completion = (await b.completions.latestContaining(
+    final completion = (await b.completionAt(
       at(2026, 10, 12, 15, 10).utcMillis,
     ))!;
     expect(

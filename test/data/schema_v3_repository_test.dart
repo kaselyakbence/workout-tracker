@@ -617,91 +617,14 @@ void main() {
         name: 'Push day v2',
         exerciseIds: [bench.id],
       );
-      var read = (await r.completions.latestContaining(
-        at(2026, 10, 12, 8, 30).utcMillis,
-      ))!;
+      var read = (await r.completionAt(at(2026, 10, 12, 8, 30).utcMillis))!;
       expect(
         (read.id, read.routineId, read.routineName),
         (c.id, routine.id, 'Push day'),
       );
       await r.routines.delete(routine.id);
-      read = (await r.completions.latestContaining(
-        at(2026, 10, 12, 8, 30).utcMillis,
-      ))!;
+      read = (await r.completionAt(at(2026, 10, 12, 8, 30).utcMillis))!;
       expect((read.routineId, read.routineName), (null, 'Push day'));
-    });
-
-    test('the window includes both ends; the most recent wins', () async {
-      Future<RoutineCompletion> add(String name, int startH, int endH) =>
-          r.completions.add(
-            routineId: null,
-            routineName: name,
-            startedAtMillis: at(2026, 10, 12, startH).utcMillis,
-            finishedAt: at(2026, 10, 12, endH),
-          );
-      await add('Morning', 6, 8);
-      await add('Long', 5, 10);
-      Future<String?> at_(int h, [int m = 0]) async =>
-          (await r.completions.latestContaining(
-            at(2026, 10, 12, h, m).utcMillis,
-          ))?.routineName;
-      expect(await at_(6), 'Long');
-      expect(await at_(10), 'Long');
-      expect(await at_(4, 59), isNull);
-      expect(await at_(10, 1), isNull);
-    });
-
-    test('by local finish date, newest first, live', () async {
-      // 23:30 UTC on the 11th is 01:30 on the 12th at +2 h.
-      await r.completions.add(
-        routineId: null,
-        routineName: 'Late',
-        startedAtMillis: at(2026, 10, 11, 22).utcMillis,
-        finishedAt: at(2026, 10, 11, 23, 30, 120),
-      );
-      await r.completions.add(
-        routineId: null,
-        routineName: 'Day before',
-        startedAtMillis: at(2026, 10, 11, 8).utcMillis,
-        finishedAt: at(2026, 10, 11, 9, 0, 120),
-      );
-      final stream = r.completions.watchForLocalDates(
-        LocalDate(2026, 10, 12),
-        LocalDate(2026, 10, 12),
-      );
-      final emissions = <List<String>>[];
-      final sub = stream.listen(
-        (l) => emissions.add([for (final c in l) c.routineName]),
-      );
-      addTearDown(sub.cancel);
-      await pumpEventQueue();
-      await r.completions.add(
-        routineId: null,
-        routineName: 'Evening',
-        startedAtMillis: at(2026, 10, 12, 17).utcMillis,
-        finishedAt: at(2026, 10, 12, 18, 0, 120),
-      );
-      await pumpEventQueue();
-      expect(emissions.first, ['Late']);
-      expect(emissions.last, ['Evening', 'Late']);
-    });
-
-    test('the latest containing an instant, live (HOME-2\')', () async {
-      final anchor = at(2026, 10, 12, 9).utcMillis;
-      final emissions = <String?>[];
-      final sub = r.completions
-          .watchLatestContaining(anchor)
-          .listen((c) => emissions.add(c?.routineName));
-      addTearDown(sub.cancel);
-      await pumpEventQueue();
-      await r.completions.add(
-        routineId: null,
-        routineName: 'Core day',
-        startedAtMillis: at(2026, 10, 12, 8).utcMillis,
-        finishedAt: at(2026, 10, 12, 10),
-      );
-      await pumpEventQueue();
-      expect(emissions, [null, 'Core day']);
     });
   });
 

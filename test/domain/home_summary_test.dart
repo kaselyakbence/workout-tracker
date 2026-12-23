@@ -6,6 +6,7 @@ import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/draft_policy.dart';
 import 'package:workoutlog/domain/home_summary.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/domain/run_sessions.dart';
 
 double lb(double v) => UnitConverter.displayToKg(v, WeightUnit.lb);
 
@@ -73,7 +74,7 @@ void main() {
 
   group('HomeSummary (HOME-1..4)', () {
     test('hand-computed totals match the sample workout', () {
-      final s = HomeSummary.from(sampleWorkout, today)!;
+      final s = HomeSummary.from(SessionsByRun.of(sampleWorkout), today)!;
       expect(s.totals.exercises, 3);
       expect(s.totals.sets, 15);
       expect(s.totals.reps, 140);
@@ -86,8 +87,8 @@ void main() {
     });
 
     test('details are newest first', () {
-      final s = HomeSummary.from(sampleWorkout, today)!;
-      expect(s.entries.map((e) => e.exercise.name), [
+      final s = HomeSummary.from(SessionsByRun.of(sampleWorkout), today)!;
+      expect(s.workout.sessions.map((e) => e.exercise.name), [
         'Landmine 180',
         'Kettlebell Halo',
         'Ab Machine',
@@ -101,52 +102,46 @@ void main() {
           (8, lb(88)),
         ], status: EntryStatus.draft),
       ];
-      final s = HomeSummary.from(withDraft, today)!;
+      final s = HomeSummary.from(SessionsByRun.of(withDraft), today)!;
       expect(s.totals.exercises, 3);
       expect(s.totals.sets, 15);
     });
 
     test('a cardio session counts as an exercise, never toward sets, reps '
         'or volume (CARDIO-11)', () {
-      final s = HomeSummary.from([
-        entry('Bench Press', DateTime(2026, 10, 12, 10), [(8, 40), (6, 50)]),
-        entry(
-          'Stairmaster',
-          DateTime(2026, 10, 12, 10, 30),
-          const [],
-          type: ExerciseType.cardio,
-        ),
-      ], today)!;
+      final s = HomeSummary.from(
+        SessionsByRun.of([
+          entry('Bench Press', DateTime(2026, 10, 12, 10), [(8, 40), (6, 50)]),
+          entry(
+            'Stairmaster',
+            DateTime(2026, 10, 12, 10, 30),
+            const [],
+            type: ExerciseType.cardio,
+          ),
+        ]),
+        today,
+      )!;
       expect(s.totals.exercises, 2);
       expect(s.totals.sets, 2);
       expect(s.totals.reps, 14);
       expect(s.totals.volumeKg, 8 * 40 + 6 * 50);
-      expect(s.entries.map((e) => e.exercise.name), [
+      expect(s.workout.sessions.map((e) => e.exercise.name), [
         'Stairmaster',
         'Bench Press',
       ]);
     });
 
     test('no finished entries: no summary (first-run variant, HOME-7)', () {
-      expect(HomeSummary.from(const [], today), isNull);
-    });
-
-    test("the routine anchor is the latest finish time (HOME-2', A44)", () {
-      final s = HomeSummary.from([
-        entry('A', DateTime(2026, 10, 12, 10), [(5, 20)], finishedAtMillis: 7),
-        // Logged earlier but finished last (a resumed draft): it decides.
-        entry('B', DateTime(2026, 10, 12, 9), [(5, 20)], finishedAtMillis: 9),
-        entry('C', DateTime(2026, 10, 12, 11), [
-          (5, 20),
-        ], status: EntryStatus.draft),
-      ], today)!;
-      expect(s.latestFinishedAtMillis, 9);
+      expect(HomeSummary.from(SessionsByRun.of(const []), today), isNull);
     });
 
     test('day label follows the newest entry: "Yesterday", "3 days ago"', () {
-      HomeSummary at(int day) => HomeSummary.from([
-        entry('X', DateTime(2026, 10, day, 18), [(5, 20)]),
-      ], today)!;
+      HomeSummary at(int day) => HomeSummary.from(
+        SessionsByRun.of([
+          entry('X', DateTime(2026, 10, day, 18), [(5, 20)]),
+        ]),
+        today,
+      )!;
       expect(formatRelativeAge(at(11).age, capitalize: true), 'Yesterday');
       expect(formatRelativeAge(at(9).age, capitalize: true), '3 days ago');
     });

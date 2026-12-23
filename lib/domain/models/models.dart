@@ -678,7 +678,8 @@ final class RoutineCompletion {
   /// The run's start (UTC ms). Only the finish time carries an offset.
   final int startedAtMillis;
 
-  /// Finish workout; its offset gives the local date (CAL-4').
+  /// Finish workout, with the offset of that moment. It does not place the
+  /// run on a day: its sessions do (CAL-7, Q99).
   final ZonedInstant finishedAt;
 
   /// The start on the finish's wall clock (the start has no offset of its

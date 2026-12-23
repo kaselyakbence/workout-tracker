@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart';
 
 import '../../core/clock.dart';
@@ -403,8 +405,51 @@ final class DriftEntryRepository implements EntryRepository {
   });
 
   @override
-  Stream<List<EntryDetail>> watchLatestWorkout() =>
-      _db.watchTables(_entryTables, _loadLatestWorkout);
+  Stream<SessionsByRun> watchLatestWorkout() => _db.watchTables([
+    ..._entryTables,
+    _db.routineCompletions,
+  ], () async => _byRun(await _loadLatestWorkout()));
+
+  @override
+  Stream<SessionsByRun> watchDay(LocalDate day) => _db.watchTables([
+    ..._entryTables,
+    _db.routineCompletions,
+  ], () async => _byRun(await _finishedInRange(day, day)));
+
+  /// [entries] split among the finished runs that could own them.
+  Future<SessionsByRun> _byRun(List<EntryDetail> entries) async {
+    final runIds = {for (final e in entries) ?e.entry.runId};
+    final unlinked = [
+      for (final e in entries)
+        if (e.entry.runId == null) ?e.entry.finishedAtMillis,
+    ];
+    if (runIds.isEmpty && unlinked.isEmpty) return SessionsByRun.of(entries);
+    final rows =
+        await (_db.select(_db.routineCompletions)..where(
+              (c) =>
+                  c.runId.isIn(runIds) |
+                  (unlinked.isEmpty
+                      ? const Constant(false)
+                      : _unlinkedWithin(
+                          c,
+                          unlinked.reduce(min),
+                          unlinked.reduce(max),
+                        )),
+            ))
+            .get();
+    return SessionsByRun.of(entries, [for (final r in rows) r.toModel()]);
+  }
+
+  /// Runs without a link whose window touches `[from, to]`: the candidates
+  /// for sessions without one (RATE-12, Q100). `RunSessions` decides.
+  static Expression<bool> _unlinkedWithin(
+    $RoutineCompletionsTable c,
+    int from,
+    int to,
+  ) =>
+      c.runId.isNull() &
+      c.startedAt.isSmallerOrEqualValue(to) &
+      c.finishedAt.isBiggerOrEqualValue(from);
 
   /// HOME-1 without scanning the whole table: load a window before the most
   /// recent entry and widen it while the latest workout might extend past
@@ -494,14 +539,9 @@ final class DriftEntryRepository implements EntryRepository {
         final rivals = runId != null
             ? [completion]
             : [
-                for (final c
-                    in await (_db.select(runs)..where(
-                          (c) =>
-                              c.runId.isNull() &
-                              c.startedAt.isSmallerOrEqualValue(end) &
-                              c.finishedAt.isBiggerOrEqualValue(start),
-                        ))
-                        .get())
+                for (final c in await (_db.select(
+                  runs,
+                )..where((c) => _unlinkedWithin(c, start, end))).get())
                   c.toModel(),
               ];
         final q = _db.select(_e)
@@ -616,7 +656,12 @@ final class DriftEntryRepository implements EntryRepository {
   Stream<List<EntryDetail>> watchFinishedInRange(
     LocalDate from,
     LocalDate to,
-  ) => _db.watchTables(_entryTables, () async {
+  ) => _db.watchTables(_entryTables, () => _finishedInRange(from, to));
+
+  Future<List<EntryDetail>> _finishedInRange(
+    LocalDate from,
+    LocalDate to,
+  ) async {
     final q = _db.select(_e)
       ..where((e) => finishedInLocalRange(e, from, to))
       ..orderBy([
@@ -624,7 +669,7 @@ final class DriftEntryRepository implements EntryRepository {
         (e) => OrderingTerm.desc(e.id),
       ]);
     return _details(await q.get());
-  });
+  }
 
   @override
   Stream<Set<LocalDate>> watchWorkoutDays(LocalDate from, LocalDate to) =>

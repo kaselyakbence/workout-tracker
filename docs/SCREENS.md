@@ -202,7 +202,7 @@ Routes for 31 to 38 were chosen in phase S8 (`DECISIONS.md`, S8 "Navigation"). R
 ### 10. Calendar
 - App bar: back arrow, "Calendar". Month pills, weekday header, 5 to 6 week grid of rounded day cells (number top, dumbbell marker below when there was a workout, today outlined). Legend "Days with logged exercises". Selected-day card with chevron.
 - Empty variant (22): no markers; dashed "No workouts yet" card.
-- *Sprint 3:* the selected-day card shows the **routine text line** under the date for each routine finished that day (CAL-4').
+- *Sprint 3:* the selected-day card shows the **routine text line** under the date for each routine finished that day (CAL-4'). *Replaced in sprint 9 by the date heading and one card per routine run (CAL-6 to CAL-10, screens 175, 177 to 179).*
 
 ### 11. History (all)
 - Back arrow, "History", Start and End date fields, then entry cards: **exercise name** (bold) with edit pencil, date and time on the next line, sets stacked.

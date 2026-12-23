@@ -4,8 +4,10 @@ import 'package:workoutlog/core/relative_time.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/debug/sample_data.dart';
+import 'package:workoutlog/domain/home_summary.dart';
 import 'package:workoutlog/domain/metrics.dart';
 import 'package:workoutlog/domain/records.dart';
+import 'package:workoutlog/domain/run_sessions.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/test_db.dart';
@@ -23,7 +25,7 @@ void main() {
   test('base: today is 3 exercises, 15 sets, 140 reps, 9,304 lb', () async {
     await seed(SampleProfile.base);
     final workout = await r.entries.watchLatestWorkout().first;
-    final totals = workoutTotals(workout);
+    final totals = workoutTotals(workout.sessions);
     expect(totals.exercises, 3);
     expect(totals.sets, 15);
     expect(totals.reps, 140);
@@ -32,7 +34,7 @@ void main() {
       '9,304',
     );
     expect(
-      [for (final e in workout) e.exercise.name],
+      [for (final e in workout.sessions) e.exercise.name],
       ['Landmine 180', 'Kettlebell Halo', 'Ab Machine'],
     );
   });
@@ -110,17 +112,15 @@ void main() {
       'none (screens 1, 10, 53)', () async {
     Future<String?> todays() async {
       final workout = await r.entries.watchLatestWorkout().first;
-      final last = workout
-          .map((e) => e.entry.finishedAtMillis!)
-          .reduce((a, b) => a > b ? a : b);
-      return (await r.completions.latestContaining(last))?.routineName;
+      return workout.runs.singleOrNull?.run?.routineName;
     }
 
     await seed(SampleProfile.base);
     expect(await todays(), 'Core day');
-    final onDay = await r.completions
-        .watchForLocalDates(LocalDate(2026, 10, 12), LocalDate(2026, 10, 12))
-        .first;
+    final onDay = await r.completionsBetween(
+      LocalDate(2026, 10, 12),
+      LocalDate(2026, 10, 12),
+    );
     expect(
       [for (final c in onDay) (c.routineName, c.routineId)],
       [('Core day', null)],
@@ -148,8 +148,7 @@ void main() {
       (SampleProfile.coreUnrated, null, null),
     ]) {
       await seed(profile);
-      final run =
-          (await r.completions.watchForLocalDates(today, today).first).single;
+      final run = (await r.completionsBetween(today, today)).single;
       expect(
         (run.routineName, run.rating, run.note),
         ('Core day', rating, note),
@@ -182,11 +181,69 @@ void main() {
         [('Landmine 180', 5)],
       );
       // The older run has no link (RATE-12).
-      final old = await r.completions
-          .watchForLocalDates(LocalDate(2026, 10, 5), LocalDate(2026, 10, 5))
-          .first;
+      final old = await r.completionsBetween(
+        LocalDate(2026, 10, 5),
+        LocalDate(2026, 10, 5),
+      );
       expect((old.single.runId, old.single.rating), (null, null));
     }
+  });
+
+  /// "Core day 3/15" per block; the loose exercises without a name.
+  List<String> blocks(List<SessionBlock> list) => [
+    for (final b in list)
+      '${b.run?.routineName ?? '-'} ${b.sessions.length}/${b.setCount}',
+  ];
+
+  test('several workouts on one day (sprint 9 appendix 2)', () async {
+    final today = LocalDate(2026, 10, 12);
+    for (final (profile, calendar, home) in [
+      (
+        SampleProfile.dayTwoRoutines,
+        ['Core day 3/15', 'Push day 2/7', '- 2/6'],
+        ['Push day 2/7', 'Core day 3/15', '- 2/6'],
+      ),
+      (
+        SampleProfile.dayRoutineOther,
+        ['Core day 3/15', '- 2/6'],
+        ['Core day 3/15', '- 2/6'],
+      ),
+      (SampleProfile.dayOtherOnly, ['- 2/6'], ['- 2/6']),
+      // More than 4 hours apart: two cards, one block on Home (HOME-14).
+      (
+        SampleProfile.dayFarApart,
+        ['Push day 2/7', 'Core day 3/15'],
+        ['Core day 3/15'],
+      ),
+      (
+        SampleProfile.daySameTwice,
+        ['Core day 3/15', 'Core day 2/6'],
+        ['Core day 2/6', 'Core day 3/15'],
+      ),
+      (
+        SampleProfile.dayCardio,
+        ['Core day 4/15', '- 1/0'],
+        ['Core day 4/15', '- 1/0'],
+      ),
+    ]) {
+      await seed(profile);
+      final day = await r.entries.watchDay(today).first;
+      expect(blocks(day.earliestFirst), calendar, reason: '$profile');
+      final workout = await r.entries.watchLatestWorkout().first;
+      expect(blocks(workout.newestFirst), home, reason: '$profile');
+    }
+  });
+
+  test('Home in the mixed sample: 7 exercises, 28 sets, 301 reps, 7,622 '
+      'kg (Z3 acceptance)', () async {
+    await seed(SampleProfile.dayTwoRoutines);
+    final workout = await r.entries.watchLatestWorkout().first;
+    final totals = HomeSummary.from(workout, LocalDate(2026, 10, 12))!.totals;
+    expect((totals.exercises, totals.sets, totals.reps), (7, 28, 301));
+    expect(
+      NumberFormatter('en').total(totals.volumeKg, WeightUnit.kg),
+      '7,622',
+    );
   });
 
   test('graph profile adds five Bench Press entries in range', () async {
