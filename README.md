@@ -90,7 +90,7 @@ There is no account to create and nothing is uploaded. Your workouts stay on you
 - **You make the backups.** Export everything to a single file whenever you want, and import it on a new phone. There is no automatic backup, so it's worth doing now and then. The file isn't encrypted, so keep it somewhere safe.
 - **About the ads:** this test version shows placeholder banners marked "Sample ad". They are drawn by the app itself, nothing is sent anywhere, and you can switch them off in the menu.
 
-Read the full [privacy policy](https://kaselyakbence.github.io/workout-tracker-privacy/privacy).
+Read the full [privacy policy](https://kaselyakbence.github.io/workout-tracker/privacy).
 
 ## Join the test
 

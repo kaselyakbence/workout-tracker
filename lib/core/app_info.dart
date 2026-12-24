@@ -10,10 +10,11 @@ abstract final class AppInfo {
 
   /// The hosted privacy policy on GitHub Pages (PRIV-5, PRIV-6):
   /// `docs/PRIVACY_POLICY.md` while ads are mock,
-  /// `docs/PRIVACY_POLICY_LIVE.md` at go-live, from the public repository
-  /// `workout-tracker-privacy` (Q66); changing the URL needs a new build.
+  /// `docs/PRIVACY_POLICY_LIVE.md` at go-live, published from this repository
+  /// (D193). Builds up to 0.9.0 (5) open the address before it, which
+  /// redirects here; changing the URL needs a new build.
   static const privacyPolicyUrl =
-      'https://kaselyakbence.github.io/workout-tracker-privacy/privacy';
+      'https://kaselyakbence.github.io/workout-tracker/privacy';
 
   /// The Legal notice row in Settings > About (PRIV-3, A73): off until the
   /// owner decides whether an Impressum is required.

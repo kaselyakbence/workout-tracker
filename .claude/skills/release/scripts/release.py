@@ -332,7 +332,6 @@ LISTING = "docs/store/LISTING.md"
 LISTING_DIR = ROOT / "docs" / "store" / "listing"
 STORE_ICON = ROOT / "docs" / "store" / "icon-cobalt-light-512.png"
 POLICY = "docs/PRIVACY_POLICY.md"
-POLICY_RAW = "https://raw.githubusercontent.com/kaselyakbence/workout-tracker-privacy/main/privacy.md"
 
 # Changes since the last upload that may make the hosted policy untrue: data,
 # permissions, network, dependencies, ads, backups, links.
@@ -372,19 +371,15 @@ def listing_fields(text: str) -> dict[str, str]:
     }
 
 
-def policy_page(text: str) -> str:
-    """The page text of PRIVACY_POLICY.md: between the first two `---` lines."""
-    parts = re.split(r"^---\s*$", text.replace("\r\n", "\n"), flags=re.M)
-    return parts[1] if len(parts) > 2 else ""
-
-
 def normalised(text: str) -> list[str]:
-    text = re.sub(r"\A---\n.*?\n---\n", "", text.replace("\r\n", "\n"), flags=re.S)  # front matter
     return [" ".join(line.split()) for line in text.splitlines() if line.strip()]
 
 
 def cmd_store(_: argparse.Namespace) -> int:
     import urllib.request
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from privacy_page import page_text, render  # the script that builds the hosted page
 
     base = baseline()
     alerts: list[str] = []
@@ -420,13 +415,15 @@ def cmd_store(_: argparse.Namespace) -> int:
 
     print("\n## Privacy policy")
     local_text = read(ROOT / POLICY)
-    local = normalised(policy_page(local_text))
+    local = normalised(render(page_text(local_text)))
+    url = re.search(r"privacyPolicyUrl =\s*'([^']+)'", read(APP_INFO)).group(1)
     try:
-        with urllib.request.urlopen(POLICY_RAW, timeout=15) as r:
+        with urllib.request.urlopen(url, timeout=15) as r:
             hosted = normalised(r.read().decode("utf-8"))
     except Exception as e:  # noqa: BLE001 - any failure is only a warning
         hosted = None
-        print(f"- hosted page: could not fetch ({e}); check it by hand")
+        print(f"- hosted page: could not fetch {url} ({e})")
+        alerts.append(f"the privacy policy page {url} does not open: check the 'Privacy policy page' workflow")
     if hosted is not None:
         if hosted == local:
             print("- hosted page: same as the page text in " + POLICY)
@@ -438,11 +435,11 @@ def cmd_store(_: argparse.Namespace) -> int:
             here = local[diff] if diff < len(local) else "(end)"
             there = hosted[diff] if diff < len(hosted) else "(end)"
             print(f"- hosted page DIFFERS from {POLICY}, first at:\n    local:  {here}\n    hosted: {there}")
-            alerts.append("the hosted privacy policy differs from docs/PRIVACY_POLICY.md: republish privacy.md")
+            alerts.append("the hosted privacy policy differs from docs/PRIVACY_POLICY.md: push main, or check the 'Privacy policy page' workflow")
     before = git("show", f"{base}:{POLICY}", check=False)
-    if before and policy_page(before) != policy_page(local_text):
-        date = re.search(r"\*\*Last updated:\*\* (.+)", policy_page(local_text))
-        old = re.search(r"\*\*Last updated:\*\* (.+)", policy_page(before))
+    if before and page_text(before) != page_text(local_text):
+        date = re.search(r"\*\*Last updated:\*\* (.+)", page_text(local_text))
+        old = re.search(r"\*\*Last updated:\*\* (.+)", page_text(before))
         print(f"- page text changed since {base}; Last updated: {date and date.group(1)}")
         if date and old and date.group(1) == old.group(1):
             alerts.append("the policy text changed but its 'Last updated' date did not")

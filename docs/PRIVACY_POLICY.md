@@ -1,6 +1,6 @@
 # Privacy policy source: Workout Tracker, test version
 
-This is the text for the hosted policy page (PRIV-2) **while the ads are mock** (sprints 5 and 6): the app has no ads software and no network use. The owner hosts it on GitHub Pages (PRIV-5, PRIV-6). The part between the first and second divider is the page text. The notes after the second divider are for the owner and are not part of the page. At go-live, `PRIVACY_POLICY_LIVE.md` replaces it.
+This is the text for the hosted policy page (PRIV-2) **while the ads are mock** (sprints 5 and 6): the app has no ads software and no network use. It is published on GitHub Pages from this repository (PRIV-5, PRIV-6, D193): **a push to `main` that changes the page text puts it live**. The part between the first and second divider is the page text. The notes after the second divider are for the owner and are not part of the page. At go-live, `PRIVACY_POLICY_LIVE.md` replaces it.
 
 ---
 
@@ -70,5 +70,5 @@ Questions about this policy: kaselyakbence.dev@gmail.com
 - **Data safety form:** the answers must agree with this text: no data collected or shared. The draft answers are in `SPEC_CHANGES.md`, section K.
 - **Page rules:** the page must be public, on an active URL, readable in a normal browser (not a PDF) and labelled as a privacy policy.
 - **Impressum:** a separate legal notice, not covered here. Check whether one is required before you publish beyond the closed test.
-- **Where it goes:** the page is published with GitHub Pages from a public repository that holds only this page, at `https://kaselyakbence.github.io/workout-tracker-privacy/privacy` (repository `workout-tracker-privacy`, published 2026-11-03 from `privacy.md`; the page text above is that file). That URL goes in the Play Console field, and Settings > About > Privacy policy links to the same page. Changing the URL later needs a new app build.
-- **GitHub Pages:** keep the repository public, and check that the page opens in a normal browser without signing in. Do not use a PDF.
+- **Where it goes:** `.github/workflows/privacy.yml` builds the page text above with `scripts/privacy_page.py` and publishes it with GitHub Pages at `https://kaselyakbence.github.io/workout-tracker/privacy`; nothing else of the repository is published. It was in the separate repository `workout-tracker-privacy` from 2026-11-03 (D193): **keep that repository public**, because builds up to 0.9.0 (5) link to it and its page redirects here (`docs/privacy_redirect/privacy.html`). The new URL goes in the Play Console field, and Settings > About > Privacy policy links to the same page. Changing the URL later needs a new app build.
+- **GitHub Pages:** keep both repositories public, and check that the page opens in a normal browser without signing in. Do not use a PDF.

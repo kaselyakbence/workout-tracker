@@ -198,6 +198,7 @@ A living document. The agent MUST update it whenever it deviates from the spec, 
 | D190 | *(2026-12-23, sprint 9, S9-D22)* The sprint 6, 7 and 8 documents are not edited. Where this sprint changes a rule, the sprint 9 rule wins and `docs/DECISIONS.md` records it: D44, CAL-4 and CAL-4', the Body fat prefill (BODY-2), the Weight graph (BODY-5), and the dot position. *Reason:* As in sprint 8. |
 | D191 | *(2026-12-23, sprint 9, Z1)* The schema plan of Z0 is agreed (schema v8 and backup v8, Q96), and the proposals of Q99 to Q104 are taken as written. *Reason:* the owner: "schema plan agreed, your suggestions are fine". |
 | D192 | *(2026-12-23, sprint 9, Z3)* **The first sprint 9 upload is 0.9.0, build 5** (the owner: "build number 5 is fine"). `pubspec.yaml` and `AppInfo` have it since Z1. | REL-18, REL-19 |
+| D193 | *(2026-12-24)* **The privacy policy page is published from this repository**, now that it is public: `https://kaselyakbence.github.io/workout-tracker/privacy` (PRIV-5, PRIV-6). A push that changes the page text of `PRIVACY_POLICY.md` publishes it (`.github/workflows/privacy.yml`, `scripts/privacy_page.py`); no other file is published. *Reason:* the copy in its own repository had to be updated by hand and fell behind (it still had the 3 November text after the 0.8.0 upload). The old address redirects and its repository stays public, because builds up to 0.9.0 (5) link to it. Replaces the hosting part of D117 and Q66. |
 
 ## 2. Assumptions made by the spec author (please confirm)
 

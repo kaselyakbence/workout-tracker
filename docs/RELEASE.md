@@ -95,7 +95,7 @@ From `docs/sprint5/SPEC_CHANGES.md`, section K (phase V0). The first upload is t
 These are not app work. They are listed so the first upload does not stall. Nothing here is legal advice.
 
 - **Create the app** in Play Console with the name and id above and choose Play App Signing. Upload the app bundle from REL-6 to a closed testing track. A new personal account needs at least 12 testers opted in for 14 continuous days before production access, so recruit about 15 and ask them to use the app on several days.
-- **Privacy policy:** host `PRIVACY_POLICY.md` and enter its URL in Play Console and keep the About link (PRIV-1). Replace the placeholders first.
+- **Privacy policy:** the page text of `PRIVACY_POLICY.md` is published by a push to `main` (`.github/workflows/privacy.yml`, D193). Its URL is `AppInfo.privacyPolicyUrl`; the same one belongs in Play Console.
 - **Ads declaration (PROPOSED):** answer **yes**, because the build shows banner placeholders labelled as ads. Misrepresenting ads can lead to suspension, so when in doubt, say yes.
 - **Data safety:** no data collected or shared, because the app has no network use and no ads software.
 - **Target audience and content rating:** not directed at children. **PROPOSED:** 13 and over, matching the policy text. The questionnaire for a fitness tracker with no user-generated content.

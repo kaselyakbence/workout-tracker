@@ -13,7 +13,7 @@ CLAUDE.md is loaded and still applies. The release steps are `docs/RELEASE.md` s
 
 Helper (from the repo root): `python .claude/skills/release/scripts/release.py <status|bump|verify|notes|store|tag>`.
 
-Store listing (owner's choices, 2026-11-03): the text is `docs/store/LISTING.md` (short and full description), the graphics `docs/store/listing/` (built by `docs/store/store_assets.py`), the Play icon `docs/store/icon-cobalt-light-512.png`, the privacy policy `docs/PRIVACY_POLICY.md` (its page text is hosted as `privacy.md` in the separate public repo `workout-tracker-privacy`). **Edit the listing text and show the change; never publish the policy**: edit `docs/PRIVACY_POLICY.md` and alert the owner to republish it.
+Store listing (owner's choices, 2026-11-03): the text is `docs/store/LISTING.md` (short and full description), the graphics `docs/store/listing/` (built by `docs/store/store_assets.py`), the Play icon `docs/store/icon-cobalt-light-512.png`, the privacy policy `docs/PRIVACY_POLICY.md` (its page text is published on GitHub Pages by `.github/workflows/privacy.yml` when a push to `main` changes it, D193). **Edit the listing text and show the change; never publish the policy**: edit `docs/PRIVACY_POLICY.md` and alert the owner that their push puts it live.
 
 ## Steps
 
@@ -46,13 +46,13 @@ Stop at the first failure, say what failed and what the owner must do. Never wor
    - The verify lines (permissions, signer).
    - The release name and notes in one code block each, ready to paste, with the character count.
    - **Store listing** (always, even when nothing changed: then one line "Store listing and privacy policy unchanged"): the graphics to re-upload (feature graphic, which screenshots, in order); for changed text, old and new lines and which Play field to repaste (Main store listing > Short / Full description), with the counts; the `ALERT` lines.
-   - **Privacy policy:** if the page text changed, say plainly that it is not live yet: copy the page text (between the first two `---` lines of `docs/PRIVACY_POLICY.md`) into `privacy.md` of `workout-tracker-privacy` and push; the next `/release` checks the hosted copy. If the hosted page differs from the local one, say which is newer.
+   - **Privacy policy:** if the page text changed, say plainly that it is not live yet: it goes live with the owner's push to `main`; the next `/release` checks the hosted page. If the hosted page differs although everything is pushed, the "Privacy policy page" workflow failed: say so.
    - The owner's remaining steps: upload the `.aab` in Play Console (the track they choose), paste the text, and the REL-6 smoke test on the phone (`docs/RELEASE.md` section 5; `adb install -r build/app/outputs/flutter-apk/app-release.apk`). Say plainly that the smoke test was not run.
    - If Play rejects the upload: `git tag -d play/<code>` so the next run reuses or re-bumps correctly.
 
 ## Don'ts
 
-- No upload to Play from here (no API, no service account), no git push, and no change to the `workout-tracker-privacy` repo.
+- No upload to Play from here (no API, no service account), no git push, and no change to the `workout-tracker-privacy` repo (it only redirects old builds to the new address and must stay public).
 - Never edit `android/key.properties` or print anything from it.
 - Never change the application id (`com.kaselyakbence.workouttracker`).
 - Never lower or reuse a versionCode; `bump` refuses one not above the last tag.
