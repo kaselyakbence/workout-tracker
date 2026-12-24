@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/app_scaffold.dart';
+import '../../app/routes.dart';
 import '../../app/services/finish_entry.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
@@ -14,6 +15,7 @@ import '../../domain/supersets.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/segmented_tabs.dart';
+import '../hold/hold_controller.dart';
 import '../logging/exercise_rest_time.dart';
 import '../logging/log_providers.dart';
 import '../logging/log_tab.dart';
@@ -65,12 +67,14 @@ class _SupersetLogScreenState extends ConsumerState<SupersetLogScreen> {
 
   /// SSET-5, SSET-6: after a set of [member], move on; after the round's
   /// last member start the group's longest rest, unless the stopwatch's
-  /// Add already did ([restHandled], TIME-10).
+  /// Add already did ([restHandled], TIME-10) or another member's hold is
+  /// on (TIME-11).
   void _added(int member, {required bool restHandled}) {
     final count = widget.exerciseIds.length;
     if (!restHandled &&
         SupersetRounds.restsAfter(member, count) &&
-        ref.read(currentSettingsProvider).autoStartRestTimer) {
+        ref.read(currentSettingsProvider).autoStartRestTimer &&
+        !(ref.read(holdProvider)?.isRunning ?? false)) {
       ref
           .read(restTimerProvider.notifier)
           .afterSet(
@@ -88,6 +92,10 @@ class _SupersetLogScreenState extends ConsumerState<SupersetLogScreen> {
   }
 
   Future<void> _finish(List<EntryDetail> drafts) async {
+    if (!ref.read(holdProvider.notifier).releaseForFinish(widget.exerciseIds)) {
+      unawaited(context.push<void>(Routes.stopwatch));
+      return;
+    }
     final entries = ref.read(entryRepositoryProvider);
     final withSets = [
       for (final d in drafts)

@@ -517,4 +517,56 @@ void main() {
       }
     }
   });
+
+  group('the Calendar left open overnight', () {
+    FontWeight? weight(WidgetTester tester, String day) =>
+        tester.widget<Text>(find.text(day).first).style?.fontWeight;
+
+    testWidgets('shows the new today, selected', (tester) async {
+      final env = await open(
+        tester,
+        SampleProfile.coreRated,
+        Routes.toolsCalendar,
+      );
+      expect(weight(tester, '12'), FontWeight.w700);
+      env.r.clock.set(DateTime(2026, 10, 13, 7));
+      await comeBack(tester);
+      expect(weight(tester, '13'), FontWeight.w700);
+      expect(weight(tester, '12'), isNot(FontWeight.w700));
+      expect(find.text('Tue, 13 Oct 2026'), findsOneWidget);
+      expect(lines(tester), isEmpty);
+    });
+
+    testWidgets('a day picked before stays selected', (tester) async {
+      final env = await open(
+        tester,
+        SampleProfile.coreRated,
+        Routes.toolsCalendar,
+      );
+      await tester.tap(find.text('5').first);
+      await settle(tester);
+      expect(find.text('Mon, 5 Oct 2026'), findsOneWidget);
+      env.r.clock.set(DateTime(2026, 10, 13, 7));
+      await comeBack(tester);
+      expect(find.text('Mon, 5 Oct 2026'), findsOneWidget);
+      expect(weight(tester, '13'), FontWeight.w700);
+    });
+
+    testWidgets('just after midnight a tap on yesterday selects it', (
+      tester,
+    ) async {
+      final env = await open(
+        tester,
+        SampleProfile.coreRated,
+        Routes.toolsCalendar,
+      );
+      await tester.tap(find.text('5').first);
+      await settle(tester);
+      env.r.clock.set(DateTime(2026, 10, 13, 0, 3));
+      await tester.tap(find.text('12').first);
+      await settle(tester);
+      expect(find.text('Mon, 12 Oct 2026'), findsOneWidget);
+      expect(weight(tester, '13'), FontWeight.w700);
+    });
+  });
 }

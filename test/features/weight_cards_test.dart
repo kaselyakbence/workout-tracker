@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/shared/widgets/confirm_dialog.dart';
@@ -607,5 +608,60 @@ void main() {
     await _type(tester, 'Weight (kg)', '72');
     expect(find.byType(WarningLine), findsNothing);
     expect(find.text(Strings.saveEntry), findsOneWidget);
+  });
+
+  group('the date of a new entry', () {
+    Future<(TestRepos, FakeClock)> openAndSleep(
+      WidgetTester tester, {
+      Future<void> Function()? before,
+    }) async {
+      final (r, _) = await _open(tester, [_e(76)]);
+      await before?.call();
+      final clock = r.clock..set(DateTime(2026, 10, 13, 8));
+      await comeBack(tester);
+      return (r, clock);
+    }
+
+    testWidgets('is the moment it is saved, also when the page stayed open '
+        'since yesterday', (tester) async {
+      final (r, _) = await openAndSleep(tester);
+      expect(find.text('13/10/2026'), findsOneWidget);
+      await _save(tester);
+      final newest = (await _all(tester, r)).first;
+      expect(newest.measuredAt.localDate, LocalDate(2026, 10, 13));
+    });
+
+    testWidgets('a form left after a save starts at the new day too', (
+      tester,
+    ) async {
+      final (r, _) = await openAndSleep(tester, before: () => _save(tester));
+      await tester.tap(find.text(Strings.tabLog));
+      await settle(tester);
+      await _save(tester);
+      expect(
+        [for (final m in await _all(tester, r)) m.measuredAt.localDate.day],
+        [13, 12, 1],
+      );
+    });
+
+    testWidgets('a picked one stays', (tester) async {
+      final (r, _) = await openAndSleep(
+        tester,
+        before: () async {
+          await tester.tap(find.text('12/10/2026'));
+          await settle(tester);
+          await tester.tap(find.text('10').last);
+          await tester.tap(find.text(Strings.ok).last);
+          await settle(tester);
+          expect(find.text('10/10/2026'), findsOneWidget);
+        },
+      );
+      expect(find.text('10/10/2026'), findsOneWidget);
+      await _save(tester);
+      expect(
+        (await _all(tester, r)).first.measuredAt.localDate,
+        LocalDate(2026, 10, 10),
+      );
+    });
   });
 }

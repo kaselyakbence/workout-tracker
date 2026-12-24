@@ -344,8 +344,8 @@ Compute in `domain/` from plain objects; fetch only what is needed.
 | **Statistics window** (v3) | Whole weeks, months or years ending with the current one (STATS-3). |
 | **Totals** (v3) | Sum over strength and reps-only entries in the window (sets, reps, volume in kg converted for display); workouts from groups with at least one entry in the window. |
 | **Ranking** (v3) | Count of finished entries per exercise (cardio activities included, by name) or per category (entries without a category, including all cardio, are left out) in the window. |
-| **Completion for a workout** (v3) | The completion whose `[started_at, finished_at]` contains the workout's latest entry `finished_at`; most recent wins. |
-| **Completions for a day** (v3) | Completions whose local finish date (`finished_at + offset`) is that day. |
+| **Completion for a workout** (v3; *replaced in sprint 9, HOME-18: a session belongs to the run it is linked to (`run_id`), and only an unlinked session to an unlinked run, by its finish time; `RunSessions.ownerOf`*) | The completion whose `[started_at, finished_at]` contains the workout's latest entry `finished_at`; most recent wins. |
+| **Completions for a day** (v3; *replaced in sprint 9, CAL-7: the runs that own a session of that day; `SessionsByRun`*) | Completions whose local finish date (`finished_at + offset`) is that day. |
 | **Cardio entry rows** (v3) | Duration, then the exercise's fields in position order with their value (if any). |
 | **Cardio last-session duration** (v3) | `duration_seconds` of the exercise's most recent finished entry. |
 
@@ -405,7 +405,7 @@ v3 adds or changes:
 
 - Weekly workout counts for the whole history (streaks) and for a window (statistics chart); bucket counts by week, month or year.
 - Totals and rankings for a window, in one or two queries each; avoid loading every set into memory.
-- Latest completion matching a workout; completions for a day.
+- Latest completion matching a workout; completions for a day. *(Sprint 9: the sessions of the latest workout, or of a day, with the completions that may own them, HOME-18.)*
 - Cardio: history by exercise (entries + values + fields), graph series per field, last session duration, prefill from the last finished session.
 - Entries by exercise type now join `sets` or `cardio_values`.
 - Export and import for the new columns and tables (`EXPORT_FORMAT.md`, version 3).

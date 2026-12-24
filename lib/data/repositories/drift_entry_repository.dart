@@ -181,6 +181,7 @@ final class DriftEntryRepository implements EntryRepository {
               durationSeconds: Value(set.durationSeconds),
             ),
           );
+      await _unskip(exerciseId);
       return draft.id;
     });
     return (await _detailById(entryId))!;
@@ -322,6 +323,14 @@ final class DriftEntryRepository implements EntryRepository {
     return row?.read(items.runId);
   }
 
+  /// Logging a skipped exercise takes the skip back (A190): in the active
+  /// run it is to do again, at its place, and its pencil finds it there.
+  Future<void> _unskip(String exerciseId) =>
+      (_db.update(_db.routineRunItems)..where(
+            (i) => i.exerciseId.equals(exerciseId) & i.skipped.equals(true),
+          ))
+          .write(const RoutineRunItemsCompanion(skipped: Value(false)));
+
   @override
   Future<bool> reopen(String entryId) => _db.transaction(() async {
     final row = await _requireEntry(entryId, EntryStatus.finished);
@@ -342,6 +351,7 @@ final class DriftEntryRepository implements EntryRepository {
         createdAt: Value(_nowMillis),
       ),
     );
+    await _unskip(row.exerciseId);
     return true;
   });
 
@@ -809,6 +819,7 @@ final class DriftEntryRepository implements EntryRepository {
                 ),
               );
       await _writeCardio(draft.id, data);
+      await _unskip(exerciseId);
       return draft.id;
     });
     return (await _detailById(entryId))!;

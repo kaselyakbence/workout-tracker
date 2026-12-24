@@ -174,4 +174,32 @@ void main() {
     expect(env.sound.plays, 1);
     stop(env);
   });
+
+  group('after the phone slept (Dart timers stand still)', () {
+    testWidgets('the end sounds on time', (tester) async {
+      final env = await openLog(tester, FakeTimerNotifier());
+      await addSet(tester); // 1:45
+      await background(tester);
+      env.clock.advance(const Duration(seconds: 100)); // no pump: asleep
+      await foreground(tester);
+      expect(env.sound.plays, 0);
+      env.clock.advance(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 5));
+      expect(env.sound.plays, 1);
+      expect(env.container.read(restTimerProvider).endsAtMillis, isNull);
+    });
+
+    testWidgets('an end that passed meanwhile is not sounded late', (
+      tester,
+    ) async {
+      final env = await openLog(tester, FakeTimerNotifier());
+      await addSet(tester);
+      await background(tester);
+      env.clock.advance(const Duration(seconds: 200));
+      await foreground(tester);
+      expect(env.container.read(restTimerProvider).endsAtMillis, isNull);
+      await tester.pump(const Duration(seconds: 110));
+      expect(env.sound.plays, 0);
+    });
+  });
 }

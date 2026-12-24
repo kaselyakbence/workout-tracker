@@ -120,6 +120,7 @@ class _TimerAlertsWatcherState extends ConsumerState<TimerAlertsWatcher>
     final foreground = state == AppLifecycleState.resumed;
     if (foreground == _foreground) return;
     _foreground = foreground;
+    if (foreground) ref.read(restTimerProvider.notifier).onResumed();
     // Settings may have changed while away (notifications, alarms).
     unawaited(foreground ? _refreshAndSync() : _sync());
   }

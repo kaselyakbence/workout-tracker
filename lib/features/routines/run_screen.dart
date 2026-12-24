@@ -193,7 +193,9 @@ class _RunBody extends ConsumerWidget {
     final entries = ref.read(entryRepositoryProvider);
     final open = <String>[];
     for (final member in group) {
-      if (member.skipped) continue;
+      if (RunRules.state(member, active.done) == RunItemState.skipped) {
+        continue;
+      }
       if (!active.done.contains(member.exerciseId)) {
         open.add(member.exerciseId);
         continue;

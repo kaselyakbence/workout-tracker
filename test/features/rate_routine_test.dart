@@ -588,6 +588,62 @@ void main() {
       (name: 'Push day', rating: 5, note: 'one\ntwo\nthree\nfour'),
     ]);
   });
+
+  testWidgets(
+    'a run whose only done session belongs to an earlier run is not rated',
+    (tester) async {
+      useTallView(tester);
+      const set = SetData(reps: 8, weightKg: 60);
+      final clock = FakeClock(DateTime.utc(2026, 10, 12, 17));
+      final r = TestRepos.over(openTestDb(), clock);
+      await tester.runAsync(() async {
+        await r.seeAllHints();
+        await r.settings.setAutoStartRestTimer(false);
+        final bench = (await r.exercises.create(name: 'Bench')).id;
+        final fly = (await r.exercises.create(name: 'Fly')).id;
+        final push = await r.routines.create(
+          name: 'Push day',
+          exerciseIds: [bench, fly],
+        );
+        await r.runs.start(push.id, at: at(2026, 10, 12, 16));
+        final b = await r.entries.addDraftSet(
+          exerciseId: bench,
+          set: set,
+          performedAt: at(2026, 10, 12, 16, 10),
+        );
+        await r.entries.finishDraft(b.entry.id);
+        await r.entries.addDraftSet(
+          exerciseId: fly,
+          set: set,
+          performedAt: at(2026, 10, 12, 16, 20),
+        );
+        await r.runs.finish(at: at(2026, 10, 12, 17));
+        clock.set(DateTime.utc(2026, 10, 13, 17));
+        await r.runs.start(push.id, at: at(2026, 10, 13, 16, 30));
+      });
+      final c = await pumpApp(
+        tester,
+        db: r.db,
+        clock: clock,
+        location: Routes.routineRun,
+      );
+      await settle(tester);
+      Future<void> tapText(String s) async {
+        await tester.tap(find.text(s));
+        await settle(tester);
+      }
+
+      await tapText('Fly');
+      await tapText(Strings.addSet);
+      await tapText(Strings.finishExercise);
+      c.read(routerProvider).go(Routes.routineRun);
+      await settle(tester);
+      await tapText(Strings.finishWorkout);
+      await tapText(Strings.finishKeep);
+      // Today: RateRoutineScreen with 0 FinishedEntryCards.
+      expect(find.byType(RateRoutineScreen), findsNothing);
+    },
+  );
 }
 
 typedef RoutineCompletionRowView = ({String name, int? rating, String? note});

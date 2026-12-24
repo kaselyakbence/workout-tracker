@@ -295,4 +295,98 @@ void main() {
       });
     }
   });
+
+  testWidgets(
+    'skipped, logged anyway, reopened: back among the ones to do (ROUT-20)',
+    (tester) async {
+      useTallView(tester);
+      const set = SetData(reps: 8, weightKg: 60);
+      final clock = FakeClock(DateTime(2026, 10, 9, 19));
+      final r = TestRepos.over(openTestDb(), clock);
+      await tester.runAsync(() async {
+        await r.seeAllHints();
+        await r.settings.setAutoStartRestTimer(false);
+        final ids = <String>[];
+        for (final n in ['Bench', 'Fly', 'Row']) {
+          ids.add((await r.exercises.create(name: n)).id);
+          final d = await r.entries.addDraftSet(
+            exerciseId: ids.last,
+            set: set,
+            performedAt: at(2026, 10, 9, 18),
+          );
+          await r.entries.finishDraft(d.entry.id);
+        }
+        clock.set(DateTime(2026, 10, 12, 17));
+        final routine = await r.routines.create(name: 'Push', exerciseIds: ids);
+        await r.runs.start(routine.id, at: at(2026, 10, 12, 14));
+      });
+      final c = await pumpApp(tester, db: r.db, clock: clock);
+      Future<void> run() async {
+        c.read(routerProvider).go(Routes.routineRun);
+        await settle(tester);
+      }
+
+      Future<void> tapF(Finder f) async {
+        await tester.tap(f);
+        await settle(tester);
+      }
+
+      await run();
+      await tapF(find.bySemanticsLabel(RegExp('^Skip.*Fly')));
+      await tapF(find.text('Fly'));
+      await tapF(find.text(Strings.addSet));
+      await tapF(find.text(Strings.finishExercise));
+      await run();
+      await tapF(find.bySemanticsLabel(Strings.reopenNamed('Fly')));
+      await run();
+      expect(find.bySemanticsLabel(Strings.undoSkipNamed('Fly')), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('Fly')).dy,
+        lessThan(tester.getTopLeft(find.text('Row')).dy),
+      );
+    },
+  );
+  testWidgets('a draft logged after a skip is to do again', (tester) async {
+    useTallView(tester);
+    final clock = FakeClock(DateTime(2026, 10, 9, 19));
+    final r = TestRepos.over(openTestDb(), clock);
+    await tester.runAsync(() async {
+      await r.settings.setAutoStartRestTimer(false);
+      final ids = <String>[];
+      for (final n in ['Bench', 'Fly']) {
+        final e = await r.exercises.create(name: n);
+        ids.add(e.id);
+        final d = await r.entries.addDraftSet(
+          exerciseId: e.id,
+          set: const SetData(reps: 10, weightKg: 40),
+          performedAt: at(2026, 10, 9, 18),
+        );
+        await r.entries.finishDraft(d.entry.id);
+      }
+      clock.set(DateTime(2026, 10, 12, 17));
+      final created = await r.routines.create(name: 'Push', exerciseIds: ids);
+      await r.runs.start(created.id, at: at(2026, 10, 12, 14));
+    });
+    final c = await pumpApp(tester, db: r.db, clock: clock);
+    Future<void> run() async {
+      c.read(routerProvider).go(Routes.routineRun);
+      await settle(tester);
+    }
+
+    await run();
+    await tester.tap(find.bySemanticsLabel(Strings.skipNamed('Bench')));
+    await settle(tester);
+    await tester.tap(find.text('Bench'));
+    await settle(tester);
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text(Strings.addSet));
+      await settle(tester);
+    }
+    await run();
+    expect(
+      find.text(Strings.skippedState),
+      findsNothing,
+    ); // actual: 1, and no 'In progress · 2 sets'
+    expect(find.text(Strings.inProgressSets(2)), findsOneWidget);
+  });
 }

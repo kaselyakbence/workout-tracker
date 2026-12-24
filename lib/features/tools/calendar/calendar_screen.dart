@@ -49,7 +49,7 @@ class CalendarScreen extends ConsumerStatefulWidget {
 }
 
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
-  late final LocalDate _today = zonedNow(ref).localDate;
+  late LocalDate _today = zonedNow(ref).localDate;
   late CalendarMonth _month = (year: _today.year, month: _today.month);
   late LocalDate _selected = _today;
 
@@ -60,8 +60,23 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   // With its own date, so a heading never stands over another day's cards.
   ({LocalDate date, SessionsByRun sessions})? _day;
 
+  /// The app can come back on another day. The selection moves along only
+  /// while it stands on the old today. The user's own picks refresh
+  /// [_today] themselves, so a pick of yesterday stays.
+  void _syncToday() {
+    ref.watch(resumeCountProvider);
+    final now = zonedNow(ref).localDate;
+    if (now == _today) return;
+    if (_selected == _today) {
+      _selected = now;
+      _month = (year: now.year, month: now.month);
+    }
+    _today = now;
+  }
+
   @override
   Widget build(BuildContext context) {
+    _syncToday();
     final settings = ref.watch(currentSettingsProvider);
     final dates = ref.watch(dateFormatterProvider);
     final hasAny = ref.watch(hasFinishedEntriesProvider);
@@ -80,14 +95,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     /// A soft swipe (NAV-14, A46): the previous or next month, selecting
     /// today in the current month and the 1st otherwise.
     void swipe({required bool later}) {
+      final today = zonedNow(ref).localDate;
       final next = CalendarRules.swipe(
         months: months,
         current: _month,
         later: later,
-        today: _today,
+        today: today,
       );
       if (next == null) return;
       setState(() {
+        _today = today;
         _month = next.month;
         _selected = next.selected;
       });
@@ -113,6 +130,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   label: dates.monthYear,
                   onSelected: (m) => setState(() {
                     if (m == _month) return;
+                    _today = zonedNow(ref).localDate;
                     _month = m;
                     _selected = CalendarRules.selectedIn(m, _today);
                   }),
@@ -130,7 +148,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     workoutDays: _days!,
                     today: _today,
                     selected: _selected,
-                    onSelected: (d) => setState(() => _selected = d),
+                    onSelected: (d) => setState(() {
+                      _today = zonedNow(ref).localDate;
+                      _selected = d;
+                    }),
                   ),
                 ),
                 const _Legend(),

@@ -369,4 +369,71 @@ void main() {
     expect(find.byType(SupersetTag), findsOneWidget);
     expect(find.text(Strings.supersetWith(['Pull'])), findsOneWidget);
   });
+
+  testWidgets('a skipped member logged later: its pencil reopens it', (
+    tester,
+  ) async {
+    final env = await open(
+      tester,
+      startRun: true,
+      autoStart: false,
+      route: (_) => Routes.routineRun,
+    );
+    await tester.tap(find.bySemanticsLabel(Strings.skipNamed('Pull')));
+    await settle(tester);
+    for (final n in ['Bench', 'Pull']) {
+      await tester.tap(find.text(n));
+      await settle(tester);
+      expect(find.byType(SupersetLogScreen), findsNothing);
+      await tester.tap(find.text(Strings.addSet).hitTestable());
+      await settle(tester);
+      await tester.tap(find.text(Strings.finishExercise).hitTestable());
+      await settle(tester);
+      env.container.read(routerProvider).go(Routes.routineRun);
+      await settle(tester);
+    }
+    await tester.tap(find.bySemanticsLabel(Strings.reopenNamed('Pull')));
+    await settle(tester);
+    final d = await db(tester, () => env.r.entries.draftFor(env.ids['Pull']!));
+    expect(d?.sets, hasLength(1)); // fails: null
+  });
+  testWidgets(
+    'Add set on another member starts no rest during a hold (TIME-11)',
+    (tester) async {
+      final env = await open(
+        tester,
+        startRun: true,
+        routine: const ['Plank', 'Bench'],
+        linked: const {'Plank'},
+        route: (e) => Routes.supersetLog([
+          e.ids['Plank']!,
+          e.ids['Bench']!,
+        ], at: e.ids['Plank']),
+      );
+      await tester.tap(find.bySemanticsLabel(Strings.startStopwatch));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      // For the running hold instead of the lead-in: advance env.clock and pump 5 x 1 s here.
+      await tester.tap(find.bySemanticsLabel(Strings.minimize));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Bench').first);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text(Strings.addSet).hitTestable());
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      final now = env.clock.now().millisecondsSinceEpoch;
+      final hold = env.container.read(holdProvider);
+      final ticking = env.container.read(restTimerProvider).isTicking(now);
+      env.container.read(holdProvider.notifier).discard();
+      env.container.read(restTimerProvider.notifier).reset();
+      await tester.pump(const Duration(seconds: 1));
+      expect(hold?.isRunning, isTrue);
+      expect(ticking, isFalse); // fails: true
+    },
+  );
 }

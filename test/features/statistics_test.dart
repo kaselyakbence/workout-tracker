@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/app/theme/app_theme.dart';
 import 'package:workoutlog/core/formatters.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/models/models.dart';
+import 'package:workoutlog/domain/settings/appearance.dart';
+import 'package:workoutlog/shared/widgets/chart_grid.dart';
 import 'package:workoutlog/shared/widgets/lolli_chart.dart';
 
 import '../app/swipe_convention_test.dart' show soft;
@@ -482,4 +485,113 @@ void main() {
     // 5 of 8 workouts reads 5 (board 193: 59).
     expect(LolliGeometry.statistics.yOf(5 / 8), 59);
   });
+
+  for (final g in const [
+    LolliGeometry.graph,
+    LolliGeometry.statistics,
+    LolliGeometry.cardio,
+  ]) {
+    testWidgets(
+      'dots and stems are drawn on the value, height ${g.height} (FIX-60)',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildAppTheme(Brightness.dark, theme: ThemeId.cobalt),
+            home: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 350,
+                child: LolliChart(
+                  geometry: g,
+                  fractions: const [1, 0, 0.5],
+                  xLabels: const ['a', 'b', 'c'],
+                  yLabels: const ['0', '1', '2', '3', '4'],
+                  semanticLabel: 's',
+                  emptyTitle: '',
+                  emptyMessage: '',
+                ),
+              ),
+            ),
+          ),
+        );
+        final p = find.descendant(
+          of: find.byType(LolliChart),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is CustomPaint &&
+                w.painter.runtimeType.toString() == '_LolliPainter',
+          ),
+        );
+        final slot = tester.getSize(p).width / 3;
+        final pattern = paints;
+        for (final (i, f) in const [1.0, 0.0, 0.5].indexed) {
+          final x = (i + 0.5) * slot;
+          pattern
+            ..rect(rect: Rect.fromLTRB(x - 1, g.yOf(f), x + 1, g.baseline))
+            ..circle(x: x, y: g.yOf(f), radius: g.dot / 2);
+        }
+        expect(tester.renderObject(p), pattern);
+      },
+    );
+  }
+
+  for (final (n, scale) in const [
+    (19, 1.0), // slots of 16 dp
+    (22, 1.3),
+    (25, 1.3),
+    (31, 1.3),
+  ]) {
+    testWidgets('a scrolling chart keeps its first and last date inside and '
+        'its dates apart, $n sessions, text $scale', (tester) async {
+      final left = <double>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(Brightness.dark),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 290,
+              child: LolliChart(
+                fractions: [for (var i = 0; i < n; i++) 0.5],
+                xLabels: [for (var i = 0; i < n; i++) '12/10'],
+                yLabels: const ['0', '1', '2', '3', '4'],
+                semanticLabel: 's',
+                emptyTitle: '',
+                emptyMessage: '',
+              ),
+            ),
+          ),
+        ),
+      );
+      final p = find.descendant(
+        of: find.byType(SingleChildScrollView),
+        matching: find.byType(CustomPaint),
+      );
+      final box = tester.renderObject<RenderBox>(p);
+      final width = measureChartText(
+        '12/10',
+        tester.element(p).text.monoAxis,
+        TextScaler.linear(scale),
+      ).width;
+      expect(
+        box,
+        paints..everything((method, args) {
+          if (method == #drawParagraph) left.add((args[1] as Offset).dx);
+          return true;
+        }),
+      );
+      expect(left.length, greaterThan(2));
+      expect(left.first, greaterThanOrEqualTo(0));
+      expect(left.last + width, lessThanOrEqualTo(box.size.width + 0.01));
+      for (var i = 1; i < left.length; i++) {
+        expect(left[i] - left[i - 1], greaterThan(width));
+      }
+    });
+  }
 }

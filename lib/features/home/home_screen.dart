@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,6 +28,7 @@ import '../../shared/widgets/workout_tiles.dart';
 import '../exercises/new_exercise_sheet.dart';
 import '../hints/hint_providers.dart';
 import '../hints/hint_visit.dart';
+import '../hold/hold_controller.dart';
 import '../streak/streak_pill.dart';
 import '../tools/import_export/show_import_export.dart';
 import 'draft_banner_card.dart';
@@ -151,6 +154,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               : Routes.cardioActivity(draft.exercise.id),
         );
       case UnfinishedAction.saveAsFinished:
+        final id = draft.exercise.id;
+        if (!ref.read(holdProvider.notifier).releaseForFinish([id])) {
+          unawaited(context.push<void>(Routes.exercise(id)));
+          unawaited(context.push<void>(Routes.stopwatch));
+          return;
+        }
         await finishEntry(ref, draft.entry.id);
       case UnfinishedAction.discard:
         final ok = await showConfirmDialog(

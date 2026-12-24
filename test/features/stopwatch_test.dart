@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/app/services/timer_notifications.dart';
 import 'package:workoutlog/core/strings.dart';
@@ -790,6 +791,97 @@ void main() {
       });
     }
   }
+
+  testWidgets('after the phone slept the beeps and the goal sound are on time', (
+    tester,
+  ) async {
+    // in stopwatch_test.dart, with its open/startHold/wait/background/foreground/tidy helpers
+    final env = await open(tester, goal: 120);
+    await startHold(tester, env.clock);
+    await wait(tester, env.clock, 20);
+    await background(tester);
+    env.clock.advance(
+      const Duration(seconds: 60),
+    ); // deep sleep: no pump, Dart timers stand still
+    await foreground(tester);
+    env.sound.beeps = 0;
+    await wait(tester, env.clock, 41);
+    // Today: beeps 0, plays 0 (and one stray beep about a minute later).
+    expect(env.sound.beeps, 3);
+    expect(env.sound.plays, 1);
+    tidy(env);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  group('Finish exercise while its stopwatch is on (A189)', () {
+    Future<Env> withSet(WidgetTester tester) async {
+      final env = await open(tester, autoStart: false);
+      await db(
+        tester,
+        () => env.r.entries.addDraftSet(
+          exerciseId: env.exercise.id,
+          set: const SetData.timed(durationSeconds: 60),
+          performedAt: at(2026, 10, 12, 16),
+        ),
+      );
+      await settle(tester);
+      return env;
+    }
+
+    Future<EntryDetail?> draft(WidgetTester tester, Env env) =>
+        db(tester, () => env.r.entries.draftFor(env.exercise.id));
+
+    testWidgets('in the lead-in it is cancelled: no beep, no hold after', (
+      tester,
+    ) async {
+      final env = await withSet(tester);
+      await tapPlay(tester);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      await tester.tap(find.text(Strings.finishExercise));
+      await settle(tester);
+      await wait(tester, env.clock, 4);
+      expect(await draft(tester, env), isNull);
+      expect(env.container.read(holdProvider), isNull);
+      expect(env.sound.startBeeps, 0);
+    });
+
+    testWidgets('with time on it the stopwatch opens and nothing is '
+        'finished', (tester) async {
+      final env = await withSet(tester);
+      await startHold(tester, env.clock);
+      await wait(tester, env.clock, 20);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.byType(StopwatchScreen), findsNothing);
+      await tester.tap(find.text(Strings.finishExercise));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(StopwatchScreen), findsOneWidget);
+      expect(onWatch(find.text('0:20')), findsOneWidget);
+      expect(await draft(tester, env), isNotNull);
+      tidy(env);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('Save as finished on Home does the same', (tester) async {
+      final env = await withSet(tester);
+      await startHold(tester, env.clock);
+      await wait(tester, env.clock, 20);
+      env.container.read(routerProvider).go(Routes.home);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await settle(tester);
+      await tester.tap(find.text('Unfinished: Plank'));
+      await settle(tester);
+      await tester.tap(find.text(Strings.saveAsFinished));
+      await settle(tester);
+      expect(find.byType(StopwatchScreen), findsOneWidget);
+      expect(await draft(tester, env), isNotNull);
+      tidy(env);
+      await tester.pump(const Duration(seconds: 1));
+    });
+  });
 }
 
 /// A phone that has not been asked yet: the question stays open until

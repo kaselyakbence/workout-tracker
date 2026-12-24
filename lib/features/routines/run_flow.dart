@@ -180,7 +180,7 @@ String runItemLocation(
 /// (or the routine is gone); otherwise update, keep, or keep training.
 /// Then the rating page of the finished run (RATE-1), or Home when the
 /// finish recorded no completion (nothing done, or the routine deleted
-/// meanwhile). Returns whether the run was finished.
+/// meanwhile) or no session belongs to it. Returns whether the run was finished.
 ///
 /// [onTopAgain] completes once the run screen is the page in front (true)
 /// or gone (false): a row of the new-record sheet leads on to the record's
@@ -193,9 +193,14 @@ Future<bool> finishWorkout(
 }) async {
   final router = GoRouter.of(context);
   final runs = ref.read(runRepositoryProvider);
+  final entries = ref.read(entryRepositoryProvider);
   final celebration = ref.read(finishCelebrationProvider.notifier);
   Future<bool> leave(RoutineCompletion? completion) async {
-    if (completion == null) {
+    // A run can end with only a draft an earlier run left behind: that
+    // session stays the earlier run's (A105), so there is nothing to rate.
+    if (completion == null ||
+        (await entries.watchFinishedOfCompletion(completion.id).first)
+            .isEmpty) {
       router.go(Routes.home);
     } else {
       // A fast tap finishes at once, but the page waits for the finish

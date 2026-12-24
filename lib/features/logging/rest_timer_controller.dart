@@ -68,6 +68,20 @@ class RestTimerController extends Notifier<RestTimerState> {
   /// Reset (TIMER-4') and Finish exercise (TIMER-11).
   void reset() => _set(state.reset());
 
+  /// The app is in front again: the phone may have slept, and Dart's
+  /// timers stand still meanwhile, so the end is timed anew. One that
+  /// passed is not sounded late.
+  void onResumed() {
+    final endsAt = state.endsAtMillis;
+    if (endsAt == null) return;
+    if (state.isTicking(_now)) {
+      _schedule();
+    } else {
+      _doneTimer?.cancel();
+      state = RestTimerState.idle(completedAtMillis: endsAt);
+    }
+  }
+
   void _set(RestTimerState next) {
     state = next;
     _schedule();

@@ -330,7 +330,7 @@ Sprint 4 additions (items 25 to 34, from the owner's notes after sprint 3; merge
 - Where: swipes (not yet narrowed down)
 - What: swipes feel clumsy sometimes. Low priority, to be checked later.
 - How bad: annoying
-- Status: parked (sprint 5, D107: no threshold changes this sprint; the owner rechecks it in phase V8 and records the page, the direction and what the finger was doing, Q45); sprint 6: still parked, no threshold changes, the owner rechecks it in phase W8, S6-Q5; sprint 7: still parked, no threshold changes, the owner rechecks it in phase X7, S7-Q5 (Q73); sprint 8: still parked, no threshold changes, the owner rechecks it in phase Y8 (FIX-40); Y8 (2026-12-04): no gesture code changed; the owner's recheck on the 0.8.0 build is still to come; sprint 9: still parked, no threshold changes, the owner rechecks it in phase Z8 (FIX-40)
+- Status: parked (sprint 5, D107: no threshold changes this sprint; the owner rechecks it in phase V8 and records the page, the direction and what the finger was doing, Q45); sprint 6: still parked, no threshold changes, the owner rechecks it in phase W8, S6-Q5; sprint 7: still parked, no threshold changes, the owner rechecks it in phase X7, S7-Q5 (Q73); sprint 8: still parked, no threshold changes, the owner rechecks it in phase Y8 (FIX-40); Y8 (2026-12-04): no gesture code changed; the owner's recheck on the 0.8.0 build is still to come; sprint 9: still parked, no threshold changes, the owner rechecks it in phase Z8 (FIX-40); Z8 (2026-12-24): no gesture code changed; the owner's recheck on the 0.9.0 build is still to come
 - Spec impact: FIX-40.
 
 Sprint 6: items 41 to 49 come from the owner's Google Play closed test and a tester's report (added in phase W0 from `docs/sprint6/TEST_NOTES_ADDITIONS.md`). New findings continue from #50.
@@ -500,6 +500,7 @@ Sprint 9: items 59, 61 and 62 come from the owner's use of the app in December 2
 - What: the selected option of the Exercises and Categories switch looks silly, because the blue does not fill the area around it. It should fill it.
 - How bad: cosmetic (not stated by the owner; assumed in `TEST_NOTES_ADDITIONS.md`)
 - Status: fixed (2026-12-24, phase Z5): the selected option fills its whole half of the switch: two equal halves in a 36 dp box, each still 44 dp high to tap. The switch also stays beside "Most trained" on a 360 dp wide phone, where it used to drop under it.
+- Retest (2026-12-24, phase Z8): the selected half is filled in every palette, at 360 dp and at 1.3x text (captures `193`, `193b`); `test/features/statistics_test.dart` measures the filled half against the box.
 - Spec impact: FIX-59; board 193; phase Z5.
 
 ## 60. Chart dots sit under their value
@@ -508,6 +509,7 @@ Sprint 9: items 59, 61 and 62 come from the owner's use of the app in December 2
 - What: the dots sit under their value: 5 workouts looks like 4.7 and 1 looks like 0.7.
 - How bad: cosmetic (not stated by the owner; assumed in `TEST_NOTES_ADDITIONS.md`)
 - Status: fixed (2026-12-24, phase Z5): the centre of a dot is on its value in Statistics, the exercise graph and the cardio graph (and in the Weight graph until Z7 replaces it), also for 0. The chart has room for half a dot above the highest line and below the baseline, so nothing is cut off and a dot at 0 stays clear of the dates; the cards keep their height.
+- Retest (2026-12-24, phase Z8): `test/features/statistics_test.dart` measures the drawn dots: their centre is on the value in Statistics, the exercise graph and the cardio graph, also for 0. The Weight graph is a line since Z7. Also fixed: in a chart that scrolls, the first and last date were cut in half.
 - Spec impact: FIX-60; board 193; phase Z5.
 
 ## 61. A skipped-over exercise only comes back at the end
@@ -516,6 +518,7 @@ Sprint 9: items 59, 61 and 62 come from the owner's use of the app in December 2
 - What: when a machine is taken I do the second exercise first. Then the app jumps to the third, and the first one never comes up naturally. It should come next, and finished exercises should go on top for today.
 - How bad: annoying (not stated by the owner; assumed in `TEST_NOTES_ADDITIONS.md`)
 - Status: fixed (2026-12-24, phase Z4): Finish exercise and Finish superset open the first exercise still to do, the same as NEXT UP, and the page of the running routine shows the finished ones on top in the order they were finished, then those to do, then the skipped ones. Only for today: the saved routine keeps its order.
+- Retest (2026-12-24, phase Z8): starting with the second exercise and finishing it opens the first one (`test/features/run_order_test.dart`, `test/domain/run_order_test.dart`). Also fixed: a skipped exercise that you log anyway is no longer listed as skipped (A190).
 - Spec impact: FIX-61, ROUT-18 to ROUT-22; boards 194, 195; phase Z4.
 
 ## 62. Measurements must be added again on every weight entry
@@ -524,4 +527,13 @@ Sprint 9: items 59, 61 and 62 come from the owner's use of the app in December 2
 - What: only Weight and Body fat are always there. I have to add the rest every time. Only Weight should be compulsory, and the usual ones should come from my previous entries.
 - How bad: annoying (not stated by the owner; assumed in `TEST_NOTES_ADDITIONS.md`)
 - Status: fixed (2026-12-24, phase Z6): every measurement is a card with − and +, two to a row, and only Weight must be there. A new entry opens with what was saved in any of the last 3 entries, your own measurements included; the rest are chips. A card starts at "–" with "Last 42.1" under it, which one tap fills in, and a card left at "–" is not saved (Body fat too). Edit entry uses the same cards.
+- Retest (2026-12-24, phase Z8): `test/features/weight_cards_test.dart` and `test/domain/body_cards_test.dart` cover the last 3 entries, "Last", and that a card at "–" is not stored. Also fixed: an entry saved on a page left open since yesterday gets today's date.
 - Spec impact: FIX-62, BODY-8 to BODY-14; boards 187 to 189, 192; phase Z6.
+
+## 63. Text is cut at large font sizes on three older screens
+- Type: bug
+- Where: the Date and time pop-up; Edit session of a cardio activity; the "Best" box of the cardio graph
+- What: found by the phase Z8 captures, not by the owner. At font size 1.3x the last digit of the date in the pop-up is cut, "55 floors" reads "55 floo…", and the column title "Duration" is shortened. On a 360 dp wide phone at 1.3x the duration in Edit session and "280 kcal" are cut too.
+- How bad: cosmetic, only with a large font size
+- Status: open (not part of sprint 9)
+- Spec impact: none.

@@ -132,6 +132,22 @@ class HoldController extends Notifier<Hold?> {
   /// saved.
   void discard() => _set(null);
 
+  /// Before Finish exercise or Finish superset of [exerciseIds] (A189):
+  /// their hold still in its lead-in is a Cancel, nothing was held. False
+  /// when it has time on it: that is to be added or discarded first, on
+  /// the stopwatch.
+  bool releaseForFinish(Iterable<String> exerciseIds) {
+    final hold = state;
+    if (hold == null || !exerciseIds.contains(hold.exerciseId)) return true;
+    if (!hold.isRunning || !hold.isLeadIn(_now)) return false;
+    discard();
+    return true;
+  }
+
+  /// The app is in front again: the phone may have slept, and Dart's
+  /// timers stand still meanwhile, so the next sound is timed anew.
+  void onResumed() => _scheduleSound();
+
   /// Add (TIME-10): saves exactly [seconds] as a time set (with the
   /// weight for a weighted exercise) to the exercise's draft, makes the
   /// goal the Time card's next value (TIME-4), ends the hold and starts

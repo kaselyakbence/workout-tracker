@@ -300,8 +300,10 @@ class _LogTabState extends ConsumerState<LogTab>
       return;
     }
     // TIMER-1': only when "Start timer after each set" is on (SET-9), and
-    // never over a running or paused timer (TIMER-1 (sprint 7)).
-    if (ref.read(currentSettingsProvider).autoStartRestTimer) {
+    // never over a running or paused timer (TIMER-1 (sprint 7)) or beside
+    // another exercise's hold (TIME-11).
+    if (ref.read(currentSettingsProvider).autoStartRestTimer &&
+        !(ref.read(holdProvider)?.isRunning ?? false)) {
       ref
           .read(restTimerProvider.notifier)
           .afterSet(
@@ -1040,6 +1042,12 @@ class LogBottomBar extends ConsumerWidget {
           label: Strings.finishExercise,
           onPressed: canFinish
               ? () async {
+                  if (!ref.read(holdProvider.notifier).releaseForFinish([
+                    exerciseId,
+                  ])) {
+                    unawaited(context.push<void>(Routes.stopwatch));
+                    return;
+                  }
                   await finishEntry(ref, draft.entry.id);
                   // TIMER-11: Finish exercise stops the timer (N13).
                   ref.read(restTimerProvider.notifier).reset();

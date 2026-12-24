@@ -155,3 +155,19 @@ Future<void> reveal(WidgetTester tester, Finder f) async {
   await tester.ensureVisible(f);
   await tester.pumpAndSettle();
 }
+
+/// Leaves the app and comes back to it, as after a night in the
+/// background. Set the clock before.
+Future<void> comeBack(WidgetTester tester) async {
+  for (final s in const [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(s);
+  }
+  await settle(tester);
+}

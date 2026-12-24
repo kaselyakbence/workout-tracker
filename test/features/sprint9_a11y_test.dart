@@ -9,6 +9,8 @@ import 'package:workoutlog/domain/ads.dart';
 import 'package:workoutlog/domain/settings/appearance.dart';
 import 'package:workoutlog/shared/widgets/app_card.dart';
 import 'package:workoutlog/shared/widgets/app_icon.dart';
+import 'package:workoutlog/shared/widgets/confirm_dialog.dart';
+import 'package:workoutlog/shared/widgets/line_chart.dart';
 import 'package:workoutlog/shared/widgets/rating_stars.dart';
 
 import '../app/theme/app_tokens_test.dart' show contrast;
@@ -311,4 +313,87 @@ void main() {
     expect(find.text(Strings.save), findsNothing);
     semantics.dispose();
   });
+
+  for (final theme in ThemeId.values) {
+    for (final mode in [ModeSetting.dark, ModeSetting.light]) {
+      Future<void> openPage(
+        WidgetTester tester,
+        SampleProfile profile,
+        String location,
+      ) async {
+        final r = TestRepos.over(openTestDb(), FakeClock(profileNow(profile)));
+        await tester.runAsync(() async {
+          await seedSampleProfile(r.db, profile);
+          await r.settings.setThemeId(theme);
+          await r.settings.setMode(mode);
+        });
+        await pumpApp(tester, db: r.db, clock: r.clock, location: location);
+        await settle(tester);
+      }
+
+      final t = AppTokens.of(theme, dark: mode == ModeSetting.dark);
+
+      testWidgets('Weight cards and the pop-up, ${theme.name} ${mode.name}: '
+          'guidelines, "Last" in primaryText', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await openPage(tester, SampleProfile.weightCustom, Routes.toolsWeight);
+        await expectGuidelines(tester);
+        final last = find.textContaining(RegExp('^Last '));
+        expect(tester.widget<Text>(last.first).style!.color, t.primaryText);
+        await reveal(
+          tester,
+          find.text(Strings.addMeasurementChip(Strings.customMeasurement)),
+        );
+        await tester.tap(
+          find.text(Strings.addMeasurementChip(Strings.customMeasurement)),
+        );
+        await settle(tester);
+        final fields = find.descendant(
+          of: find.byType(AppDialog),
+          matching: find.byType(TextField),
+        );
+        await tester.enterText(fields.at(0), 'Biceps');
+        await tester.enterText(fields.at(1), 'cm');
+        await settle(tester);
+        await expectGuidelines(tester);
+        semantics.dispose();
+      });
+
+      testWidgets('Weight graph, ${theme.name} ${mode.name}: guidelines with '
+          'a tapped point and in 1Y, the range in onTrack', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await openPage(tester, SampleProfile.weightGraph, Routes.toolsWeight);
+        await tester.tap(find.text(Strings.tabGraph));
+        await tester.pumpAndSettle();
+        expect(tester.widget<Text>(find.text('3M')).style!.color, t.onTrack);
+        await tester.tap(find.byType(LineChart));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<LineChart>(find.byType(LineChart)).mark,
+          isNotNull,
+        );
+        await expectGuidelines(tester);
+        await tester.tap(find.text('1Y'));
+        await tester.pumpAndSettle();
+        await expectGuidelines(tester);
+        semantics.dispose();
+      });
+
+      testWidgets('Statistics with the switch, ${theme.name} ${mode.name}: '
+          'guidelines (FIX-59)', (tester) async {
+        final semantics = tester.ensureSemantics();
+        useTallView(tester);
+        await openPage(
+          tester,
+          SampleProfile.statisticsSwitch,
+          Routes.toolsStatistics,
+        );
+        await expectGuidelines(tester);
+        await tester.tap(find.text(Strings.rankCategories));
+        await settle(tester);
+        await expectGuidelines(tester);
+        semantics.dispose();
+      });
+    }
+  }
 }

@@ -85,6 +85,7 @@ class _HoldWatcherState extends ConsumerState<HoldWatcher>
     final foreground = state == AppLifecycleState.resumed;
     if (foreground == _foreground) return;
     _foreground = foreground;
+    if (foreground) ref.read(holdProvider.notifier).onResumed();
     unawaited(_sync());
   }
 

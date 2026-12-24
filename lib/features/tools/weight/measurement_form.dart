@@ -63,7 +63,13 @@ class MeasurementForm extends ConsumerStatefulWidget {
 }
 
 class MeasurementFormState extends ConsumerState<MeasurementForm> {
-  late ZonedInstant _at;
+  /// The date and time picked here. Not picked, a new entry gets the
+  /// moment it is saved: the form can stay open for days.
+  ZonedInstant? _pickedAt;
+
+  ZonedInstant get _at =>
+      _pickedAt ?? widget.existing?.measuredAt ?? zonedNow(ref);
+
   late double _weightKg;
 
   /// In card order (BODY-11).
@@ -84,12 +90,10 @@ class MeasurementFormState extends ConsumerState<MeasurementForm> {
     super.initState();
     final e = widget.existing;
     if (e != null) {
-      _at = e.measuredAt;
       _weightKg = e.weightKg;
       _notes.text = e.notes ?? '';
       _cards = [for (final m in BodyCards.stored(e)) _Card(m.metric, m.value)];
     } else {
-      _at = zonedNow(ref);
       _startNew();
     }
   }
@@ -225,12 +229,12 @@ class MeasurementFormState extends ConsumerState<MeasurementForm> {
 
   Future<void> _pickDate() async {
     final at = await pickEntryDate(context, ref, _at);
-    if (at != null && mounted) setState(() => _at = at);
+    if (at != null && mounted) setState(() => _pickedAt = at);
   }
 
   Future<void> _pickTime() async {
     final at = await pickEntryTime(context, ref, _at);
-    if (at != null && mounted) setState(() => _at = at);
+    if (at != null && mounted) setState(() => _pickedAt = at);
   }
 
   // ---- save ----
@@ -405,6 +409,8 @@ class MeasurementFormState extends ConsumerState<MeasurementForm> {
     final numbers = ref.watch(numberFormatterProvider);
     final dates = ref.watch(dateFormatterProvider);
     final format = BodyFormat(numbers, unit);
+    // "Now" moves on while the app is in the background.
+    ref.watch(resumeCountProvider);
     final dateText = dates.shortDate(_at.localDate);
     final timeText = dates.time(
       _at,

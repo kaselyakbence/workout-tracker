@@ -257,17 +257,24 @@ class LolliPlot extends StatelessWidget {
                 }
                 final slot = math.max(plotWidth / n, LolliChart.minSlotWidth);
                 final contentWidth = slot * n;
+                final scrolls = contentWidth > plotWidth + 0.5;
+                // The axis font is monospaced: the longest is the widest.
+                final labelWidth = measureChartText(
+                  xLabels.reduce((a, b) => b.length > a.length ? b : a),
+                  axisStyle,
+                  scale,
+                ).width;
+                // Kept inside a scrolling chart, the end labels move this
+                // much towards their neighbours.
+                final shift = scrolls
+                    ? math.max(0.0, (labelWidth - slot) / 2)
+                    : 0.0;
                 final stride = thinLabels
                     ? GraphBuilder.labelStride(
                         slot,
                         math.max(
                           LolliChart.xLabelWidth,
-                          measureChartText(
-                                xLabels.last,
-                                axisStyle,
-                                scale,
-                              ).width +
-                              4,
+                          labelWidth + shift + 4,
                         ),
                       )
                     : 1;
@@ -280,11 +287,12 @@ class LolliPlot extends StatelessWidget {
                     xLabels: xLabels,
                     slot: slot,
                     stride: stride,
+                    labelsInside: scrolls,
                     labelStyle: axisStyle,
                     textScaler: scale,
                   ),
                 );
-                if (contentWidth <= plotWidth + 0.5) return chart;
+                if (!scrolls) return chart;
                 // `reverse` opens the scroll view at the newest (right) end
                 // while keeping the content left to right.
                 return SingleChildScrollView(
@@ -358,6 +366,7 @@ class _LolliPainter extends CustomPainter {
     required this.xLabels,
     required this.slot,
     required this.stride,
+    required this.labelsInside,
     required this.labelStyle,
     required this.textScaler,
   });
@@ -368,6 +377,10 @@ class _LolliPainter extends CustomPainter {
   final List<String> xLabels;
   final double slot;
   final int stride;
+
+  /// A scrolling chart is clipped at its ends: the first and last label
+  /// stay inside it. A still one lets them stand out, as drawn (board 193).
+  final bool labelsInside;
   final TextStyle labelStyle;
   final TextScaler textScaler;
 
@@ -388,7 +401,11 @@ class _LolliPainter extends CustomPainter {
       canvas.drawCircle(Offset(cx, cy), geometry.dot / 2, dotPaint);
       if (i % stride == 0 && xLabels[i].isNotEmpty) {
         final tp = layoutChartText(xLabels[i], labelStyle, textScaler);
-        tp.paint(canvas, Offset(cx - tp.width / 2, geometry.xLabelTop));
+        final centred = cx - tp.width / 2;
+        final left = labelsInside
+            ? centred.clamp(0, math.max(0, size.width - tp.width)).toDouble()
+            : centred;
+        tp.paint(canvas, Offset(left, geometry.xLabelTop));
         tp.dispose();
       }
     }
@@ -402,6 +419,7 @@ class _LolliPainter extends CustomPainter {
       old.xLabels != xLabels ||
       old.slot != slot ||
       old.stride != stride ||
+      old.labelsInside != labelsInside ||
       old.labelStyle != labelStyle ||
       old.textScaler != textScaler;
 }
