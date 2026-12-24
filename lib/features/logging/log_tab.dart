@@ -204,7 +204,9 @@ class _LogTabState extends ConsumerState<LogTab>
   /// frame all count.
   void _update(StepperValues Function(StepperValues v) change) {
     setState(() => _values = change(_values!));
-    // TIME-10: Add on the stopwatch saves the Weight card's value.
+    // TIME-10: Add on the stopwatch saves the Weight card's value, but not
+    // the one of an earlier set that is being edited (FIX-33).
+    if (_editingSetId != null) return;
     ref.read(holdProvider.notifier).setWeight(_exerciseId, _values!.weightKg);
   }
 
@@ -327,7 +329,11 @@ class _LogTabState extends ConsumerState<LogTab>
   /// the Time card its goal.
   void _endEdit(List<SetData> current) => setState(() {
     _editingSetId = null;
-    _values = LogRules.prefill(lastSession: _lastSession, current: current);
+    final next = LogRules.prefill(lastSession: _lastSession, current: current);
+    // While its hold is on, the card shows the weight Add will save.
+    final hold = ref.read(holdProvider);
+    final held = hold?.exerciseId == _exerciseId ? hold?.weightKg : null;
+    _values = (reps: next.reps, weightKg: held ?? next.weightKg);
     _hold = LogRules.holdGoal(widget.exercise);
   });
 
@@ -601,12 +607,15 @@ class _LogTabState extends ConsumerState<LogTab>
             (after.value?.sets.length ?? 0) > (before?.value?.sets.length ?? 0);
         if (_holdEnded && grew && after.value != null) {
           _holdEnded = false;
-          setState(
-            () => _values = LogRules.prefill(
-              lastSession: _lastSession,
-              current: after.value!.setData,
-            ),
-          );
+          // A set being edited keeps its values in the cards (FIX-33).
+          if (_editingSetId == null) {
+            setState(
+              () => _values = LogRules.prefill(
+                lastSession: _lastSession,
+                current: after.value!.setData,
+              ),
+            );
+          }
           // SSET-7: a finished hold counts as the member's set.
           widget.superset?.onAdded(restHandled: true);
         }

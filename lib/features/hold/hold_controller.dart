@@ -132,7 +132,8 @@ class HoldController extends Notifier<Hold?> {
   /// saved.
   void discard() => _set(null);
 
-  /// Before Finish exercise or Finish superset of [exerciseIds] (A189):
+  /// Before Finish exercise or Finish superset of [exerciseIds], or the end
+  /// of a run with them (A189):
   /// their hold still in its lead-in is a Cancel, nothing was held. False
   /// when it has time on it: that is to be added or discarded first, on
   /// the stopwatch.

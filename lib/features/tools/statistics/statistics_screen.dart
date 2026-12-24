@@ -74,6 +74,8 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
     }
     // The window follows "Week starts on" (read in [_window]).
     ref.watch(currentSettingsProvider.select((s) => s.weekStart));
+    // Left open overnight, the window moves on to the new day.
+    ref.watch(resumeCountProvider);
     final today = zonedNow(ref).localDate;
 
     Widget body;

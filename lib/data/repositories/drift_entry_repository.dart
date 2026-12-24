@@ -265,10 +265,11 @@ final class DriftEntryRepository implements EntryRepository {
         status: const Value(EntryStatus.finished),
         finishedAt: Value(_nowMillis),
         // A draft keeps the run it was started in, however late it is
-        // saved (HOME-1 (sprint 8)); one started outside a run joins the
-        // active run that counts it as done.
-        runId: row.runId == null
-            ? Value(await _activeRunWith(row.exerciseId))
+        // saved (HOME-1 (sprint 8)); one started outside a run, or in a run
+        // that ended without a record (A191), joins the active run that
+        // counts it as done.
+        runId: await _hasNoRecord(row.runId)
+            ? Value(await _activeRunWith(row.exerciseId) ?? row.runId)
             : const Value.absent(),
         supersetKey: supersetKey == null
             ? const Value.absent()
@@ -308,6 +309,20 @@ final class DriftEntryRepository implements EntryRepository {
     }
     return out;
   });
+
+  /// Whether no finished run is recorded for [runId]: `null`, the active
+  /// run, or one that ended with nothing done.
+  Future<bool> _hasNoRecord(String? runId) async {
+    if (runId == null) return true;
+    final completions = _db.routineCompletions;
+    final row =
+        await (_db.selectOnly(completions)
+              ..addColumns([completions.id])
+              ..where(completions.runId.equals(runId))
+              ..limit(1))
+            .getSingleOrNull();
+    return row == null;
+  }
 
   /// The active routine run's id when [exerciseId] is one of its items
   /// (the run counts a finished session of it as done), else `null`

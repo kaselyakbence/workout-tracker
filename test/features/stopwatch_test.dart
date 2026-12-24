@@ -432,6 +432,78 @@ void main() {
     tidy(env);
   });
 
+  group('editing an earlier set while the hold is on (FIX-33)', () {
+    /// Set 1 at 4 kg, then a hold for set 2 with set 1 in the cards at 6.
+    Future<Env> editing(WidgetTester tester) async {
+      final env = await open(tester, weighted: true, autoStart: false);
+      await db(
+        tester,
+        () => env.r.entries.addDraftSet(
+          exerciseId: env.exercise.id,
+          set: const SetData.timed(durationSeconds: 60, weightKg: 4),
+          performedAt: at(2026, 10, 12, 16),
+        ),
+      );
+      await settle(tester);
+      // The hold is at 1 kg.
+      await tester.tap(find.bySemanticsLabel(Strings.increaseWeight));
+      await startHold(tester, env.clock);
+      await wait(tester, env.clock, 30);
+      await tester.tap(find.bySemanticsLabel(Strings.minimize));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.bySemanticsLabel(Strings.editSet(1)));
+      await tester.pump();
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.bySemanticsLabel(Strings.increaseWeight));
+        await tester.pump();
+      }
+      return env;
+    }
+
+    Finder card(String kg) =>
+        find.bySemanticsLabel(RegExp('^Weight .*\\b$kg\\.'));
+
+    Future<void> add(WidgetTester tester, Env env) async {
+      env.notifier.taps.add(HoldTap.stop);
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel(RegExp('^Add 0:30')));
+      await settle(tester);
+    }
+
+    Future<List<double?>> weights(WidgetTester tester, Env env) async => [
+      for (final s in (await db(
+        tester,
+        () => env.r.entries.draftFor(env.exercise.id),
+      ))!.setData)
+        s.weightKg,
+    ];
+
+    testWidgets('leaves the weight of the hold alone; Cancel shows it again', (
+      tester,
+    ) async {
+      final env = await editing(tester);
+      expect(card('6'), findsOneWidget);
+      expect(env.container.read(holdProvider)?.weightKg, 1);
+      await tester.tap(find.text(Strings.cancel));
+      await tester.pump();
+      expect(card('1'), findsOneWidget);
+      await add(tester, env);
+      expect(await weights(tester, env), [4, 1]);
+      tidy(env);
+    });
+
+    testWidgets('keeps its values when the hold is added', (tester) async {
+      final env = await editing(tester);
+      await add(tester, env);
+      expect(card('6'), findsOneWidget);
+      await tester.tap(find.text(Strings.saveSet(1)));
+      await settle(tester);
+      expect(await weights(tester, env), [6, 1]);
+      tidy(env);
+    });
+  });
+
   testWidgets('in the background the goal alert is scheduled at the goal; '
       'back in front it is cancelled (TIME-7, TIME-12)', (tester) async {
     final env = await open(tester);

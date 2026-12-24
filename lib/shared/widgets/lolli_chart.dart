@@ -379,7 +379,9 @@ class _LolliPainter extends CustomPainter {
   final int stride;
 
   /// A scrolling chart is clipped at its ends: the first and last label
-  /// stay inside it. A still one lets them stand out, as drawn (board 193).
+  /// stay inside it. A still one centres every label on its dot, as board
+  /// 39 draws them (board 193 pulls the two end ones in: only its switch
+  /// and dots were taken over).
   final bool labelsInside;
   final TextStyle labelStyle;
   final TextScaler textScaler;

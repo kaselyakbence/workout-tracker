@@ -198,6 +198,7 @@ class StepperCard extends StatelessWidget {
                   label: decreaseLabel,
                   onPressed: onDecrease,
                   fadeOff: fadeOffStep,
+                  rowFaded: stepsFaded,
                 ),
               ),
               const SizedBox(width: AppSpace.xs),
@@ -207,6 +208,7 @@ class StepperCard extends StatelessWidget {
                   label: increaseLabel,
                   onPressed: onIncrease,
                   fadeOff: fadeOffStep,
+                  rowFaded: stepsFaded,
                 ),
               ),
             ],
@@ -355,6 +357,7 @@ class _StepButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.fadeOff = false,
+    this.rowFaded = false,
   });
 
   final AppIconData icon;
@@ -363,6 +366,10 @@ class _StepButton extends StatelessWidget {
 
   /// See [StepperCard.fadeOffStep].
   final bool fadeOff;
+
+  /// The card fades both buttons itself ([StepperCard.stepsFaded]): in
+  /// `muted` as well they would be fainter than drawn (board 183).
+  final bool rowFaded;
 
   @override
   Widget build(BuildContext context) {
@@ -391,7 +398,9 @@ class _StepButton extends StatelessWidget {
                 icon,
                 size: 20,
                 strokeWidth: 2.2,
-                color: onPressed == null && !faded ? t.muted : t.text,
+                color: onPressed == null && !faded && !rowFaded
+                    ? t.muted
+                    : t.text,
               ),
             ),
           ),

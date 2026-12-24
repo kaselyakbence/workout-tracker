@@ -12,7 +12,7 @@ import '../helpers/test_db.dart';
 /// HOME-18: Home, the Calendar and the Finished Routine page name the same
 /// run for every session, whatever the data: linked and unlinked sessions
 /// and runs, overlapping windows, runs without a completion, days crossed
-/// at midnight. Each loads its own candidates, so the shared rule alone
+/// at midnight, sessions in different time zones. Each loads its own candidates, so the shared rule alone
 /// does not prove it.
 void main() {
   const minute = 60000;
@@ -31,6 +31,8 @@ void main() {
     final base = at(2026, 10, 12, 18).utcMillis;
     // The last 40 hours: about half of it is one workout for Home.
     int moment() => base - random.nextInt(40 * 60) * minute;
+    // Each session and run in the zone the phone was in.
+    int zone() => const [-300, 0, 120, 540][random.nextInt(4)];
 
     // Two runs with a link, two old ones without; their windows overlap at
     // random. A third link, run-2, was never completed (CAL-10).
@@ -44,7 +46,7 @@ void main() {
               routineName: 'Routine $i',
               startedAt: end - (30 + random.nextInt(300)) * minute,
               finishedAt: end,
-              utcOffsetMinutes: 0,
+              utcOffsetMinutes: zone(),
               runId: Value(i < 2 ? 'run-$i' : null),
             ),
           );
@@ -63,7 +65,7 @@ void main() {
               id: 'entry-${i.toString().padLeft(2, '0')}',
               exerciseId: exerciseId,
               performedAt: performed,
-              utcOffsetMinutes: 0,
+              utcOffsetMinutes: zone(),
               status: draft ? EntryStatus.draft : EntryStatus.finished,
               createdAt: performed,
               // Late saves too: up to three hours after the session.
@@ -82,7 +84,8 @@ void main() {
       await seed(r, Random(seedNo));
 
       final calendar = <String, String?>{};
-      for (var back = 0; back <= 2; back++) {
+      // An offset can move a session to the day before or after.
+      for (var back = -1; back <= 3; back++) {
         final day = await r.entries.watchDay(today.addDays(-back)).first;
         calendar.addAll(owners(day));
       }

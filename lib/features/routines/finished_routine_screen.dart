@@ -341,7 +341,11 @@ class _RatingCard extends StatelessWidget {
         else ...[
           // 48 dp targets around the 28 dp stars (RATE-9).
           RatingInput.compact(onChanged: (n) => onEdit(rating: n)),
-          _inset(Text(Strings.tapToRate, style: text.secondary)),
+          // 8 under the drawn stars, not under their targets (board 173).
+          Transform.translate(
+            offset: const Offset(0, -2),
+            child: _inset(Text(Strings.tapToRate, style: text.secondary)),
+          ),
         ],
         if (note != null) ...[
           const SizedBox(height: 14),

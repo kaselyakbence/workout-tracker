@@ -207,12 +207,7 @@ final appRoutes = <RouteBase>[
             path: 'superset',
             type: PageType.detail,
             builder: (_, s) => SupersetLogScreen(
-              exerciseIds: [
-                for (final id in (s.uri.queryParameters['ids'] ?? '').split(
-                  ',',
-                ))
-                  if (id.isNotEmpty) id,
-              ],
+              exerciseIds: Routes.supersetIds(s.uri),
               at: s.uri.queryParameters['at'],
             ),
           ),

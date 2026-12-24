@@ -282,7 +282,7 @@ class _Summary extends ConsumerWidget {
                     ),
                     Padding(
                       // Baseline alignment of 34 and 14 dp text.
-                      padding: const EdgeInsets.only(bottom: 7),
+                      padding: const EdgeInsets.only(bottom: 6),
                       child: Text(
                         dates.entryDate(summary.date),
                         style: text.inlineMuted,

@@ -9,6 +9,7 @@ import 'package:workoutlog/shared/widgets/confirm_dialog.dart';
 import 'package:workoutlog/shared/widgets/stepper_card.dart';
 import 'package:workoutlog/shared/widgets/warning_line.dart';
 
+import '../helpers/date_time_pickers.dart';
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
@@ -438,6 +439,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text(Strings.customNameRequired), findsOneWidget);
+    });
+  });
+
+  group('a picked date and time are what is saved (TIME-4)', () {
+    testWidgets('on a new entry, also when it is saved later', (tester) async {
+      final (r, _) = await _open(tester, [_e(76)]);
+      await pickTime(tester, '17:00', 7, 5);
+      r.clock.set(DateTime(2026, 10, 12, 17, 30));
+      await _save(tester);
+      final m = (await _all(tester, r)).first.measuredAt;
+      expect(m.localDate, LocalDate(2026, 10, 12));
+      expect((m.wallClock.hour, m.wallClock.minute), (7, 5));
+    });
+
+    testWidgets('in Edit entry', (tester) async {
+      final (r, ids) = await _open(tester, [_e(75), _e(76)], edit: 1);
+      final before = (await _all(tester, r)).first.measuredAt.wallClock;
+      final time =
+          '${'${before.hour}'.padLeft(2, '0')}:'
+          '${'${before.minute}'.padLeft(2, '0')}';
+      await pickDay(tester, '02/10/2026', 5);
+      await pickTime(tester, time, 7, 5);
+      await _save(tester, Strings.saveChanges);
+      final m = (await _all(tester, r)).firstWhere((m) => m.id == ids[1]);
+      expect(m.measuredAt.localDate, LocalDate(2026, 10, 5));
+      expect(
+        (m.measuredAt.wallClock.hour, m.measuredAt.wallClock.minute),
+        (7, 5),
+      );
+      expect(m.weightKg, 76);
     });
   });
 

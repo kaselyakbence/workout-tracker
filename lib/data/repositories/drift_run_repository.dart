@@ -355,14 +355,20 @@ class DriftRunRepository implements RunRepository {
 
   /// Links every entry the run counts as done (`active`'s rule: a
   /// finished entry of one of its exercises, finished since it started)
-  /// that has no run yet (HOME-1 (sprint 8)). Sessions started from the run
-  /// are linked when they are created; this catches the rest, such as a
-  /// run that was already going when the app updated to schema v4.
+  /// that has no run yet, or one that ended without a record (HOME-1
+  /// (sprint 8), A191). Sessions started from the run are linked when they
+  /// are created; this catches the rest, such as a run that was already
+  /// going when the app updated to schema v4. Call it after the run's own
+  /// completion is added.
   Future<void> _linkDone(RoutineRun run) async {
     final e = _db.entries;
+    final completions = _db.routineCompletions;
+    final recorded = _db.selectOnly(completions)
+      ..addColumns([completions.runId])
+      ..where(completions.runId.isNotNull());
     await (_db.update(e)..where(
           (x) =>
-              x.runId.isNull() &
+              (x.runId.isNull() | x.runId.isNotInQuery(recorded)) &
               x.exerciseId.isIn([for (final i in run.items) i.exerciseId]) &
               x.status.equalsValue(EntryStatus.finished) &
               x.finishedAt.isBiggerOrEqualValue(run.startedAt.utcMillis),

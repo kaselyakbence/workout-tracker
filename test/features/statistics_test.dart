@@ -107,6 +107,17 @@ void main() {
       expect(find.text(Strings.navExercises), findsWidgets);
     });
 
+    testWidgets('left open overnight it moves on to the new week', (
+      tester,
+    ) async {
+      final r = await open(tester, Routes.toolsStatistics, seedWeeks);
+      expect(find.text(days(7, 20, 10, 18)), findsOneWidget);
+      r.clock.set(DateTime(2026, 10, 19, 8));
+      await comeBack(tester);
+      await settle(tester);
+      expect(find.text(days(7, 27, 10, 25)), findsOneWidget);
+    });
+
     testWidgets('3 months by default: totals, chart, ranking', (tester) async {
       await open(tester, Routes.toolsStatistics, seedWeeks);
       expect(find.text(days(7, 20, 10, 18)), findsOneWidget);

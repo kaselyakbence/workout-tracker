@@ -14,6 +14,8 @@ import '../../core/strings.dart';
 import '../../data/providers.dart';
 import '../../domain/hold.dart';
 import '../../domain/timer_alerts.dart';
+import '../routines/routine_providers.dart';
+import '../routines/run_flow.dart';
 import 'hold_controller.dart';
 
 /// Keeps the hold's notifications in step with the hold and the app
@@ -73,9 +75,9 @@ class _HoldWatcherState extends ConsumerState<HoldWatcher>
     final tap = await ref.read(timerNotifierProvider).launchHoldTap();
     if (!mounted) return;
     if (tap != null) {
-      _onTap(tap);
+      _onTap(tap, launching: true);
     } else if (ref.read(holdProvider) != null) {
-      _open();
+      unawaited(_open(launching: true));
     }
     await _sync();
   }
@@ -89,26 +91,45 @@ class _HoldWatcherState extends ConsumerState<HoldWatcher>
     unawaited(_sync());
   }
 
-  void _onTap(HoldTap tap) {
+  void _onTap(HoldTap tap, {bool launching = false}) {
     if (!mounted || ref.read(holdProvider) == null) return;
     if (tap == HoldTap.stop) ref.read(holdProvider.notifier).stop();
-    _open();
+    unawaited(_open(launching: launching));
   }
 
   /// Shows the stopwatch over its exercise's Log, so Add and minimize
-  /// return there (TIME-10).
-  void _open() {
+  /// return there (TIME-10). In a routine run that is the Log as the run
+  /// opens it, so Finish goes on to NEXT UP (ROUT-18); after a start of the
+  /// app ([launching]) the run's page is under it.
+  Future<void> _open({required bool launching}) async {
+    final active = await ref.read(runRepositoryProvider).active();
+    if (!mounted) return;
     final hold = ref.read(holdProvider);
     if (hold == null) return;
+    final id = hold.exerciseId;
     final router = ref.read(routerProvider);
     final config = router.routerDelegate.currentConfiguration;
     final top = config.lastOrNull;
-    final path = top is ImperativeRouteMatch
-        ? top.matches.uri.path
-        : config.uri.path;
-    if (path == Routes.stopwatch) return;
-    if (path != Routes.exercise(hold.exerciseId)) {
-      unawaited(router.push<void>(Routes.exercise(hold.exerciseId)));
+    final uri = top is ImperativeRouteMatch ? top.matches.uri : config.uri;
+    if (uri.path == Routes.stopwatch) return;
+    final onItsLog =
+        uri.path == Routes.exercise(id) || Routes.supersetIds(uri).contains(id);
+    if (!onItsLog) {
+      final item = active?.run.items
+          .where((i) => i.exerciseId == id)
+          .firstOrNull;
+      if (item != null && launching) router.go(Routes.routineRun);
+      unawaited(
+        router.push<void>(
+          item == null
+              ? Routes.exercise(id)
+              : runItemLocation(
+                  active!,
+                  item,
+                  cardio: cardioIdsOf(ref.read(exerciseSummariesProvider)),
+                ),
+        ),
+      );
     }
     unawaited(router.push<void>(Routes.stopwatch));
   }

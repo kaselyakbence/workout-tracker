@@ -13,6 +13,7 @@ import '../../domain/supersets.dart';
 import '../../shared/entry_time_pickers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/confirm_dialog.dart';
+import '../hold/hold_controller.dart';
 import 'routine_providers.dart';
 
 /// Navigation and dialogs around a routine run (ROUT-4, ROUT-5, ROUT-9).
@@ -41,6 +42,7 @@ Future<void> startRoutine(
       router.go(Routes.routineRun);
       return;
     }
+    if (_stopsForHold(router, ref, current)) return;
     // "Finish it and start": the current run ends as it is; its routine
     // keeps its list (no update question in this shortcut). Like any
     // finish, it records a completion if something was done (ROUT-16).
@@ -71,6 +73,17 @@ Future<void> startRoutine(
       );
     }
   }
+}
+
+/// Before a run ends (A189): true when the stopwatch of one of its exercises
+/// has time on it. It opens instead, to add the time or discard it first;
+/// added later it would be outside the run.
+bool _stopsForHold(GoRouter router, WidgetRef ref, ActiveRun active) {
+  final released = ref.read(holdProvider.notifier).releaseForFinish([
+    for (final i in active.run.items) i.exerciseId,
+  ]);
+  if (!released) unawaitedPush(router, Routes.stopwatch);
+  return !released;
 }
 
 /// `router.push` returns a future that completes when the page pops; the
@@ -195,6 +208,7 @@ Future<bool> finishWorkout(
   final runs = ref.read(runRepositoryProvider);
   final entries = ref.read(entryRepositoryProvider);
   final celebration = ref.read(finishCelebrationProvider.notifier);
+  if (_stopsForHold(router, ref, active)) return false;
   Future<bool> leave(RoutineCompletion? completion) async {
     // A run can end with only a draft an earlier run left behind: that
     // session stays the earlier run's (A105), so there is nothing to rate.
@@ -265,8 +279,13 @@ enum _Finish { update, keep }
 /// run is deleted (nothing recorded) and the Routines list opens. If
 /// something was logged meanwhile, the repository refuses and the run
 /// screen shows Finish workout again.
-Future<void> discardWorkout(BuildContext context, WidgetRef ref) async {
+Future<void> discardWorkout(
+  BuildContext context,
+  WidgetRef ref,
+  ActiveRun active,
+) async {
   final router = GoRouter.of(context);
+  if (_stopsForHold(router, ref, active)) return;
   final ok = await showConfirmDialog(
     context: context,
     title: Strings.discardWorkoutTitle,

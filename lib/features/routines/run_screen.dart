@@ -123,7 +123,8 @@ class _RunScreenState extends ConsumerState<RunScreen> {
                 AppButton(
                   kind: AppButtonKind.dangerConfirm,
                   label: Strings.discardWorkout,
-                  onPressed: () => unawaited(discardWorkout(context, ref)),
+                  onPressed: () =>
+                      unawaited(discardWorkout(context, ref, active)),
                 ),
                 const SizedBox(height: AppSpace.xs),
                 Text(

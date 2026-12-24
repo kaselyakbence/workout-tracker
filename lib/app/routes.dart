@@ -53,6 +53,14 @@ abstract final class Routes {
   static String supersetLog(List<String> ids, {String? at}) =>
       '$supersetLogPath?ids=${ids.join(',')}${at == null ? '' : '&at=$at'}';
 
+  /// The members in a combined Log's [uri]; empty for any other page.
+  static List<String> supersetIds(Uri uri) => uri.path == supersetLogPath
+      ? [
+          for (final id in (uri.queryParameters['ids'] ?? '').split(','))
+            if (id.isNotEmpty) id,
+        ]
+      : const [];
+
   static String exercise(String id) => '/exercises/$id';
 
   /// An exercise opened from a routine or its run: the Log screen shows

@@ -18,7 +18,7 @@ STATUS_DP=34   # status bar height
 mkdir -p "$OUT"
 export MSYS_NO_PATHCONV=1   # Git Bash would rewrite /sdcard/... paths
 
-ADB=$(command -v adb || echo "$(cygpath -u "$LOCALAPPDATA")/Android/Sdk/platform-tools/adb.exe")
+ADB=$(command -v adb || echo "$(cygpath -u "${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}")/platform-tools/adb.exe")
 
 if [ "$1" = "--crop" ]; then
   range=$2; name=$3

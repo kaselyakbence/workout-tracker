@@ -589,6 +589,38 @@ void main() {
     ]);
   });
 
+  testWidgets('a session left unfinished by a run that recorded nothing '
+      'belongs to the run that finishes it (A191)', (tester) async {
+    final env = await open(tester, done: [], drafts: ['Bench']);
+    // Nothing is done: no record, no page.
+    await tapText(tester, Strings.finishWorkout);
+    await tapText(tester, Strings.finishKeep);
+    expect(path(env.c), Routes.home);
+    expect(await completions(tester, env.r), isEmpty);
+
+    await db(
+      tester,
+      () => env.r.runs.start(env.ids['push']!, at: at(2026, 10, 12, 17)),
+    );
+    env.r.clock.advance(const Duration(minutes: 5));
+    env.c.read(routerProvider).go(Routes.routineRun);
+    await settle(tester);
+    await tapText(tester, 'Bench');
+    await tapText(tester, Strings.finishExercise);
+    env.c.read(routerProvider).go(Routes.routineRun);
+    await settle(tester);
+    await tapText(tester, Strings.finishWorkout);
+    await tapText(tester, Strings.finishKeep);
+    expect(page, findsOneWidget);
+    expect(find.byType(FinishedEntryCard), findsOneWidget);
+    final latest = await db(
+      tester,
+      () => env.r.entries.watchLatestWorkout().first,
+    );
+    expect(latest.loose, isEmpty);
+    expect(latest.runs.single.sessions, hasLength(1));
+  });
+
   testWidgets(
     'a run whose only done session belongs to an earlier run is not rated',
     (tester) async {

@@ -28,6 +28,24 @@ import 'package:workoutlog/features/exercises/category_filter.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 
 Future<void> tapText(WidgetTester tester, String text) async {
+  await tester.pumpAndSettle();
+  // A long form or the keyboard can cover it: scroll to it, as a user does.
+  if (!tester.any(find.text(text))) {
+    await tester.scrollUntilVisible(
+      find.text(text),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+  }
+  if (!tester.any(find.text(text).hitTestable())) {
+    await tester.ensureVisible(find.text(text).last);
+    await tester.pumpAndSettle();
+  }
   await tester.tap(find.text(text).last);
   await tester.pumpAndSettle();
 }
