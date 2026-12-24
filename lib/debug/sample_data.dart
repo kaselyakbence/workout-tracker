@@ -254,6 +254,11 @@ enum SampleProfile {
   /// [runOrderLater] with Leg Extension and Leg Curl linked: only one of
   /// them is finished, so the block stays among those to do (ROUT-22).
   runOrderSuperset,
+
+  /// Screen 193 (sprint 9 appendix 6), on [runningNow]: its 61 workouts by
+  /// week and its Most trained counts (the sums above them are the board's
+  /// own and are not reproduced).
+  statisticsSwitch,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -298,7 +303,9 @@ DateTime profileNow(SampleProfile profile) => switch (profile) {
   SampleProfile.dayFarApart ||
   SampleProfile.daySameTwice ||
   SampleProfile.dayCardio => dayNow,
-  SampleProfile.runningItems || SampleProfile.runningHold => runningNow,
+  SampleProfile.runningItems ||
+  SampleProfile.runningHold ||
+  SampleProfile.statisticsSwitch => runningNow,
   SampleProfile.runOrderFirst ||
   SampleProfile.runOrderLater ||
   SampleProfile.runOrderSuperset => runOrderNow,
@@ -426,6 +433,9 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
       await settings.setWeightUnit(WeightUnit.kg);
       await settings.setDistanceUnit(DistanceUnit.km);
       await _seedRunning(db, profile);
+    case SampleProfile.statisticsSwitch:
+      await settings.setWeightUnit(WeightUnit.kg);
+      await _seedStatisticsSwitch(db);
     case SampleProfile.runOrderFirst ||
         SampleProfile.runOrderLater ||
         SampleProfile.runOrderSuperset:
@@ -811,6 +821,33 @@ Future<void> _seedRunOrder(AppDatabase db, SampleProfile profile) async {
     );
   }
   s.clock.set(runOrderNow);
+}
+
+/// Screen 193: 13 weeks from Mon 28 Sep 2026, a workout a day from each
+/// Monday on, and the five exercises spread over the 61 workouts.
+Future<void> _seedStatisticsSwitch(AppDatabase db) async {
+  final s = _DecemberSeeder(db);
+  const perWeek = [5, 5, 5, 7, 1, 4, 5, 5, 6, 5, 6, 6, 1];
+  final days = [
+    for (final (week, count) in perWeek.indexed)
+      for (var day = 0; day < count; day++) 28 + 7 * week + day,
+  ];
+  var next = 0;
+  for (final (name, category, times) in const [
+    ('Scott Curler', 'Biceps', 19),
+    ('Ab Machine', 'Abs', 18),
+    ('Rope Pushdown', 'Triceps', 18),
+    ('Lat Pulldown', 'Back', 17),
+    ('Leg Press', 'Legs', 15),
+  ]) {
+    await s.make(name, category: category);
+    for (var k = 0; k < times; k++, next++) {
+      // The day counts on from September (31 Sep is 1 Oct).
+      final when = s.at(days[next % days.length], 18, 0, month: 9);
+      await s.sets(name, when, 3, 10, 40);
+    }
+  }
+  s.clock.set(runningNow);
 }
 
 /// The superset profiles (appendix 6, screens 164 to 169).

@@ -530,7 +530,7 @@ In phase Z0, append this to `docs/WIREFRAME_SAMPLE_DATA.md` as the sprint 9 appe
 ## 3. The stopwatch lead-in (screens 181 to 183)
 
 - **Plank**, goal 1:00, set 4, last set 0:50. **Weighted Plank** with 10 kg for the minimized state.
-- States at 3 and at 1, one with no goal, and one with a goal of 0:20 for the device check.
+- States at 3 and at 1, one with no goal, and one with a goal of 0:20 for the device check. *(Seeder, Z5: the sprint 8 profile `timed`; tap play. Dead Hang has no goal; set its Time card to 0:20 for the device check.)*
 
 ## 4. Running items (screens 184 to 186)
 
@@ -550,7 +550,7 @@ In phase Z0, append this to `docs/WIREFRAME_SAMPLE_DATA.md` as the sprint 9 appe
 ## 6. Statistics (screen 193)
 
 - **Range** 28 Sep to 27 Dec 2026, workouts per week: 5, 5, 5, 7, 1, 4, 5, 5, 6, 5, 6, 6, 1 (61 in total). The axis goes from 0 to 8, and each dot's centre is on its value.
-- Most trained: Scott Curler 19, Ab Machine 18, Rope Pushdown 18, Lat Pulldown 17, Leg Press 15.
+- Most trained: Scott Curler 19, Ab Machine 18, Rope Pushdown 18, Lat Pulldown 17, Leg Press 15. *(Seeder, Z5: `statisticsSwitch`, Clock `runningNow`. The sums above the chart are not reproduced.)*
 
 ## 7. The order in a running routine (screens 194, 195)
 

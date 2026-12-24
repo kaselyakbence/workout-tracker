@@ -220,6 +220,11 @@ abstract final class AppIcons {
   /// The stopwatch (boards 133 to 144, sprint 8): Stop's filled square,
   /// and the "Last set" clock (a 9 radius circle).
   static const stopSquare = AppIconData(['M7 7h10v10H7z'], filled: true);
+
+  /// The Time card's cancel cross during the lead-in (board 183, sprint 9).
+  static const holdCancel = AppIconData([
+    'M7 7l10 10M17 7L7 17',
+  ], strokeWidth: 3);
   static const lastSetClock = AppIconData(
     ['M12 8v4l3 2'],
     circles: [(12, 12, 9)],

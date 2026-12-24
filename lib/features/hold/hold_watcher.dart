@@ -35,6 +35,11 @@ class _HoldWatcherState extends ConsumerState<HoldWatcher>
   bool _foreground = true;
   StreamSubscription<HoldTap>? _taps;
 
+  /// To the end of the lead-in, when the ongoing notification appears
+  /// (TIME-20). If Android paused the app, it appears when it runs again
+  /// (Q104).
+  Timer? _atStart;
+
   /// Null until the first sync, which always applies: it clears what a
   /// killed process left in the shade.
   TimerAlertAction? _lastGoal;
@@ -57,6 +62,7 @@ class _HoldWatcherState extends ConsumerState<HoldWatcher>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_taps?.cancel());
+    _atStart?.cancel();
     super.dispose();
   }
 
@@ -106,14 +112,6 @@ class _HoldWatcherState extends ConsumerState<HoldWatcher>
     unawaited(router.push<void>(Routes.stopwatch));
   }
 
-  Future<void> _onHold(Hold? before, Hold? after) async {
-    if (before == null && after != null && after.isRunning) {
-      // Asked once, as when the first rest timer starts (TIMER-7).
-      await ref.read(timerAlertStatusProvider.notifier).askOnce();
-    }
-    await _sync();
-  }
-
   Future<String> _name(String exerciseId) async {
     final known = _names[exerciseId];
     if (known != null) return known;
@@ -132,8 +130,18 @@ class _HoldWatcherState extends ConsumerState<HoldWatcher>
     if (!mounted || hold != ref.read(holdProvider)) return;
     final notifier = ref.read(timerNotifierProvider);
 
+    _atStart?.cancel();
+    final leadIn = hold?.leadInMillis(now) ?? 0;
+    if (leadIn > 0) {
+      _atStart = Timer(
+        Duration(milliseconds: leadIn),
+        () => unawaited(_sync()),
+      );
+    }
+
     final start = HoldAlerts.ongoing(
       hold: hold,
+      nowMillis: now,
       notificationsAllowed: status.notificationsAllowed,
     );
     final goal = hold == null ? '' : formatHold(hold.goalSeconds);
@@ -186,9 +194,7 @@ class _HoldWatcherState extends ConsumerState<HoldWatcher>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(holdProvider, (before, after) {
-      unawaited(_onHold(before, after));
-    });
+    ref.listen(holdProvider, (_, _) => unawaited(_sync()));
     // A changed permission (system settings) shows or hides them.
     ref.listen(timerAlertStatusProvider, (_, _) => unawaited(_sync()));
     return widget.child;

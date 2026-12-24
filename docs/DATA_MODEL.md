@@ -704,7 +704,7 @@ The notes say **what must be stored**. Names are suggestions. **CHECK** marks wh
 | Calendar cards and Home blocks (CAL-7, HOME-15) | derived by one pure function from the sessions and completions |
 | The order in a running routine (ROUT-19) | derived from the state and the finish time of each item. The stored `position` does not change. |
 | Running items (LIVE-1) | the drafts, the stored hold and the active run |
-| The lead-in (TIME-20) | the hold's start timestamp, 3 seconds after the tap. The stored hold needs no new field if a start in the future is enough (**CHECK**). |
+| The lead-in (TIME-20) | the hold's start timestamp, 3 seconds after the tap. The stored hold has no new field: a start up to 3 seconds in the future is the lead-in (Z5). |
 | Which weight cards open, and "Last" (BODY-11, BODY-12) | the saved entries |
 | The averages, weeks and months of the graph (BODY-17, BODY-18) | the saved entries |
 

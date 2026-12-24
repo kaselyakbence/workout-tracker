@@ -79,6 +79,9 @@ class AppText extends ThemeExtension<AppText> {
     required this.themeTileName,
     required this.timeField,
     required this.timeColon,
+    required this.leadInCount,
+    required this.getReady,
+    required this.leadInTarget,
     required this.stopwatchTime,
     required this.stopwatchHeld,
     required this.holdTitle,
@@ -182,6 +185,9 @@ class AppText extends ThemeExtension<AppText> {
       themeTileName: ui(12, FontWeight.w500, t.text),
       timeField: mono(28, t.text),
       timeColon: ui(28, bold, t.text),
+      leadInCount: mono(120, t.text).copyWith(height: 1),
+      getReady: ui(20, semi, t.muted),
+      leadInTarget: ui(16, semi, t.muted),
       stopwatchTime: mono(84, t.text).copyWith(height: 1),
       stopwatchHeld: mono(72, t.text).copyWith(height: 1.1),
       holdTitle: ui(18, bold, t.text, height: 22 / 18),
@@ -365,6 +371,13 @@ class AppText extends ThemeExtension<AppText> {
   /// The first-set hint's text (H1, 14, line-height 1.5).
   final TextStyle hintLead;
 
+  /// The lead-in's 3, 2, 1 (boards 181, 182: mono 120, line-height 1),
+  /// "Get ready" under it (20 semibold) and "of 1:00" under the ring (16
+  /// semibold).
+  final TextStyle leadInCount;
+  final TextStyle getReady;
+  final TextStyle leadInTarget;
+
   /// The stopwatch's time (boards 139, 140: mono 84, line-height 1).
   final TextStyle stopwatchTime;
 
@@ -460,6 +473,9 @@ class AppText extends ThemeExtension<AppText> {
       themeTileName: l(themeTileName, other.themeTileName),
       timeField: l(timeField, other.timeField),
       timeColon: l(timeColon, other.timeColon),
+      leadInCount: l(leadInCount, other.leadInCount),
+      getReady: l(getReady, other.getReady),
+      leadInTarget: l(leadInTarget, other.leadInTarget),
       stopwatchTime: l(stopwatchTime, other.stopwatchTime),
       stopwatchHeld: l(stopwatchHeld, other.stopwatchHeld),
       holdTitle: l(holdTitle, other.holdTitle),

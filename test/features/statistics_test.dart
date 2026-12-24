@@ -407,17 +407,79 @@ void main() {
     });
   });
 
+  testWidgets('the selected half of the Most trained switch is filled: two '
+      'equal halves in a 36 dp box, 44 dp to tap (FIX-59, board 193)', (
+    tester,
+  ) async {
+    await open(tester, Routes.toolsStatistics, seedWeeks);
+    Rect fill(String label) => tester.getRect(
+      find
+          .ancestor(of: find.text(label), matching: find.byType(DecoratedBox))
+          .first,
+    );
+    Color? colour(String label) =>
+        (tester
+                    .widget<DecoratedBox>(
+                      find
+                          .ancestor(
+                            of: find.text(label),
+                            matching: find.byType(DecoratedBox),
+                          )
+                          .first,
+                    )
+                    .decoration
+                as BoxDecoration)
+            .color;
+    final a = fill(Strings.rankExercises);
+    final b = fill(Strings.rankCategories);
+    expect(a.size, b.size);
+    expect(a.height, 28);
+    expect(a.width, greaterThanOrEqualTo(98));
+    expect(b.left, a.right, reason: 'no gap: each fills its half');
+    final target = tester.getSize(
+      find.bySemanticsLabel(Strings.rankCategories),
+    );
+    expect(target.height, 44);
+    final on = colour(Strings.rankExercises);
+    expect(colour(Strings.rankCategories), Colors.transparent);
+    await tester.tap(find.text(Strings.rankCategories));
+    await settle(tester);
+    expect(colour(Strings.rankCategories), on);
+    expect(colour(Strings.rankExercises), Colors.transparent);
+    expect(fill(Strings.rankCategories), b);
+  });
+
   test('the chart y labels sit on their grid lines (STAT-10)', () {
     const g = LolliGeometry.statistics;
-    expect(g.yLabelBox, isNull);
     // Five ticks, bottom first: the baseline, then every quarter up.
     expect(
       [for (var i = 0; i < 5; i++) g.yLabelCenter(i, 5)],
-      [150, 112.5, 75, 37.5, 0],
+      [144, 110, 76, 42, 8], // board 193's grid lines
     );
     // As on the exercise graph.
     const graph = LolliGeometry.graph;
-    expect(graph.yLabelCenter(0, 5), graph.plotHeight);
-    expect(graph.yLabelCenter(4, 5), 0);
+    expect(graph.yLabelCenter(0, 5), graph.baseline);
+    expect(graph.yLabelCenter(4, 5), LolliGeometry.plotTop);
+  });
+
+  test('a dot is centred on its value and has room at both ends (FIX-60)', () {
+    for (final g in const [
+      LolliGeometry.graph,
+      LolliGeometry.statistics,
+      LolliGeometry.cardio,
+    ]) {
+      // On the value's grid line, like the label beside it.
+      for (var i = 0; i < 5; i++) {
+        expect(g.yOf(i / 4), g.yLabelCenter(i, 5));
+      }
+      // The highest value is not cut off, a 0 stays off the date labels
+      // and is not pushed up.
+      expect(g.yOf(1) - g.dot / 2, greaterThanOrEqualTo(0));
+      expect(g.yOf(0), g.baseline);
+      expect(g.yOf(0) + g.dot / 2, lessThanOrEqualTo(g.xLabelTop - 2));
+      expect(g.xLabelTop, lessThan(g.height));
+    }
+    // 5 of 8 workouts reads 5 (board 193: 59).
+    expect(LolliGeometry.statistics.yOf(5 / 8), 59);
   });
 }

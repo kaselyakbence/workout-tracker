@@ -72,6 +72,7 @@ flutter:
   assets:
     - assets/sounds/rest_done.wav
     - assets/sounds/hold_beep.wav
+    - assets/sounds/hold_start.wav
   fonts:
     - family: Manrope
       fonts:

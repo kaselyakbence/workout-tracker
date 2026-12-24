@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,6 +45,7 @@ void main() {
     String? stored,
     String? location,
     FakeAdsGateway? ads,
+    FakeTimerNotifier? notifier,
     ThemeId theme = ThemeId.cobalt,
     ModeSetting mode = ModeSetting.dark,
   }) async {
@@ -50,7 +53,7 @@ void main() {
     final clock = FakeClock(DateTime(2026, 10, 12, 17));
     final r = TestRepos.over(openTestDb(), clock);
     final sound = FakeAlertSound();
-    final notifier = FakeTimerNotifier(allowed: true);
+    notifier ??= FakeTimerNotifier(allowed: true);
     final awake = FakeScreenAwake();
     final exercise = (await tester.runAsync(() async {
       await r.settings.setWeightUnit(WeightUnit.kg);
@@ -106,11 +109,39 @@ void main() {
 
   Finder play() => find.bySemanticsLabel(Strings.startStopwatch);
 
-  /// Taps play and lets the stopwatch's route come in.
-  Future<void> startHold(WidgetTester tester) async {
+  /// Taps play and lets the stopwatch's route come in: at "3" (TIME-15).
+  Future<void> tapPlay(WidgetTester tester) async {
     await tester.tap(play());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  /// [tapPlay], then the 3 second lead-in: the hold is at 0:00.
+  Future<void> startHold(WidgetTester tester, FakeClock clock) async {
+    await tapPlay(tester);
+    await wait(tester, clock, 3);
+  }
+
+  Future<void> background(WidgetTester tester) async {
+    for (final s in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+      await tester.pump();
+    }
+  }
+
+  Future<void> foreground(WidgetTester tester) async {
+    for (final s in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+      await tester.pump();
+    }
   }
 
   /// [finder] on the stopwatch only (the Log stays below it).
@@ -126,7 +157,7 @@ void main() {
       ),
     );
     expect(find.byKey(const ValueKey('fakeBanner')), findsOneWidget);
-    await startHold(tester);
+    await startHold(tester, env.clock);
     expect(onWatch(find.text('Plank')), findsOneWidget);
     expect(onWatch(find.text(Strings.holdSet(1))), findsOneWidget);
     expect(onWatch(find.text('0:00')), findsOneWidget);
@@ -143,7 +174,8 @@ void main() {
     expect(env.notifier.hold?.body, Strings.holdOf('1:00'));
     expect(
       env.notifier.hold?.startedAt,
-      DateTime(2026, 10, 12, 17).millisecondsSinceEpoch,
+      DateTime(2026, 10, 12, 17, 0, 3).millisecondsSinceEpoch,
+      reason: 'the end of the countdown (TIME-20)',
     );
     tidy(env);
     await tester.pump(const Duration(seconds: 1));
@@ -153,7 +185,8 @@ void main() {
   testWidgets('three beeps, then the goal sound at once; overtime reads '
       '"+0:02" and "Goal reached" (TIME-7, board 140)', (tester) async {
     final env = await open(tester);
-    await startHold(tester);
+    await startHold(tester, env.clock);
+    env.sound.beeps = 0; // 3, 2, 1
     await wait(tester, env.clock, 56);
     expect(env.sound.beeps, 0);
     await wait(tester, env.clock, 3);
@@ -175,7 +208,7 @@ void main() {
     tester,
   ) async {
     final env = await open(tester);
-    await startHold(tester);
+    await startHold(tester, env.clock);
     await wait(tester, env.clock, 62);
     await tester.tap(find.bySemanticsLabel(Strings.stop));
     await tester.pump();
@@ -220,7 +253,7 @@ void main() {
     tester,
   ) async {
     final env = await open(tester);
-    await startHold(tester);
+    await startHold(tester, env.clock);
     await wait(tester, env.clock, 67);
     await tester.tap(find.bySemanticsLabel(Strings.stop));
     await tester.pump();
@@ -246,7 +279,7 @@ void main() {
   testWidgets('stopped early: only "Add 0:28"; Discard saves nothing '
       '(board 143)', (tester) async {
     final env = await open(tester);
-    await startHold(tester);
+    await startHold(tester, env.clock);
     await wait(tester, env.clock, 28);
     await tester.tap(find.bySemanticsLabel(Strings.stop));
     await tester.pump();
@@ -273,12 +306,13 @@ void main() {
     tidy(env);
   });
 
-  testWidgets('no goal: "No target", the one-minute ring, no sound, only '
+  testWidgets('no goal: "No target", the one-minute ring, no goal sound, only '
       'what was held (TIME-9, board 144)', (tester) async {
     final env = await open(tester, goal: 0);
-    await startHold(tester);
+    await startHold(tester, env.clock);
     expect(onWatch(find.text(Strings.noTarget)), findsOneWidget);
     expect(find.text(Strings.ringIsOneMinute), findsOneWidget);
+    env.sound.beeps = 0; // 3, 2, 1
     await wait(tester, env.clock, 70);
     expect(env.sound.beeps + env.sound.plays, 0);
     expect(env.notifier.hold?.body, Strings.noTarget);
@@ -301,7 +335,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final env = await open(tester, goal: 0);
-    await startHold(tester);
+    await startHold(tester, env.clock);
     final finder = onWatch(find.text(Strings.ringIsOneMinute));
     final paragraph = tester.renderObject<RenderParagraph>(finder);
     final painter = TextPainter(
@@ -327,7 +361,7 @@ void main() {
           .isTicking(env.clock.now().millisecondsSinceEpoch),
       isTrue,
     );
-    await startHold(tester);
+    await startHold(tester, env.clock);
     expect(
       env.container
           .read(restTimerProvider)
@@ -341,7 +375,7 @@ void main() {
   testWidgets('minimize returns to the Log: the card counts, Add set is off, '
       'its stop shows the result (TIME-5, board 135)', (tester) async {
     final env = await open(tester);
-    await startHold(tester);
+    await startHold(tester, env.clock);
     await wait(tester, env.clock, 12);
     await tester.tap(find.bySemanticsLabel(Strings.minimize));
     await settle(tester);
@@ -377,7 +411,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel(Strings.increaseWeight));
       await tester.pump();
     }
-    await startHold(tester);
+    await startHold(tester, env.clock);
     expect(
       onWatch(find.text(Strings.holdSetWeight(1, '4 kg'))),
       findsOneWidget,
@@ -400,30 +434,16 @@ void main() {
   testWidgets('in the background the goal alert is scheduled at the goal; '
       'back in front it is cancelled (TIME-7, TIME-12)', (tester) async {
     final env = await open(tester);
-    await startHold(tester);
+    await startHold(tester, env.clock);
     await wait(tester, env.clock, 10);
-    final start = DateTime(2026, 10, 12, 17).millisecondsSinceEpoch;
-    for (final s in [
-      AppLifecycleState.inactive,
-      AppLifecycleState.hidden,
-      AppLifecycleState.paused,
-    ]) {
-      tester.binding.handleAppLifecycleStateChanged(s);
-      await tester.pump();
-    }
+    final start = DateTime(2026, 10, 12, 17, 0, 3).millisecondsSinceEpoch;
+    await background(tester);
     expect(env.notifier.holdGoal?.at, start + 60000);
     expect(
       env.notifier.holdGoal?.title,
       Strings.holdGoalTitle('Plank', '1:00'),
     );
-    for (final s in [
-      AppLifecycleState.hidden,
-      AppLifecycleState.inactive,
-      AppLifecycleState.resumed,
-    ]) {
-      tester.binding.handleAppLifecycleStateChanged(s);
-      await tester.pump();
-    }
+    await foreground(tester);
     expect(env.notifier.holdGoal, isNull);
     tidy(env);
     await tester.pump(const Duration(seconds: 1));
@@ -432,7 +452,7 @@ void main() {
   testWidgets("the notification's Stop stops the hold and shows the result "
       '(TIME-12, A96)', (tester) async {
     final env = await open(tester);
-    await startHold(tester);
+    await startHold(tester, env.clock);
     await wait(tester, env.clock, 20);
     await tester.tap(find.bySemanticsLabel(Strings.minimize));
     await tester.pump();
@@ -469,6 +489,266 @@ void main() {
     await settle(tester);
   });
 
+  group('the lead-in (TIME-15 to TIME-20 (sprint 9))', () {
+    final realStart = DateTime(2026, 10, 12, 17, 0, 3).millisecondsSinceEpoch;
+
+    testWidgets('3, 2, 1 with "Get ready", then 0:00: a beep each and a '
+        'longer one, no ad, awake (boards 181, 182)', (tester) async {
+      final env = await open(
+        tester,
+        ads: FakeAdsGateway(
+          banners: [
+            const BannerReady(heightDp: 56, creative: AdCreative.first),
+          ],
+        ),
+      );
+      await tapPlay(tester);
+      expect(onWatch(find.text('3')), findsOneWidget);
+      expect(find.text(Strings.getReady), findsOneWidget);
+      expect(onWatch(find.text(Strings.holdOf('1:00'))), findsOneWidget);
+      expect(find.text(Strings.startNow), findsOneWidget);
+      expect(onWatch(find.text(Strings.cancel)), findsOneWidget);
+      expect(find.text(Strings.stop), findsNothing);
+      expect(find.byKey(const ValueKey('fakeBanner')), findsNothing);
+      expect(env.awake.on, isTrue);
+      expect(env.sound.beeps, 1);
+      await wait(tester, env.clock, 1);
+      expect(onWatch(find.text('2')), findsOneWidget);
+      expect(env.sound.beeps, 2);
+      await wait(tester, env.clock, 1);
+      expect(onWatch(find.text('1')), findsOneWidget);
+      expect((env.sound.beeps, env.sound.startBeeps), (3, 0));
+      expect(env.notifier.hold, isNull, reason: 'not before the start');
+      await wait(tester, env.clock, 1);
+      expect(onWatch(find.text('0:00')), findsOneWidget);
+      expect(find.text(Strings.getReady), findsNothing);
+      expect(find.text(Strings.startNow), findsNothing);
+      expect(find.text(Strings.stop), findsOneWidget);
+      expect((env.sound.beeps, env.sound.startBeeps), (3, 1));
+      expect(env.notifier.hold?.startedAt, realStart);
+      tidy(env);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('no goal reads "No target"; it beeps all the same', (
+      tester,
+    ) async {
+      final env = await open(tester, goal: 0);
+      await tapPlay(tester);
+      expect(onWatch(find.text(Strings.noTarget)), findsOneWidget);
+      expect(find.text(Strings.ringIsOneMinute), findsNothing);
+      await wait(tester, env.clock, 3);
+      expect((env.sound.beeps, env.sound.startBeeps), (3, 1));
+      tidy(env);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('Start now starts at once, and everything counts from it', (
+      tester,
+    ) async {
+      final env = await open(tester, weighted: true);
+      await tapPlay(tester);
+      await wait(tester, env.clock, 1);
+      await tester.tap(find.text(Strings.startNow));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(onWatch(find.text('0:00')), findsOneWidget);
+      expect((env.sound.beeps, env.sound.startBeeps), (2, 1));
+      expect(env.notifier.hold?.startedAt, realStart - 2000);
+      await wait(tester, env.clock, 5);
+      expect(onWatch(find.text('0:05')), findsOneWidget);
+      expect((env.sound.beeps, env.sound.startBeeps), (2, 1));
+      tidy(env);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('Cancel closes the stopwatch: nothing saved, no result, and '
+        'the rest timer stays off (TIME-18)', (tester) async {
+      final env = await open(tester);
+      env.container.read(restTimerProvider.notifier).toggle(restSeconds: 90);
+      await tapPlay(tester);
+      await wait(tester, env.clock, 1);
+      await tester.tap(onWatch(find.text(Strings.cancel)));
+      await settle(tester);
+      expect(find.byType(StopwatchScreen), findsNothing);
+      expect(find.text(Strings.youHeld), findsNothing);
+      expect(env.container.read(holdProvider), isNull);
+      expect(env.awake.on, isFalse);
+      expect(
+        env.container
+            .read(restTimerProvider)
+            .isTicking(env.clock.now().millisecondsSinceEpoch),
+        isFalse,
+      );
+      await wait(tester, env.clock, 5);
+      expect((env.sound.beeps, env.sound.startBeeps), (2, 0));
+      expect(env.notifier.hold, isNull);
+      expect(
+        await db<EntryDetail?>(
+          tester,
+          () => env.r.entries.draftFor(env.exercise.id),
+        ),
+        isNull,
+      );
+      expect(play(), findsOneWidget, reason: 'ready for another try');
+    });
+
+    testWidgets('system Back minimizes: the card counts down with a cancel '
+        'cross, then up with the stop square (TIME-19, board 183)', (
+      tester,
+    ) async {
+      final env = await open(tester);
+      await tapPlay(tester);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.byType(StopwatchScreen), findsNothing);
+      expect(find.text('3'), findsOneWidget);
+      expect(
+        find.text(Strings.startingInOf(3, Strings.holdOf('1:00'))),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel(Strings.cancelStart), findsOneWidget);
+      expect(
+        tester.getSemantics(find.text(Strings.addSet)),
+        isSemantics(isEnabled: false),
+      );
+      await wait(tester, env.clock, 1);
+      expect(
+        find.text(Strings.startingInOf(2, Strings.holdOf('1:00'))),
+        findsOneWidget,
+      );
+      await wait(tester, env.clock, 2);
+      expect(find.text('0:00'), findsOneWidget);
+      expect(find.text(Strings.holdOf('1:00')), findsOneWidget);
+      expect(find.bySemanticsLabel(Strings.stopStopwatch), findsOneWidget);
+      tidy(env);
+      await settle(tester);
+    });
+
+    testWidgets("the card's cross cancels: no stopwatch, no result (A156)", (
+      tester,
+    ) async {
+      final env = await open(tester, goal: 0);
+      await tapPlay(tester);
+      await tester.tap(find.bySemanticsLabel(Strings.minimize));
+      await settle(tester);
+      expect(
+        find.text(Strings.startingInOf(3, Strings.noTarget)),
+        findsOneWidget,
+      );
+      await tester.tap(find.bySemanticsLabel(Strings.cancelStart));
+      await settle(tester);
+      expect(env.container.read(holdProvider), isNull);
+      expect(find.byType(StopwatchScreen), findsNothing);
+      expect(
+        tester.getSemantics(find.text(Strings.addSet)),
+        isSemantics(isEnabled: true),
+      );
+    });
+
+    testWidgets('left during the countdown: the goal alert is scheduled from '
+        'the real start, and the hold is running on return (TIME-20)', (
+      tester,
+    ) async {
+      final env = await open(tester);
+      await tapPlay(tester);
+      await wait(tester, env.clock, 1);
+      await background(tester);
+      expect(env.notifier.holdGoal?.at, realStart + 60000);
+      expect(env.notifier.hold, isNull);
+      final beeps = env.sound.beeps;
+      // The app's timer shows the notification at the real start (Q104);
+      // no beeps play in the background, as before the goal.
+      await wait(tester, env.clock, 2);
+      expect(env.notifier.hold?.startedAt, realStart);
+      expect((env.sound.beeps, env.sound.startBeeps), (beeps, 0));
+      await wait(tester, env.clock, 8);
+      await foreground(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(onWatch(find.text('0:08')), findsOneWidget);
+      tidy(env);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('killed during the countdown: it goes on after the restart', (
+      tester,
+    ) async {
+      final stored = Hold(
+        exerciseId: 'ID',
+        startedAtMillis: DateTime(
+          2026,
+          10,
+          12,
+          17,
+          0,
+          2,
+        ).millisecondsSinceEpoch,
+        goalSeconds: 60,
+        setNumber: 1,
+      ).encode();
+      final env = await open(tester, stored: stored, location: Routes.home);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(onWatch(find.text('2')), findsOneWidget);
+      await wait(tester, env.clock, 2);
+      expect(onWatch(find.text('0:00')), findsOneWidget);
+      tidy(env);
+      await settle(tester);
+    });
+
+    testWidgets('the very first hold asks for notifications first; the 3 '
+        'seconds start after the answer (A155)', (tester) async {
+      final answer = Completer<void>();
+      final env = await open(tester, notifier: _AskingNotifier(answer.future));
+      await tester.tap(play());
+      await tester.pump();
+      expect(env.container.read(holdProvider), isNull);
+      expect(find.byType(StopwatchScreen), findsNothing);
+      expect(env.sound.beeps, 0);
+      // The question lies over the app, and the answer arrives before the
+      // app counts as in front again: the first beep sounds all the same.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await wait(tester, env.clock, 10);
+      answer.complete();
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(onWatch(find.text('3')), findsOneWidget);
+      expect(
+        env.container.read(holdProvider)?.startedAtMillis,
+        realStart + 10000,
+      );
+      expect(env.sound.beeps, 1);
+      tidy(env);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('with reduced motion the ring steps once a second', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final env = await open(tester);
+      await tapPlay(tester);
+      double ring() => tester
+          .widget<TweenAnimationBuilder<double>>(
+            onWatch(find.byType(TweenAnimationBuilder<double>)),
+          )
+          .tween
+          .end!;
+      expect(ring(), -3);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(ring(), -3);
+      await wait(tester, env.clock, 1);
+      expect(ring(), -2);
+      tidy(env);
+      await tester.pump(const Duration(seconds: 1));
+    });
+  });
+
   for (final theme in ThemeId.values) {
     for (final mode in [ModeSetting.dark, ModeSetting.light]) {
       final look = '${theme.name} ${mode.name}';
@@ -487,8 +767,15 @@ void main() {
         final env = await open(tester, theme: theme, mode: mode);
         expect(play(), findsOneWidget);
         await check();
-        await startHold(tester);
-        await wait(tester, env.clock, 62);
+        await tapPlay(tester);
+        await check(); // the lead-in: Start now and Cancel
+        await tester.tap(find.bySemanticsLabel(Strings.minimize));
+        await settle(tester);
+        expect(find.bySemanticsLabel(Strings.cancelStart), findsOneWidget);
+        await check();
+        await tester.tap(find.text('3'));
+        await settle(tester);
+        await wait(tester, env.clock, 65);
         await check();
         await tester.tap(find.bySemanticsLabel(Strings.minimize));
         await settle(tester);
@@ -502,5 +789,19 @@ void main() {
         handle.dispose();
       });
     }
+  }
+}
+
+/// A phone that has not been asked yet: the question stays open until
+/// [answer].
+class _AskingNotifier extends FakeTimerNotifier {
+  _AskingNotifier(this.answer);
+
+  final Future<void> answer;
+
+  @override
+  Future<bool> requestNotifications() async {
+    await answer;
+    return super.requestNotifications();
   }
 }

@@ -7,9 +7,16 @@ class FakeAlertSound implements AlertSound {
   @override
   Future<void> play() async => plays++;
 
-  /// The stopwatch's beeps before the goal (TIME-7).
+  /// The stopwatch's short beeps before the start and the goal (TIME-7,
+  /// TIME-17).
   int beeps = 0;
 
   @override
   Future<void> beep() async => beeps++;
+
+  /// The longer beep at a hold's start (TIME-17).
+  int startBeeps = 0;
+
+  @override
+  Future<void> startBeep() async => startBeeps++;
 }

@@ -332,12 +332,12 @@ class _LogTabState extends ConsumerState<LogTab>
   // ---- the stopwatch (TIME-5 to TIME-11 (sprint 8)) ----
 
   /// The play button: starts a hold on the Time card's value (the goal)
-  /// and opens the stopwatch. "Last set" is the session's last set, else
+  /// and opens the stopwatch on its lead-in (TIME-15). "Last set" is the session's last set, else
   /// the last finished session's (A120).
-  void _startHold(EntryDetail? draft) {
+  Future<void> _startHold(EntryDetail? draft) async {
     final sets = draft?.setData ?? const <SetData>[];
     final last = sets.isNotEmpty ? sets.last : _lastSession.lastOrNull;
-    ref
+    await ref
         .read(holdProvider.notifier)
         .start(
           exerciseId: _exerciseId,
@@ -348,35 +348,47 @@ class _LogTabState extends ConsumerState<LogTab>
           performedAt: draft == null ? _pickedAt : null,
           restSeconds: widget.superset?.holdRest,
         );
-    unawaited(context.push<void>(Routes.stopwatch));
+    if (mounted && ref.read(holdProvider)?.exerciseId == _exerciseId) {
+      _openStopwatch();
+    }
   }
 
-  /// The filled stop on the card: stops the hold and shows the result.
+  /// The filled button on the card: stops the hold and shows the result,
+  /// or cancels it before its start (TIME-18, TIME-19).
   void _stopHold() {
     ref.read(holdProvider.notifier).stop();
-    _openStopwatch();
+    if (ref.read(holdProvider) != null) _openStopwatch();
   }
 
   void _openStopwatch() => unawaited(context.push<void>(Routes.stopwatch));
 
   /// The Time card while this exercise's hold is on (board 135): the time
-  /// held in the mark colour, "of 1:00", −/+ faded, the stop button.
+  /// held in the mark colour, "of 1:00", −/+ faded, the stop button. In
+  /// the lead-in 3, 2, 1 and "Starting in 3… · of 1:00" (board 183).
   Widget _runningTime(Hold hold) => HoldClock(
     hold: hold,
-    builder: (context, elapsed) {
-      final shown = formatHold(elapsed);
+    builder: (context, time) {
+      final leadIn = time.leadIn > 0;
+      final shown = leadIn ? '${time.leadIn}' : formatHold(time.elapsed);
+      final target = hold.hasGoal
+          ? Strings.holdOf(formatHold(hold.goalSeconds))
+          : Strings.noTarget;
       return StepperCard(
         label: Strings.fieldTime,
         value: shown,
-        valueColor: context.tokens.mark,
-        subline: hold.hasGoal
-            ? Strings.holdOf(formatHold(hold.goalSeconds))
-            : Strings.noTarget,
+        valueColor: leadIn ? null : context.tokens.mark,
+        subline: leadIn ? Strings.startingInOf(time.leadIn, target) : target,
         stepsFaded: true,
-        headerTrailing: HoldCardButton(running: true, onPressed: _stopHold),
+        headerTrailing: HoldCardButton(
+          running: true,
+          leadIn: leadIn,
+          onPressed: _stopHold,
+        ),
         decreaseLabel: Strings.decreaseTime,
         increaseLabel: Strings.increaseTime,
-        valueSemanticLabel: Strings.holdElapsed(shown),
+        valueSemanticLabel: leadIn
+            ? Strings.startingIn(time.leadIn)
+            : Strings.holdElapsed(shown),
         onDecrease: null,
         onIncrease: null,
         onTapValue: _openStopwatch,

@@ -461,7 +461,7 @@ class _ChartCard extends ConsumerWidget {
                   Positioned(
                     left: g.minYLabelWidth + g.yLabelGap,
                     right: 0,
-                    top: 0,
+                    top: LolliGeometry.plotTop,
                     height: g.plotHeight,
                     child: Center(
                       child: Text(Strings.noData, style: text.secondary),
@@ -509,13 +509,22 @@ class _MostTrainedCard extends StatelessWidget {
         children: [
           // At large text sizes the switch moves under the title rather
           // than overflow or shrink its 44 dp targets.
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(Strings.mostTrained, style: text.bannerTitle),
-              _RankSwitch(byCategory: byCategory, onChanged: onTab),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) => Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: AppSpace.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(Strings.mostTrained, style: text.bannerTitle),
+                _RankSwitch(
+                  byCategory: byCategory,
+                  // As drawn at 390 dp; on a narrower phone just enough for
+                  // the labels, so it keeps its place beside the title.
+                  halfWidth: constraints.maxWidth < 300 ? 0 : 98,
+                  onChanged: onTab,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 6),
           if (rows.isEmpty)
@@ -535,18 +544,37 @@ class _MostTrainedCard extends StatelessWidget {
   }
 }
 
+/// The Exercises | Categories switch (FIX-59, board 193): a 36 dp box with
+/// 3 dp of padding around two equal halves; the selected one is filled.
+/// Each half is a 44 dp high touch target around its 28 dp fill.
 class _RankSwitch extends StatelessWidget {
-  const _RankSwitch({required this.byCategory, required this.onChanged});
+  const _RankSwitch({
+    required this.byCategory,
+    required this.halfWidth,
+    required this.onChanged,
+  });
 
   final bool byCategory;
+
+  /// The least width of a half; both grow with the longer label.
+  final double halfWidth;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    Widget half(String label, {required bool category}) => Expanded(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minWidth: halfWidth),
+        child: _RankOption(
+          label: label,
+          selected: byCategory == category,
+          onTap: () => onChanged(category),
+        ),
+      ),
+    );
     return Stack(
       children: [
-        // The drawn box: padding 3 and a 1 dp border around 28 dp options.
         Positioned.fill(
           top: 4,
           bottom: 4,
@@ -559,26 +587,15 @@ class _RankSwitch extends StatelessWidget {
           ),
         ),
         Padding(
+          // The box's border and padding: 1 + 3.
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: _RankOption(
-                  label: Strings.rankExercises,
-                  selected: !byCategory,
-                  onTap: () => onChanged(false),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: _RankOption(
-                  label: Strings.rankCategories,
-                  selected: byCategory,
-                  onTap: () => onChanged(true),
-                ),
-              ),
-            ],
+          child: IntrinsicWidth(
+            child: Row(
+              children: [
+                half(Strings.rankExercises, category: false),
+                half(Strings.rankCategories, category: true),
+              ],
+            ),
           ),
         ),
       ],
@@ -611,30 +628,23 @@ class _RankOption extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: SizedBox(
+        child: Container(
           height: AppSize.minTouch,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Center(
-              widthFactor: 1,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: selected ? t.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppRadius.rankOption),
-                ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.badge.copyWith(
-                    color: selected ? t.onPrimary : t.text,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Container(
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: selected ? t.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.rankOption),
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.badge.copyWith(
+                color: selected ? t.onPrimary : t.text,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
           ),

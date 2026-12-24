@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -213,9 +215,11 @@ void main() {
     testWidgets('a stopwatch before its first set: "In progress" until it is '
         'discarded', (tester) async {
       final env = await open(tester);
-      env.container
-          .read(holdProvider.notifier)
-          .start(exerciseId: env.ids['Plank']!, goalSeconds: 0, setNumber: 1);
+      unawaited(
+        env.container
+            .read(holdProvider.notifier)
+            .start(exerciseId: env.ids['Plank']!, goalSeconds: 0, setNumber: 1),
+      );
       await settle(tester);
       expect(shown(tester, names).first, 'Plank');
       expect(find.text(Strings.inProgress), findsOneWidget);

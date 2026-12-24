@@ -7,8 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 abstract interface class AlertSound {
   Future<void> play();
 
-  /// One short beep of the stopwatch's last three seconds (TIME-7).
+  /// One short beep of the stopwatch: its last three seconds before the
+  /// goal (TIME-7) and 3, 2, 1 before the start (TIME-17).
   Future<void> beep();
+
+  /// The longer beep when the hold starts (TIME-17).
+  Future<void> startBeep();
 }
 
 /// Plays the bundled, self-made `assets/sounds/rest_done.wav` (TIMER-8).
@@ -35,9 +39,16 @@ final class AssetAlertSound implements AlertSound {
 
   /// The bundled, self-made `assets/sounds/hold_beep.wav`.
   @override
-  Future<void> beep() async {
+  Future<void> beep() => _beep('sounds/hold_beep.wav');
+
+  /// The bundled, self-made `assets/sounds/hold_start.wav`, played exactly
+  /// like the short beeps (Q103).
+  @override
+  Future<void> startBeep() => _beep('sounds/hold_start.wav');
+
+  Future<void> _beep(String asset) async {
     await _beeper.stop();
-    await _beeper.play(AssetSource('sounds/hold_beep.wav'));
+    await _beeper.play(AssetSource(asset));
   }
 
   Future<void> dispose() async {

@@ -18,11 +18,14 @@ class LolliGeometry {
     required this.xLabelTop,
     this.minYLabelWidth = 28,
     this.yLabelGap = 8,
-    this.yLabelBox,
   });
 
   /// The whole plot: dots, stems, grid and x labels.
   final double height;
+
+  /// Above the top grid line: room for the upper half of a dot on the
+  /// highest value, also where a scrolling chart clips (FIX-60).
+  static const plotTop = 8.0;
 
   /// From the top grid line to the baseline.
   final double plotHeight;
@@ -30,25 +33,21 @@ class LolliGeometry {
   /// Dot diameter.
   final double dot;
 
-  /// Top of the x labels.
+  /// Top of the x labels: clear of the lower half of a dot at 0.
   final double xLabelTop;
   final double minYLabelWidth;
   final double yLabelGap;
 
-  /// When set, the y labels are spread evenly over this box (CSS
-  /// `space-between` with fixed line boxes, as wireframe 39 draws them)
-  /// instead of being centred on the grid lines.
-  final ({double top, double height, double line})? yLabelBox;
+  /// The baseline: where 0 is.
+  double get baseline => plotTop + plotHeight;
 
-  /// The centre of y label [i] of [count], bottom first: on its grid line,
-  /// or in its line box when [yLabelBox] is set.
-  double yLabelCenter(int i, int count) {
-    final fromTop = 1 - i / (count - 1);
-    final box = yLabelBox;
-    return box == null
-        ? plotHeight * fromTop
-        : box.top + (box.height - box.line) * fromTop + box.line / 2;
-  }
+  /// Where a value sits, as a fraction of the axis (0 bottom, 1 top): the
+  /// centre of its dot (FIX-60), its grid line and its label.
+  double yOf(double fraction) =>
+      plotTop + plotHeight * (1 - fraction.clamp(0, 1));
+
+  /// The centre of y label [i] of [count], bottom first: on its grid line.
+  double yLabelCenter(int i, int count) => yOf(i / (count - 1));
 
   /// The exercise and Weight graphs.
   static const graph = LolliGeometry(
@@ -58,36 +57,34 @@ class LolliGeometry {
     xLabelTop: LolliChart.height - 20,
   );
 
-  /// The Statistics workouts chart (wireframe 39): a 170 high area, a 150
-  /// high plot, 12 dp dots, x labels in the bottom 18 dp, and y labels in a
-  /// 30 dp column, each on its grid line like the exercise graph (STAT-10;
-  /// the wireframe still spreads them over the area).
+  /// The Statistics workouts chart (wireframes 39 and 193): a 170 high
+  /// area, a 136 high plot, 12 dp dots, x labels in the bottom 18 dp, and
+  /// y labels in a 30 dp column, each on its grid line (STAT-10).
   static const statistics = LolliGeometry(
     height: 170,
-    plotHeight: 150,
+    plotHeight: 136,
     dot: 12,
     xLabelTop: 152,
     minYLabelWidth: 30,
   );
 
-  /// The cardio graph (wireframe 29): a 230 high area, a 206 high plot,
-  /// x labels in the bottom 20 dp, and right-aligned y labels in a 32 dp
-  /// column from 6 dp above the plot, spread over 218 dp.
+  /// The cardio graph (wireframe 29): a 230 high area, x labels in the
+  /// bottom 20 dp, and right-aligned y labels in a 32 dp column. The
+  /// board's 206 high plot is 192 since the dots are centred (FIX-60).
   static const cardio = LolliGeometry(
     height: 230,
-    plotHeight: 206,
+    plotHeight: 192,
     dot: LolliChart.dot,
     xLabelTop: 210,
     minYLabelWidth: 32,
-    yLabelBox: (top: -6, height: 218, line: 13),
   );
 }
 
 /// The wireframe's "lollipop" chart card (wireframes 9 and 20).
 ///
 /// Points sit in equal slots (CSS `space-around`); each is a 14 dp accent
-/// dot whose top edge marks the value, on a 2 dp stem at 55 % opacity down
-/// to the baseline. Four dashed bands and a solid baseline span the plot,
+/// dot whose centre marks the value (FIX-60), on a 2 dp stem at 55 %
+/// opacity down to the baseline. Four dashed bands and a solid baseline span the plot,
 /// with y labels on the left and thinned date labels below. When there are
 /// too many points for [minSlotWidth] slots, the plot scrolls horizontally
 /// and opens at the newest end (GRAPH-6).
@@ -126,7 +123,10 @@ class LolliChart extends StatelessWidget {
   final LolliGeometry geometry;
 
   static const height = 250.0;
-  static const plotHeight = 226.0;
+
+  /// The board's 226, less the room above and below the plot for the
+  /// halves of a dot (FIX-60): the card keeps its height.
+  static const plotHeight = 212.0;
   static const dot = 14.0;
   static const xLabelWidth = 40.0;
 
@@ -170,9 +170,9 @@ class LolliChart extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: SizedBox(
-        height: geometry.plotHeight,
+        height: geometry.baseline,
         child: CustomPaint(
-          painter: _GridPainter(tokens: t, leftAxis: true),
+          painter: _GridPainter(tokens: t, geometry: geometry, leftAxis: true),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.xxl),
             child: Center(
@@ -350,11 +350,11 @@ class _GridPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    paintGrid(canvas, size.width, tokens, geometry.plotHeight);
+    paintGrid(canvas, size.width, tokens, geometry);
     if (leftAxis) {
       canvas.drawLine(
-        const Offset(0.75, 0),
-        Offset(0.75, geometry.plotHeight),
+        const Offset(0.75, LolliGeometry.plotTop),
+        Offset(0.75, geometry.baseline),
         Paint()
           ..color = tokens.border2
           ..strokeWidth = 1.5,
@@ -366,13 +366,13 @@ class _GridPainter extends CustomPainter {
     Canvas canvas,
     double width,
     AppTokens t,
-    double plotHeight,
+    LolliGeometry geometry,
   ) {
     final dashed = Paint()
       ..color = t.border
       ..strokeWidth = 1;
-    for (final f in const [0.0, 0.25, 0.5, 0.75]) {
-      final y = plotHeight * f + 0.5;
+    for (final f in const [1.0, 0.75, 0.5, 0.25]) {
+      final y = geometry.yOf(f) + 0.5;
       for (var x = 0.0; x < width; x += 6) {
         canvas.drawLine(
           Offset(x, y),
@@ -382,8 +382,8 @@ class _GridPainter extends CustomPainter {
       }
     }
     canvas.drawLine(
-      Offset(0, plotHeight - 0.5),
-      Offset(width, plotHeight - 0.5),
+      Offset(0, geometry.baseline - 0.5),
+      Offset(width, geometry.baseline - 0.5),
       Paint()
         ..color = t.border2
         ..strokeWidth = 1,
@@ -420,9 +420,8 @@ class _LolliPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final plot = geometry.plotHeight;
-    final dot = geometry.dot;
-    _GridPainter.paintGrid(canvas, size.width, tokens, plot);
+    final baseline = geometry.baseline;
+    _GridPainter.paintGrid(canvas, size.width, tokens, geometry);
     // `primaryText`: the lime in dark mode as drawn; in light mode the lime
     // is ~1.2:1 on white, below the 3:1 chart marks need (DECISIONS.md).
     final mark = tokens.primaryText;
@@ -430,14 +429,10 @@ class _LolliPainter extends CustomPainter {
     final stemPaint = Paint()..color = mark.withValues(alpha: mark.a * 0.55);
     for (var i = 0; i < fractions.length; i++) {
       final cx = (i + 0.5) * slot;
-      // The dot's top edge marks the value, as drawn; it never dips below
-      // the baseline.
-      final top = math.min(plot * (1 - fractions[i].clamp(0, 1)), plot - dot);
-      canvas.drawRect(
-        Rect.fromLTRB(cx - 1, top + dot, cx + 1, plot),
-        stemPaint,
-      );
-      canvas.drawCircle(Offset(cx, top + dot / 2), dot / 2, dotPaint);
+      // The dot's centre marks the value, also at 0 (FIX-60).
+      final cy = geometry.yOf(fractions[i]);
+      canvas.drawRect(Rect.fromLTRB(cx - 1, cy, cx + 1, baseline), stemPaint);
+      canvas.drawCircle(Offset(cx, cy), geometry.dot / 2, dotPaint);
       if (i % stride == 0 && xLabels[i].isNotEmpty) {
         final tp = TextPainter(
           text: TextSpan(text: xLabels[i], style: labelStyle),

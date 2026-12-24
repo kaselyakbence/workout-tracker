@@ -499,7 +499,7 @@ Sprint 9: items 59, 61 and 62 come from the owner's use of the app in December 2
 - Where: Statistics, Most trained
 - What: the selected option of the Exercises and Categories switch looks silly, because the blue does not fill the area around it. It should fill it.
 - How bad: cosmetic (not stated by the owner; assumed in `TEST_NOTES_ADDITIONS.md`)
-- Status: open
+- Status: fixed (2026-12-24, phase Z5): the selected option fills its whole half of the switch: two equal halves in a 36 dp box, each still 44 dp high to tap. The switch also stays beside "Most trained" on a 360 dp wide phone, where it used to drop under it.
 - Spec impact: FIX-59; board 193; phase Z5.
 
 ## 60. Chart dots sit under their value
@@ -507,7 +507,7 @@ Sprint 9: items 59, 61 and 62 come from the owner's use of the app in December 2
 - Where: Statistics, Workouts per week; the exercise and cardio graphs use the same chart
 - What: the dots sit under their value: 5 workouts looks like 4.7 and 1 looks like 0.7.
 - How bad: cosmetic (not stated by the owner; assumed in `TEST_NOTES_ADDITIONS.md`)
-- Status: open
+- Status: fixed (2026-12-24, phase Z5): the centre of a dot is on its value in Statistics, the exercise graph and the cardio graph (and in the Weight graph until Z7 replaces it), also for 0. The chart has room for half a dot above the highest line and below the baseline, so nothing is cut off and a dot at 0 stays clear of the dates; the cards keep their height.
 - Spec impact: FIX-60; board 193; phase Z5.
 
 ## 61. A skipped-over exercise only comes back at the end

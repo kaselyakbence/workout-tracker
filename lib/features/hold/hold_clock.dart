@@ -6,14 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../domain/hold.dart';
 
-/// Rebuilds [builder] with the hold's whole seconds each time they change
-/// (TIME-13: derived from the timestamps, one timer to the next second).
-/// A stopped hold never ticks.
+/// Rebuilds [builder] with the numbers the hold shows each time they
+/// change: 3, 2, 1 before its start (TIME-15), then the whole seconds held
+/// (TIME-13: derived from the timestamps, one timer to the next second). A
+/// stopped hold never ticks.
 class HoldClock extends ConsumerStatefulWidget {
   const HoldClock({super.key, required this.hold, required this.builder});
 
   final Hold hold;
-  final Widget Function(BuildContext context, int elapsedSeconds) builder;
+  final Widget Function(BuildContext context, HoldTime time) builder;
 
   @override
   ConsumerState<HoldClock> createState() => _HoldClockState();
@@ -48,19 +49,18 @@ class _HoldClockState extends ConsumerState<HoldClock> {
     final wait = HoldRules.nextTickMillis(widget.hold, _now);
     _tick = Timer(Duration(milliseconds: wait), () {
       if (!mounted) return;
-      // Only a new second rebuilds (and so moves the ring).
-      final elapsed = widget.hold.elapsedSeconds(_now);
-      if (elapsed != _shown) setState(() {});
+      // Only a new number rebuilds (and so moves the ring).
+      if (widget.hold.at(_now) != _shown) setState(() {});
       _schedule();
     });
   }
 
-  int? _shown;
+  HoldTime? _shown;
 
   @override
   Widget build(BuildContext context) {
-    final elapsed = widget.hold.elapsedSeconds(_now);
-    _shown = elapsed;
-    return widget.builder(context, elapsed);
+    final time = widget.hold.at(_now);
+    _shown = time;
+    return widget.builder(context, time);
   }
 }

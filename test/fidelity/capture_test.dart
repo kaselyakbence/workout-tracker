@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/finish_celebration.dart';
 import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
+import 'package:workoutlog/app/theme/app_theme.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
@@ -38,6 +39,7 @@ import 'package:workoutlog/features/tools/import_export/import_export_dialog.dar
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_switch.dart';
 import 'package:workoutlog/shared/widgets/date_time_button.dart';
+import 'package:workoutlog/shared/widgets/lolli_chart.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
 
 import '../helpers/categories.dart';
@@ -1940,6 +1942,7 @@ void main() {
 
     // Sprint 8, Y5: the stopwatch (boards 135, 139 to 144), started with
     // the play button and held to the board's time on a moving clock.
+    // [seconds] below 0 stay in the lead-in: -3 is "3" (TIME-15).
     Future<FakeClock> holdFor(
       WidgetTester tester,
       String name,
@@ -1957,7 +1960,7 @@ void main() {
       );
       await tester.tap(find.bySemanticsLabel(Strings.startStopwatch));
       await settle(tester);
-      for (var i = 0; i < seconds; i++) {
+      for (var i = -3; i < seconds; i++) {
         clock.advance(const Duration(seconds: 1));
         await tester.pump(const Duration(seconds: 1));
       }
@@ -1970,6 +1973,56 @@ void main() {
     void endHold(WidgetTester tester) => ProviderScope.containerOf(
       tester.element(find.byType(MaterialApp)),
     ).read(holdProvider.notifier).discard();
+
+    // Sprint 9, Z5: the 3 second lead-in (boards 181 to 183). With reduced
+    // motion the ring stands where the boards draw it (full at 3, a third
+    // at 1); gliding, `_shot` would settle it on the next number's place.
+    void stepRing(WidgetTester tester) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+    }
+
+    for (final (board, name, at) in const [
+      ('181-lead-in-3', 'Plank', -3),
+      ('182-lead-in-1', 'Plank', -1),
+      ('181n-lead-in-no-target', 'Dead Hang', -2),
+      ('181w-lead-in-weighted', 'Weighted Plank', -3),
+    ]) {
+      testWidgets('lead-in $board ($th)', skip: skip != null, (tester) async {
+        stepRing(tester);
+        await holdFor(tester, name, at);
+        await _shot(tester, '$board-$th');
+        endHold(tester);
+        await settle(tester);
+      });
+    }
+
+    testWidgets('lead-in glide ($th)', skip: skip != null, (tester) async {
+      final clock = await holdFor(tester, 'Plank', -3);
+      clock.advance(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 500));
+      await _frame(tester, '181g-lead-in-gliding-$th');
+      endHold(tester);
+      await settle(tester);
+    });
+
+    for (final (board, name) in const [
+      ('183-lead-in-minimized', 'Weighted Plank'),
+      ('183n-lead-in-minimized-no-target', 'Dead Hang'),
+    ]) {
+      testWidgets('lead-in $board ($th)', skip: skip != null, (tester) async {
+        await holdFor(tester, name, -3);
+        await tester.tap(find.bySemanticsLabel(Strings.minimize));
+        await settle(tester);
+        await _shot(tester, '$board-$th');
+        endHold(tester);
+        await settle(tester);
+      });
+    }
 
     testWidgets('stopwatch running ($th)', skip: skip != null, (tester) async {
       await holdFor(tester, 'Plank', 32);
@@ -2471,6 +2524,67 @@ void main() {
       await tester.tap(find.text(Strings.save));
       await settle(tester);
       await _shot(tester, '07e-log-note-$th');
+    });
+
+    // Sprint 9, Z5 (FIX-60): the highest line and 0 on the three sizes of
+    // the chart, the first one scrolling: no dot is cut off or on a date.
+    testWidgets('statistics switch chart limits ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844) * _scale;
+      tester.view.devicePixelRatio = _scale;
+      addTearDown(tester.view.reset);
+      Widget chart(LolliGeometry geometry, int n) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        child: LolliChart(
+          geometry: geometry,
+          fractions: [
+            for (var i = 0; i < n; i++) const [1.0, 0.0, 0.5][i % 3],
+          ],
+          xLabels: [for (var i = 0; i < n; i++) '${10 + i % 20}/10'],
+          yLabels: const ['0', '2', '4', '6', '8'],
+          semanticLabel: '',
+          emptyTitle: '',
+          emptyMessage: '',
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildAppTheme(
+            theme == ModeSetting.dark ? Brightness.dark : Brightness.light,
+          ),
+          home: Scaffold(
+            body: Column(
+              children: [
+                chart(LolliGeometry.graph, 40),
+                chart(LolliGeometry.cardio, 6),
+                chart(LolliGeometry.statistics, 6),
+              ],
+            ),
+          ),
+        ),
+      );
+      await _shot(tester, '193c-chart-limits-$th');
+    });
+
+    // Sprint 9, Z5: board 193, both options (FIX-59) and the dots' centres
+    // on their values (FIX-60).
+    testWidgets('statistics switch 193 ($th)', skip: skip != null, (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        SampleProfile.statisticsSwitch,
+        theme,
+        (_) async => Routes.toolsStatistics,
+        clock: FakeClock(runningNow),
+      );
+      await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+      await _shot(tester, '193-statistics-switch-$th');
+      await tester.tap(find.bySemanticsLabel(Strings.rankCategories));
+      await settle(tester);
+      await _shot(tester, '193b-statistics-switch-categories-$th');
     });
 
     testWidgets('sprint 3: statistics 39 ($th)', skip: skip != null, (

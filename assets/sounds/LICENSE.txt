@@ -1,5 +1,6 @@
-rest_done.wav (three sine-wave beeps) and hold_beep.wav (one 110 ms
-1 kHz sine beep, sprint 8)
+rest_done.wav (three sine-wave beeps), hold_beep.wav (one 110 ms
+1 kHz sine beep, sprint 8) and hold_start.wav (one 450 ms 1 kHz sine
+beep, sprint 9)
 
 Generated for this project (synthesized with the
 Python standard library). No third-party material. Released under CC0 1.0

@@ -7,17 +7,22 @@ import '../../shared/widgets/app_icon.dart';
 
 /// The Time card's corner button (TIME-5 (sprint 8)): a 44 dp target with
 /// a 34 dp disc. Idle, an outlined play that starts the stopwatch (boards
-/// 133, 134); while a hold is on, a filled stop (board 135). Disabled
+/// 133, 134); while a hold is on, a filled stop (board 135), and a cancel
+/// cross during its lead-in (TIME-19, board 183). Disabled
 /// (35 %), it does nothing: another exercise's hold is on, or a set is
 /// being edited.
 class HoldCardButton extends StatelessWidget {
   const HoldCardButton({
     super.key,
     required this.running,
+    this.leadIn = false,
     required this.onPressed,
   });
 
   final bool running;
+
+  /// [running], but the hold has not started yet: the button cancels.
+  final bool leadIn;
   final VoidCallback? onPressed;
 
   @override
@@ -27,7 +32,11 @@ class HoldCardButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: running ? Strings.stopStopwatch : Strings.startStopwatch,
+      label: !running
+          ? Strings.startStopwatch
+          : leadIn
+          ? Strings.cancelStart
+          : Strings.stopStopwatch,
       onTap: onPressed,
       excludeSemantics: true,
       child: Opacity(
@@ -57,7 +66,11 @@ class HoldCardButton extends StatelessWidget {
                   ),
                   child: Center(
                     child: AppIcon(
-                      running ? AppIcons.stopSquare : AppIcons.play,
+                      !running
+                          ? AppIcons.play
+                          : leadIn
+                          ? AppIcons.holdCancel
+                          : AppIcons.stopSquare,
                       size: 16,
                       color: running ? t.onPrimary : t.mark,
                     ),

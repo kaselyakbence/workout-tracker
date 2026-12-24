@@ -485,6 +485,14 @@ abstract final class Strings {
   static const minimize = 'Minimize';
   static const stop = 'Stop';
   static String holdOf(String goal) => 'of $goal';
+
+  // The lead-in (TIME-15 to TIME-19 (sprint 9), boards 181 to 183)
+  static const getReady = 'Get ready';
+  static const startNow = 'Start now';
+  static const cancelStart = 'Cancel start';
+  static String startingIn(int seconds) => 'Starting in $seconds';
+  static String startingInOf(int seconds, String target) =>
+      '${startingIn(seconds)}… · $target';
   static const goalReached = 'Goal reached';
   static const ringIsOneMinute = 'The ring is one minute';
   static const lastSet = 'Last set';
@@ -497,6 +505,7 @@ abstract final class Strings {
   static String addHold(String time) => 'Add $time';
   static const yourGoal = 'your goal';
   static const whatYouHeld = 'what you held';
+  static const longestHoldSet = 'the longest a set can be';
   static String holdElapsed(String time) => 'Held $time';
   static String holdNotificationTitle(String exercise) => exercise;
   static String holdGoalTitle(String exercise, String goal) =>

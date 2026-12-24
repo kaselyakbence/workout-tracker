@@ -24,9 +24,10 @@ import 'hold_clock.dart';
 import 'hold_controller.dart';
 
 /// The full-screen stopwatch (TIME-6 to TIME-10 (sprint 8), boards 139 to
-/// 144): the hold counting up in a ring, Stop, then the result view. The
-/// chevron (or a hard right) minimizes it while the hold runs on. No ad
-/// (BannerPlacement), and the screen stays awake while it is open.
+/// 144): 3, 2, 1 (TIME-15 (sprint 9), boards 181, 182), the hold counting
+/// up in a ring, Stop, then the result view. The chevron (or a hard right)
+/// minimizes it while the hold runs on. No ad (BannerPlacement), and the
+/// screen stays awake while it is open.
 class StopwatchScreen extends ConsumerStatefulWidget {
   const StopwatchScreen({super.key});
 
@@ -122,6 +123,8 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
           ? _RunningView(
               hold: hold,
               onStop: ref.read(holdProvider.notifier).stop,
+              onStartNow: ref.read(holdProvider.notifier).startNow,
+              onCancel: () => _discard(hold),
             )
           : _ResultView(
               hold: hold,
@@ -167,12 +170,20 @@ class _Header extends StatelessWidget {
 }
 
 /// Boards 139, 140, 144: the ring with the time, the goal line, "Last set"
-/// and Stop.
+/// and Stop. In the lead-in (boards 181, 182): the countdown in a draining
+/// ring, "Get ready", the goal line, "Last set", Start now and Cancel.
 class _RunningView extends StatelessWidget {
-  const _RunningView({required this.hold, required this.onStop});
+  const _RunningView({
+    required this.hold,
+    required this.onStop,
+    required this.onStartNow,
+    required this.onCancel,
+  });
 
   final Hold hold;
   final VoidCallback onStop;
+  final VoidCallback onStartNow;
+  final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -181,7 +192,9 @@ class _RunningView extends StatelessWidget {
     final last = hold.lastSetSeconds;
     return HoldClock(
       hold: hold,
-      builder: (context, elapsed) {
+      builder: (context, now) {
+        final elapsed = now.elapsed;
+        final leadIn = now.leadIn > 0;
         final goal = hold.goalSeconds;
         final over = hold.hasGoal && elapsed >= goal;
         final Widget under;
@@ -199,7 +212,11 @@ class _RunningView extends StatelessWidget {
         } else {
           under = Text(Strings.holdOf(formatHold(goal)), style: text.holdOf);
         }
-        final note = !hold.hasGoal
+        final note = leadIn
+            ? (hold.hasGoal
+                  ? Strings.holdOf(formatHold(goal))
+                  : Strings.noTarget)
+            : !hold.hasGoal
             ? Strings.ringIsOneMinute
             : over
             ? Strings.goalReached
@@ -215,25 +232,46 @@ class _RunningView extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _Ring(
-                      size: AppSize.holdRing,
-                      elapsed: elapsed,
-                      goalSeconds: goal,
-                      glide: true,
-                      child: Semantics(
-                        liveRegion: false,
-                        label: Strings.holdElapsed(time),
-                        excludeSemantics: true,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              time,
-                              style: text.stopwatchTime.copyWith(color: t.mark),
-                            ),
-                            const SizedBox(height: AppSpace.sm),
-                            under,
-                          ],
+                    Flexible(
+                      child: _Ring(
+                        // Start now moves the start: the ring begins again
+                        // instead of gliding there.
+                        key: ValueKey(hold.startedAtMillis),
+                        size: AppSize.holdRing,
+                        elapsed: leadIn ? -now.leadIn : elapsed,
+                        goalSeconds: goal,
+                        glide: true,
+                        child: Semantics(
+                          liveRegion: false,
+                          label: leadIn
+                              ? Strings.startingIn(now.leadIn)
+                              : Strings.holdElapsed(time),
+                          excludeSemantics: true,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: leadIn
+                                ? [
+                                    Text(
+                                      '${now.leadIn}',
+                                      style: text.leadInCount,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      Strings.getReady,
+                                      style: text.getReady,
+                                    ),
+                                  ]
+                                : [
+                                    Text(
+                                      time,
+                                      style: text.stopwatchTime.copyWith(
+                                        color: t.mark,
+                                      ),
+                                    ),
+                                    const SizedBox(height: AppSpace.sm),
+                                    under,
+                                  ],
+                          ),
                         ),
                       ),
                     ),
@@ -250,7 +288,7 @@ class _RunningView extends StatelessWidget {
                         child: Text(
                           note,
                           textAlign: TextAlign.center,
-                          style: text.holdNote,
+                          style: leadIn ? text.leadInTarget : text.holdNote,
                         ),
                       ),
                     ),
@@ -259,30 +297,30 @@ class _RunningView extends StatelessWidget {
                       height: AppSize.minTouch,
                       child: last == null
                           ? null
-                          : Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                AppIcon(
-                                  AppIcons.lastSetClock,
-                                  size: 16,
-                                  color: t.muted,
-                                ),
-                                const SizedBox(width: AppSpace.xs),
-                                Text.rich(
-                                  TextSpan(
-                                    text: '${Strings.lastSet} ',
-                                    children: [
-                                      TextSpan(
-                                        text: formatHold(last),
-                                        style: text.mono,
-                                      ),
-                                    ],
+                          : MergeSemantics(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  AppIcon(
+                                    AppIcons.lastSetClock,
+                                    size: 16,
+                                    color: t.muted,
                                   ),
-                                  style: text.inlineMuted,
-                                ),
-                              ],
+                                  const SizedBox(width: AppSpace.xs),
+                                  Text(
+                                    Strings.lastSet,
+                                    style: text.inlineMuted,
+                                  ),
+                                  const SizedBox(width: AppSpace.xs),
+                                  Text(formatHold(last), style: text.mono),
+                                ],
+                              ),
                             ),
                     ),
+                    if (leadIn) ...[
+                      const SizedBox(height: AppSpace.xxs),
+                      _StartNow(onPressed: onStartNow),
+                    ],
                   ],
                 ),
               ),
@@ -297,15 +335,32 @@ class _RunningView extends StatelessWidget {
               child: _HoldButton(
                 height: AppSize.stopButton,
                 radius: AppRadius.stopButton,
-                filled: true,
-                semanticLabel: Strings.stop,
-                onPressed: onStop,
+                filled: !leadIn,
+                outline: t.border2,
+                semanticLabel: leadIn ? Strings.cancel : Strings.stop,
+                onPressed: leadIn ? onCancel : onStop,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    AppIcon(AppIcons.stopSquare, size: 22, color: t.onPrimary),
+                    leadIn
+                        ? AppIcon(
+                            AppIcons.close,
+                            size: 22,
+                            strokeWidth: 2.4,
+                            color: t.text,
+                          )
+                        : AppIcon(
+                            AppIcons.stopSquare,
+                            size: 22,
+                            color: t.onPrimary,
+                          ),
                     const SizedBox(width: AppSpace.md),
-                    Text(Strings.stop, style: text.stopButton),
+                    Text(
+                      leadIn ? Strings.cancel : Strings.stop,
+                      style: leadIn
+                          ? text.stopButton.copyWith(color: t.text)
+                          : text.stopButton,
+                    ),
                   ],
                 ),
               ),
@@ -313,6 +368,40 @@ class _RunningView extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// The lead-in's quiet link (TIME-16): 15 bold, a 44 dp target.
+class _StartNow extends StatelessWidget {
+  const _StartNow({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: Strings.startNow,
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        child: Container(
+          height: AppSize.minTouch,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              Strings.startNow,
+              style: context.text.holdDiscard.copyWith(
+                color: context.tokens.primaryText,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -411,9 +500,11 @@ class _Choice extends StatelessWidget {
     final text = context.text;
     final fg = filled ? t.onPrimary : t.primaryText;
     final title = Strings.addHold(formatHold(choice.seconds));
-    final sub = choice.kind == HoldChoiceKind.goal
-        ? Strings.yourGoal
-        : Strings.whatYouHeld;
+    final sub = switch (choice.kind) {
+      HoldChoiceKind.goal => Strings.yourGoal,
+      HoldChoiceKind.held => Strings.whatYouHeld,
+      HoldChoiceKind.longest => Strings.longestHoldSet,
+    };
     return _HoldButton(
       height: AppSize.holdChoice,
       radius: AppRadius.holdChoice,
@@ -461,12 +552,14 @@ class _DiscardButton extends StatelessWidget {
   }
 }
 
-/// The stopwatch's big buttons: a `primary` fill, or a `mark` outline.
+/// The stopwatch's big buttons: a `primary` fill, or an [outline] (`mark`
+/// unless given).
 class _HoldButton extends StatelessWidget {
   const _HoldButton({
     required this.height,
     required this.radius,
     required this.filled,
+    this.outline,
     required this.semanticLabel,
     required this.onPressed,
     required this.child,
@@ -475,6 +568,7 @@ class _HoldButton extends StatelessWidget {
   final double height;
   final double radius;
   final bool filled;
+  final Color? outline;
   final String semanticLabel;
   final VoidCallback onPressed;
   final Widget child;
@@ -486,7 +580,10 @@ class _HoldButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       side: filled
           ? BorderSide.none
-          : BorderSide(color: t.mark, width: AppSize.holdChoiceOutline),
+          : BorderSide(
+              color: outline ?? t.mark,
+              width: AppSize.holdChoiceOutline,
+            ),
     );
     return Semantics(
       button: true,
@@ -515,10 +612,13 @@ class _HoldButton extends StatelessWidget {
 
 /// The progress ring (TIME-6): `track` underneath, the hold in `mark`
 /// clockwise from the top, and past the goal a `text` arc (board 140).
+/// Before the start ([elapsed] below 0) what is left of the lead-in in
+/// `muted`, draining (TIME-16, boards 181, 182).
 /// While it runs it glides into each next second ([AppMotion.holdRing]);
 /// with reduced motion it steps.
 class _Ring extends StatelessWidget {
   const _Ring({
+    super.key,
     required this.size,
     required this.elapsed,
     required this.goalSeconds,
@@ -539,7 +639,7 @@ class _Ring extends StatelessWidget {
     final smooth = glide && !reduced;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final side = math.min(size, constraints.maxWidth);
+        final side = math.min(size, constraints.biggest.shortestSide);
         return SizedBox.square(
           dimension: side,
           child: TweenAnimationBuilder<double>(
@@ -553,8 +653,10 @@ class _Ring extends StatelessWidget {
               final ring = HoldRules.ring(value, goalSeconds);
               return CustomPaint(
                 painter: _RingPainter(
+                  leadIn: ring.leadIn,
                   progress: ring.progress,
                   overtime: ring.overtime,
+                  rest: t.muted,
                   track: t.track,
                   mark: t.mark,
                   over: t.text,
@@ -577,15 +679,21 @@ class _Ring extends StatelessWidget {
 
 class _RingPainter extends CustomPainter {
   const _RingPainter({
+    required this.leadIn,
     required this.progress,
     required this.overtime,
+    required this.rest,
     required this.track,
     required this.mark,
     required this.over,
   });
 
+  final double leadIn;
   final double progress;
   final double overtime;
+
+  /// What is left of the lead-in.
+  final Color rest;
   final Color track;
   final Color mark;
   final Color over;
@@ -613,14 +721,17 @@ class _RingPainter extends CustomPainter {
       );
     }
 
+    arc(leadIn, rest);
     arc(progress, mark);
     arc(overtime, over);
   }
 
   @override
   bool shouldRepaint(_RingPainter old) =>
+      old.leadIn != leadIn ||
       old.progress != progress ||
       old.overtime != overtime ||
+      old.rest != rest ||
       old.track != track ||
       old.mark != mark ||
       old.over != over;

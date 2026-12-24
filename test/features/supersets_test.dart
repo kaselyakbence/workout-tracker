@@ -269,7 +269,9 @@ void main() {
       await tester.tap(find.bySemanticsLabel(Strings.startStopwatch));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      for (var i = 0; i < 30; i++) {
+      // TIME-15: 3 seconds to get ready, then 30 held.
+      expect(find.text(Strings.getReady), findsOneWidget);
+      for (var i = 0; i < 33; i++) {
         env.clock.advance(const Duration(seconds: 1));
         await tester.pump(const Duration(seconds: 1));
       }
@@ -287,6 +289,31 @@ void main() {
       expect(find.text(Strings.addSet).hitTestable(), findsOneWidget);
       env.container.read(holdProvider.notifier).discard();
       env.container.read(restTimerProvider.notifier).reset();
+    });
+
+    testWidgets('a cancelled lead-in adds nothing and stays on the member '
+        '(TIME-18)', (tester) async {
+      final env = await open(
+        tester,
+        startRun: true,
+        routine: const ['Plank', 'Bench'],
+        linked: const {'Plank'},
+        route: (e) => Routes.supersetLog([
+          e.ids['Plank']!,
+          e.ids['Bench']!,
+        ], at: e.ids['Plank']),
+      );
+      await tester.tap(find.bySemanticsLabel(Strings.startStopwatch));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text(Strings.cancel));
+      await settle(tester);
+      expect(env.container.read(holdProvider), isNull);
+      expect(find.text(Strings.fieldTime).hitTestable(), findsOneWidget);
+      expect(
+        await db(tester, () => env.r.entries.draftFor(env.ids['Plank']!)),
+        isNull,
+      );
     });
 
     testWidgets('the pencil on another member switches to it', (tester) async {

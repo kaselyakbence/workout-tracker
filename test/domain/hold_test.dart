@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/domain/hold.dart';
 import 'package:workoutlog/domain/timer_alerts.dart';
+import 'package:workoutlog/domain/validation/set_rules.dart';
 
 /// TIME-6 to TIME-13 (sprint 8): the stopwatch's pure rules.
 void main() {
@@ -238,26 +239,43 @@ void main() {
 
     test('the ongoing notification shows while the hold runs', () {
       expect(
-        HoldAlerts.ongoing(hold: hold(), notificationsAllowed: true),
+        HoldAlerts.ongoing(
+          hold: hold(),
+          nowMillis: start,
+          notificationsAllowed: true,
+        ),
         start,
       );
       expect(
-        HoldAlerts.ongoing(hold: hold(goal: 0), notificationsAllowed: true),
+        HoldAlerts.ongoing(
+          hold: hold(goal: 0),
+          nowMillis: at(1),
+          notificationsAllowed: true,
+        ),
         start,
       );
       expect(
         HoldAlerts.ongoing(
           hold: hold(stoppedAt: at(5)),
+          nowMillis: at(6),
           notificationsAllowed: true,
         ),
         isNull,
       );
       expect(
-        HoldAlerts.ongoing(hold: hold(), notificationsAllowed: false),
+        HoldAlerts.ongoing(
+          hold: hold(),
+          nowMillis: at(1),
+          notificationsAllowed: false,
+        ),
         isNull,
       );
       expect(
-        HoldAlerts.ongoing(hold: null, notificationsAllowed: true),
+        HoldAlerts.ongoing(
+          hold: null,
+          nowMillis: at(1),
+          notificationsAllowed: true,
+        ),
         isNull,
       );
     });
@@ -269,5 +287,109 @@ void main() {
       expect(HoldRules.nextTickMillis(hold(), at(3)), 1000);
       expect(HoldRules.nextTickMillis(hold(), start - 300), 300);
     });
+  });
+
+  group('the lead-in (TIME-15 to TIME-20 (sprint 9))', () {
+    // `start` is the end of the countdown; the tap was 3 seconds before.
+    test('3, 2, 1, then the hold at 0:00', () {
+      final h = hold();
+      expect(h.at(at(-3)), (leadIn: 3, elapsed: 0));
+      expect(h.at(at(-3, 1)), (leadIn: 3, elapsed: 0));
+      expect(h.at(at(-2)), (leadIn: 2, elapsed: 0));
+      expect(h.at(at(-1)), (leadIn: 1, elapsed: 0));
+      expect(h.at(start - 1), (leadIn: 1, elapsed: 0));
+      expect(h.at(start), (leadIn: 0, elapsed: 0));
+      expect(h.at(at(32)), (leadIn: 0, elapsed: 32));
+      expect(h.isLeadIn(start - 1), isTrue);
+      expect(h.isLeadIn(start), isFalse);
+    });
+
+    test('a clock set back is not a countdown', () {
+      expect(hold().at(at(-4)), (leadIn: 0, elapsed: 0));
+      expect(hold().isLeadIn(at(-3600)), isFalse);
+    });
+
+    test('Start now moves the real start to now, and only in the lead-in', () {
+      final early = hold(kg: 10).startNow(at(-2, 400));
+      expect(early.startedAtMillis, at(-2, 400));
+      expect(early.weightKg, 10);
+      expect(early.at(at(-2, 400)), (leadIn: 0, elapsed: 0));
+      expect(early.goalAtMillis, at(-2, 400) + 60000);
+      expect(hold().startNow(at(5)), hold());
+    });
+
+    test('the ring drains from full to empty, then the hold fills it', () {
+      expect(HoldRules.ring(-3, 60).leadIn, 1);
+      expect(HoldRules.ring(-1, 60).leadIn, closeTo(1 / 3, 1e-9)); // 182
+      expect(HoldRules.ring(-1, 0).leadIn, closeTo(1 / 3, 1e-9));
+      expect(HoldRules.ring(-1, 60).progress, 0);
+      expect(HoldRules.ring(0, 60), (leadIn: 0, progress: 0, overtime: 0));
+      expect(HoldRules.ring(32, 60).leadIn, 0);
+    });
+
+    test('beeps at 2 and 1, the longer one at the start, goal or not', () {
+      for (final goal in [60, 0]) {
+        final h = hold(goal: goal);
+        expect(HoldRules.nextSound(h, at(-3)), (
+          atMillis: at(-2),
+          sound: HoldSound.beep,
+        ));
+        expect(HoldRules.nextSound(h, at(-2)), (
+          atMillis: at(-1),
+          sound: HoldSound.beep,
+        ));
+        expect(HoldRules.nextSound(h, at(-1)), (
+          atMillis: start,
+          sound: HoldSound.start,
+        ));
+      }
+      expect(HoldRules.nextSound(hold(), start)?.atMillis, at(57));
+    });
+
+    test('the number changes on each whole second of the countdown', () {
+      expect(HoldRules.nextTickMillis(hold(), at(-3)), 1000);
+      expect(HoldRules.nextTickMillis(hold(), at(-2, 250)), 750);
+      expect(HoldRules.nextTickMillis(hold(), start - 300), 300);
+    });
+
+    test('the ongoing notification appears at the real start', () {
+      int? ongoing(int now) => HoldAlerts.ongoing(
+        hold: hold(),
+        nowMillis: now,
+        notificationsAllowed: true,
+      );
+      expect(ongoing(at(-3)), isNull);
+      expect(ongoing(start - 1), isNull);
+      expect(ongoing(start), start);
+    });
+
+    test('left during the countdown, the goal alert counts from the start', () {
+      expect(
+        HoldAlerts.decide(
+          hold: hold(),
+          nowMillis: at(-2),
+          inForeground: false,
+          notificationsAllowed: true,
+          exactAllowed: true,
+        ),
+        ScheduleAlert(at(60), exact: true),
+      );
+    });
+  });
+
+  test('a hold longer than a set can store offers the longest set', () {
+    const max = SetRules.maxDurationSeconds;
+    const longest = HoldChoice(max, HoldChoiceKind.longest);
+    expect(HoldRules.result(max, 0).choices, const [
+      HoldChoice(max, HoldChoiceKind.held),
+    ]);
+    expect(HoldRules.result(max + 1, 0).choices, const [longest]);
+    final r = HoldRules.result(max + 100, 60);
+    expect(r.line, const HoldLine.over(max + 40));
+    expect(r.choices, const [longest, HoldChoice(60, HoldChoiceKind.goal)]);
+    // The goal is the longest set itself: one button.
+    expect(HoldRules.result(max + 9, max).choices, const [
+      HoldChoice(max, HoldChoiceKind.goal),
+    ]);
   });
 }

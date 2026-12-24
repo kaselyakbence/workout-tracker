@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../app/services/alert_sound.dart';
+import '../../app/services/timer_alerts_watcher.dart';
 import '../../core/time.dart';
 import '../../data/providers.dart';
 import '../../domain/hold.dart';
@@ -53,9 +54,14 @@ class HoldController extends Notifier<Hold?> {
     }
   }
 
-  /// The play button (TIME-5): starts a hold and cancels a running rest
-  /// timer (TIME-11). Never over another hold.
-  void start({
+  /// The play button (TIME-5): starts the 3 second lead-in to a hold
+  /// (TIME-15) and cancels a running rest timer (TIME-11). Never over
+  /// another hold.
+  ///
+  /// The very first one asks for the notification permission before the
+  /// countdown, which starts after the answer (A155; asked once, as when
+  /// the first rest timer starts, TIMER-7). Completes once the hold is on.
+  Future<void> start({
     required String exerciseId,
     required int goalSeconds,
     required int setNumber,
@@ -63,13 +69,23 @@ class HoldController extends Notifier<Hold?> {
     int? lastSetSeconds,
     ZonedInstant? performedAt,
     int? restSeconds,
-  }) {
-    if (state != null) return;
+  }) async {
+    if (state != null || _asking) return;
+    if (!ref.read(timerAlertStatusProvider).asked) {
+      _asking = true;
+      try {
+        await ref.read(timerAlertStatusProvider.notifier).askOnce();
+      } finally {
+        _asking = false;
+      }
+      if (!ref.mounted || state != null) return;
+    }
     ref.read(restTimerProvider.notifier).reset();
     _set(
       Hold(
         exerciseId: exerciseId,
-        startedAtMillis: _now,
+        // TIME-20: the real start is the end of the countdown.
+        startedAtMillis: _now + HoldRules.leadInSeconds * 1000,
         goalSeconds: goalSeconds,
         setNumber: setNumber,
         weightKg: weightKg,
@@ -78,13 +94,30 @@ class HoldController extends Notifier<Hold?> {
         restSeconds: restSeconds,
       ),
     );
+    // "3" (TIME-17); the timer plays the others. Straight from the tap, so
+    // not through [_play]: right after the permission question Android may
+    // not count the app as in front yet.
+    unawaited(ref.read(alertSoundProvider).beep());
   }
 
-  /// Stop (TIME-8): the time freezes and the result view shows.
+  /// The permission question is open.
+  var _asking = false;
+
+  /// Start now (TIME-16): skips the rest of the lead-in.
+  void startNow() {
+    final hold = state;
+    if (hold == null || !hold.isLeadIn(_now)) return;
+    _set(hold.startNow(_now));
+    unawaited(ref.read(alertSoundProvider).startBeep());
+  }
+
+  /// Stop (TIME-8): the time freezes and the result view shows. Before
+  /// the real start every stop is a Cancel (TIME-18, A156): nothing was
+  /// held, so there is no result.
   void stop() {
     final hold = state;
     if (hold == null || !hold.isRunning) return;
-    _set(hold.stop(_now));
+    _set(hold.isLeadIn(_now) ? null : hold.stop(_now));
   }
 
   /// The Weight card changed on the Log while the hold runs (TIME-10).
@@ -95,7 +128,8 @@ class HoldController extends Notifier<Hold?> {
     _set(hold.withWeight(kg));
   }
 
-  /// Discard (TIME-8): drops the hold, nothing is saved.
+  /// Discard (TIME-8) and Cancel (TIME-18): drops the hold, nothing is
+  /// saved.
   void discard() => _set(null);
 
   /// Add (TIME-10): saves exactly [seconds] as a time set (with the
@@ -139,9 +173,9 @@ class HoldController extends Notifier<Hold?> {
     _scheduleSound();
   }
 
-  /// One timer to the next sound (TIME-7); nothing ticks in between. In
-  /// the background the scheduled notification makes the goal sound and
-  /// the beeps are not played (nothing runs there).
+  /// One timer to the next sound (TIME-7, TIME-17); nothing ticks in
+  /// between. In the background the scheduled notification makes the goal
+  /// sound and the beeps are not played (nothing runs there).
   void _scheduleSound() {
     _soundTimer?.cancel();
     final hold = state;
@@ -150,16 +184,23 @@ class HoldController extends Notifier<Hold?> {
     if (next == null) return;
     _soundTimer = Timer(Duration(milliseconds: next.atMillis - _now), () {
       if (state != hold) return; // stopped or changed meanwhile
-      final lifecycle = WidgetsBinding.instance.lifecycleState;
-      final foreground =
-          lifecycle == null || lifecycle == AppLifecycleState.resumed;
-      final sound = ref.read(alertSoundProvider);
-      if (foreground && next.sound == HoldSound.beep) {
-        unawaited(sound.beep());
-      } else if (next.sound == HoldSound.goal && !goalAlertPending) {
-        unawaited(sound.play());
-      }
+      _play(next.sound);
       _scheduleSound();
     });
+  }
+
+  void _play(HoldSound next) {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    final foreground =
+        lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    final sound = ref.read(alertSoundProvider);
+    switch (next) {
+      case HoldSound.beep:
+        if (foreground) unawaited(sound.beep());
+      case HoldSound.start:
+        if (foreground) unawaited(sound.startBeep());
+      case HoldSound.goal:
+        if (!goalAlertPending) unawaited(sound.play());
+    }
   }
 }
