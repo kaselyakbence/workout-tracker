@@ -788,13 +788,23 @@ void main() {
       expect(find.text('Wed, 25 Mar 2026'), findsOneWidget); // History
       expect(find.text(Strings.saveEntry), findsNothing);
       await soft(tester, -260);
-      expect(find.text('Since 24 Feb'), findsOneWidget); // Graph
+      expect(find.text('Last 3 months'), findsOneWidget); // Graph
+      await tester.tap(find.text('All'));
+      await settle(tester);
+      expect(find.text('Since 24 Feb'), findsOneWidget);
       await soft(tester, -260);
       expect(find.text('Since 24 Feb'), findsOneWidget, reason: 'last tab');
       await soft(tester, 260);
       await soft(tester, 260);
       expect(find.text(Strings.saveEntry), findsOneWidget); // Log
       expect(find.text('12'), findsOneWidget, reason: 'kept (NAV-13)');
+      await soft(tester, -260);
+      await soft(tester, -260);
+      expect(
+        find.text('Since 24 Feb'),
+        findsOneWidget,
+        reason: 'the range is kept too (BODY-16)',
+      );
     });
 
     testWidgets('Weight: after a save the form starts over', (tester) async {
