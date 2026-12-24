@@ -3,7 +3,7 @@
 Usage: python docs/store/store_assets.py <capture_dir> <out_dir>
 
 <capture_dir> holds one folder per palette, captured with CAPTURE_UNITS=metric:
-cobalt/ (the screens below), blush/ and forest/ (only Home). /release runs
+cobalt/ (the screens below), blush/, forest/ and neon/ (only Home). /release runs
 .claude/skills/release/scripts/store_shots.sh, which does all of it.
 """
 import os
@@ -38,11 +38,17 @@ def rounded(im, radius):
     return out
 
 
-def phone(path, width):
-    """A capture scaled to [width] with rounded corners and an outline."""
+def phone(path, width, crop_dp=None):
+    """A capture scaled to [width] with rounded corners and an outline.
+
+    [crop_dp] keeps only that much of its top, in dp of the 390 dp screen.
+    """
     shot = Image.open(CAP + path + '.png').convert('RGB')
     h = round(shot.height * width / shot.width)
     shot = shot.resize((width, h), Image.LANCZOS)
+    if crop_dp is not None:
+        h = round(crop_dp * width / 390)
+        shot = shot.crop((0, 0, width, h))
     radius = round(width * 0.075)
     pad = 6
     frame = Image.new('RGBA', (width + 2 * pad, h + 2 * pad), (0, 0, 0, 0))
@@ -69,12 +75,16 @@ def screenshot(name, caption, shots):
         p = phone(shots[0], 720)
         im.alpha_composite(p, ((W - p.width) // 2, 400))  # bleeds off the bottom
     else:
-        # Side phones behind, the middle one larger and in front.
-        left, mid, right = (phone(s, w) for s, w in zip(shots, (400, 500, 400)))
-        im.alpha_composite(left, (36, 520))
-        im.alpha_composite(right, (W - 36 - right.width, 520))
-        im.alpha_composite(mid, ((W - mid.width) // 2, 420))
-        centred_text(d, 1640, 'Cobalt · Blush · Forest', font('SemiBold', 48), MUTED, W)
+        # The four themes, two by two, each with its name below. The crop ends
+        # just after the last set of Home's first card.
+        label = font('SemiBold', 40)
+        for i, (theme, path) in enumerate(shots):
+            p = phone(path, 430, crop_dp=584)
+            x = 70 if i % 2 == 0 else W - 70 - p.width
+            y = 360 + (i // 2) * 764
+            im.alpha_composite(p, (x, y))
+            w = d.textlength(theme, font=label)
+            d.text((x + (p.width - w) / 2, y + p.height + 14), theme, font=label, fill=MUTED)
     im.convert('RGB').save(f'{OUT}/{name}.png')
 
 
@@ -86,10 +96,11 @@ SHOTS = [
     ('05-calendar', 'Every workout\non the calendar', ['cobalt/10-calendar-dark']),
     ('06-statistics', 'Statistics\nand streaks', ['cobalt/39-statistics-3m-dark']),
     ('07-cardio', 'Cardio with\nthe fields you choose', ['cobalt/29-cardio-log-dark']),
-    ('08-themes', 'Three themes,\nlight and dark', [
-        'cobalt/01-home-dark',
-        'blush/01-home-light',
-        'forest/01-home-dark',
+    ('08-themes', 'Four themes,\nlight and dark', [
+        ('Cobalt', 'cobalt/01-home-dark'),
+        ('Blush', 'blush/01-home-light'),
+        ('Forest', 'forest/01-home-light'),
+        ('Neon', 'neon/01-home-dark'),
     ]),
 ]
 for args in SHOTS:

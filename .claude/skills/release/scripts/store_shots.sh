@@ -12,7 +12,7 @@ cd "$(dirname "$0")/../../../.."
 export TMP='D:\AndroidAVD\tmp\flutter' TEMP='D:\AndroidAVD\tmp\flutter'
 CAP=/d/AndroidAVD/tmp/store
 rm -rf "$CAP"
-mkdir -p "$CAP/cobalt" "$CAP/blush" "$CAP/forest"
+mkdir -p "$CAP/cobalt" "$CAP/blush" "$CAP/forest" "$CAP/neon"
 
 capture() { # palette, test-name regex
   CAPTURE_UNITS=metric CAPTURE_PALETTE="$1" CAPTURE_DIR="D:\\AndroidAVD\\tmp\\store\\$1" \
@@ -21,7 +21,8 @@ capture() { # palette, test-name regex
 # The screens store_assets.py uses: keep both lists in step.
 capture cobalt '^(log|graph|home, unfinished sheet, discard|routines 31 to 38|tools, history all, calendar|sprint 3: statistics 39|cardio activity tabs) \(dark'
 capture blush '^home, unfinished sheet, discard \(light'
-capture forest '^home, unfinished sheet, discard \(dark'
+capture forest '^home, unfinished sheet, discard \(light'
+capture neon '^home, unfinished sheet, discard \(dark'
 rm -f flutter_0*.log
 
 python docs/store/store_assets.py "D:/AndroidAVD/tmp/store" docs/store/listing
