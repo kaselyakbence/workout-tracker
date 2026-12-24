@@ -16,6 +16,7 @@ import '../../domain/exercise_settings.dart';
 import '../../domain/metrics.dart';
 import '../../domain/models/models.dart';
 import '../../domain/routine_run.dart';
+import '../../domain/run_order.dart';
 import '../../domain/supersets.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
@@ -258,10 +259,12 @@ class _RunBody extends ConsumerWidget {
     final started = ref.watch(dateFormatterProvider).time(run.startedAt);
     final runs = ref.read(runRepositoryProvider);
     final cardio = cardioIdsOf(summaries);
-    // SSET-3: a superset is one block; a lone item (or one whose summary
-    // is missing) its own card.
+    // ROUT-19: done, to do, skipped. SSET-3: a superset is one block; a
+    // lone item (or one whose summary is missing) its own card.
+    final order = RunOrder.blocks(active, cardio: cardio);
+    final bar = [for (final block in order) ...block];
     final blocks = [
-      for (final block in SupersetLinks.runBlocks(run, cardio: cardio))
+      for (final block in order)
         if (block.where((i) => summaries.containsKey(i.exerciseId)).toList()
             case final shown when shown.isNotEmpty)
           shown,
@@ -325,7 +328,7 @@ class _RunBody extends ConsumerWidget {
               ExcludeSemantics(
                 child: Row(
                   children: [
-                    for (var i = 0; i < run.items.length; i++) ...[
+                    for (final (i, item) in bar.indexed) ...[
                       if (i > 0) const SizedBox(width: AppSpace.xxs),
                       Expanded(
                         child: Container(
@@ -334,7 +337,7 @@ class _RunBody extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(
                               AppRadius.progressBar,
                             ),
-                            color: switch (RunRules.state(run.items[i], done)) {
+                            color: switch (RunRules.state(item, done)) {
                               RunItemState.done => t.mark,
                               RunItemState.skipped => t.border2,
                               RunItemState.toDo => t.border,

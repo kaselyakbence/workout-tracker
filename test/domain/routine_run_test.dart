@@ -69,47 +69,12 @@ void main() {
     });
   });
 
-  group('after Finish exercise inside a run (D44)', () {
-    test('the next item to do after the current one', () {
-      expect(RunRules.nextToDoAfter(push, 'bench', done)?.exerciseId, 'rope');
-      expect(
-        RunRules.nextToDoAfter(push, 'rope', {...done, 'rope'})?.exerciseId,
-        'dips',
-      );
-    });
-
-    test('else the first earlier item to do', () {
+  group('after Finish exercise inside a run (ROUT-18)', () {
+    test('the first item to do from the top, not the one after (FIX-61)', () {
       final r = run([item(1, 'a'), item(2, 'b'), item(3, 'c')]);
-      expect(RunRules.nextToDoAfter(r, 'c', {'c'})?.exerciseId, 'a');
-    });
-
-    test('nothing left to do: null (back to the run screen)', () {
-      expect(
-        RunRules.nextToDoAfter(push, 'dips', {...done, 'rope', 'dips'}),
-        isNull,
-      );
-    });
-
-    test('an exercise outside the run starts from the top', () {
-      expect(RunRules.nextToDoAfter(push, 'other', done)?.exerciseId, 'rope');
-    });
-  });
-
-  group('previous and next (ROUT-15)', () {
-    test(
-      'position, neighbours in run order, a swap counts as its substitute',
-      () {
-        final n = RunRules.neighbours(push, 'rope')!;
-        expect((n.index, n.total), (4, 5));
-        expect(n.previous?.exerciseId, 'fly');
-        expect(n.next?.exerciseId, 'dips');
-        expect(RunRules.neighbours(push, 'skull'), isNull);
-      },
-    );
-
-    test('none before the first, none after the last', () {
-      expect(RunRules.neighbours(push, 'bench')!.previous, isNull);
-      expect(RunRules.neighbours(push, 'dips')!.next, isNull);
+      expect(RunRules.nextUp(r, {'b'})?.exerciseId, 'a');
+      expect(RunRules.nextUp(r, {'a', 'b'})?.exerciseId, 'c');
+      expect(RunRules.nextUp(r, {'a', 'b', 'c'}), isNull);
     });
   });
 

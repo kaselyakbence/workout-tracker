@@ -7,6 +7,7 @@ import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/domain/ads.dart';
 import 'package:workoutlog/domain/settings/appearance.dart';
+import 'package:workoutlog/shared/widgets/app_card.dart';
 import 'package:workoutlog/shared/widgets/app_icon.dart';
 import 'package:workoutlog/shared/widgets/rating_stars.dart';
 
@@ -192,6 +193,69 @@ void main() {
       );
       semantics.dispose();
     });
+  }
+
+  // Z4: the running items of the three lists and the ordered run page.
+  for (final theme in ThemeId.values) {
+    for (final mode in [ModeSetting.dark, ModeSetting.light]) {
+      testWidgets('running items and the run order, ${theme.name} '
+          '${mode.name}: guidelines; the border has 3:1, its text 4.5:1 '
+          '(LIGHT-6)', (tester) async {
+        final semantics = tester.ensureSemantics();
+        final t = AppTokens.of(theme, dark: mode == ModeSetting.dark);
+        for (final (profile, route, line) in [
+          (
+            SampleProfile.runningItems,
+            Routes.exercises,
+            Strings.inProgressSets(2),
+          ),
+          (
+            SampleProfile.runningItems,
+            Routes.cardio,
+            Strings.inProgressDuration('12:30'),
+          ),
+          (SampleProfile.runOrderLater, Routes.routineRun, null),
+        ]) {
+          final r = TestRepos.over(
+            openTestDb(),
+            FakeClock(profileNow(profile)),
+          );
+          await tester.runAsync(() async {
+            await seedSampleProfile(r.db, profile);
+            await r.settings.setThemeId(theme);
+            await r.settings.setMode(mode);
+          });
+          await pumpApp(tester, db: r.db, clock: r.clock, location: route);
+          await settle(tester);
+          await expectGuidelines(tester);
+          if (line != null) {
+            final card = find.ancestor(
+              of: find.text(line),
+              matching: find.byType(AppCard),
+            );
+            expect(tester.widget<AppCard>(card).borderColor, t.mark);
+            expect(
+              tester.widget<Text>(find.text(line)).style!.color,
+              t.primaryText,
+            );
+            // The row keeps its height: the outline is inside it.
+            expect(
+              tester.widget<AppCard>(card).minHeight,
+              AppSize.rowMinHeight,
+            );
+            expect(
+              tester.getSemantics(find.text(line)),
+              isSemantics(hasTapAction: true),
+            );
+          }
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump();
+        }
+        expect(contrast(t.mark, t.surface), greaterThanOrEqualTo(3));
+        expect(contrast(t.primaryText, t.surface), greaterThanOrEqualTo(4.5));
+        semantics.dispose();
+      });
+    }
   }
 
   testWidgets('five whole 48 dp stars on a 320 dp phone', (tester) async {

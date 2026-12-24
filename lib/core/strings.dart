@@ -1106,6 +1106,14 @@ abstract final class Strings {
       "This permanently removes $activity from $date. This can't be undone.";
   static String inProgressDuration(String duration) =>
       'In progress · $duration';
+
+  /// A stopwatch running before its first set (LIVE-3).
+  static const inProgress = 'In progress';
+
+  /// "In progress · 3 sets · yesterday" (LIVE-3); the day keeps its "·" when
+  /// the line wraps.
+  static String inProgressSince(String progress, String day) =>
+      '$progress ·\u00A0${day.replaceAll(' ', '\u00A0')}';
   static String lastDuration(String duration) => 'last $duration';
   static const cardioTag = 'Cardio';
   static const pickCardio = 'Cardio';

@@ -125,20 +125,17 @@ Future<void> _tellAllHidden(BuildContext context) => showDialog<void>(
   ),
 );
 
-/// After Finish exercise on a Log screen opened from the run (D44): the
-/// next exercise to do, else the run screen. The finished entry is
-/// already saved, so the run's Done states include it.
-Future<void> continueRunAfterFinish(
-  GoRouter router,
-  WidgetRef ref,
-  String exerciseId,
-) async {
+/// After Finish exercise, Finish session or Finish superset opened from
+/// the run (ROUT-18): the first exercise still to do, the same as NEXT UP,
+/// else the run screen. The finished entry is already saved, so the run's
+/// Done states include it.
+Future<void> continueRunAfterFinish(GoRouter router, WidgetRef ref) async {
   final active = await ref.read(runRepositoryProvider).active();
   if (active == null) {
     router.go(Routes.home);
     return;
   }
-  final next = RunRules.nextToDoAfter(active.run, exerciseId, active.done);
+  final next = RunRules.nextUp(active.run, active.done);
   if (next == null) {
     router.go(Routes.routineRun);
   } else {

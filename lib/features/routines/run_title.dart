@@ -8,8 +8,10 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
-import '../../domain/routine_run.dart';
+import '../../domain/run_order.dart';
 import '../../shared/widgets/app_icon.dart';
+import 'routine_providers.dart';
+import 'run_flow.dart';
 
 /// The Log header's title block in a routine run (wireframes 7 and 76 with
 /// `routine`, LOG-2 (sprint 5)): the name over "Push day · 1 of 5" and a
@@ -26,9 +28,14 @@ class RunTitle extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final active = ref.watch(activeRunProvider).value;
+    // ROUT-19: its place on the routine page, not the stored one.
     final n = active == null
         ? null
-        : RunRules.neighbours(active.run, exerciseId);
+        : RunOrder.positionOf(
+            active,
+            exerciseId,
+            cardio: cardioIdsOf(ref.watch(exerciseSummariesProvider)),
+          );
     if (n == null) return AppBarTitle(title, detail: true);
     final t = context.tokens;
     final text = context.text;

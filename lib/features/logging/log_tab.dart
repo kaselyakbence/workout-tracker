@@ -1000,7 +1000,7 @@ class _SessionLabel extends StatelessWidget {
 
 /// The Log screen's bottom bar: rest timer and Finish exercise (LOG-6).
 /// Opened from a routine or its run, Finish goes on to the next exercise
-/// to do (D44, ROUT-5); the run's position is in the header since sprint 5
+/// to do (ROUT-18); the run's position is in the header since sprint 5
 /// (LOG-2 (sprint 5), `RunTitle`).
 class LogBottomBar extends ConsumerWidget {
   const LogBottomBar({
@@ -1033,11 +1033,7 @@ class LogBottomBar extends ConsumerWidget {
                   ref.read(restTimerProvider.notifier).reset();
                   if (!context.mounted) return;
                   if (fromRun) {
-                    await continueRunAfterFinish(
-                      GoRouter.of(context),
-                      ref,
-                      exerciseId,
-                    );
+                    await continueRunAfterFinish(GoRouter.of(context), ref);
                   } else {
                     context.go(Routes.home);
                   }

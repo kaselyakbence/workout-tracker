@@ -425,6 +425,38 @@ void main() {
     _at(tester, find.byType(FloatingActionButton), top: 756, height: 60);
   });
 
+  testWidgets('Exercises and Cardio with running items (184, 185)', (
+    tester,
+  ) async {
+    for (final (route, first, line, second) in [
+      (Routes.exercises, 'Face Pull', Strings.inProgressSets(2), 'Bench Press'),
+      (
+        Routes.cardio,
+        'Treadmill',
+        Strings.inProgressDuration('12:30'),
+        'Stairmaster',
+      ),
+    ]) {
+      await _open(
+        tester,
+        SampleProfile.runningItems,
+        (_) async => route,
+        clock: FakeClock(runningNow),
+      );
+      // 72 high like the others, the 1.5 outline inside; 10 apart; the
+      // line 3 under the name.
+      final card = tester.getRect(_card(first));
+      expect(card.height, closeTo(72, 0.5));
+      expect(tester.getRect(_card(second)).top - card.bottom, closeTo(10, 0.5));
+      final name = tester.getRect(find.text(first));
+      final text = tester.getRect(find.text(line));
+      expect(name.left - card.left, closeTo(16 + 1.5, 0.1));
+      expect(text.top - name.bottom, closeTo(3, 0.5));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+    }
+  });
+
   testWidgets('Category filter sheet (49) and Exercises filtered (48)', (
     tester,
   ) async {

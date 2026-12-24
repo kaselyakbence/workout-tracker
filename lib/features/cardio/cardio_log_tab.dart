@@ -713,7 +713,7 @@ class CardioBottomBar extends ConsumerWidget {
     // Every way of finishing goes through finishEntry (streak banner).
     await finishEntry(ref, id);
     if (fromRun) {
-      await continueRunAfterFinish(router, ref, controller.exerciseId);
+      await continueRunAfterFinish(router, ref);
     } else {
       router.go(Routes.home);
     }

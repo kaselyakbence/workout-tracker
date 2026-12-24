@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/finish_celebration.dart';
+import 'package:workoutlog/app/router.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
@@ -1484,6 +1485,91 @@ void main() {
       await tester.pump();
       await open(Routes.home);
       await _shot(tester, '180g-home-long-$th');
+    });
+
+    // Sprint 9, Z4: running items on top of the three lists (boards 184 to
+    // 186) and the order in a running routine (194, 195).
+    for (final (ads, banner) in [('ads-off', null), ('ads', 56)]) {
+      testWidgets('running items $ads ($th)', skip: skip != null, (
+        tester,
+      ) async {
+        for (final (name, route) in [
+          ('184-exercises-running', Routes.exercises),
+          ('185-cardio-running', Routes.cardio),
+          ('186-routines-running', Routes.routines),
+        ]) {
+          await _open(
+            tester,
+            SampleProfile.runningItems,
+            theme,
+            (_) async => route,
+            clock: FakeClock(runningNow),
+            banner: banner,
+          );
+          await _shot(tester, '$name-$ads-$th');
+          if (route == Routes.exercises && banner == null) {
+            await tester.enterText(find.byType(TextField), 'pull');
+            await _shot(tester, '184b-exercises-running-search-$th');
+          }
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump();
+        }
+      });
+
+      for (final (profile, name) in [
+        (SampleProfile.runOrderFirst, '194-run-order-first'),
+        (SampleProfile.runOrderLater, '195-run-order-later'),
+        (SampleProfile.runOrderSuperset, '195b-run-order-superset'),
+      ]) {
+        testWidgets(
+          'run order $ads ${profile.name} ($th)',
+          skip: skip != null,
+          (tester) async {
+            await _open(
+              tester,
+              profile,
+              theme,
+              (_) async => Routes.routineRun,
+              clock: FakeClock(runOrderNow),
+              banner: banner,
+            );
+            await _shot(tester, '$name-$ads-$th');
+            await tester.drag(
+              find.byType(ListView).last,
+              const Offset(0, -900),
+            );
+            await _shot(tester, '$name-end-$ads-$th');
+            if (profile != SampleProfile.runOrderLater || banner != null) {
+              return;
+            }
+            // Board 38's subtitle follows the page (ROUT-19): "4 of 7".
+            await tester.drag(find.byType(ListView).last, const Offset(0, 900));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Landmine 180'));
+            await tester.pump(const Duration(milliseconds: 400));
+            await _shot(tester, '195c-run-order-log-$th');
+          },
+        );
+      }
+    }
+
+    // A stopwatch before its first set (LIVE-3): the app opens on it.
+    testWidgets('running items hold ($th)', skip: skip != null, (tester) async {
+      await _open(
+        tester,
+        SampleProfile.runningHold,
+        theme,
+        (_) async => Routes.exercises,
+        clock: FakeClock(runningNow),
+      );
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(Navigator).first),
+      );
+      container.read(routerProvider).go(Routes.exercises);
+      await _shot(tester, '184c-exercises-running-hold-$th');
+      container.read(holdProvider.notifier).discard();
+      await tester.pump();
     });
 
     // Sprint 9, Z2: the Finished Routine page (boards 172 to 174).

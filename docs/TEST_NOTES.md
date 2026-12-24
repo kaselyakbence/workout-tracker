@@ -515,7 +515,7 @@ Sprint 9: items 59, 61 and 62 come from the owner's use of the app in December 2
 - Where: routine in progress
 - What: when a machine is taken I do the second exercise first. Then the app jumps to the third, and the first one never comes up naturally. It should come next, and finished exercises should go on top for today.
 - How bad: annoying (not stated by the owner; assumed in `TEST_NOTES_ADDITIONS.md`)
-- Status: open
+- Status: fixed (2026-12-24, phase Z4): Finish exercise and Finish superset open the first exercise still to do, the same as NEXT UP, and the page of the running routine shows the finished ones on top in the order they were finished, then those to do, then the skipped ones. Only for today: the saved routine keeps its order.
 - Spec impact: FIX-61, ROUT-18 to ROUT-22; boards 194, 195; phase Z4.
 
 ## 62. Measurements must be added again on every weight entry

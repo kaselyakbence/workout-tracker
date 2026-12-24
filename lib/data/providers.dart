@@ -109,6 +109,12 @@ final finishedInstantsProvider = StreamProvider.autoDispose<List<EntryInstant>>(
   (ref) => ref.watch(statisticsRepositoryProvider).watchFinishedInstants(),
 );
 
+/// All drafts, oldest first, live: Home's banner (DRAFT-5) and the running
+/// items of the lists (LIVE-1).
+final draftsProvider = StreamProvider.autoDispose<List<EntryDetail>>(
+  (ref) => ref.watch(entryRepositoryProvider).watchDrafts(),
+);
+
 /// Per-install state: the first-run flow and, from U9, hints (sprint 4).
 final installStateRepositoryProvider = Provider<InstallStateRepository>(
   (ref) => DriftInstallStateRepository(ref.watch(appDatabaseProvider)),

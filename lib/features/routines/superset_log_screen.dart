@@ -101,11 +101,7 @@ class _SupersetLogScreenState extends ConsumerState<SupersetLogScreen> {
     // TIMER-11: Finish stops the timer (N13).
     ref.read(restTimerProvider.notifier).reset();
     if (!mounted) return;
-    await continueRunAfterFinish(
-      GoRouter.of(context),
-      ref,
-      widget.exerciseIds.last,
-    );
+    await continueRunAfterFinish(GoRouter.of(context), ref);
   }
 
   @override

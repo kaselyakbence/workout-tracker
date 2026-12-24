@@ -13,10 +13,12 @@ import '../../core/time.dart';
 import '../../domain/cardio.dart';
 import '../../domain/exercise_filter.dart';
 import '../../domain/models/models.dart';
+import '../../domain/running_items.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/list_search_row.dart';
+import '../logging/running_items.dart';
 import 'cardio_providers.dart';
 import 'new_cardio_sheet.dart';
 
@@ -44,6 +46,7 @@ class _CardioScreenState extends ConsumerState<CardioScreen> {
   Widget build(BuildContext context) {
     final activities = ref.watch(cardioSummariesProvider);
     final empty = activities.value?.isEmpty ?? false;
+    final running = ref.watch(runningItemsProvider);
     // The body of the main pager's Cardio page and what its + does
     // (NAV-24).
     return MainPageBody(
@@ -60,7 +63,7 @@ class _CardioScreenState extends ConsumerState<CardioScreen> {
           secondaryLabel: Strings.loadPresets,
           onSecondary: () => context.push(Routes.loadPresets),
         ),
-        AsyncData(:final value) => Column(
+        AsyncData(:final value) when running != null => Column(
           children: [
             ListSearchRow(
               controller: _query,
@@ -70,7 +73,12 @@ class _CardioScreenState extends ConsumerState<CardioScreen> {
             ),
             Expanded(
               child: _CardioList(
-                activities: filterExercises(value, query: _query.text),
+                // LIVE-2, LIVE-5: running first, after the search.
+                activities: RunningItems.onTop(
+                  filterExercises(value, query: _query.text),
+                  running,
+                ),
+                running: running,
               ),
             ),
           ],
@@ -83,9 +91,10 @@ class _CardioScreenState extends ConsumerState<CardioScreen> {
 }
 
 class _CardioList extends ConsumerWidget {
-  const _CardioList({required this.activities});
+  const _CardioList({required this.activities, required this.running});
 
   final List<ExerciseSummary> activities;
+  final Map<String, RunningItem> running;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -111,7 +120,11 @@ class _CardioList extends ConsumerWidget {
       ),
       itemCount: activities.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpace.sm),
-      itemBuilder: (_, i) => _CardioCard(item: activities[i], today: today),
+      itemBuilder: (_, i) => _CardioCard(
+        item: activities[i],
+        running: running[activities[i].exercise.id],
+        today: today,
+      ),
     );
   }
 }
@@ -120,19 +133,29 @@ class _CardioList extends ConsumerWidget {
 /// line; at the right the last session's duration (mono 14) over "last
 /// session" (11 muted).
 class _CardioCard extends StatelessWidget {
-  const _CardioCard({required this.item, required this.today});
+  const _CardioCard({
+    required this.item,
+    required this.running,
+    required this.today,
+  });
 
   final ExerciseSummary item;
+
+  /// In progress (LIVE-3); `null` = not.
+  final RunningItem? running;
   final LocalDate today;
 
   @override
   Widget build(BuildContext context) {
     final text = context.text;
     final last = item.lastCompleted;
+    final running = this.running;
     final duration = item.lastDurationSeconds;
     return AppCard(
       minHeight: AppSize.rowMinHeight,
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+      borderColor: running == null ? null : context.tokens.mark,
+      borderWidth: running == null ? AppSize.border : AppSize.accentOutline,
       onTap: () => context.push(Routes.cardioActivity(item.exercise.id)),
       child: Row(
         children: [
@@ -142,15 +165,18 @@ class _CardioCard extends StatelessWidget {
               children: [
                 Text(item.exercise.name, style: text.rowTitle),
                 const SizedBox(height: 3),
-                Text(
-                  last == null
-                      ? Strings.noSessionsYet
-                      : formatRelativeAge(
-                          relativeAge(last.localDate, today),
-                          capitalize: true,
-                        ),
-                  style: text.secondary,
-                ),
+                if (running != null)
+                  RunningText(running, today: today)
+                else
+                  Text(
+                    last == null
+                        ? Strings.noSessionsYet
+                        : formatRelativeAge(
+                            relativeAge(last.localDate, today),
+                            capitalize: true,
+                          ),
+                    style: text.secondary,
+                  ),
               ],
             ),
           ),

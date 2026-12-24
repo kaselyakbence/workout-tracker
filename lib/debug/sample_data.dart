@@ -15,6 +15,7 @@ import '../data/repositories/drift_run_repository.dart';
 import '../data/repositories/drift_settings_repository.dart';
 import '../domain/first_run.dart';
 import '../domain/hints.dart';
+import '../domain/hold.dart';
 import '../domain/models/models.dart';
 import '../domain/settings/app_settings.dart';
 import '../domain/settings/appearance.dart';
@@ -230,6 +231,29 @@ enum SampleProfile {
 
   /// A cardio session inside Core day and one without a routine.
   dayCardio,
+
+  /// Screens 184 to 186 (sprint 9 appendix 4), on its own Clock
+  /// ([runningNow], Wed 23 Dec 2026, 18:30): "Pull day" in progress with 2
+  /// of 4 done, Face Pull a draft of today with 2 sets, Bench Press one of
+  /// yesterday with 3, and an unfinished Treadmill session of 12:30.
+  runningItems,
+
+  /// [runningItems] with Plank's stopwatch running before its first set
+  /// ("In progress"). The app opens on the stopwatch (TIME-13): minimize
+  /// it to see the list.
+  runningHold,
+
+  /// Screen 194 (sprint 9 appendix 7), on its own Clock ([runOrderNow]):
+  /// "Legs + Core" started at 21:02, the second exercise finished first.
+  runOrderFirst,
+
+  /// Screen 195: Leg Press, Ab Machine and Leg Extension finished in that
+  /// order, Booty Booster skipped.
+  runOrderLater,
+
+  /// [runOrderLater] with Leg Extension and Leg Curl linked: only one of
+  /// them is finished, so the block stays among those to do (ROUT-22).
+  runOrderSuperset,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -246,9 +270,18 @@ final coreDayNow = DateTime(2026, 10, 12, 17, 50);
 /// Mon 12 Oct 2026, 20:15.
 final dayNow = DateTime(2026, 10, 12, 20, 15);
 
+/// The running items' own Clock (sprint 9 appendix 4): Wed 23 Dec 2026,
+/// 18:30.
+final runningNow = DateTime(2026, 12, 23, 18, 30);
+
+/// The run order's own Clock (sprint 9 appendix 7 names only the start,
+/// 21:02): Wed 23 Dec 2026, 21:45.
+final runOrderNow = DateTime(2026, 12, 23, 21, 45);
+
 /// The fixed "now" a profile is drawn at: [intervalsNow] for the interval
 /// profiles, [coreDayNow] for the rated routine, [dayNow] for several
-/// workouts on one day, else [sampleNow].
+/// workouts on one day, [runningNow] and [runOrderNow] for the running
+/// items and the run order, else [sampleNow].
 DateTime profileNow(SampleProfile profile) => switch (profile) {
   SampleProfile.intervalsEmpty ||
   SampleProfile.intervalsOne ||
@@ -265,6 +298,10 @@ DateTime profileNow(SampleProfile profile) => switch (profile) {
   SampleProfile.dayFarApart ||
   SampleProfile.daySameTwice ||
   SampleProfile.dayCardio => dayNow,
+  SampleProfile.runningItems || SampleProfile.runningHold => runningNow,
+  SampleProfile.runOrderFirst ||
+  SampleProfile.runOrderLater ||
+  SampleProfile.runOrderSuperset => runOrderNow,
   _ => sampleNow,
 };
 
@@ -385,6 +422,16 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
       await settings.setWeightUnit(WeightUnit.kg);
       await settings.setDistanceUnit(DistanceUnit.km);
       await _seedCoreDay(db, profile);
+    case SampleProfile.runningItems || SampleProfile.runningHold:
+      await settings.setWeightUnit(WeightUnit.kg);
+      await settings.setDistanceUnit(DistanceUnit.km);
+      await _seedRunning(db, profile);
+    case SampleProfile.runOrderFirst ||
+        SampleProfile.runOrderLater ||
+        SampleProfile.runOrderSuperset:
+      await settings.setWeightUnit(WeightUnit.kg);
+      await settings.setDistanceUnit(DistanceUnit.km);
+      await _seedRunOrder(db, profile);
     case SampleProfile.base ||
         SampleProfile.log ||
         SampleProfile.logChanged ||
@@ -566,6 +613,205 @@ Future<void> _seedCoreDay(AppDatabase db, SampleProfile profile) async {
 /// The rated routine's note (sprint 9 appendix 1).
 const coreDayNote =
     'Landmine felt strong. Halo was a bit heavy, but I kept the form.';
+
+/// What the December profiles share: exercises by name, and sessions
+/// logged through the real repositories at a wall-clock time.
+final class _DecemberSeeder {
+  _DecemberSeeder(AppDatabase db)
+    : clock = SettableClock(runningNow),
+      runs = DriftRunRepository(db),
+      _db = db;
+
+  final AppDatabase _db;
+  final SettableClock clock;
+  final DriftRunRepository runs;
+  late final entries = DriftEntryRepository(_db, clock);
+  late final exercises = DriftExerciseRepository(_db, clock);
+  late final routines = DriftRoutineRepository(_db, clock);
+  late final _categories = DriftCategoryRepository(_db, clock);
+  final _categoryIds = <String, String>{};
+  final ids = <String, String>{};
+
+  ZonedInstant at(int day, int h, int m, {int month = 12}) =>
+      const BerlinZone().fromWallClock(DateTime(2026, month, day, h, m));
+
+  void _now(ZonedInstant z) =>
+      clock.set(DateTime.fromMillisecondsSinceEpoch(z.utcMillis));
+
+  Future<void> make(
+    String name, {
+    String? category,
+    ExerciseType type = ExerciseType.repsWeight,
+  }) async {
+    if (category != null && !_categoryIds.containsKey(category)) {
+      _categoryIds[category] = (await _categories.create(category)).id;
+    }
+    ids[name] = (await exercises.create(
+      name: name,
+      type: type,
+      categoryId: _categoryIds[category],
+      weightUnit: type == ExerciseType.repsWeight ? WeightUnit.kg : null,
+      timeGoalSeconds: type == ExerciseType.timed ? 60 : null,
+    )).id;
+  }
+
+  /// [count] sets of [reps] x [kg]; a draft unless [finish].
+  Future<void> sets(
+    String name,
+    ZonedInstant when,
+    int count,
+    int reps,
+    double kg, {
+    bool finish = true,
+  }) async {
+    _now(when);
+    late EntryDetail d;
+    for (var k = 0; k < count; k++) {
+      d = await entries.addDraftSet(
+        exerciseId: ids[name]!,
+        set: SetData(reps: reps, weightKg: kg),
+        performedAt: when,
+      );
+    }
+    if (finish) await entries.finishDraft(d.entry.id);
+  }
+
+  Future<void> cardio(
+    String name,
+    ZonedInstant when,
+    int seconds, {
+    bool finish = true,
+  }) async {
+    _now(when);
+    final d = await entries.saveCardioDraft(
+      exerciseId: ids[name]!,
+      data: CardioData(durationSeconds: seconds),
+      performedAt: when,
+    );
+    if (finish) await entries.finishDraft(d.entry.id);
+  }
+
+  Future<Routine> routine(
+    String name,
+    List<String> exercises, {
+    Set<String> linkedNext = const {},
+  }) => routines.create(
+    name: name,
+    exerciseIds: [for (final n in exercises) ids[n]!],
+    linkedNext: {for (final n in linkedNext) ids[n]!},
+  );
+}
+
+/// The running items (sprint 9 appendix 4, screens 184 to 186).
+Future<void> _seedRunning(AppDatabase db, SampleProfile profile) async {
+  final s = _DecemberSeeder(db);
+  final at = s.at;
+  for (final (name, category) in const [
+    ('Bench Press', 'Chest'),
+    ('Incline Press', 'Chest'),
+    ('Cable Fly', 'Chest'),
+    ('Rope Pushdown', 'Triceps'),
+    ('Skull Crusher', 'Triceps'),
+    ('Batwing Row', 'Back'),
+    ('Lat Pulldown', 'Back'),
+    ('Face Pull', 'Shoulders'),
+    ('Biceps Cable Curl', 'Biceps'),
+    ('Squat', 'Legs'),
+    ('Leg Press', 'Legs'),
+    ('Leg Curl', 'Legs'),
+    ('Calf Raise', 'Legs'),
+    ('Landmine 180', 'Abs'),
+    ('Kettlebell Halo', 'Shoulders'),
+    ('Ab Machine', 'Abs'),
+  ]) {
+    await s.make(name, category: category);
+  }
+  for (final n in ['Treadmill', 'Stairmaster', 'Rowing machine']) {
+    await s.make(n, type: ExerciseType.cardio);
+  }
+  await s.routine('Push day', [
+    'Bench Press',
+    'Incline Press',
+    'Cable Fly',
+    'Rope Pushdown',
+    'Skull Crusher',
+  ]);
+  final pull = await s.routine('Pull day', [
+    'Batwing Row',
+    'Lat Pulldown',
+    'Face Pull',
+    'Biceps Cable Curl',
+  ]);
+  await s.routine('Leg day', ['Squat', 'Leg Press', 'Leg Curl', 'Calf Raise']);
+
+  // A workout in each of the four weeks: "4 week streak".
+  await s.sets('Bench Press', at(3, 18, 0), 3, 8, 60);
+  await s.sets('Bench Press', at(10, 18, 0), 3, 8, 60);
+  await s.sets('Face Pull', at(16, 18, 0), 3, 12, 20);
+  await s.sets('Bench Press', at(17, 18, 0), 3, 8, 60);
+  await s.cardio('Treadmill', at(18, 18, 0), 2400);
+  await s.sets('Ab Machine', at(21, 18, 0), 3, 15, 35);
+  await s.sets('Kettlebell Halo', at(21, 18, 15), 3, 12, 12);
+  await s.sets('Landmine 180', at(21, 18, 30), 3, 10, 22.5);
+  await s.cardio('Stairmaster', at(22, 18, 0), 1500);
+  // Yesterday's draft; today's run with its draft; Treadmill in between.
+  await s.sets('Bench Press', at(22, 18, 40), 3, 8, 60, finish: false);
+  await s.runs.start(pull.id, at: at(23, 17, 50));
+  await s.sets('Batwing Row', at(23, 18, 2), 4, 10, 27.5);
+  await s.sets('Lat Pulldown', at(23, 18, 14), 4, 10, 55);
+  await s.cardio('Treadmill', at(23, 18, 16), 750, finish: false);
+  await s.sets('Face Pull', at(23, 18, 26), 2, 12, 20, finish: false);
+  if (profile == SampleProfile.runningHold) {
+    await s.make('Plank', category: 'Abs', type: ExerciseType.timed);
+    await DriftInstallStateRepository(db).setRunningHold(
+      Hold(
+        exerciseId: s.ids['Plank']!,
+        startedAtMillis: at(23, 18, 29).utcMillis,
+        goalSeconds: 0,
+        setNumber: 1,
+      ).encode(),
+    );
+  }
+  s.clock.set(runningNow);
+}
+
+/// The order in a running routine (sprint 9 appendix 7, screens 194, 195).
+Future<void> _seedRunOrder(AppDatabase db, SampleProfile profile) async {
+  final s = _DecemberSeeder(db);
+  final at = s.at;
+  const exercises = [
+    ('Ab Machine', 'Core', 12, 70.3),
+    ('Horizontal Seated Leg Press', 'Leg', 10, 79.0),
+    ('Landmine 180', 'Core', 6, 7.5),
+    ('Booty Booster', 'Leg', 10, 42.7),
+    ('Leg Extension', 'Leg', 10, 45.0),
+    ('Leg Curl', 'Leg', 10, 45.0),
+    ('Standing Calf Raise', 'Leg', 10, 60.0),
+  ];
+  for (final (k, (name, category, reps, kg)) in exercises.indexed) {
+    await s.make(name, category: category);
+    await s.sets(name, at(16, 21, 5 * k), 3, reps, kg);
+  }
+  final routine = await s.routine(
+    'Legs + Core',
+    [for (final (name, _, _, _) in exercises) name],
+    linkedNext: profile == SampleProfile.runOrderSuperset
+        ? {'Leg Extension'}
+        : const {},
+  );
+  await s.runs.start(routine.id, at: at(23, 21, 2));
+  await s.sets('Horizontal Seated Leg Press', at(23, 21, 14), 4, 10, 79);
+  if (profile != SampleProfile.runOrderFirst) {
+    await s.sets('Ab Machine', at(23, 21, 24), 3, 12, 70.3);
+    await s.sets('Leg Extension', at(23, 21, 36), 4, 10, 45);
+    final run = (await s.runs.active())!.run;
+    await s.runs.setSkipped(
+      run.items.firstWhere((i) => i.exerciseId == s.ids['Booty Booster']).id,
+      skipped: true,
+    );
+  }
+  s.clock.set(runOrderNow);
+}
 
 /// The superset profiles (appendix 6, screens 164 to 169).
 Future<void> _seedSupersets(AppDatabase db, SampleProfile profile) async {

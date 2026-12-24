@@ -4,15 +4,6 @@ import 'models/models.dart';
 /// The state of a run item (ROUT-5).
 enum RunItemState { done, toDo, skipped }
 
-/// Where an exercise sits in its run, for the previous/next strip
-/// (ROUT-15). [index] is 1-based.
-typedef RunNeighbours = ({
-  int index,
-  int total,
-  RunItem? previous,
-  RunItem? next,
-});
-
 /// How a run differs from its routine, for the Finish workout dialog
 /// (ROUT-9). Items still To do count as [notDone] (A30).
 typedef RunDifferences = ({int skipped, int notDone, int swapped, int added});
@@ -77,29 +68,12 @@ abstract final class RunRules {
         draftDurations.containsKey(i.exerciseId),
   );
 
-  /// The first item to do: the run screen's NEXT UP card.
+  /// The first item to do, counted from the top of the routine: the run
+  /// screen's NEXT UP card, and what Finish exercise and Finish superset
+  /// open (ROUT-18; `null` = nothing left, back to the run screen). An
+  /// exercise with unfinished sets is still to do.
   static RunItem? nextUp(RoutineRun run, Set<String> done) =>
       run.items.where((i) => state(i, done) == RunItemState.toDo).firstOrNull;
-
-  /// Where Finish exercise goes inside a run (D44): the next item to do
-  /// after [exerciseId] in run order, else the first earlier one; `null`
-  /// when nothing is left to do (back to the run screen).
-  static RunItem? nextToDoAfter(
-    RoutineRun run,
-    String exerciseId,
-    Set<String> done,
-  ) {
-    final at = run.items.indexWhere((i) => i.exerciseId == exerciseId);
-    final toDo = [
-      for (final i in run.items)
-        if (state(i, done) == RunItemState.toDo && i.exerciseId != exerciseId)
-          i,
-    ];
-    if (toDo.isEmpty) return null;
-    if (at < 0) return toDo.first;
-    final position = run.items[at].position;
-    return toDo.where((i) => i.position > position).firstOrNull ?? toDo.first;
-  }
 
   /// Finishing [exerciseId] finished the routine (ANIM-2): it is in the
   /// run, done, and nothing is left to do. [done] includes it.
@@ -126,19 +100,6 @@ abstract final class RunRules {
       ? doneEntryIds[item.exerciseId]
       : null;
 
-  /// The ‹ / › strip for [exerciseId] (ROUT-15), or `null` when the
-  /// exercise is not in the run. A swapped item counts as its substitute.
-  static RunNeighbours? neighbours(RoutineRun run, String exerciseId) {
-    final at = run.items.indexWhere((i) => i.exerciseId == exerciseId);
-    if (at < 0) return null;
-    return (
-      index: at + 1,
-      total: run.items.length,
-      previous: at > 0 ? run.items[at - 1] : null,
-      next: at + 1 < run.items.length ? run.items[at + 1] : null,
-    );
-  }
-
   static RunDifferences differences(RoutineRun run, Set<String> done) {
     var skipped = 0;
     var notDone = 0;
@@ -159,9 +120,10 @@ abstract final class RunRules {
     return (skipped: skipped, notDone: notDone, swapped: swapped, added: added);
   }
 
-  /// "Finish and update routine" (ROUT-9): the done items in run order
-  /// (substitutes in their original's place; added items are already
-  /// last), without skipped or not-done ones. Exercises the run left out
+  /// "Finish and update routine" (ROUT-9): the done items in the run's
+  /// stored order, never the order they were done in (ROUT-21):
+  /// substitutes in their original's place, added items last, without
+  /// skipped or not-done ones. Exercises the run left out
   /// because they were hidden stay in the routine, at the end (ROUT-3).
   /// Empty when nothing was done: the routine would have no exercise, so
   /// the caller offers no update.

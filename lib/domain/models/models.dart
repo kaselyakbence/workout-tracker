@@ -616,6 +616,7 @@ final class ActiveRun {
     this.draftDurations = const {},
     this.doneDurations = const {},
     this.doneEntryIds = const {},
+    this.doneAtMillis = const {},
   });
 
   final RoutineRun run;
@@ -648,6 +649,10 @@ final class ActiveRun {
   /// For each done exercise, the id of its latest entry finished since the
   /// start: the session the pencil reopens (sprint 7, RUN-14).
   final Map<String, String> doneEntryIds;
+
+  /// For each done exercise, when that entry was finished: the order of
+  /// the done items on the routine page (ROUT-19).
+  final Map<String, int> doneAtMillis;
 
   /// The exercise has a draft (sets, or a cardio duration).
   bool hasDraft(String exerciseId) =>

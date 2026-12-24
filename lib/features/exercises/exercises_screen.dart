@@ -14,10 +14,12 @@ import '../../data/providers.dart';
 import '../../domain/exercise_filter.dart';
 import '../../domain/exercise_settings.dart';
 import '../../domain/models/models.dart';
+import '../../domain/running_items.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/list_search_row.dart';
+import '../logging/running_items.dart';
 import 'category_filter.dart';
 import 'new_exercise_sheet.dart';
 
@@ -59,6 +61,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     // A selected category that was hidden meanwhile falls back to "All".
     final categoryId = activeCategoryFilter(_categoryId, categories);
     final isEmpty = summaries.value?.isEmpty ?? false;
+    final running = ref.watch(runningItemsProvider);
 
     // The body of the main pager's Exercises page and what its + does
     // (NAV-24).
@@ -78,7 +81,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
           secondaryLabel: Strings.loadPresets,
           onSecondary: () => context.push(Routes.loadPresets),
         ),
-        AsyncData(:final value) => Column(
+        AsyncData(:final value) when running != null => Column(
           children: [
             // FIX-36: search and the category pill on one row.
             ListSearchRow(
@@ -105,11 +108,16 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
             ),
             Expanded(
               child: _ExerciseList(
-                items: filterExercises(
-                  value,
-                  query: _query.text,
-                  categoryId: categoryId,
+                // LIVE-2, LIVE-5: running first, after search and filter.
+                items: RunningItems.onTop(
+                  filterExercises(
+                    value,
+                    query: _query.text,
+                    categoryId: categoryId,
+                  ),
+                  running,
                 ),
+                running: running,
               ),
             ),
           ],
@@ -122,9 +130,10 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
 }
 
 class _ExerciseList extends ConsumerWidget {
-  const _ExerciseList({required this.items});
+  const _ExerciseList({required this.items, required this.running});
 
   final List<ExerciseSummary> items;
+  final Map<String, RunningItem> running;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -149,15 +158,26 @@ class _ExerciseList extends ConsumerWidget {
       ),
       itemCount: items.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpace.sm),
-      itemBuilder: (context, i) => _ExerciseRow(item: items[i], today: today),
+      itemBuilder: (context, i) => _ExerciseRow(
+        item: items[i],
+        running: running[items[i].exercise.id],
+        today: today,
+      ),
     );
   }
 }
 
 class _ExerciseRow extends ConsumerWidget {
-  const _ExerciseRow({required this.item, required this.today});
+  const _ExerciseRow({
+    required this.item,
+    required this.running,
+    required this.today,
+  });
 
   final ExerciseSummary item;
+
+  /// In progress (LIVE-3); `null` = not.
+  final RunningItem? running;
   final LocalDate today;
 
   @override
@@ -169,6 +189,7 @@ class _ExerciseRow extends ConsumerWidget {
     );
     final numbers = ref.watch(numberFormatterProvider);
     final last = item.lastCompleted;
+    final running = this.running;
     final meta = [
       ?item.category?.name,
       if (last != null) formatRelativeAge(relativeAge(last.localDate, today)),
@@ -181,6 +202,8 @@ class _ExerciseRow extends ConsumerWidget {
         horizontal: AppSpace.lg,
         vertical: 12,
       ),
+      borderColor: running == null ? null : context.tokens.mark,
+      borderWidth: running == null ? AppSize.border : AppSize.accentOutline,
       onTap: () => context.push(Routes.exercise(item.exercise.id)),
       child: Row(
         children: [
@@ -189,7 +212,10 @@ class _ExerciseRow extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(item.exercise.name, style: text.rowTitle),
-                if (meta.isNotEmpty) ...[
+                if (running != null) ...[
+                  const SizedBox(height: 3),
+                  RunningText(running, today: today),
+                ] else if (meta.isNotEmpty) ...[
                   const SizedBox(height: 3),
                   Text(meta, style: text.secondary),
                 ],

@@ -12,6 +12,7 @@ import '../../core/strings.dart';
 import '../../data/providers.dart';
 import '../../domain/models/models.dart';
 import '../../domain/routine_run.dart';
+import '../../domain/running_items.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/empty_state.dart';
@@ -26,6 +27,7 @@ class RoutinesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final routines = ref.watch(routinesProvider);
     final empty = routines.value?.isEmpty ?? false;
+    final active = ref.watch(activeRunProvider);
     // The body of the main pager's Routines page and what its + does
     // (NAV-24).
     return MainPageBody(
@@ -42,7 +44,15 @@ class RoutinesScreen extends ConsumerWidget {
           secondaryLabel: Strings.loadPresets,
           onSecondary: () => context.push(Routes.loadPresets),
         ),
-        AsyncData(:final value) => _RoutineList(routines: value),
+        // LIVE-2: the routine of the active run on top; nothing until it
+        // is known, so the list never opens in one order and jumps.
+        AsyncData(:final value) when active.hasValue || active.hasError =>
+          _RoutineList(
+            routines: RunningItems.routineOnTop(
+              value,
+              active.value?.run.routineId,
+            ),
+          ),
         AsyncError(:final error) => Center(child: Text('$error')),
         _ => const SizedBox.shrink(),
       },
