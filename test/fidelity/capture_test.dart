@@ -2276,6 +2276,9 @@ void main() {
         (db) async => Routes.editRoutine(await _routineId(db, 'Push day')),
       );
       await _shot(tester, '33-editroutine-$th');
+      // Under the bottom bar since the link gaps (Y7).
+      await tester.ensureVisible(find.text(Strings.addExercises));
+      await settle(tester);
       await tester.tap(find.text(Strings.addExercises));
       await settle(tester);
       await _shot(tester, '33c-picker-$th');

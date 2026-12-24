@@ -76,6 +76,7 @@ Future<void> _open(
   Future<String> Function(AppDatabase db) route, {
   double heightDp = 844,
   bool adsRemoved = false,
+  FakeClock? clock,
 }) async {
   tester.view.physicalSize = Size(1170, heightDp * 3);
   tester.view.devicePixelRatio = 3;
@@ -91,7 +92,7 @@ Future<void> _open(
   await pumpApp(
     tester,
     db: db,
-    clock: FakeClock(sampleNow),
+    clock: clock ?? FakeClock(sampleNow),
     location: location,
   );
   await settle(tester);
@@ -1473,4 +1474,46 @@ void _cardioLayout() {
       closeTo(floors.center.dy, 0.5),
     );
   });
+
+  // Sprint 9, boards 170 and 174. Here and not in the feature tests: their
+  // test font has taller lines, which hid a box 2 dp too low. The outline is
+  // measured as it is painted; the field itself can be higher.
+  for (final (name, profile, editor) in [
+    ('Rating page (170)', SampleProfile.coreUnrated, false),
+    ('Finished Routine page, editing (174)', SampleProfile.coreRated, true),
+  ]) {
+    testWidgets('$name: the note box is drawn 84 dp high and grows', (
+      tester,
+    ) async {
+      await _open(tester, profile, (db) async {
+        final runs = await db.select(db.routineCompletions).get();
+        final id = runs
+            .reduce((a, b) => a.finishedAt > b.finishedAt ? a : b)
+            .id;
+        return editor ? Routes.finishedRoutine(id) : Routes.rateRoutine(id);
+      }, clock: FakeClock(coreDayNow));
+      if (editor) {
+        await tester.tap(find.bySemanticsLabel(Strings.editRating));
+        await settle(tester);
+      }
+      final box = find.byType(TextField);
+      Future<double> heightOf(String note) async {
+        await tester.enterText(box, note);
+        await settle(tester);
+        // Material's private widget that paints the fill and the outline.
+        final outline = find.descendant(
+          of: box,
+          matching: find.byWidgetPredicate(
+            (w) => '${w.runtimeType}' == '_BorderContainer',
+          ),
+        );
+        return tester.getSize(outline).height;
+      }
+
+      expect(await heightOf(''), closeTo(84, 0.5));
+      expect(await heightOf('one\ntwo'), closeTo(84, 0.5));
+      // One more line of 22.
+      expect(await heightOf('one\ntwo\nthree'), closeTo(106, 0.5));
+    });
+  }
 }

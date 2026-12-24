@@ -411,8 +411,6 @@ void main() {
       expect(find.byType(RatingStar), findsNWidgets(5));
       expect(filled(tester), 0);
       expect(save, findsNothing);
-      // The note box as drawn (board 170).
-      expect(tester.getSize(find.byType(TextField)).height, 84);
       await tapText(tester, Strings.skip);
       expect(path(env.c), Routes.home);
       expect(page, findsNothing);

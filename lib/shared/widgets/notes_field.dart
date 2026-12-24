@@ -63,9 +63,10 @@ class NotesField extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48),
           // 13 + one 15 px line + 13 = the drawn 48 dp.
           // 15 dp text inset minus the 4 dp Material adds (see app_theme).
-          // Roomy: 13 + two lines of 23 + 25 = the drawn 84 dp, the text at
-          // the top.
-          contentPadding: EdgeInsets.fromLTRB(11, 13, 11, roomy ? 25 : 13),
+          // Roomy: 13 + two lines of 22 (Manrope's, S9) + 27 = the drawn 84
+          // dp, the text at the top. Not a minimum height: the outline is
+          // drawn around the text, not around that.
+          contentPadding: EdgeInsets.fromLTRB(11, 13, 11, roomy ? 27 : 13),
           border: border,
           enabledBorder: border,
         ),
