@@ -67,6 +67,9 @@ void main() {
           ('onPrimary on primary', t.onPrimary, t.primary, 4.5),
           ('primaryText on bg', t.primaryText, t.bg, 4.5),
           ('primaryText on tint', t.primaryText, t.tint, 4.5),
+          // The Weight graph's selected range and tap label (board 190).
+          ('onTrack on track', t.onTrack, t.track, 4.5),
+          ('text on track', t.text, t.track, 4.5),
           // The per-mode extras (Q63) on what they sit on.
           ('dangerText on bg', t.dangerText, t.bg, 4.5),
           ('dangerText on surface', t.dangerText, t.surface, 4.5),

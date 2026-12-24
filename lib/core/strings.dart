@@ -1,4 +1,5 @@
 import '../domain/body_metrics.dart';
+import '../domain/body_trend.dart';
 import '../domain/cardio.dart';
 import '../domain/draft_policy.dart';
 import '../domain/hints.dart';
@@ -877,8 +878,54 @@ abstract final class Strings {
       "This can't be undone.";
   static const percentPoints = 'pt';
   static const bodyTrendNeedsTwo = 'A trend needs at least two entries.';
-  static String bodyChartLabel(String metric, int points) =>
-      '$metric chart, ${points == 1 ? '1 entry' : '$points entries'}';
+  static const noEntriesInRange = 'No entries in this range.';
+  static const trendRangeGroup = 'Range';
+  static String trendRange(TrendRange range) => switch (range) {
+    TrendRange.month1 => '1M',
+    TrendRange.months3 => '3M',
+    TrendRange.months6 => '6M',
+    TrendRange.year1 => '1Y',
+    TrendRange.all => 'All',
+  };
+  static String trendRangeSpoken(TrendRange range) => switch (range) {
+    TrendRange.month1 => '1 month',
+    TrendRange.months3 => '3 months',
+    TrendRange.months6 => '6 months',
+    TrendRange.year1 => '1 year',
+    TrendRange.all => 'All entries',
+  };
+
+  /// The change box's caption (BODY-21); All says "Since ...", and this
+  /// only while there is no entry at all.
+  static String trendRangeLast(TrendRange range) => switch (range) {
+    TrendRange.month1 => 'Last month',
+    TrendRange.months3 => 'Last 3 months',
+    TrendRange.months6 => 'Last 6 months',
+    TrendRange.year1 => 'Last year',
+    TrendRange.all => 'Change',
+  };
+  static String trendAverage(TrendAverage average) => switch (average) {
+    TrendAverage.sevenDays => '7-day average',
+    TrendAverage.week => 'Weekly average',
+    TrendAverage.month => 'Monthly average',
+  };
+  static const trendEntries = 'Entries';
+  static String weekOf(String date) => 'Week of $date';
+
+  /// `Weight graph, 3 months. Latest 76.6 kg. Last 3 months: +3.2 kg.`
+  /// (BODY-23).
+  static String trendChartLabel(
+    String metric,
+    String range, {
+    String? latest,
+    String? change,
+    String? empty,
+  }) => [
+    '$metric graph, $range.',
+    ?empty,
+    if (latest != null) '$statLatest $latest.',
+    if (change != null) '$change.',
+  ].join(' ');
   static String bodyMetric(BodyMetricKind kind, String? customName) =>
       switch (kind) {
         BodyMetricKind.weight => 'Weight',

@@ -5,10 +5,11 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../domain/graph_series.dart';
+import 'chart_grid.dart';
 
-/// The sizes of a lollipop plot: the exercise and Weight graphs (wireframes
-/// 9, 12 and 20) and the Statistics chart (wireframe 39) draw the same
-/// marks at different sizes.
+/// The sizes of a lollipop plot: the exercise graph (wireframes 9 and 20)
+/// and the Statistics chart (wireframe 39) draw the same marks at different
+/// sizes. The Weight page has a line instead (`LineChart`, BODY-15).
 @immutable
 class LolliGeometry {
   const LolliGeometry({
@@ -49,7 +50,7 @@ class LolliGeometry {
   /// The centre of y label [i] of [count], bottom first: on its grid line.
   double yLabelCenter(int i, int count) => yOf(i / (count - 1));
 
-  /// The exercise and Weight graphs.
+  /// The exercise graph.
   static const graph = LolliGeometry(
     height: LolliChart.height,
     plotHeight: LolliChart.plotHeight,
@@ -114,11 +115,11 @@ class LolliChart extends StatelessWidget {
   final String emptyTitle;
   final String emptyMessage;
 
-  /// Right-align the y labels in their column (wireframe 12); the exercise
+  /// Right-align the y labels in their column (wireframe 29); the exercise
   /// graph (9) left-aligns them.
   final bool yLabelsRight;
 
-  /// The plot's sizes: the exercise and Weight graphs by default, the
+  /// The plot's sizes: the exercise graph by default, the
   /// smaller cardio graph (wireframe 29) with [LolliGeometry.cardio].
   final LolliGeometry geometry;
 
@@ -166,36 +167,13 @@ class LolliChart extends StatelessWidget {
 
   Widget _buildEmpty(BuildContext context) {
     final t = context.tokens;
-    final text = context.text;
     return Align(
       alignment: Alignment.topCenter,
       child: SizedBox(
         height: geometry.baseline,
         child: CustomPaint(
           painter: _GridPainter(tokens: t, geometry: geometry, leftAxis: true),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.xxl),
-            child: Center(
-              child: ExcludeSemantics(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      emptyTitle,
-                      textAlign: TextAlign.center,
-                      style: text.tileTitle,
-                    ),
-                    const SizedBox(height: AppSpace.xxs),
-                    Text(
-                      emptyMessage,
-                      textAlign: TextAlign.center,
-                      style: text.smallNote,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          child: ChartEmptyMessage(title: emptyTitle, message: emptyMessage),
         ),
       ),
     );
@@ -208,18 +186,6 @@ class LolliChart extends StatelessWidget {
     yLabelsRight: yLabelsRight,
     geometry: geometry,
   );
-
-  static Size _measure(String s, TextStyle style, TextScaler scale) {
-    final tp = TextPainter(
-      text: TextSpan(text: s, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: scale,
-      maxLines: 1,
-    )..layout();
-    final size = tp.size;
-    tp.dispose();
-    return size;
-  }
 }
 
 /// The plot of a lollipop chart without its card: y labels, grid, dots on
@@ -257,7 +223,7 @@ class LolliPlot extends StatelessWidget {
     final yLabelWidth = math.max(
       g.minYLabelWidth,
       yLabels
-          .map((l) => LolliChart._measure(l, axisStyle, scale).width)
+          .map((l) => measureChartText(l, axisStyle, scale).width)
           .fold<double>(0, math.max),
     );
     return SizedBox(
@@ -296,7 +262,7 @@ class LolliPlot extends StatelessWidget {
                         slot,
                         math.max(
                           LolliChart.xLabelWidth,
-                          LolliChart._measure(
+                          measureChartText(
                                 xLabels.last,
                                 axisStyle,
                                 scale,
@@ -367,28 +333,15 @@ class _GridPainter extends CustomPainter {
     double width,
     AppTokens t,
     LolliGeometry geometry,
-  ) {
-    final dashed = Paint()
-      ..color = t.border
-      ..strokeWidth = 1;
-    for (final f in const [1.0, 0.75, 0.5, 0.25]) {
-      final y = geometry.yOf(f) + 0.5;
-      for (var x = 0.0; x < width; x += 6) {
-        canvas.drawLine(
-          Offset(x, y),
-          Offset(math.min(x + 3, width), y),
-          dashed,
-        );
-      }
-    }
-    canvas.drawLine(
-      Offset(0, geometry.baseline - 0.5),
-      Offset(width, geometry.baseline - 0.5),
-      Paint()
-        ..color = t.border2
-        ..strokeWidth = 1,
-    );
-  }
+  ) => paintChartGrid(
+    canvas,
+    t,
+    right: width,
+    dashed: [
+      for (final f in const [1.0, 0.75, 0.5, 0.25]) geometry.yOf(f),
+    ],
+    baseline: geometry.baseline,
+  );
 
   @override
   bool shouldRepaint(_GridPainter old) =>
@@ -434,12 +387,7 @@ class _LolliPainter extends CustomPainter {
       canvas.drawRect(Rect.fromLTRB(cx - 1, cy, cx + 1, baseline), stemPaint);
       canvas.drawCircle(Offset(cx, cy), geometry.dot / 2, dotPaint);
       if (i % stride == 0 && xLabels[i].isNotEmpty) {
-        final tp = TextPainter(
-          text: TextSpan(text: xLabels[i], style: labelStyle),
-          textDirection: TextDirection.ltr,
-          textScaler: textScaler,
-          maxLines: 1,
-        )..layout();
+        final tp = layoutChartText(xLabels[i], labelStyle, textScaler);
         tp.paint(canvas, Offset(cx - tp.width / 2, geometry.xLabelTop));
         tp.dispose();
       }
@@ -478,12 +426,7 @@ class _YLabelPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     for (var i = 0; i < labels.length; i++) {
       final y = geometry.yLabelCenter(i, labels.length);
-      final tp = TextPainter(
-        text: TextSpan(text: labels[i], style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: textScaler,
-        maxLines: 1,
-      )..layout();
+      final tp = layoutChartText(labels[i], style, textScaler);
       tp.paint(
         canvas,
         Offset(alignRight ? size.width - tp.width : 0, y - tp.height / 2),

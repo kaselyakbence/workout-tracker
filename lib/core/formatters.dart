@@ -50,6 +50,11 @@ final class NumberFormatter {
   /// Whole number with thousands separators.
   String integer(int value) => _whole.format(value);
 
+  /// A chart's axis label: all with one decimal when the axis steps by less
+  /// than 1 (`74.0`, `74.5`), else whole numbers.
+  String axis(double value, double step) =>
+      step < 1 ? _one.format(value) : decimal(value);
+
   /// Signed delta with 1 decimal (BODY-4): `+0.5`, `−1.2`, `0.0`.
   String signedDelta(double value) {
     final rounded = roundHalfUp(value, 1);
@@ -140,6 +145,7 @@ final class DateFormatter {
       _monthYear = DateFormat.yMMM(locale),
       _weekday = DateFormat.E(locale),
       _dayMonthShort = DateFormat.MMMd(locale),
+      _monthName = DateFormat.MMM(locale),
       _monthLetter = DateFormat('MMMMM', locale),
       _yearShort = DateFormat('yy', locale);
 
@@ -153,6 +159,7 @@ final class DateFormatter {
   final DateFormat _monthYear;
   final DateFormat _weekday;
   final DateFormat _dayMonthShort;
+  final DateFormat _monthName;
   final DateFormat _monthLetter;
   final DateFormat _yearShort;
 
@@ -176,6 +183,14 @@ final class DateFormatter {
   /// `Sun, Oct 11` (en_US).
   String weekdayDayMonth(LocalDate date) =>
       _weekdayDayMonth.format(date.toDateTime());
+
+  /// The Weight graph's tapped day (BODY-20): `Sat, 14 Nov` (en_GB),
+  /// `Sat, Nov 14` (en_US), like [entryDate] without its year.
+  String weekdayDay(LocalDate date) =>
+      '${_weekday.format(date.toDateTime())}, ${dayMonthShort(date)}';
+
+  /// Month labels under a chart (BODY-19): `Mar`.
+  String monthName(int month) => _monthName.format(DateTime.utc(2026, month));
 
   /// Entry header (FMT-3): `Fri, 21 Nov 2025` (en_GB),
   /// `Fri, Nov 21, 2025` (en_US).

@@ -123,16 +123,21 @@ abstract final class GraphBuilder {
         GraphMetric.longestHold => raw,
       };
 
-  /// A y axis with [intervals] equal steps of 1, 2 or 5 × 10ⁿ (at least 1)
+  /// A y axis with [intervals] equal steps of 1, 2 or 5 × 10ⁿ (at least
+  /// [minStep]: 1, or 0.2 for the Weight graph, whose 0.2 and 0.5 steps
+  /// show a flat month, Q102)
   /// that contains `[lo, hi]`. Spare steps go below the data first (half,
   /// rounded up), but the axis never goes below 0 for non-negative data,
   /// so 88..99 gives 80, 85, 90, 95, 100 as drawn (GRAPH-2).
-  static GraphScale niceScale(double lo, double hi) {
+  static GraphScale niceScale(double lo, double hi, {double minStep = 1}) {
     assert(lo <= hi);
-    var step = _niceAtLeast((hi - lo) / intervals);
+    double nice(double x) => _niceAtLeast(x < minStep ? minStep : x);
+    // Binary fractions: (51.2 - 50.4) / 4 is a little more than 0.2, and
+    // 74.2 / 0.2 is not exactly 371.
+    var step = nice((hi - lo) / intervals - _epsilon);
     while (true) {
-      final first = (lo / step).floor();
-      final last = (hi / step).ceil();
+      final first = (lo / step + _epsilon).floor();
+      final last = (hi / step - _epsilon).ceil();
       final used = last - first;
       if (used <= intervals) {
         final spare = intervals - used;
@@ -140,12 +145,16 @@ abstract final class GraphBuilder {
         if (lo >= 0 && start < 0) start = 0;
         return GraphScale(start * step, step, intervals);
       }
-      step = _niceAtLeast(step * 1.0001);
+      step = nice(step * 1.0001);
     }
   }
 
-  /// The smallest of 1, 2, 5 × 10ⁿ (n ≥ 0) that is ≥ [x].
+  static const _epsilon = 1e-9;
+
+  /// The smallest of 0.2, 0.5, 1, 2, 5 × 10ⁿ (n ≥ 0) that is ≥ [x].
   static double _niceAtLeast(double x) {
+    if (x <= 0.2) return 0.2;
+    if (x <= 0.5) return 0.5;
     var magnitude = 1.0;
     while (true) {
       for (final m in const [1, 2, 5]) {

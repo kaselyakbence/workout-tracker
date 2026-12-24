@@ -44,6 +44,7 @@ import 'package:workoutlog/shared/widgets/date_time_chips.dart';
 import 'package:workoutlog/shared/widgets/empty_state.dart';
 import 'package:workoutlog/shared/widgets/finished_entry_card.dart';
 import 'package:workoutlog/shared/widgets/hint_card.dart';
+import 'package:workoutlog/shared/widgets/line_chart.dart';
 import 'package:workoutlog/shared/widgets/lolli_chart.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
 import 'package:workoutlog/shared/widgets/routine_line.dart';
@@ -1189,9 +1190,55 @@ void main() {
     _at(tester, card.first, top: 132, height: 136.9);
     await tester.tap(find.text(Strings.tabGraph));
     await tester.pump();
+    // Sprint 9 (board 190): the line graph, measured below.
     _at(tester, find.widgetWithText(PillChip, 'Weight'), top: 132, height: 44);
-    _at(tester, find.byType(LolliChart), top: 190, height: 280);
-    _at(tester, find.byType(StatTile).first, top: 482, height: 79.4);
+  });
+
+  testWidgets('Weight line graph (190, 191)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.weightGraph,
+      (_) async => Routes.toolsWeight,
+      clock: FakeClock(weightNow),
+    );
+    await tester.tap(find.text(Strings.tabGraph));
+    await tester.pumpAndSettle();
+    for (final range in ['3M', '1Y']) {
+      await tester.tap(find.text(range));
+      await tester.pumpAndSettle();
+      final chip = find.widgetWithText(PillChip, 'Weight');
+      _at(tester, chip, top: 132, height: 44);
+      expect(tester.getSize(chip).width, closeTo(80.4, 1));
+      // Card 188 to 547: 1 + 6, the ranges 44, 14, the chart, the legend.
+      final option = find.bySemanticsLabel(
+        range == '3M' ? '3 months' : '1 year',
+      );
+      _at(tester, option, top: 195, height: 44);
+      expect(tester.getSize(option).width, closeTo(60, 0.1));
+      final chart = find.byType(LineChart);
+      _at(tester, chart, top: 253, height: 250);
+      expect(tester.getTopLeft(chart).dx, 37);
+      expect(tester.getSize(chart).width, 316);
+      _at(tester, find.byType(StatTile).first, top: 560, height: 72.8, tol: 1);
+      expect(tester.getSize(find.byType(StatTile).first).width, 169);
+    }
+    // The label of a tapped point: 28 high, 4 over the chart.
+    await tester.tap(find.text('3M'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(37 + 38 + 264 * 52 / 91, 400));
+    await tester.pumpAndSettle();
+    final label = tester.getRect(
+      find
+          .ancestor(
+            of: find.textContaining('Sat, 14 Nov', findRichText: true),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    expect(label.top, 249);
+    expect(label.height, closeTo(28, 0.5));
+    expect(label.width, closeTo(144, 3));
+    expect(label.center.dx, closeTo(37 + 188.9, 0.6));
   });
 
   // ---- Phase 7 ----

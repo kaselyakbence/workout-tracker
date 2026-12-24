@@ -1,6 +1,4 @@
-import '../core/time.dart';
 import '../core/units.dart';
-import 'graph_series.dart';
 import 'models/models.dart';
 import 'validation/number_input.dart';
 
@@ -87,26 +85,6 @@ typedef BodyRow = ({BodyMetric metric, double value, double? delta});
 /// A History card: the entry and its rows (weight, body fat, extras).
 typedef BodyHistoryEntry = ({BodyMeasurement entry, List<BodyRow> rows});
 
-/// The Weight graph for one metric (BODY-5).
-final class BodyGraph {
-  const BodyGraph({required this.points, required this.scale});
-
-  /// Oldest first, in the display unit.
-  final List<GraphPoint> points;
-  final GraphScale? scale;
-
-  /// A trend needs at least two entries (BODY-5).
-  bool get hasTrend => points.length >= 2;
-
-  double? get latest => points.isEmpty ? null : points.last.value;
-
-  /// Change since the first entry: latest − first.
-  double? get change =>
-      points.length < 2 ? null : points.last.value - points.first.value;
-
-  LocalDate? get firstDate => points.isEmpty ? null : points.first.date;
-}
-
 /// Body measurement rules (PRODUCT_SPEC BODY-2 to BODY-5, UNIT-7/8).
 abstract final class BodyMetrics {
   /// Metric values of one entry in the display unit: weight (kg → unit, 2
@@ -153,48 +131,6 @@ abstract final class BodyMetrics {
       built.add((entry: m, rows: rows));
     }
     return built.reversed.toList();
-  }
-
-  /// Graph chips (BODY-5): Weight and Body fat, then every extra metric
-  /// that has data, in first-seen order.
-  static List<BodyMetric> graphMetrics(
-    List<BodyMeasurement> measurements,
-    WeightUnit unit,
-  ) {
-    final result = <BodyMetric>[BodyMetric.weight, BodyMetric.bodyFat];
-    for (final m in [...measurements]..sort(chronological)) {
-      for (final (metric, _) in values(m, unit)) {
-        if (!result.contains(metric)) result.add(metric);
-      }
-    }
-    return result;
-  }
-
-  /// The graph for [metric]: one point per entry that has it, oldest
-  /// first, with a nice y scale.
-  static BodyGraph graph(
-    List<BodyMeasurement> measurements,
-    BodyMetric metric,
-    WeightUnit unit,
-  ) {
-    final points = <GraphPoint>[];
-    for (final m in [...measurements]..sort(chronological)) {
-      for (final (mt, value) in values(m, unit)) {
-        if (mt == metric) {
-          points.add((date: m.measuredAt.localDate, value: value));
-          break;
-        }
-      }
-    }
-    if (points.isEmpty) return const BodyGraph(points: [], scale: null);
-    final vs = points.map((p) => p.value);
-    return BodyGraph(
-      points: points,
-      scale: GraphBuilder.niceScale(
-        vs.reduce((a, b) => a < b ? a : b),
-        vs.reduce((a, b) => a > b ? a : b),
-      ),
-    );
   }
 
   // ---- Log form (BODY-2; the cards are in body_cards.dart) ----

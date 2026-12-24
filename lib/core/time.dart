@@ -85,6 +85,15 @@ final class LocalDate implements Comparable<LocalDate> {
 
   LocalDate addDays(int days) => LocalDate.fromEpochDay(epochDay + days);
 
+  /// The same day [months] later (or earlier), or that month's last day
+  /// when it is shorter: 31 May minus 3 months is 28 Feb.
+  LocalDate addMonths(int months) {
+    final index = year * 12 + month - 1 + months;
+    final (y, m) = (index ~/ 12, index % 12 + 1);
+    final last = DateTime.utc(y, m + 1, 0).day;
+    return LocalDate(y, m, day < last ? day : last);
+  }
+
   /// Signed number of days from this date to [other].
   int daysUntil(LocalDate other) => other.epochDay - epochDay;
 

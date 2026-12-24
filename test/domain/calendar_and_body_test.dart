@@ -4,6 +4,7 @@ import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/domain/body_format.dart';
 import 'package:workoutlog/domain/body_metrics.dart';
+import 'package:workoutlog/domain/body_trend.dart';
 import 'package:workoutlog/domain/calendar_rules.dart';
 import 'package:workoutlog/domain/models/models.dart';
 import 'package:workoutlog/domain/settings/app_settings.dart';
@@ -195,43 +196,6 @@ void main() {
   });
 
   group('body graph (BODY-5)', () {
-    test('weight: points, axis, latest and change', () {
-      final g = BodyMetrics.graph(sampleBody, BodyMetric.weight, WeightUnit.lb);
-      expect(g.points.map((p) => p.value), [65.5, 64.2, 63.5]);
-      // One rule for every graph (spare steps below first): 62..66. The
-      // weight wireframe draws 63..67 (see DECISIONS.md, Phase 6).
-      expect(g.scale!.ticks, [62, 63, 64, 65, 66]);
-      expect(g.scale!.fraction(65.5), closeTo(0.875, 1e-9));
-      expect(g.latest, 63.5);
-      expect(g.change, closeTo(-2.0, 1e-9));
-      expect(g.firstDate, LocalDate(2026, 2, 24));
-      expect(g.hasTrend, isTrue);
-    });
-
-    test('body fat: axis 10..14 as drawn, change −1', () {
-      final g = BodyMetrics.graph(
-        sampleBody,
-        BodyMetric.bodyFat,
-        WeightUnit.lb,
-      );
-      expect(g.scale!.ticks, [10, 11, 12, 13, 14]);
-      expect(g.change, -1);
-    });
-
-    test('fewer than two entries: no trend', () {
-      final one = BodyMetrics.graph(
-        [sampleBody.first],
-        BodyMetric.weight,
-        WeightUnit.lb,
-      );
-      expect(one.hasTrend, isFalse);
-      expect(one.change, isNull);
-      expect(
-        BodyMetrics.graph(const [], BodyMetric.weight, WeightUnit.lb).latest,
-        isNull,
-      );
-    });
-
     test('a custom metric without a unit is one series, null or empty', () {
       MeasurementValue grip(String? unit) => MeasurementValue(
         kind: MeasurementKind.custom,
@@ -239,31 +203,33 @@ void main() {
         name: 'Grip',
         unit: unit,
       );
-      final metrics = BodyMetrics.graphMetrics([
+      final metrics = BodyTrends.metrics([
         body('a', DateTime(2026, 4, 1), weightLb: 63, values: [grip(null)]),
         body('b', DateTime(2026, 4, 2), weightLb: 63, values: [grip('')]),
-      ], WeightUnit.lb);
+      ]);
       expect(metrics.skip(2), [
         const BodyMetric(BodyMetricKind.custom, name: 'Grip'),
       ]);
     });
 
-    test('chips: Weight and Body fat, then extras with data', () {
-      final metrics = BodyMetrics.graphMetrics([
+    test('chips: Weight and Body fat, then extras in card order', () {
+      final metrics = BodyTrends.metrics([
         ...sampleBody,
         body(
           'd',
           DateTime(2026, 4, 1),
           weightLb: 63,
           values: const [
+            MeasurementValue(kind: MeasurementKind.waistCm, value: 84),
             MeasurementValue(kind: MeasurementKind.waterPercent, value: 55),
           ],
         ),
-      ], WeightUnit.lb);
+      ]);
       expect(metrics.map((m) => m.kind), [
         BodyMetricKind.weight,
         BodyMetricKind.bodyFat,
         BodyMetricKind.water,
+        BodyMetricKind.waist,
       ]);
     });
   });

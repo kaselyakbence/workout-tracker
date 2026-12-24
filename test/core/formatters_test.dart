@@ -78,6 +78,23 @@ void main() {
     }
   });
 
+  test('axis labels: one decimal only for steps under 1 (Q102)', () {
+    final f = NumberFormatter('en_GB');
+    expect(f.axis(74, 0.2), '74.0');
+    expect(f.axis(74.2, 0.2), '74.2');
+    expect(f.axis(74.5, 0.5), '74.5');
+    expect(f.axis(75, 0.5), '75.0');
+    expect(f.axis(76, 2), '76');
+  });
+
+  test('month names and the day of a tapped point (BODY-19, BODY-20)', () {
+    expect(DateFormatter('en_GB').monthName(3), 'Mar');
+    expect(DateFormatter('en_US').monthName(12), 'Dec');
+    final day = LocalDate(2026, 11, 14);
+    expect(DateFormatter('en_GB').weekdayDay(day), 'Sat, 14 Nov');
+    expect(DateFormatter('en_US').weekdayDay(day), 'Sat, Nov 14');
+  });
+
   group('set text (FMT-2)', () {
     test('reps and weight', () {
       expect(

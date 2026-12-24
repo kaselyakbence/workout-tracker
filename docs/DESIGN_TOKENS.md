@@ -149,7 +149,7 @@ Build these once in `shared/widgets` and reuse:
 | `AppCard` | `surface`, 1 px `line`, radius 16-18 |
 | `StepperCard` | label, large mono value (tap to type), minus/plus outlined buttons. *Sprint 9 (boards 187, 188, 192):* a measurement card has a 16 dp × (`muted`, 44 dp target, 2 from the right edge) and a "Last 42.1" line (12 px, 16 high, 10 above the buttons; `primaryText` w600 while the value is "–", then `muted` w400); "–" and a fresh 0 are `muted`, a − that is off is drawn at 35 % |
 | `SetRow` | 24 px round badge with set number + mono text; optional X; hairline divider between rows |
-| `StatTile` | caption + mono value |
+| `StatTile` | caption + mono value. *Sprint 9:* `compact` is the Weight graph's box ("The line chart" below); a value that doesn't fit is drawn smaller |
 | `EmptyState` | 96 px rounded icon square, title, text, primary button |
 | `AppBottomSheet` | drag handle, rounded top 24, `surface` |
 | `ConfirmDialog` | title, message, Cancel + (primary or danger) action |
@@ -157,7 +157,7 @@ Build these once in `shared/widgets` and reuse:
 | `CalendarGrid` | 7 columns, 56 px cells, today outline, dumbbell marker |
 | `RestTimerBar` | reset, minus, time, plus, play/pause |
 | `RatingStars` *(sprint 9, name suggested)* | five stars, whole only; three sizes, see "Stars" below |
-| `LineChart` *(sprint 9, name suggested)* | the Weight graph, a `CustomPainter`; see "The line chart" below |
+| `LineChart` *(sprint 9, Z7)* | the Weight graph, a `CustomPainter`; see "The line chart" below. Shares its grid, labels and empty message with `LolliChart` (`chart_grid.dart`) |
 
 ## Stars and the line chart (sprint 9, RATE-3, RATE-13, BODY-15 to BODY-23)
 
@@ -186,7 +186,7 @@ The empty stroke is `#5D6B85` on the large stars and `#4D5A72` on the small ones
 | Entry dots (1M, 3M) | radius 2.8, mark colour at 42% |
 | Tap label | 28 high, radius 9, `track` fill, 1 dp `border2`, 12 / 600, the value in mono |
 | Legend | 12, `muted`; the line sample 16 x 3, the dot 6 |
-| Ranges | five equal options 44 high, the drawn part 34 high, radius 10, 13 / 600 in `muted`; selected: `track` fill, 13 / 700 in the primary text colour |
+| Ranges | five equal options 44 high, the drawn part 34 high, radius 10, 13 / 600 in `muted`; selected: `track` fill, 13 / 700 in the primary text colour *(Z7: the derived `onTrack`: `primaryText` where it has 4.5:1 on `track`, else `text`, which is the light palettes; A188)* |
 | Stat boxes | padding 12 14, radius 16, caption 12 `muted`, value 20 mono |
 
 The lollipop chart keeps its look: a dot of radius 6 centred on its value and a 2 dp stem at 55% from the centre to the baseline (board 193, FIX-60).

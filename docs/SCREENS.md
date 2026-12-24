@@ -212,7 +212,7 @@ Routes for 31 to 38 were chosen in phase S8 (`DECISIONS.md`, S8 "Navigation"). R
 - Back arrow, "Weight", pill tabs Log | History | Graph.
 - **Log:** date and time chips; Weight and Body fat stepper cards; "ADD MEASUREMENT" dashed chips (Muscle mass, Water, Waist, Chest, Custom); notes; "Save entry" at the bottom. *Sprint 9 (Z6, boards 187 to 189 and 192):* a card for Weight and for each measurement of the entry, two to a row, with × and "Last 42.1"; the rest are chips.
 - **History:** cards per entry with rows (label, mono value, small delta).
-- **Graph:** metric chips (Weight, Body fat), chart card (same lollipop style), stat tiles Latest and "Since {first date}".
+- **Graph:** metric chips (Weight, Body fat), chart card (same lollipop style), stat tiles Latest and "Since {first date}". *Sprint 9 (Z7, boards 190 and 191):* a line on a time axis with the ranges 1M, 3M, 6M, 1Y and All at the top of the card, a legend, a tapped point, and the change over the range (BODY-15 to BODY-23).
 - Empty variant (23): History and Graph show "No entries yet" / "No data" with "Add your first entry".
 
 ### 13. Settings

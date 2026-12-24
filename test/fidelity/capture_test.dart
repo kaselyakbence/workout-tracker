@@ -41,6 +41,7 @@ import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_switch.dart';
 import 'package:workoutlog/shared/widgets/confirm_dialog.dart';
 import 'package:workoutlog/shared/widgets/date_time_button.dart';
+import 'package:workoutlog/shared/widgets/line_chart.dart';
 import 'package:workoutlog/shared/widgets/lolli_chart.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
 
@@ -2217,6 +2218,94 @@ void main() {
       await tester.tap(find.text(Strings.tabGraph));
       await _shot(tester, '12c-weight-graph-$th');
     });
+
+    // Sprint 9, Z7: the line graph (boards 190 and 191).
+    for (final banner in const [56, null]) {
+      final ads = banner == null ? 'noads' : 'ads';
+      testWidgets('weight line $ads ($th)', skip: skip != null, (tester) async {
+        Future<void> open(
+          SampleProfile profile, {
+          WeightUnit unit = WeightUnit.kg,
+        }) async {
+          await _open(
+            tester,
+            profile,
+            theme,
+            (db) async {
+              if (unit != WeightUnit.kg) {
+                await DriftSettingsRepository(db).setWeightUnit(unit);
+              }
+              return Routes.toolsWeight;
+            },
+            clock: FakeClock(weightNow),
+            banner: banner,
+          );
+          await tester.tap(find.text(Strings.tabGraph));
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> close() async {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump();
+        }
+
+        Future<void> tap(Finder f) async {
+          await tester.ensureVisible(f);
+          await tester.pumpAndSettle();
+          await tester.tap(f);
+          await tester.pumpAndSettle();
+        }
+
+        /// Taps the chart at [x] of its time axis.
+        Future<void> tapChart(double x) async {
+          final box = tester.getRect(find.byType(LineChart));
+          await tester.tapAt(
+            Offset(box.left + 38 + (box.width - 52) * x, box.center.dy),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        await open(SampleProfile.weightGraph);
+        // 14 Nov, 52 days after 23 Sep.
+        await tapChart(52 / 91);
+        await _shot(tester, '190-weight-3m-$ads-$th');
+        await tap(find.text('1Y'));
+        await _shot(tester, '191-weight-1y-$ads-$th');
+        if (banner != null) return;
+        await tapChart(1);
+        await _shot(tester, '191a-weight-1y-tapped-$th');
+        await tap(find.text('1M'));
+        await _shot(tester, '190a-weight-1m-$th');
+        await tapChart(0);
+        await _shot(tester, '190b-weight-1m-first-$th');
+        await tap(find.text('6M'));
+        await tapChart(0.8);
+        await _shot(tester, '191b-weight-6m-tapped-$th');
+        await tap(find.text('All'));
+        await _shot(tester, '191c-weight-all-$th');
+        // One entry of Body fat: no trend.
+        await tap(find.text('Body fat'));
+        await _shot(tester, '190c-weight-needs-two-$th');
+        await close();
+
+        await open(SampleProfile.weightYears);
+        await tap(find.text('All'));
+        await _shot(tester, '191d-weight-years-$th');
+        await tapChart(0.4);
+        await _shot(tester, '191e-weight-years-tapped-$th');
+        await tap(find.text('1Y'));
+        await _shot(tester, '191f-weight-years-1y-$th');
+        await tap(find.text('Body fat'));
+        await tap(find.text('1M'));
+        await _shot(tester, '190d-weight-one-entry-$th');
+        await tap(find.text('Biceps (in)'));
+        await _shot(tester, '190e-weight-range-empty-$th');
+        await close();
+
+        await open(SampleProfile.weightGraph, unit: WeightUnit.lb);
+        await _shot(tester, '190f-weight-3m-lb-$th');
+      });
+    }
 
     // Sprint 9, Z6: the measurement cards (boards 187 to 189 and 192;
     // Wed 23 Dec 2026, 20:20), with the sample ad as drawn and without.

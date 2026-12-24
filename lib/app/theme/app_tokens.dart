@@ -77,6 +77,15 @@ class AppTokens extends ThemeExtension<AppTokens> {
       ContrastRules.markUsesPrimary(primary.toARGB32(), bg.toARGB32())
       ? primary
       : primaryText;
+
+  /// The selected option's label on [track] (the Weight graph's ranges,
+  /// board 190): [primaryText] where it can be read there, else [text] (the
+  /// light palettes, 3.9 to 4.4:1). Derived, like [mark].
+  Color get onTrack =>
+      ContrastRules.ratio(primaryText.toARGB32(), track.toARGB32()) >=
+          ContrastRules.textTarget
+      ? primaryText
+      : text;
   final Color dangerText;
   final Color dangerLine;
   final Color scrim;
@@ -401,6 +410,9 @@ abstract final class AppRadius {
   static const double choiceCard = 20;
   static const double choiceIcon = 16;
   static const double segment = 10;
+
+  /// The label of a tapped point on the Weight graph (board 190).
+  static const double chartMarkLabel = 9;
   static const double iconButton = 12;
   static const double input = 14;
   static const double segmentTrack = 14;
@@ -495,6 +507,11 @@ abstract final class AppSize {
   static const double warningIcon = 20;
 
   static const double minTouch = 44;
+
+  /// The Weight graph (board 190): a range option as drawn (its target is
+  /// 44) and the label of a tapped point.
+  static const double trendRange = 34;
+  static const double chartMarkLabel = 28;
 
   /// The arrow of a hint callout: a 12 dp square turned 45° (HINT-3).
   static const double hintArrow = 12;

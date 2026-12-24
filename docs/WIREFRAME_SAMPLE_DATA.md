@@ -545,7 +545,7 @@ In phase Z0, append this to `docs/WIREFRAME_SAMPLE_DATA.md` as the sprint 9 appe
 - **`weight_sample.csv`** (in this folder) has 145 body weight entries from 24 Feb to 23 Dec 2026, 65.5 kg to 76.6 kg, with a gap from 4 to 20 August. The data is made up.
 - **Expected:** Latest 76.6 kg. 3M: first entry 23 Sep, 73.4 kg, so **+3.2 kg**. 1Y and All: "Since 24 Feb", **+11.1 kg**. The entry of Sat 14 Nov is 74.2 kg.
 - **Cards:** the entry before the new one has Body fat 20.8 and Muscle mass 42.1. The one before it has Waist 84. So a new entry opens with Weight, Body fat, Muscle mass and Waist (188), and with Waist removed it looks like 187.
-- Profiles: no entry at all (192), one entry, custom "Biceps (cm)", and more than 2 years of data for the monthly points. *(Seeder, Z6, Clock `weightNow`: `weightCards` (188; × on Waist gives 187), `weightCustom` (with Biceps (cm): five cards), `weightFirst` (192). They hold the last four weights of the csv; the whole csv and the graph's profiles come in Z7.)*
+- Profiles: no entry at all (192), one entry, custom "Biceps (cm)", and more than 2 years of data for the monthly points. *(Seeder, Z6, Clock `weightNow`: `weightCards` (188; × on Waist gives 187), `weightCustom` (with Biceps (cm): five cards), `weightFirst` (192). They hold the last four weights of the csv. Z7: `weightGraph` (190, 191) holds the whole csv, from `lib/debug/weight_sample.dart`, which a test keeps equal to it; `weightYears` has more than 2 years of data.)*
 
 ## 6. Statistics (screen 193)
 

@@ -284,13 +284,6 @@ class MeasurementFormState extends ConsumerState<MeasurementForm> {
 
   // ---- UI ----
 
-  /// The name on a chip and in a button's label: "Waist", but "Arm (cm)" for
-  /// a custom one, whose name can come with two units.
-  String _named(BodyMetric metric, BodyFormat format) =>
-      metric.kind == BodyMetricKind.custom
-      ? format.fieldLabel(metric)
-      : format.label(metric);
-
   Widget _weightCard(
     BodyFormat format, {
     required bool warned,
@@ -322,7 +315,7 @@ class MeasurementFormState extends ConsumerState<MeasurementForm> {
     BodyFormat format, {
     required StepperLast? last,
   }) {
-    final name = _named(card.metric, format);
+    final name = format.nameOf(card.metric);
     final label = format.fieldLabel(card.metric);
     final stored = card.value;
     final value = stored == null
@@ -362,7 +355,7 @@ class MeasurementFormState extends ConsumerState<MeasurementForm> {
     return (
       text: Strings.lastMeasurement(number),
       semanticLabel: Strings.useLastMeasurement(
-        _named(card.metric, format),
+        format.nameOf(card.metric),
         number,
       ),
       onUse: card.value == null ? () => _change(() => card.value = last) : null,
@@ -472,7 +465,7 @@ class MeasurementFormState extends ConsumerState<MeasurementForm> {
           children: [
             for (final metric in chips)
               PillChip(
-                label: Strings.addMeasurementChip(_named(metric, format)),
+                label: Strings.addMeasurementChip(format.nameOf(metric)),
                 variant: PillChipVariant.dashed,
                 onPressed: () => _add(metric),
               ),

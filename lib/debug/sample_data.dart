@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import '../core/time.dart';
@@ -21,6 +23,7 @@ import '../domain/settings/app_settings.dart';
 import '../domain/settings/appearance.dart';
 import 'debug_clock.dart';
 import 'perf_seed.dart';
+import 'weight_sample.dart';
 
 /// Seeder profiles from docs/WIREFRAME_SAMPLE_DATA.md, plus `logEmpty`
 /// (`empty` with the "Incline Dumbbell Press" exercise that screen 18 asks
@@ -272,6 +275,15 @@ enum SampleProfile {
 
   /// Screen 192: no entry at all, in kg, on [weightNow].
   weightFirst,
+
+  /// Screens 190 and 191, on [weightNow]: the 145 weights of
+  /// `weight_sample.csv` with the measurements of [weightCards].
+  weightGraph,
+
+  /// More than two years of weights every 4 days (points by month under
+  /// All), Body fat every 40 days (one in the last month) and "Biceps" in
+  /// cm and in (none in the last 3 months), on [weightNow].
+  weightYears,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -328,7 +340,9 @@ DateTime profileNow(SampleProfile profile) => switch (profile) {
   SampleProfile.runOrderSuperset => runOrderNow,
   SampleProfile.weightCards ||
   SampleProfile.weightCustom ||
-  SampleProfile.weightFirst => weightNow,
+  SampleProfile.weightFirst ||
+  SampleProfile.weightGraph ||
+  SampleProfile.weightYears => weightNow,
   _ => sampleNow,
 };
 
@@ -466,6 +480,19 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
           custom: profile == SampleProfile.weightCustom,
         );
       }
+    case SampleProfile.weightGraph:
+      await settings.setWeightUnit(WeightUnit.kg);
+      // The last four are the cards' (the same weights).
+      await _seedWeights(db, [
+        for (final (month, day, kg) in weightSample.take(
+          weightSample.length - 4,
+        ))
+          (at: DateTime(2026, month, day, 7, 30), kg: kg, fat: null, extra: []),
+      ]);
+      await _seedWeightCards(db, custom: false);
+    case SampleProfile.weightYears:
+      await settings.setWeightUnit(WeightUnit.kg);
+      await _seedWeights(db, _weightYears());
     case SampleProfile.runOrderFirst ||
         SampleProfile.runOrderLater ||
         SampleProfile.runOrderSuperset:
@@ -878,6 +905,59 @@ Future<void> _seedStatisticsSwitch(AppDatabase db) async {
     }
   }
   s.clock.set(runningNow);
+}
+
+typedef _Weight = ({
+  DateTime at,
+  double kg,
+  double? fat,
+  List<MeasurementValue> extra,
+});
+
+/// 256 made-up entries, 5 Mar 2024 to 20 Dec 2026: a slow fall with waves.
+List<_Weight> _weightYears() {
+  double round1(double v) => (v * 10).roundToDouble() / 10;
+  return [
+    for (var i = 0; i < 256; i++)
+      (
+        at: DateTime(2024, 3, 5 + 4 * i, 7, 30),
+        kg: round1(86 - i * 0.045 + 1.6 * math.sin(i / 14)),
+        fat: i % 10 == 0 ? round1(24 - i * 0.02) : null,
+        extra: [
+          if (i % 25 == 0 && i < 250) ...[
+            MeasurementValue(
+              kind: MeasurementKind.custom,
+              value: round1(34 + i * 0.01),
+              name: 'Biceps',
+              unit: 'cm',
+            ),
+            MeasurementValue(
+              kind: MeasurementKind.custom,
+              value: round1(13.4 + i * 0.004),
+              name: 'Biceps',
+              unit: 'in',
+            ),
+          ],
+        ],
+      ),
+  ];
+}
+
+Future<void> _seedWeights(AppDatabase db, List<_Weight> entries) async {
+  final body = DriftBodyMeasurementRepository(db);
+  // One transaction: hundreds of single writes are slow in the captures.
+  await db.transaction(() async {
+    for (final e in entries) {
+      await body.add(
+        BodyMeasurementInput(
+          measuredAt: const BerlinZone().fromWallClock(e.at),
+          weightKg: e.kg,
+          bodyFatPercent: e.fat,
+          values: e.extra,
+        ),
+      );
+    }
+  });
 }
 
 /// [SampleProfile.weightCards] and [SampleProfile.weightCustom].

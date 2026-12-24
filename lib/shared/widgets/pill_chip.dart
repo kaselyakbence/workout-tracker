@@ -16,11 +16,11 @@ enum PillChipVariant {
   /// Dashed "+ New" chip.
   dashed,
 
-  /// Graph metric chips (wireframe 9): `border2` outline, regular
+  /// Graph metric chips (wireframes 9 and 190): `border2` outline, regular
   /// weight; selected = accent fill.
   metric,
 
-  /// Weight graph chips (wireframe 12): `border2` outline, w500;
+  /// Statistics and routine picker chips: `border2` outline, w500;
   /// selected = accent fill with an accent outline (same size).
   toggle,
 }

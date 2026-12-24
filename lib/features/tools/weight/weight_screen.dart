@@ -16,14 +16,11 @@ import '../../../domain/body_metrics.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/unusual_values.dart';
 import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_icon.dart';
-import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/lolli_chart.dart';
-import '../../../shared/widgets/pill_chip.dart';
 import '../../../shared/widgets/segmented_tabs.dart';
-import '../../../shared/widgets/stat_tile.dart';
 import 'measurement_form.dart';
 import 'measurements_provider.dart';
+import 'weight_empty.dart';
+import 'weight_graph_tab.dart';
 
 enum WeightTab { log, history, graph }
 
@@ -167,7 +164,10 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
                         ],
                       ),
                       _History(measurements: measurements, onAdd: _showLog),
-                      _Graph(measurements: measurements, onAdd: _showLog),
+                      WeightGraphTab(
+                        measurements: measurements,
+                        onAdd: _showLog,
+                      ),
                     ],
                   ),
           ),
@@ -175,30 +175,6 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
       ),
     );
   }
-}
-
-/// The empty variant (wireframe 23): History and Graph.
-class _WeightEmpty extends StatelessWidget {
-  const _WeightEmpty({
-    required this.title,
-    required this.message,
-    required this.onAdd,
-  });
-
-  final String title;
-  final String message;
-  final VoidCallback? onAdd;
-
-  @override
-  Widget build(BuildContext context) => EmptyState(
-    icon: AppIcons.scale,
-    title: title,
-    message: message,
-    actionLabel: onAdd == null ? null : Strings.addFirstEntry,
-    actionIcon: null,
-    onAction: onAdd,
-    bottomPadding: 60,
-  );
 }
 
 /// History tab (BODY-4): cards newest first, rows with signed deltas;
@@ -212,7 +188,7 @@ class _History extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (measurements.isEmpty) {
-      return _WeightEmpty(
+      return WeightEmpty(
         title: Strings.weightHistoryEmptyTitle,
         message: Strings.weightHistoryEmptyBody,
         onAdd: onAdd,
@@ -320,118 +296,6 @@ class _HistoryCard extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Graph tab (BODY-5): metric chips, the lollipop chart, Latest and the
-/// change since the first entry.
-class _Graph extends ConsumerStatefulWidget {
-  const _Graph({required this.measurements, required this.onAdd});
-
-  final List<BodyMeasurement> measurements;
-  final VoidCallback onAdd;
-
-  @override
-  ConsumerState<_Graph> createState() => _GraphState();
-}
-
-class _GraphState extends ConsumerState<_Graph> {
-  BodyMetric _metric = BodyMetric.weight;
-
-  @override
-  Widget build(BuildContext context) {
-    final unit = ref.watch(currentSettingsProvider).weightUnit;
-    final numbers = ref.watch(numberFormatterProvider);
-    final dates = ref.watch(dateFormatterProvider);
-    final format = BodyFormat(numbers, unit);
-    final metrics = BodyMetrics.graphMetrics(widget.measurements, unit);
-    if (!metrics.contains(_metric)) _metric = BodyMetric.weight;
-    final graph = BodyMetrics.graph(widget.measurements, _metric, unit);
-    // The weight graph decides the empty variant: no trend at all.
-    final weightTrend = BodyMetrics.graph(
-      widget.measurements,
-      BodyMetric.weight,
-      unit,
-    ).hasTrend;
-    if (!weightTrend) {
-      return _WeightEmpty(
-        title: Strings.noData,
-        message: Strings.weightGraphEmptyBody,
-        onAdd: widget.measurements.isEmpty ? widget.onAdd : null,
-      );
-    }
-    final scale = graph.scale;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.screen,
-        14,
-        AppSpace.screen,
-        AppSpace.screen,
-      ),
-      children: [
-        Wrap(
-          spacing: AppSpace.xs,
-          runSpacing: AppSpace.xs,
-          children: [
-            for (final m in metrics)
-              PillChip(
-                label: format.label(m),
-                variant: PillChipVariant.toggle,
-                selected: m == _metric,
-                onPressed: () => setState(() => _metric = m),
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        LolliChart(
-          fractions: [
-            if (graph.hasTrend)
-              for (final p in graph.points) scale!.fraction(p.value),
-          ],
-          xLabels: [
-            if (graph.hasTrend)
-              for (final p in graph.points) dates.dayMonth(p.date),
-          ],
-          yLabels: [
-            if (graph.hasTrend)
-              for (final v in scale!.ticks) numbers.decimal(v),
-          ],
-          yLabelsRight: true,
-          semanticLabel: Strings.bodyChartLabel(
-            format.label(_metric),
-            graph.points.length,
-          ),
-          emptyTitle: Strings.noData,
-          emptyMessage: Strings.bodyTrendNeedsTwo,
-        ),
-        const SizedBox(height: AppSpace.md),
-        Row(
-          children: [
-            Expanded(
-              child: StatTile(
-                label: Strings.statLatest,
-                value: graph.latest == null
-                    ? Strings.noValue
-                    : format.value(_metric, graph.latest!),
-                dim: graph.latest == null,
-              ),
-            ),
-            const SizedBox(width: AppSpace.md),
-            Expanded(
-              child: StatTile(
-                label: graph.firstDate == null
-                    ? Strings.statSince('')
-                    : Strings.statSince(dates.dayMonthShort(graph.firstDate!)),
-                value: graph.change == null
-                    ? Strings.noValue
-                    : format.change(_metric, graph.change!),
-                dim: graph.change == null,
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }

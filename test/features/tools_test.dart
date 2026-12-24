@@ -273,9 +273,13 @@ void main() {
       expect(find.text('11 %'), findsOneWidget);
     });
 
-    testWidgets('graph: Latest and Since (BODY-5)', (tester) async {
+    testWidgets('graph: Latest and Since (BODY-21)', (tester) async {
       await open(tester, Routes.toolsWeight, seedBody);
       await tester.tap(find.text(Strings.tabGraph));
+      await tester.pump();
+      // The entries of February and March are not in the last 3 months.
+      expect(find.text(Strings.noEntriesInRange), findsOneWidget);
+      await tester.tap(find.text('All'));
       await tester.pump();
       expect(find.text('63.5 lb'), findsOneWidget);
       expect(find.text('Since 24 Feb'), findsOneWidget);

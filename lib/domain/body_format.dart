@@ -12,6 +12,11 @@ final class BodyFormat {
 
   String label(BodyMetric m) => Strings.bodyMetric(m.kind, m.name);
 
+  /// [label] where measurements stand side by side: `Waist`, but `Arm (cm)`
+  /// for a custom one, whose name can come with two units.
+  String nameOf(BodyMetric m) =>
+      m.kind == BodyMetricKind.custom ? fieldLabel(m) : label(m);
+
   /// The metric's unit suffix: `lb`/`kg`, `%`, `cm`/`in`, or the custom
   /// unit as typed (may be empty).
   String unitOf(BodyMetric m) => switch (m.kind) {

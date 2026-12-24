@@ -6,6 +6,9 @@ abstract final class ContrastRules {
   /// The target for marks and lines on their background (THEME-15).
   static const markTarget = 3.0;
 
+  /// The target for small text (THEME-5).
+  static const textTarget = 4.5;
+
   /// The WCAG 2 contrast ratio between [a] and [b], 1 to 21.
   static double ratio(int a, int b) {
     final la = _luminance(a);
