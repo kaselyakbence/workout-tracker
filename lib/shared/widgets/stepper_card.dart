@@ -3,6 +3,17 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import 'app_icon.dart';
+import 'icon_square_button.dart';
+
+/// The "Last 42.1" line under a measurement's value (boards 187, 188,
+/// BODY-12). With [onUse] (the card is at "–") it is a button in the theme's
+/// colour; without it, muted text. An empty [text] only keeps the height, so
+/// the buttons of two cards in a row line up.
+typedef StepperLast = ({
+  String text,
+  String semanticLabel,
+  VoidCallback? onUse,
+});
 
 /// A stepper card (wireframes 7, 12): label, large mono value that can be
 /// tapped to type, and minus/plus buttons (48 high, `border2` outline).
@@ -25,6 +36,11 @@ class StepperCard extends StatelessWidget {
     this.subline,
     this.valueColor,
     this.stepsFaded = false,
+    this.last,
+    this.removeLabel,
+    this.onRemove,
+    this.shortenLabel = false,
+    this.fadeOffStep = false,
   });
 
   final String label;
@@ -67,6 +83,21 @@ class StepperCard extends StatelessWidget {
   /// value then has no space below it.
   final String? subline;
 
+  /// The "Last" line, 6 under the value's digits and 10 above the buttons
+  /// (boards 187, 188). Not together with [subline].
+  final StepperLast? last;
+
+  /// The × in the card's top right corner (BODY-9), named [removeLabel].
+  final VoidCallback? onRemove;
+  final String? removeLabel;
+
+  /// Cuts a label that is too long with an ellipsis (a custom name) instead
+  /// of drawing it smaller. Only with [onRemove].
+  final bool shortenLabel;
+
+  /// Draws a −/+ that is off at 35 % (board 192) instead of in `muted`.
+  final bool fadeOffStep;
+
   Widget _faded(Widget steps) => stepsFaded
       ? Opacity(
           opacity: 0.35,
@@ -79,11 +110,59 @@ class StepperCard extends StatelessWidget {
     final t = context.tokens;
     final text = context.text;
     final trailing = headerTrailing;
+    final last = this.last;
+    final padding = last != null
+        ? valuePadding.copyWith(bottom: valuePadding.bottom - 6)
+        : subline != null
+        ? valuePadding.copyWith(bottom: 0)
+        : valuePadding;
+    final valueArea = Semantics(
+      button: true,
+      label: valueSemanticLabel,
+      onTap: onTapValue,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTapValue,
+        borderRadius: BorderRadius.circular(AppRadius.iconButton),
+        child: Padding(
+          padding: padding,
+          child: _FittedLine(
+            value,
+            style: text.stepperValue.copyWith(
+              fontSize: valueSize,
+              color: warned
+                  ? t.warning
+                  : dimmed
+                  ? t.border2
+                  : valueColor ?? t.text,
+            ),
+          ),
+        ),
+      ),
+    );
+    final labelText = Text(
+      label,
+      maxLines: onRemove == null ? null : 1,
+      overflow: shortenLabel ? TextOverflow.ellipsis : null,
+      style: text.fieldLabel,
+    );
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (trailing == null)
-          Text(label, style: text.fieldLabel)
+        if (onRemove != null)
+          Padding(
+            // Up to the × (16 wide, 16 from the card's edge), 2 before it.
+            padding: const EdgeInsets.only(right: 20),
+            child: shortenLabel
+                ? labelText
+                : _FittedLine(
+                    label,
+                    style: text.fieldLabel,
+                    alignment: Alignment.centerLeft,
+                  ),
+          )
+        else if (trailing == null)
+          labelText
         else
           Padding(
             // Clear of the control's first pill (its target starts 78 from
@@ -96,37 +175,7 @@ class StepperCard extends StatelessWidget {
               child: Text(label, maxLines: 1, style: text.fieldLabel),
             ),
           ),
-        Semantics(
-          button: true,
-          label: valueSemanticLabel,
-          onTap: onTapValue,
-          excludeSemantics: true,
-          child: InkWell(
-            onTap: onTapValue,
-            borderRadius: BorderRadius.circular(AppRadius.iconButton),
-            child: Padding(
-              padding: subline == null
-                  ? valuePadding
-                  : valuePadding.copyWith(bottom: 0),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  value,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  style: text.stepperValue.copyWith(
-                    fontSize: valueSize,
-                    color: warned
-                        ? t.warning
-                        : dimmed
-                        ? t.border2
-                        : valueColor ?? t.text,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        if (last == null) valueArea else _LastLine(last, value: valueArea),
         if (subline case final line?)
           Padding(
             padding: EdgeInsets.only(bottom: valuePadding.bottom),
@@ -148,6 +197,7 @@ class StepperCard extends StatelessWidget {
                   icon: AppIcons.minus,
                   label: decreaseLabel,
                   onPressed: onDecrease,
+                  fadeOff: fadeOffStep,
                 ),
               ),
               const SizedBox(width: AppSpace.xs),
@@ -156,6 +206,7 @@ class StepperCard extends StatelessWidget {
                   icon: AppIcons.plus,
                   label: increaseLabel,
                   onPressed: onIncrease,
+                  fadeOff: fadeOffStep,
                 ),
               ),
             ],
@@ -180,8 +231,120 @@ class StepperCard extends StatelessWidget {
               right: 4,
               child: SizedBox(height: AppSize.minTouch, child: trailing),
             ),
+          if (onRemove case final remove?)
+            Positioned(
+              top: 0,
+              right: 2,
+              child: IconSquareButton(
+                icon: AppIcons.close,
+                iconSize: 16,
+                strokeWidth: 2,
+                color: t.muted,
+                semanticLabel: removeLabel!,
+                onPressed: remove,
+              ),
+            ),
         ],
       ),
+    );
+  }
+}
+
+/// One line of text, drawn smaller when it is too wide. It keeps the height
+/// of the full-size line, so the buttons of two cards in a row stay level.
+class _FittedLine extends StatelessWidget {
+  const _FittedLine(
+    this.text, {
+    required this.style,
+    this.alignment = Alignment.center,
+  });
+
+  final String text;
+  final TextStyle style;
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: alignment,
+    children: [
+      // A space, not an empty text: that one's height rounds differently.
+      ExcludeSemantics(child: Text(' ', style: style)),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(text, maxLines: 1, style: style),
+      ),
+    ],
+  );
+}
+
+/// [value] with the "Last" line below it (see [StepperCard.last]). The line
+/// is 16 high, but its button takes 44: the gap to the −/+ buttons and the
+/// space under the digits belong to it.
+class _LastLine extends StatelessWidget {
+  const _LastLine(this.last, {required this.value});
+
+  final StepperLast last;
+  final Widget value;
+
+  static const _gap = AppSpace.sm;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final onUse = last.onUse;
+    // Grows with the text size instead of clipping or shrinking the text.
+    final line = MediaQuery.textScalerOf(context).scale(AppSize.stepperSubline);
+    final style = context.text.fieldLabel;
+    final shown = Padding(
+      padding: const EdgeInsets.only(bottom: _gap),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: SizedBox(
+          height: line,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              last.text,
+              maxLines: 1,
+              style: onUse == null
+                  ? style.copyWith(fontWeight: FontWeight.w400)
+                  : style.copyWith(color: t.primaryText),
+            ),
+          ),
+        ),
+      ),
+    );
+    return Stack(
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            value,
+            SizedBox(height: line + _gap),
+          ],
+        ),
+        if (last.text.isNotEmpty)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: onUse == null ? line + _gap : AppSize.minTouch,
+            child: onUse == null
+                ? shown
+                : Semantics(
+                    container: true,
+                    button: true,
+                    label: last.semanticLabel,
+                    onTap: onUse,
+                    excludeSemantics: true,
+                    child: InkWell(
+                      onTap: onUse,
+                      borderRadius: BorderRadius.circular(AppRadius.iconButton),
+                      child: shown,
+                    ),
+                  ),
+          ),
+      ],
     );
   }
 }
@@ -191,11 +354,15 @@ class _StepButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.fadeOff = false,
   });
 
   final AppIconData icon;
   final String label;
   final VoidCallback? onPressed;
+
+  /// See [StepperCard.fadeOffStep].
+  final bool fadeOff;
 
   @override
   Widget build(BuildContext context) {
@@ -204,7 +371,8 @@ class _StepButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.iconButton),
       side: BorderSide(color: t.border2),
     );
-    return Semantics(
+    final faded = fadeOff && onPressed == null;
+    final button = Semantics(
       button: true,
       enabled: onPressed != null,
       label: label,
@@ -223,12 +391,13 @@ class _StepButton extends StatelessWidget {
                 icon,
                 size: 20,
                 strokeWidth: 2.2,
-                color: onPressed == null ? t.muted : t.text,
+                color: onPressed == null && !faded ? t.muted : t.text,
               ),
             ),
           ),
         ),
       ),
     );
+    return faded ? Opacity(opacity: 0.35, child: button) : button;
   }
 }

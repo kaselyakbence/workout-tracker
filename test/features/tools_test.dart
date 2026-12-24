@@ -236,14 +236,18 @@ void main() {
       tester,
     ) async {
       final r = await open(tester, Routes.toolsWeight);
-      expect(find.text(Strings.noValue), findsOneWidget, reason: 'fat –');
+      expect(find.text(Strings.noValue), findsNothing, reason: 'only Weight');
       await tester.tap(find.text(Strings.saveEntry));
       await tester.pump();
       expect(find.text(Strings.weightRequired), findsOneWidget);
       for (var i = 0; i < 3; i++) {
         await tester.tap(find.bySemanticsLabel(Strings.increaseWeight));
       }
-      await tester.tap(find.bySemanticsLabel(Strings.increaseBodyFat));
+      await tester.tap(find.text(Strings.addMeasurementChip('Body fat')));
+      await tester.pump();
+      await tester.tap(
+        find.bySemanticsLabel(Strings.increaseField('Body fat')),
+      );
       await tester.pump();
       expect(find.text('3'), findsOneWidget);
       expect(find.text('1'), findsOneWidget);
@@ -282,16 +286,20 @@ void main() {
       expect(find.text('−1 pt'), findsOneWidget);
     });
 
-    testWidgets('the form starts from the latest entry; extras in inches', (
+    testWidgets('the form starts from the latest weight; lengths in inches', (
       tester,
     ) async {
       final r = await open(tester, Routes.toolsWeight, seedBody);
       expect(find.text('63.5'), findsOneWidget);
-      expect(find.text('11'), findsOneWidget);
+      expect(find.text('Last 11'), findsOneWidget);
       await tester.tap(find.text(Strings.addMeasurementChip('Waist')));
       await tester.pump();
       expect(find.text(Strings.addMeasurementChip('Waist')), findsNothing);
-      await tester.enterText(find.widgetWithText(TextField, '').first, '31.5');
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^Waist \(in\).*Tap')));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField).last, '31.5');
+      await tester.tap(find.text(Strings.save));
+      await settle(tester);
       await tester.tap(find.text(Strings.saveEntry));
       await settle(tester);
       final all = await db(tester, () => r.body.watchAll().first);
@@ -299,6 +307,7 @@ void main() {
       final waist = all.first.values.single;
       expect(waist.kind, MeasurementKind.waistCm);
       expect(waist.value, closeTo(80.01, 1e-9));
+      expect(all.first.bodyFatPercent, isNull, reason: 'left at "–" (FIX-62)');
     });
 
     testWidgets('edit and delete an entry (BODY-6)', (tester) async {

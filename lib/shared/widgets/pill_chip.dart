@@ -127,6 +127,7 @@ class PillChip extends StatelessWidget {
     final labelText = Text(
       label,
       maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: context.text.chip.copyWith(color: fg, fontWeight: weight),
     );
     Widget pill = Material(

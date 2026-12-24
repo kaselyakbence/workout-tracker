@@ -61,12 +61,18 @@ class NotesField extends StatelessWidget {
           fillColor: sunken ? t.bg : t.surface,
           isDense: true,
           constraints: const BoxConstraints(minHeight: 48),
-          // 13 + one 15 px line + 13 = the drawn 48 dp.
+          // 14 + one 15 px line (Manrope's is 20, S9) + 14 = the drawn 48 dp
+          // (boards 187, 188, 192); 13 in the note sheet's taller box.
           // 15 dp text inset minus the 4 dp Material adds (see app_theme).
           // Roomy: 13 + two lines of 22 (Manrope's, S9) + 27 = the drawn 84
           // dp, the text at the top. Not a minimum height: the outline is
           // drawn around the text, not around that.
-          contentPadding: EdgeInsets.fromLTRB(11, 13, 11, roomy ? 27 : 13),
+          contentPadding: roomy
+              ? const EdgeInsets.fromLTRB(11, 13, 11, 27)
+              : EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: minLines == null ? 14 : 13,
+                ),
           border: border,
           enabledBorder: border,
         ),

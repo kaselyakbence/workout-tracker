@@ -259,6 +259,19 @@ enum SampleProfile {
   /// week and its Most trained counts (the sums above them are the board's
   /// own and are not reproduced).
   statisticsSwitch,
+
+  /// Screens 187 to 189 (sprint 9 appendix 5), on its own Clock
+  /// ([weightNow], Wed 23 Dec 2026, 20:20), in kg: the last four weights of
+  /// `weight_sample.csv`; the newest entry has Body fat 20.8 and Muscle
+  /// mass 42.1, the one before it Waist 84. A new entry opens with four
+  /// cards (188); with Waist removed it is board 187.
+  weightCards,
+
+  /// [weightCards] with "Biceps (cm)" in the third last entry: five cards.
+  weightCustom,
+
+  /// Screen 192: no entry at all, in kg, on [weightNow].
+  weightFirst,
 }
 
 /// The fixed "now" for screenshots: Mon 12 Oct 2026, 17:00 (local).
@@ -282,6 +295,10 @@ final runningNow = DateTime(2026, 12, 23, 18, 30);
 /// The run order's own Clock (sprint 9 appendix 7 names only the start,
 /// 21:02): Wed 23 Dec 2026, 21:45.
 final runOrderNow = DateTime(2026, 12, 23, 21, 45);
+
+/// The Weight page's own Clock (sprint 9 appendix 5): Wed 23 Dec 2026,
+/// 20:20.
+final weightNow = DateTime(2026, 12, 23, 20, 20);
 
 /// The fixed "now" a profile is drawn at: [intervalsNow] for the interval
 /// profiles, [coreDayNow] for the rated routine, [dayNow] for several
@@ -309,6 +326,9 @@ DateTime profileNow(SampleProfile profile) => switch (profile) {
   SampleProfile.runOrderFirst ||
   SampleProfile.runOrderLater ||
   SampleProfile.runOrderSuperset => runOrderNow,
+  SampleProfile.weightCards ||
+  SampleProfile.weightCustom ||
+  SampleProfile.weightFirst => weightNow,
   _ => sampleNow,
 };
 
@@ -436,6 +456,16 @@ Future<void> seedSampleProfile(AppDatabase db, SampleProfile profile) async {
     case SampleProfile.statisticsSwitch:
       await settings.setWeightUnit(WeightUnit.kg);
       await _seedStatisticsSwitch(db);
+    case SampleProfile.weightCards ||
+        SampleProfile.weightCustom ||
+        SampleProfile.weightFirst:
+      await settings.setWeightUnit(WeightUnit.kg);
+      if (profile != SampleProfile.weightFirst) {
+        await _seedWeightCards(
+          db,
+          custom: profile == SampleProfile.weightCustom,
+        );
+      }
     case SampleProfile.runOrderFirst ||
         SampleProfile.runOrderLater ||
         SampleProfile.runOrderSuperset:
@@ -848,6 +878,53 @@ Future<void> _seedStatisticsSwitch(AppDatabase db) async {
     }
   }
   s.clock.set(runningNow);
+}
+
+/// [SampleProfile.weightCards] and [SampleProfile.weightCustom].
+Future<void> _seedWeightCards(AppDatabase db, {required bool custom}) async {
+  final body = DriftBodyMeasurementRepository(db);
+  for (final (day, kg, fat, values) in [
+    (16, 75.7, null, const <MeasurementValue>[]),
+    (
+      18,
+      75.6,
+      null,
+      [
+        if (custom)
+          const MeasurementValue(
+            kind: MeasurementKind.custom,
+            value: 35.5,
+            name: 'Biceps',
+            unit: 'cm',
+          ),
+      ],
+    ),
+    (
+      21,
+      76.4,
+      null,
+      const [MeasurementValue(kind: MeasurementKind.waistCm, value: 84)],
+    ),
+    (
+      23,
+      76.6,
+      20.8,
+      const [
+        MeasurementValue(kind: MeasurementKind.muscleMassPercent, value: 42.1),
+      ],
+    ),
+  ]) {
+    await body.add(
+      BodyMeasurementInput(
+        measuredAt: const BerlinZone().fromWallClock(
+          DateTime(2026, 12, day, 7, 30),
+        ),
+        weightKg: kg,
+        bodyFatPercent: fat,
+        values: values,
+      ),
+    );
+  }
 }
 
 /// The superset profiles (appendix 6, screens 164 to 169).

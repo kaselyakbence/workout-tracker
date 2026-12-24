@@ -13,6 +13,7 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/bottom_action_bar.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import 'measurement_form.dart';
+import 'measurements_provider.dart';
 
 final _measurementProvider = FutureProvider.autoDispose
     .family<BodyMeasurement?, String>(
@@ -72,7 +73,11 @@ class _EditMeasurementScreenState extends ConsumerState<EditMeasurementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final entry = ref.watch(_measurementProvider(widget.id)).value;
+    // The form needs both: the entry, and the ones before it for "Last".
+    final entries = ref.watch(measurementsProvider).value;
+    final entry = entries == null
+        ? null
+        : ref.watch(_measurementProvider(widget.id)).value;
     return DiscardChangesGuard(
       hasChanges: () => _form.currentState?.hasChanges ?? false,
       message: Strings.discardEntryChangesBody,
@@ -119,6 +124,7 @@ class _EditMeasurementScreenState extends ConsumerState<EditMeasurementScreen> {
                 children: [
                   MeasurementForm(
                     key: _form,
+                    entries: entries!,
                     existing: entry,
                     warning: _warning,
                   ),

@@ -232,6 +232,22 @@ void main() {
       );
     });
 
+    test('a custom metric without a unit is one series, null or empty', () {
+      MeasurementValue grip(String? unit) => MeasurementValue(
+        kind: MeasurementKind.custom,
+        value: 40,
+        name: 'Grip',
+        unit: unit,
+      );
+      final metrics = BodyMetrics.graphMetrics([
+        body('a', DateTime(2026, 4, 1), weightLb: 63, values: [grip(null)]),
+        body('b', DateTime(2026, 4, 2), weightLb: 63, values: [grip('')]),
+      ], WeightUnit.lb);
+      expect(metrics.skip(2), [
+        const BodyMetric(BodyMetricKind.custom, name: 'Grip'),
+      ]);
+    });
+
     test('chips: Weight and Body fat, then extras with data', () {
       final metrics = BodyMetrics.graphMetrics([
         ...sampleBody,
@@ -253,20 +269,9 @@ void main() {
   });
 
   group('Log form (BODY-2)', () {
-    test('body fat stepper: unset → 1, within 0..100', () {
-      expect(BodyMetrics.stepBodyFat(null, 1), 1);
-      expect(BodyMetrics.stepBodyFat(null, -1), isNull);
-      expect(BodyMetrics.stepBodyFat(11, 1), 12);
-      expect(BodyMetrics.stepBodyFat(0, -1), 0);
-      expect(BodyMetrics.stepBodyFat(100, 1), 100);
-      expect(BodyMetrics.stepBodyFat(11.5, -1), 10.5);
-    });
-
-    test('weight must be above 0; percent up to 100', () {
+    test('weight must be above 0', () {
       expect(BodyMetrics.parseWeight('63.5').value, 63.5);
       expect(BodyMetrics.parseWeight('0').error, NumberInputError.tooSmall);
-      expect(BodyMetrics.parsePercent('101').error, NumberInputError.tooLarge);
-      expect(BodyMetrics.parsePercent('11,5').value, 11.5);
     });
   });
 

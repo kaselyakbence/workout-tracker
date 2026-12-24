@@ -523,5 +523,5 @@ Sprint 9: items 59, 61 and 62 come from the owner's use of the app in December 2
 - Where: Weight, Log
 - What: only Weight and Body fat are always there. I have to add the rest every time. Only Weight should be compulsory, and the usual ones should come from my previous entries.
 - How bad: annoying (not stated by the owner; assumed in `TEST_NOTES_ADDITIONS.md`)
-- Status: open
+- Status: fixed (2026-12-24, phase Z6): every measurement is a card with − and +, two to a row, and only Weight must be there. A new entry opens with what was saved in any of the last 3 entries, your own measurements included; the rest are chips. A card starts at "–" with "Last 42.1" under it, which one tap fills in, and a card left at "–" is not saved (Body fat too). Edit entry uses the same cards.
 - Spec impact: FIX-62, BODY-8 to BODY-14; boards 187 to 189, 192; phase Z6.

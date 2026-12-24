@@ -31,12 +31,39 @@ enum BodyMetricKind {
 final class BodyMetric {
   const BodyMetric(this.kind, {this.name, this.unit});
 
+  /// A custom measurement: trimmed, no unit is `null` (so an empty unit and
+  /// a missing one are the same measurement).
+  factory BodyMetric.custom(String? name, String? unit) {
+    final u = unit?.trim() ?? '';
+    return BodyMetric(
+      BodyMetricKind.custom,
+      name: name?.trim(),
+      unit: u.isEmpty ? null : u,
+    );
+  }
+
+  /// The metric of a stored measurement.
+  factory BodyMetric.of(MeasurementValue v) => v.kind == MeasurementKind.custom
+      ? BodyMetric.custom(v.name, v.unit)
+      : BodyMetric(BodyMetricKind.fromMeasurement(v.kind));
+
   static const weight = BodyMetric(BodyMetricKind.weight);
   static const bodyFat = BodyMetric(BodyMetricKind.bodyFat);
 
   final BodyMetricKind kind;
   final String? name;
   final String? unit;
+
+  /// The kind it is stored under in `values`, or `null` for Weight and Body
+  /// fat, which are fields of the entry itself.
+  MeasurementKind? get measurementKind => switch (kind) {
+    BodyMetricKind.weight || BodyMetricKind.bodyFat => null,
+    BodyMetricKind.muscleMass => MeasurementKind.muscleMassPercent,
+    BodyMetricKind.water => MeasurementKind.waterPercent,
+    BodyMetricKind.waist => MeasurementKind.waistCm,
+    BodyMetricKind.chest => MeasurementKind.chestCm,
+    BodyMetricKind.custom => MeasurementKind.custom,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -96,11 +123,7 @@ abstract final class BodyMetrics {
       (BodyMetric.bodyFat, roundHalfUp(m.bodyFatPercent!)),
     for (final v in m.values)
       (
-        BodyMetric(
-          BodyMetricKind.fromMeasurement(v.kind),
-          name: v.kind == MeasurementKind.custom ? v.name?.trim() : null,
-          unit: v.kind == MeasurementKind.custom ? v.unit?.trim() : null,
-        ),
+        BodyMetric.of(v),
         roundHalfUp(
           v.kind.isLength ? UnitConverter.cmToDisplay(v.value, unit) : v.value,
         ),
@@ -113,7 +136,7 @@ abstract final class BodyMetrics {
     List<BodyMeasurement> measurements,
     WeightUnit unit,
   ) {
-    final oldestFirst = [...measurements]..sort(_chronological);
+    final oldestFirst = [...measurements]..sort(chronological);
     final previous = <BodyMetric, double>{};
     final built = <BodyHistoryEntry>[];
     for (final m in oldestFirst) {
@@ -139,7 +162,7 @@ abstract final class BodyMetrics {
     WeightUnit unit,
   ) {
     final result = <BodyMetric>[BodyMetric.weight, BodyMetric.bodyFat];
-    for (final m in [...measurements]..sort(_chronological)) {
+    for (final m in [...measurements]..sort(chronological)) {
       for (final (metric, _) in values(m, unit)) {
         if (!result.contains(metric)) result.add(metric);
       }
@@ -155,7 +178,7 @@ abstract final class BodyMetrics {
     WeightUnit unit,
   ) {
     final points = <GraphPoint>[];
-    for (final m in [...measurements]..sort(_chronological)) {
+    for (final m in [...measurements]..sort(chronological)) {
       for (final (mt, value) in values(m, unit)) {
         if (mt == metric) {
           points.add((date: m.measuredAt.localDate, value: value));
@@ -174,38 +197,16 @@ abstract final class BodyMetrics {
     );
   }
 
-  // ---- Log form (BODY-2) ----
+  // ---- Log form (BODY-2; the cards are in body_cards.dart) ----
 
   static const maxPercent = 100.0;
-
-  /// Body fat stepper: ±1 within 0..100. From "–" (unset), plus starts at
-  /// 1 and minus stays unset.
-  static double? stepBodyFat(double? value, int direction) {
-    if (value == null) return direction > 0 ? 1 : null;
-    return (roundHalfUp(value) + direction.sign)
-        .clamp(0, maxPercent)
-        .toDouble();
-  }
-
-  /// Weight ± [direction] in the display unit, from the number shown (2
-  /// decimals; FIX-28 does not apply to body weight, Q36).
-  static double stepWeightKg(double weightKg, int direction, WeightUnit unit) {
-    final shown = roundHalfUp(UnitConverter.kgToDisplay(weightKg, unit));
-    final next = (shown + direction.sign)
-        .clamp(0, NumberInput.maxValue)
-        .toDouble();
-    return UnitConverter.displayToKg(next, unit);
-  }
 
   /// Parses a typed weight in the display unit (must be > 0, BODY-2).
   static ParsedNumber<double> parseWeight(String raw) =>
       NumberInput.parseDecimal(raw, min: 0.01);
 
-  /// Parses a typed percentage (0..100).
-  static ParsedNumber<double> parsePercent(String raw) =>
-      NumberInput.parseDecimal(raw, max: maxPercent);
-
-  static int _chronological(BodyMeasurement a, BodyMeasurement b) {
+  /// Oldest first; two entries of the same moment by id, as in History.
+  static int chronological(BodyMeasurement a, BodyMeasurement b) {
     final t = a.measuredAt.utcMillis.compareTo(b.measuredAt.utcMillis);
     return t != 0 ? t : a.id.compareTo(b.id);
   }

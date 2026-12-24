@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/units.dart';
+import 'package:workoutlog/shared/widgets/stepper_card.dart';
 
 import '../helpers/fake_clock.dart';
 import '../helpers/pump_app.dart';
@@ -52,8 +53,18 @@ void main() {
             await tester.tap(find.text(chip));
             await tester.pump();
           }
-          // Waist was added (its chip is gone); "+ Custom" can add more.
+          await settle(tester);
+          expect(tester.takeException(), isNull, reason: 'custom pop-up');
+          await tester.enterText(
+            find.byType(TextField).at(1),
+            'Left upper arm, flexed, after training',
+          );
+          await tester.enterText(find.byType(TextField).last, 'centimetres');
+          await tester.tap(find.text(Strings.add));
+          await settle(tester);
+          // Waist was added (its chip is gone); four cards with the custom.
           expect(find.text(Strings.addMeasurementChip('Waist')), findsNothing);
+          expect(find.byType(StepperCard), findsNWidgets(4));
           expect(tester.takeException(), isNull, reason: 'extras');
           for (final tab in [Strings.tabHistory, Strings.tabGraph]) {
             await tester.tap(find.text(tab));

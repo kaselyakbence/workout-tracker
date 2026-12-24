@@ -24,6 +24,7 @@ import 'package:workoutlog/core/strings.dart';
 import 'package:workoutlog/core/time.dart';
 import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/data/database/app_database.dart';
+import 'package:workoutlog/data/repositories/drift_settings_repository.dart';
 import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/domain/ads.dart';
 import 'package:workoutlog/domain/backup/import_plan.dart';
@@ -38,6 +39,7 @@ import 'package:workoutlog/features/settings/reminders_card.dart';
 import 'package:workoutlog/features/tools/import_export/import_export_dialog.dart';
 import 'package:workoutlog/shared/widgets/app_bottom_sheet.dart';
 import 'package:workoutlog/shared/widgets/app_switch.dart';
+import 'package:workoutlog/shared/widgets/confirm_dialog.dart';
 import 'package:workoutlog/shared/widgets/date_time_button.dart';
 import 'package:workoutlog/shared/widgets/lolli_chart.dart';
 import 'package:workoutlog/shared/widgets/pill_chip.dart';
@@ -2216,6 +2218,142 @@ void main() {
       await _shot(tester, '12c-weight-graph-$th');
     });
 
+    // Sprint 9, Z6: the measurement cards (boards 187 to 189 and 192;
+    // Wed 23 Dec 2026, 20:20), with the sample ad as drawn and without.
+    for (final banner in const [56, null]) {
+      final ads = banner == null ? 'noads' : 'ads';
+      testWidgets('weight cards $ads ($th)', skip: skip != null, (
+        tester,
+      ) async {
+        Future<void> open(SampleProfile profile) => _open(
+          tester,
+          profile,
+          theme,
+          (_) async => Routes.toolsWeight,
+          clock: FakeClock(weightNow),
+          banner: banner,
+        );
+        Future<void> close() async {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump();
+        }
+
+        Future<void> tapShown(Finder f) async {
+          await tester.ensureVisible(f);
+          await tester.pumpAndSettle();
+          await tester.tap(f);
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> toTop() async {
+          await tester.drag(find.byType(ListView).last, const Offset(0, 900));
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> toEnd() async {
+          await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> typed(String name, String value) async {
+          await tapShown(find.bySemanticsLabel(RegExp('^$name.*Tap to type')));
+          await tester.enterText(find.byType(TextField).last, value);
+          await tester.tap(find.text(Strings.save));
+          await settle(tester);
+        }
+
+        await open(SampleProfile.weightFirst);
+        await _shot(tester, '192-weight-first-$ads-$th');
+        await tapShown(find.text(Strings.addMeasurementChip('Body fat')));
+        await _shot(tester, '192b-weight-two-$ads-$th');
+        await close();
+
+        await open(SampleProfile.weightCards);
+        await _shot(tester, '188a-weight-opens-$ads-$th');
+        await typed('Body fat', '20.5');
+        await typed('Muscle mass', '42.3');
+        await toTop();
+        await _shot(tester, '188-weight-four-$ads-$th');
+        await toEnd();
+        await _shot(tester, '188b-weight-four-end-$ads-$th');
+        await tapShown(
+          find.bySemanticsLabel(Strings.removeMeasurement('Muscle mass')),
+        );
+        await tapShown(find.text(Strings.addMeasurementChip('Muscle mass')));
+        await tapShown(
+          find.bySemanticsLabel(Strings.removeMeasurement('Waist')),
+        );
+        await toTop();
+        await _shot(tester, '187-weight-three-$ads-$th');
+        if (banner != null) return;
+
+        await tapShown(
+          find.text(Strings.addMeasurementChip(Strings.customMeasurement)),
+        );
+        final fields = find.descendant(
+          of: find.byType(AppDialog),
+          matching: find.byType(TextField),
+        );
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300 * _scale);
+        await _shot(tester, '189a-weight-custom-empty-$th');
+        await tester.enterText(fields.at(0), 'Body fat');
+        await tester.enterText(fields.at(1), '%');
+        await tester.tap(find.text(Strings.add));
+        await _shot(tester, '189b-weight-custom-added-$th');
+        await tester.enterText(fields.at(0), 'Biceps');
+        await tester.enterText(fields.at(1), 'cm');
+        await _shot(tester, '189-weight-custom-$th');
+        await tester.tap(find.text(Strings.add));
+        await tester.pumpAndSettle();
+        tester.view.viewInsets = FakeViewPadding.zero;
+        await tester.pumpAndSettle();
+        await tapShown(
+          find.text(Strings.addMeasurementChip(Strings.customMeasurement)),
+        );
+        await tester.enterText(
+          fields.at(0),
+          'Left upper arm, flexed, after training',
+        );
+        await tester.enterText(fields.at(1), 'cm');
+        await tester.tap(find.text(Strings.add));
+        await tester.pumpAndSettle();
+        // Not wireframed: five cards, a long custom name, and its chip.
+        await toTop();
+        await _shot(tester, '189c-weight-long-name-$th');
+        await tapShown(find.bySemanticsLabel(RegExp('^Remove Left upper arm')));
+        await toEnd();
+        await _shot(tester, '189d-weight-long-chip-$th');
+        await close();
+
+        await open(SampleProfile.weightCustom);
+        await _shot(tester, '188c-weight-five-$th');
+        // Board 118 on the new layout.
+        await typed('Weight', '715');
+        await toTop();
+        await _shot(tester, '118b-warn-five-$th');
+      });
+    }
+
+    testWidgets('weight cards lb ($th)', skip: skip != null, (tester) async {
+      await _open(tester, SampleProfile.weightCards, theme, (db) async {
+        await DriftSettingsRepository(db).setWeightUnit(WeightUnit.lb);
+        return Routes.toolsWeight;
+      }, clock: FakeClock(weightNow));
+      await _shot(tester, '188f-weight-four-lb-$th');
+    });
+
+    testWidgets('edit weight cards ($th)', skip: skip != null, (tester) async {
+      await _open(tester, SampleProfile.weightCustom, theme, (db) async {
+        final all = await (db.select(
+          db.bodyMeasurements,
+        )..orderBy([(m) => OrderingTerm.desc(m.measuredAt)])).get();
+        return Routes.editMeasurement(all.first.id);
+      }, clock: FakeClock(weightNow));
+      await _shot(tester, '12f-editentry-cards-$th');
+      await tester.tap(find.text(Strings.addMeasurementChip('Waist')));
+      await _shot(tester, '12g-editentry-added-$th');
+    });
+
     testWidgets('edit weight entry, discard ($th)', skip: skip != null, (
       tester,
     ) async {
@@ -2229,7 +2367,9 @@ void main() {
       });
       await _shot(tester, '12d-editentry-$th');
       // DISC-1: a change, then the X.
-      await tester.tap(find.bySemanticsLabel(Strings.increaseBodyFat));
+      await tester.tap(
+        find.bySemanticsLabel(Strings.increaseField('Body fat')),
+      );
       await tester.tap(find.bySemanticsLabel(Strings.closeWithoutSaving));
       await _shot(tester, '12e-discard-$th');
     });

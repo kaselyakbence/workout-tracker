@@ -147,7 +147,7 @@ Build these once in `shared/widgets` and reuse:
 | `SegmentedTabs` | pill track (`surface` + border) with an accent-filled selected segment; used for Log/History/Graph, theme, unit, type |
 | `PillChip` | outlined; selected = accent fill with `onAccent` text (or accent outline variant in edit sheets); dashed variant for "+ New" |
 | `AppCard` | `surface`, 1 px `line`, radius 16-18 |
-| `StepperCard` | label, large mono value (tap to type), minus/plus outlined buttons |
+| `StepperCard` | label, large mono value (tap to type), minus/plus outlined buttons. *Sprint 9 (boards 187, 188, 192):* a measurement card has a 16 dp × (`muted`, 44 dp target, 2 from the right edge) and a "Last 42.1" line (12 px, 16 high, 10 above the buttons; `primaryText` w600 while the value is "–", then `muted` w400); "–" and a fresh 0 are `muted`, a − that is off is drawn at 35 % |
 | `SetRow` | 24 px round badge with set number + mono text; optional X; hairline divider between rows |
 | `StatTile` | caption + mono value |
 | `EmptyState` | 96 px rounded icon square, title, text, primary button |

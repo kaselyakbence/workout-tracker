@@ -48,6 +48,9 @@ abstract final class SetRules {
 abstract final class MeasurementRules {
   static const maxCustomNameLength = 40;
 
+  /// The unit field's limit; older or imported entries may be longer.
+  static const maxCustomUnitLength = 12;
+
   static void check(BodyMeasurementInput input) {
     if (!(input.weightKg > 0) || input.weightKg > SetRules.maxWeightKg) {
       throw const InvalidMeasurementException('weight out of range');

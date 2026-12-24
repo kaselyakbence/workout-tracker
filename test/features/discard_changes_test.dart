@@ -50,11 +50,11 @@ final _screens = <_Screen>[
     parent: Routes.toolsWeight,
     edit: (ids) => Routes.editMeasurement(ids['measurement']!),
     change: (t) async {
-      await t.tap(find.bySemanticsLabel(Strings.increaseBodyFat));
+      await t.tap(find.bySemanticsLabel(Strings.increaseField('Body fat')));
       await t.pump();
     },
     revert: (t) async {
-      await t.tap(find.bySemanticsLabel(Strings.decreaseBodyFat));
+      await t.tap(find.bySemanticsLabel(Strings.decreaseField('Body fat')));
       await t.pump();
     },
   ),

@@ -23,11 +23,7 @@ import '../../../shared/widgets/pill_chip.dart';
 import '../../../shared/widgets/segmented_tabs.dart';
 import '../../../shared/widgets/stat_tile.dart';
 import 'measurement_form.dart';
-
-/// All body measurements, newest first (BODY-4), live.
-final measurementsProvider = StreamProvider.autoDispose<List<BodyMeasurement>>(
-  (ref) => ref.watch(bodyMeasurementRepositoryProvider).watchAll(),
-);
+import 'measurements_provider.dart';
 
 enum WeightTab { log, history, graph }
 
@@ -36,7 +32,7 @@ enum WeightTab { log, history, graph }
 ///
 /// Sprint 3 (NAV-13): the tabs swipe and stay alive like an exercise
 /// page's, so typed values and the Graph's range survive switching. The
-/// Log form starts over from the newest entry after each save, as before.
+/// Log form starts over from the saved entries after each save, as before.
 class WeightScreen extends ConsumerStatefulWidget {
   const WeightScreen({super.key});
 
@@ -104,7 +100,8 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
           ? Padding(
               padding: EdgeInsets.fromLTRB(
                 AppSpace.screen,
-                AppSpace.xs,
+                // Boards 187, 188: the page scrolls right up to it.
+                0,
                 AppSpace.screen,
                 // Board 103 (ADS-19): Save entry sits right above the
                 // slot's 24 dp gap and line while the banner shows.
@@ -121,8 +118,6 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
                   label: warning == null
                       ? Strings.saveEntry
                       : Strings.saveAnyway,
-                  height: AppSize.emptyButtonHeight,
-                  radius: AppRadius.tile,
                   expand: true,
                   onPressed: _saving ? null : _save,
                 ),
@@ -166,9 +161,7 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
                                   ? null
                                   : measurements.first.id,
                             ),
-                            latest: measurements.isEmpty
-                                ? null
-                                : measurements.first,
+                            entries: measurements,
                             warning: _warning,
                           ),
                         ],

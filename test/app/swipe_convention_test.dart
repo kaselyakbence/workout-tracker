@@ -777,8 +777,10 @@ void main() {
           return {};
         },
       );
-      expect(find.text('11'), findsOneWidget); // body fat from the latest
-      await tester.tap(find.bySemanticsLabel(Strings.increaseBodyFat));
+      expect(find.text('Last 11'), findsOneWidget); // body fat, at "–"
+      await tester.tap(
+        find.bySemanticsLabel(Strings.increaseField('Body fat')),
+      );
       await tester.pump();
       expect(find.text('12'), findsOneWidget);
 
@@ -806,17 +808,16 @@ void main() {
       );
       await tester.tap(find.text(Strings.addMeasurementChip('Waist')));
       await tester.pump();
-      await tester.enterText(find.widgetWithText(TextField, '').first, '31.5');
+      await tester.tap(find.bySemanticsLabel(Strings.increaseField('Waist')));
+      await tester.pump();
       await tester.tap(find.text(Strings.saveEntry));
       await settle(tester);
       expect(await db(tester, () => env.r.body.watchAll().first), hasLength(4));
       await tester.tap(find.text(Strings.tabLog));
       await settle(tester);
-      expect(
-        find.text(Strings.addMeasurementChip('Waist')),
-        findsOneWidget,
-        reason: 'a fresh form, without the saved extra',
-      );
+      // A fresh form: the saved Waist is a card again, at "–" (BODY-11/12).
+      expect(find.text('Last 1'), findsOneWidget);
+      expect(find.text(Strings.noValue), findsNWidgets(2));
     });
   });
 

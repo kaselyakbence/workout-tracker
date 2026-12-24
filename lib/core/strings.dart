@@ -846,14 +846,14 @@ abstract final class Strings {
       workout ? '$date, workout day' : date;
 
   // Weight (12, 23)
-  static const fieldBodyFat = 'Body fat (%)';
-  static const decreaseBodyFat = 'Decrease body fat';
-  static const increaseBodyFat = 'Increase body fat';
   static const addMeasurement = 'ADD MEASUREMENT';
   static String addMeasurementChip(String name) => '+ $name';
   static String removeMeasurement(String name) => 'Remove $name';
-  static const fieldUnit = 'Unit';
-  static const fieldValue = 'Value';
+  static String lastMeasurement(String value) => 'Last $value';
+  static String useLastMeasurement(String name, String value) =>
+      '$name, last $value. Tap to use it.';
+  static const customMeasurementTitle = 'Custom measurement';
+  static const measurementAlreadyAdded = 'Already added.';
   static const weightRequired = 'Enter a weight above 0.';
   static const customNameRequired = 'Give this measurement a name.';
   static const customNamePlaceholder = 'e.g. Arm';

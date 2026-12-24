@@ -14,8 +14,10 @@ import 'package:workoutlog/app/app_drawer.dart';
 import 'package:workoutlog/app/routes.dart';
 import 'package:workoutlog/app/theme/app_tokens.dart';
 import 'package:workoutlog/core/strings.dart';
+import 'package:workoutlog/core/units.dart';
 import 'package:workoutlog/data/database/app_database.dart';
 import 'package:workoutlog/data/repositories/drift_install_state_repository.dart';
+import 'package:workoutlog/data/repositories/drift_settings_repository.dart';
 import 'package:workoutlog/debug/sample_data.dart';
 import 'package:workoutlog/domain/backup/backup_codec.dart';
 import 'package:workoutlog/domain/backup/import_plan.dart';
@@ -1104,12 +1106,80 @@ void main() {
     _at(tester, find.byType(RoutineLine), top: 535.1, height: 17.8);
   });
 
+  testWidgets('Weight cards (187, 188, 192)', (tester) async {
+    await _open(
+      tester,
+      SampleProfile.weightCards,
+      (_) async => Routes.toolsWeight,
+    );
+    Finder card(String label) =>
+        find.ancestor(of: find.text(label), matching: find.byType(StepperCard));
+    void across(Finder f, double left, double width) {
+      expect(tester.getTopLeft(f).dx, closeTo(left, 0.1));
+      expect(tester.getSize(f).width, closeTo(width, 0.1));
+    }
+
+    _at(tester, card('Weight (kg)'), top: 188, height: 187.2);
+    across(card('Weight (kg)'), 20, 169);
+    across(card('Body fat (%)'), 201, 169);
+    _at(tester, card('Waist (cm)'), top: 387.2, height: 187.2);
+    // The line: 6 under the value's box less its padding, 10 to the buttons.
+    _at(tester, find.text('Last 20.8'), top: 286.2, tol: 2);
+    final remove = find.bySemanticsLabel(Strings.removeMeasurement('Waist'));
+    expect(tester.getSize(remove), const Size(44, 44));
+    final cardBox = tester.getRect(card('Waist (cm)'));
+    expect(cardBox.right - tester.getRect(remove).right, 3);
+    expect(tester.getRect(remove).top - cardBox.top, 1);
+
+    // Board 187: without Waist, Weight has the full row and no line.
+    await tester.tap(remove);
+    await tester.pump();
+    _at(tester, card('Weight (kg)'), top: 188, height: 167.2);
+    across(card('Weight (kg)'), 20, 350);
+    _at(tester, card('Muscle mass (%)'), top: 367.2, height: 187.2);
+    _at(tester, find.text(Strings.addMeasurement), top: 574.4, tol: 2);
+
+    // Board 192: only Weight.
+    for (final name in ['Body fat', 'Muscle mass']) {
+      await tester.tap(find.bySemanticsLabel(Strings.removeMeasurement(name)));
+      await tester.pump();
+    }
+    _at(tester, find.text(Strings.addMeasurement), top: 375.2);
+    // The note's outline, 14 under the two lines of chips.
+    final note = tester.getRect(find.byType(InputDecorator));
+    expect(note.height, closeTo(48, 1));
+    _at(tester, find.byType(InputDecorator), top: 509.6, tol: 2);
+  });
+
+  testWidgets('Weight cards: the buttons of a row stay level when a value '
+      'or a label is drawn smaller', (tester) async {
+    await _open(tester, SampleProfile.weightCards, (db) async {
+      await DriftSettingsRepository(db).setWeightUnit(WeightUnit.lb);
+      return Routes.toolsWeight;
+    });
+    tester.view.physicalSize = const Size(360 * 3, 1500 * 3);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    double top(String label) =>
+        tester.getTopLeft(find.bySemanticsLabel(label)).dy;
+    // "168.xx" and "Muscle mass (%)" are too wide for half of 360 dp.
+    expect(top(Strings.decreaseWeight), top(Strings.decreaseField('Body fat')));
+    expect(
+      top(Strings.decreaseField('Muscle mass')),
+      top(Strings.decreaseField('Waist')),
+    );
+  });
+
   testWidgets('Weight (12)', (tester) async {
     await _open(tester, SampleProfile.base, (_) async => Routes.toolsWeight);
     _at(tester, find.byType(DateTimeChips), top: 132, height: 44);
-    _at(tester, find.byType(StepperCard).first, top: 188, height: 167.2);
-    _at(tester, find.text(Strings.addMeasurement), top: 375.2);
-    _at(tester, _material(Strings.saveEntry), top: 764, height: 56);
+    // Sprint 9 (board 188): two cards; the "Last" line of Body fat adds 20
+    // to both.
+    _at(tester, find.byType(StepperCard).first, top: 188, height: 187.2);
+    _at(tester, find.byType(StepperCard).last, top: 188, height: 187.2);
+    _at(tester, find.text(Strings.addMeasurement), top: 395.2);
+    _at(tester, _material(Strings.saveEntry), top: 766, height: 54);
     await tester.tap(find.text(Strings.tabHistory));
     await tester.pump();
     final card = find.ancestor(

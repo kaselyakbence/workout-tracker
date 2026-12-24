@@ -12,15 +12,21 @@ class AppDialog extends StatelessWidget {
     required this.title,
     required this.body,
     required this.actions,
+    this.insetPadding,
   });
 
   final String title;
   final Widget body;
   final List<Widget> actions;
 
+  /// The space beside the dialog, where a board differs from the theme's
+  /// 20 dp (24 on board 189).
+  final EdgeInsets? insetPadding;
+
   @override
   Widget build(BuildContext context) {
     return Dialog(
+      insetPadding: insetPadding,
       child: Padding(
         padding: const EdgeInsets.all(AppSpace.xl + AppSize.border),
         child: Column(
